@@ -1,19 +1,32 @@
 /**
- * Overlays: Dialog (centred; confirms and short forms), Drawer (side panel; details and longer forms)
+ * Overlays: Dialog (centred; confirms and short forms), Drawer (side panel; quick looks and add/edit forms without product lines)
  * and Menu (a dropdown). All close on Escape and outside click and keep keyboard focus inside.
  */
 'use client';
 import { X } from 'lucide-react';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from './button';
 
+/** Open overlays, oldest first. Escape closes only the newest, so a dialog over a drawer closes alone. */
+const layers: symbol[] = [];
+
 function useEscape(open: boolean, onClose: () => void) {
+  const latest = useRef(onClose);
+  useEffect(() => {
+    latest.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const me = Symbol();
+    layers.push(me);
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && layers.at(-1) === me && latest.current();
     document.addEventListener('keydown', k);
-    return () => document.removeEventListener('keydown', k);
-  }, [open, onClose]);
+    return () => {
+      document.removeEventListener('keydown', k);
+      layers.splice(layers.indexOf(me), 1);
+    };
+  }, [open]);
 }
 
 function useFocusIn(open: boolean) {
@@ -21,9 +34,23 @@ function useFocusIn(open: boolean) {
   useEffect(() => {
     if (!open || !ref.current) return;
     const before = document.activeElement as HTMLElement | null;
-    const first = ref.current.querySelector<HTMLElement>('input,select,textarea,button:not([data-close])');
+    const first = ref.current.querySelector<HTMLElement>('input:enabled,select:enabled,textarea:enabled,button:enabled:not([data-close])');
     (first ?? ref.current).focus();
     return () => before?.focus();
+  }, [open]);
+  return ref;
+}
+
+/** Next.js hides a page it leaves instead of removing it, which misses what is drawn on <body>. So hide that here. */
+function useHideWithPage(open: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.display = '';
+    return () => {
+      el.style.display = 'none';
+    };
   }, [open]);
   return ref;
 }
@@ -31,9 +58,11 @@ function useFocusIn(open: boolean) {
 export function Dialog({ open, onClose, title, children, footer, width = 'max-w-md' }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; width?: string }) {
   useEscape(open, onClose);
   const ref = useFocusIn(open);
+  const layer = useHideWithPage(open);
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  // Drawn on <body>: inside a frosted panel, "fixed" would be trapped in that panel.
+  return createPortal(
+    <div ref={layer} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`panel rise relative w-full ${width} !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-6 outline-none`}>
         <div className="mb-4 flex items-center justify-between">
@@ -43,7 +72,8 @@ export function Dialog({ open, onClose, title, children, footer, width = 'max-w-
         <div className="space-y-4">{children}</div>
         {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -59,9 +89,11 @@ export function Confirm({ open, onClose, onConfirm, title, children, confirmLabe
 export function Drawer({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   useEscape(open, onClose);
   const ref = useFocusIn(open);
+  const layer = useHideWithPage(open);
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50">
+  // On <body> for the same reason as Dialog.
+  return createPortal(
+    <div ref={layer} className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="panel absolute inset-y-2 right-2 flex w-[min(480px,calc(100vw-16px))] flex-col !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] outline-none">
         <div className="flex items-center justify-between border-b border-line p-5">
@@ -71,7 +103,8 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
         <div className="flex-1 space-y-4 overflow-y-auto p-5">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-line p-4">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -99,7 +132,7 @@ export function Menu({ trigger, children, align = 'right' }: { trigger: (open: b
 
 export function MenuItem({ icon, children, onClick, danger }: { icon?: ReactNode; children: ReactNode; onClick?: () => void; danger?: boolean }) {
   return (
-    <button role="menuitem" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-left text-sm outline-none hover:bg-surface-2 focus-visible:bg-surface-2 [&>svg]:h-4 [&>svg]:w-4 ${danger ? 'text-bad' : 'text-fg'}`}>
+    <button type="button" role="menuitem" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-left text-sm outline-none hover:bg-surface-2 focus-visible:bg-surface-2 [&>svg]:h-4 [&>svg]:w-4 ${danger ? 'text-bad' : 'text-fg'}`}>
       {icon}
       {children}
     </button>

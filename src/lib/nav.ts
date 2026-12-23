@@ -4,8 +4,8 @@
  * (The API still checks both on every call.)
  */
 import {
-  ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, Factory, FileBarChart, Handshake, LayoutDashboard, LucideIcon,
-  MapPin, Package, PackageCheck, Palette, Plug, Receipt, Settings, Shield, ShoppingCart, SlidersHorizontal, Truck, UserRound, Users, Warehouse,
+  ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LucideIcon,
+  MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Warehouse,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -34,6 +34,9 @@ export const NAV: NavSection[] = [
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
       { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check'] },
+      { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.manage', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
+      { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.use' },
+      { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.use' },
       { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
     ],
   },
@@ -60,6 +63,7 @@ export const NAV: NavSection[] = [
     icon: Package,
     items: [
       { label: 'Products', href: '/products', icon: Package, module: 'products', permission: 'products.view' },
+      { label: 'Categories & units', href: '/product-setup', icon: Tags, module: 'products', permission: 'products.view' },
       { label: 'Customers', href: '/customers', icon: Handshake, module: 'customers', permission: 'partners.view' },
       { label: 'Suppliers', href: '/suppliers', icon: Building2, module: 'suppliers', permission: 'partners.view' },
       { label: 'Locations', href: '/locations', icon: Warehouse, module: 'locations', permission: 'locations.view' },

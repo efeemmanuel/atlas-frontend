@@ -1,0 +1,144 @@
+/**
+ * Whole pages for one record.
+ *   RecordPage  reading it: a way back to the list, its name, status and actions, then its panels
+ *   FormPage    writing it: same props as FormDrawer, for forms with product lines or many fields
+ * Next.js keeps the last few pages alive, so key these on useRouter().bfcacheId: a click opens them
+ * fresh, while the browser's Back and Forward bring a half-filled form back.
+ */
+'use client';
+import { useRouter } from 'next/navigation';
+import { ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { Button } from './button';
+import { EmptyState, Notice, Skeleton } from './feedback';
+import type { FormShell } from './form-drawer';
+import { Confirm } from './overlay';
+import { PageHeader, Panel } from './panel';
+
+export interface Back {
+  href: string;
+  label: string;
+}
+
+export function RecordPage({ back, title, badge, subtitle, actions, error, loading, steps, side, children }: {
+  back: Back;
+  title: string;
+  /** Status badges, beside the title. */
+  badge?: ReactNode;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  error?: string;
+  loading?: boolean;
+  /** How far along it is, across the top. */
+  steps?: ReactNode;
+  /** Panels for the narrower right-hand column (below the others on small screens). */
+  side?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div>
+      <PageHeader back={back} title={title} badge={badge && <span className="flex flex-wrap gap-1.5">{badge}</span>} subtitle={subtitle} actions={actions} />
+      {error && <div className="mb-4"><Notice>{error}</Notice></div>}
+      {loading && !error && <Panel><div className="space-y-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div></Panel>}
+      {!loading && steps && <div className="mb-4">{steps}</div>}
+      {!loading && (
+        <div className={side ? 'grid items-start gap-4 lg:grid-cols-3' : ''}>
+          <div className={`min-w-0 space-y-4 ${side ? 'lg:col-span-2' : 'max-w-4xl'}`}>{children}</div>
+          {side && <div className="min-w-0 space-y-4">{side}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, summary, children }: FormShell & {
+  back: Back;
+  /** What has been filled in so far, beside the form on wide screens. Keep anything essential in the form too. */
+  summary?: ReactNode;
+}) {
+  const id = useId();
+  const router = useRouter();
+  const [leaving, setLeaving] = useState<{ to?: string } | null>(null);
+  const errorAt = useRef<HTMLDivElement>(null);
+  const unsaved = !!dirty && !readOnly;
+  useEffect(() => {
+    if (error) errorAt.current?.scrollIntoView({ block: 'center' });
+  }, [error]);
+
+  // Ask before a link in the app, a refresh or closing the tab throws away what was typed.
+  useEffect(() => {
+    if (!unsaved) return;
+    const click = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank' || a.origin !== window.location.origin) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setLeaving({ to: a.pathname + a.search });
+    };
+    const unload = (e: BeforeUnloadEvent) => e.preventDefault();
+    document.addEventListener('click', click, true);
+    window.addEventListener('beforeunload', unload);
+    return () => {
+      document.removeEventListener('click', click, true);
+      window.removeEventListener('beforeunload', unload);
+    };
+  }, [unsaved]);
+
+  const close = () => {
+    if (busy) return;
+    if (unsaved) setLeaving({});
+    else onClose();
+  };
+  const leave = () => {
+    const to = leaving?.to;
+    setLeaving(null);
+    if (to) router.push(to);
+    else onClose();
+  };
+
+  return (
+    <div className={summary ? '' : 'max-w-4xl'}>
+      <PageHeader back={back} title={title} />
+      {error && <div ref={errorAt} className="mb-4"><Notice>{error}</Notice></div>}
+      <div className={summary ? 'grid items-start gap-4 lg:grid-cols-3' : ''}>
+      <div className="min-w-0 space-y-4 lg:col-span-2">
+        <Panel pad={false}>
+          {/* Fields keep clear of the top bar and the buttons when the keyboard moves to them. */}
+          <form id={id} className="p-5 [&_:is(input,select,textarea,button)]:scroll-my-24" onSubmit={(e) => { e.preventDefault(); if (!busy) onSubmit(); }}>
+            <fieldset disabled={readOnly} className="min-w-0 space-y-4">{children}</fieldset>
+          </form>
+          {(actions || !readOnly) && (
+            <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 rounded-b-panel border-t border-line bg-[linear-gradient(var(--surface),var(--surface)),linear-gradient(var(--bg),var(--bg))] p-4">
+              {actions && <div className="mr-auto">{actions}</div>}
+              {!readOnly && <Button variant="secondary" onClick={close}>Cancel</Button>}
+              {!readOnly && <Button type="submit" form={id} busy={busy}>{submitLabel}</Button>}
+            </div>
+          )}
+        </Panel>
+        {after}
+      </div>
+      {summary && <aside aria-label="Summary" className="hidden lg:sticky lg:top-24 lg:block">{summary}</aside>}
+      </div>
+      <Confirm open={!!leaving} onClose={() => setLeaving(null)} onConfirm={leave} title="Discard changes?" confirmLabel="Discard" danger>
+        What you typed hasn&apos;t been saved.
+      </Confirm>
+    </div>
+  );
+}
+
+/** A titled group of fields inside a form page. */
+export function FormSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 border-t border-line pt-5 first:border-0 first:pt-0">
+      <div>
+        <h2 className="text-sm font-semibold text-fg">{title}</h2>
+        {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** For addresses the user may not open. The menu check covers a screen; this covers "new" pages inside it. */
+export function PageNotFound() {
+  return <div className="panel"><EmptyState title="Page not found">This page doesn&apos;t exist, or it isn&apos;t part of your role.</EmptyState></div>;
+}
