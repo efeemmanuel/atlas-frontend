@@ -31,7 +31,7 @@ export function Notice({ tone = 'bad', title, children }: { tone?: Tone; title?:
 const STATUS_TONE: Record<string, Tone> = {
   delivered: 'ok', fulfilled: 'ok', received: 'ok', posted: 'ok', confirmed: 'info', active: 'ok', available: 'ok', applied: 'ok',
   in_transit: 'brand', dispatched: 'brand', on_trip: 'brand', ready: 'info', processing: 'brand', assigned: 'info', partially_fulfilled: 'warn',
-  draft: 'neutral', pending: 'neutral', open: 'warn', recount: 'bad', recalled: 'bad', expired: 'bad', low: 'warn', late: 'warn', overdue: 'bad', suspended: 'bad', unavailable: 'warn', returned: 'warn', awaiting_check: 'warn', in_maintenance: 'warn',
+  draft: 'neutral', pending: 'neutral', open: 'warn', recount: 'bad', recalled: 'bad', expired: 'bad', low: 'warn', late: 'warn', overdue: 'bad', suspended: 'bad', unavailable: 'warn', returned: 'warn', accepted: 'ok', revoked: 'neutral', deactivated: 'neutral', awaiting_check: 'warn', in_maintenance: 'warn',
   delivery_failed: 'bad', failed: 'bad', cancelled: 'neutral', voided: 'neutral', rejected: 'bad', inactive: 'neutral', retired: 'neutral',
   critical: 'bad', warning: 'warn', info: 'info',
 };
@@ -83,7 +83,8 @@ export function Toaster({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-80 flex-col gap-2">
+      {/* On the left, and higher on small screens, so it never covers the buttons at the bottom of a drawer. */}
+      <div aria-live="polite" className="pointer-events-none fixed bottom-24 left-4 lg:bottom-4 z-[60] flex w-80 flex-col gap-2">
         {items.map((t) => {
           const I = ICON[t.tone];
           return (

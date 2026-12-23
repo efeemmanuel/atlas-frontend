@@ -56,7 +56,7 @@ export function ShipmentForm({ shipment: x, orderId, onClose, onSaved }: { shipm
         receiverName: text(f.receiverName),
         receiverPhone: text(f.receiverPhone),
         receiverEmail: text(f.receiverEmail),
-        ...(f.plannedDispatchAt && { plannedDispatchAt: fromLocalInput(f.plannedDispatchAt, zone) }),
+        plannedDispatchAt: f.plannedDispatchAt ? fromLocalInput(f.plannedDispatchAt, zone) : null,
         expectedDeliveryFrom: text(f.expectedDeliveryFrom),
         expectedDeliveryTo: text(f.expectedDeliveryTo),
         note: text(f.note),
@@ -100,8 +100,7 @@ export function ShipmentForm({ shipment: x, orderId, onClose, onSaved }: { shipm
         <Input label="Receiver phone" type="tel" maxLength={20} help="The delivery code is sent here" placeholder={o?.deliveryContactPhone ?? ''} {...bind('receiverPhone')} />
       </div>
       <Input label="Receiver email" type="email" maxLength={254} {...bind('receiverEmail')} />
-      {/* The API can't clear this once set, so it can be changed but not emptied. */}
-      <Input label="Planned to leave" type="datetime-local" required={!!x?.plannedDispatchAt} {...bind('plannedDispatchAt')} />
+      <Input label="Planned to leave" type="datetime-local" {...bind('plannedDispatchAt')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Deliver from" type="date" {...bind('expectedDeliveryFrom')} />
         <Input label="Deliver by" type="date" min={f.expectedDeliveryFrom || undefined} {...bind('expectedDeliveryTo')} />

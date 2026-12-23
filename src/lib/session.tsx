@@ -42,8 +42,10 @@ interface Session {
   setMode: (m: Mode) => void;
   /** Animations allowed: business switch on and the device doesn't ask for reduced motion. */
   motion: boolean;
-  /** Re-read branding after an admin changes the appearance. */
+  /** Re-read branding after an admin changes the appearance, business details or modules. */
   reloadBranding: () => Promise<void>;
+  /** Re-read the branches after one is added or changed. */
+  reloadBranches: () => Promise<void>;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -97,6 +99,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setData((d) => (d ? { ...d, branding, modules: new Set(branding.modules) } : d));
   }, []);
 
+  const reloadBranches = useCallback(async () => {
+    const branches = (await api('/branches?limit=100')).data;
+    setData((d) => (d ? { ...d, branches } : d));
+  }, []);
+
   const setBranchId = useCallback((id: string) => {
     localStorage.setItem('atlas.branch', id);
     setBranchIdState(id);
@@ -114,7 +121,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const can = (p?: string | string[]) => !p || (Array.isArray(p) ? p.some((k) => data.perms.has(k)) : data.perms.has(p));
   const canEverywhere = (p: string) => data.everywhere.has(p);
   const moduleOn = (k?: string) => !k || data.modules.has(k);
-  return <SessionContext.Provider value={{ ...data, branchId, setBranchId, can, canEverywhere, moduleOn, signOut, mode, setMode, motion: motionAllowed(data.branding.animations), reloadBranding }}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={{ ...data, branchId, setBranchId, can, canEverywhere, moduleOn, signOut, mode, setMode, motion: motionAllowed(data.branding.animations), reloadBranding, reloadBranches }}>{children}</SessionContext.Provider>;
 }
 
 /** Shown for the moment the account loads. */

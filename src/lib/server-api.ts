@@ -2,11 +2,17 @@
  * Server-only helpers: talk to the Atlas API and keep the tokens in httpOnly cookies.
  * The browser never sees a token; it calls /api/... on this app, which adds it here.
  */
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 export const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
 export const ACCESS = 'atlas_at';
 export const REFRESH = 'atlas_rt';
+
+/** The visitor's address, passed on so the API limits each visitor and not this whole app (see TRUST_PROXY there). */
+export async function visitor(): Promise<Record<string, string>> {
+  const from = (await headers()).get('x-forwarded-for');
+  return from ? { 'x-forwarded-for': from } : {};
+}
 
 const cookieBase = { httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production', path: '/' };
 
@@ -33,7 +39,7 @@ const refreshes = new Map<string, Promise<Tokens | Response>>();
 const KEEP_MS = 30_000;
 
 async function requestTokens(refreshToken: string): Promise<Tokens | Response> {
-  const res = await fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
+  const res = await fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
   return res.ok ? res.json() : res;
 }
 
@@ -65,7 +71,7 @@ export async function callApi(path: string, init: { method?: string; body?: Body
     const token = (await cookies()).get(ACCESS)?.value;
     return fetch(`${API_URL}${path}`, {
       method: init.method ?? 'GET',
-      headers: { ...(init.contentType ? { 'content-type': init.contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: { ...(await visitor()), ...(init.contentType ? { 'content-type': init.contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: init.body ?? undefined,
       cache: 'no-store',
     });

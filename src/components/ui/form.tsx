@@ -57,6 +57,16 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   );
 });
 
+/** One choice in a list where several can be ticked. */
+export function Checkbox({ label, help, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; help?: string }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 text-sm text-fg has-[:disabled]:cursor-default">
+      <input type="checkbox" {...rest} className="mt-0.5 h-4 w-4 shrink-0 accent-brand outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60" />
+      <span>{label}{help && <span className="block text-xs text-muted">{help}</span>}</span>
+    </label>
+  );
+}
+
 /** An on/off switch (for settings). */
 export function Switch({ checked, onChange, label, help, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: string; disabled?: boolean }) {
   return (
@@ -71,7 +81,7 @@ export function Switch({ checked, onChange, label, help, disabled }: { checked: 
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${checked ? 'bg-brand' : 'bg-line'} disabled:opacity-50`}
+        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${checked ? 'bg-brand' : 'bg-muted/40'} disabled:opacity-50`}
       >
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
       </button>
