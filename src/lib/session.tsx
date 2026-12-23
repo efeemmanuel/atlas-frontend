@@ -33,6 +33,8 @@ interface Session {
   branchId: string;
   setBranchId: (id: string) => void;
   can: (permission?: string | string[]) => boolean;
+  /** Holds the permission for every branch, not just some (a few actions need that, e.g. recalling a batch). */
+  canEverywhere: (permission: string) => boolean;
   moduleOn: (key?: string) => boolean;
   signOut: () => Promise<void>;
   /** This user's light / dark choice. */
@@ -53,17 +55,17 @@ export function useSession() {
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<{ user: Session['user']; tenant: Session['tenant']; branding: Branding; branches: Branch[]; perms: Set<string>; modules: Set<string> }>();
+  const [data, setData] = useState<{ user: Session['user']; tenant: Session['tenant']; branding: Branding; branches: Branch[]; perms: Set<string>; everywhere: Set<string>; modules: Set<string> }>();
   const [error, setError] = useState('');
   const [branchId, setBranchIdState] = useState('');
 
   useEffect(() => {
     (async () => {
       try {
-        const [me, perms, branding] = await Promise.all([api('/auth/me'), api<{ key: string }[]>('/auth/me/permissions'), api<Branding>('/settings/branding')]);
+        const [me, perms, branding] = await Promise.all([api('/auth/me'), api<{ key: string; branches: 'all' | string[] }[]>('/auth/me/permissions'), api<Branding>('/settings/branding')]);
         const permSet = new Set(perms.map((p) => p.key));
         const branches = permSet.has('branches.view') ? (await api('/branches?limit=100')).data : [];
-        setData({ user: me.user, tenant: me.tenant, branding, branches, perms: permSet, modules: new Set(branding.modules) });
+        setData({ user: me.user, tenant: me.tenant, branding, branches, perms: permSet, everywhere: new Set(perms.filter((p) => p.branches === 'all').map((p) => p.key)), modules: new Set(branding.modules) });
         setBranchIdState(localStorage.getItem('atlas.branch') ?? '');
       } catch (e) {
         setError((e as Error).message);
@@ -110,8 +112,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   if (!data) return <BootScreen />;
 
   const can = (p?: string | string[]) => !p || (Array.isArray(p) ? p.some((k) => data.perms.has(k)) : data.perms.has(p));
+  const canEverywhere = (p: string) => data.everywhere.has(p);
   const moduleOn = (k?: string) => !k || data.modules.has(k);
-  return <SessionContext.Provider value={{ ...data, branchId, setBranchId, can, moduleOn, signOut, mode, setMode, motion: motionAllowed(data.branding.animations), reloadBranding }}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={{ ...data, branchId, setBranchId, can, canEverywhere, moduleOn, signOut, mode, setMode, motion: motionAllowed(data.branding.animations), reloadBranding }}>{children}</SessionContext.Provider>;
 }
 
 /** Shown for the moment the account loads. */

@@ -75,7 +75,8 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
   useEscape(open, onClose);
   const ref = useFocusIn(open);
   if (!open) return null;
-  return (
+  // On <body> for the same reason as Dialog.
+  return createPortal(
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="panel absolute inset-y-2 right-2 flex w-[min(480px,calc(100vw-16px))] flex-col !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] outline-none">
@@ -86,7 +87,8 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
         <div className="flex-1 space-y-4 overflow-y-auto p-5">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-line p-4">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -114,7 +116,7 @@ export function Menu({ trigger, children, align = 'right' }: { trigger: (open: b
 
 export function MenuItem({ icon, children, onClick, danger }: { icon?: ReactNode; children: ReactNode; onClick?: () => void; danger?: boolean }) {
   return (
-    <button role="menuitem" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-left text-sm outline-none hover:bg-surface-2 focus-visible:bg-surface-2 [&>svg]:h-4 [&>svg]:w-4 ${danger ? 'text-bad' : 'text-fg'}`}>
+    <button type="button" role="menuitem" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-left text-sm outline-none hover:bg-surface-2 focus-visible:bg-surface-2 [&>svg]:h-4 [&>svg]:w-4 ${danger ? 'text-bad' : 'text-fg'}`}>
       {icon}
       {children}
     </button>

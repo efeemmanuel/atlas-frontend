@@ -151,6 +151,7 @@ export function OrderForm({ order: o, products = {}, locations = {}, onClose, on
               <SearchSelect
                 label="Ship from"
                 required={needsWarehouse}
+                none={needsWarehouse ? undefined : 'Not set'}
                 placeholder="Search warehouses and stores"
                 value={l.from}
                 onChange={(w) => setLine(l.key, { from: w })}

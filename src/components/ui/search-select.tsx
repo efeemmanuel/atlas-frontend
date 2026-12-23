@@ -15,13 +15,17 @@ export interface Option {
   note?: string;
 }
 
-export function SearchSelect({ label, value, onChange, url, toOption, placeholder = 'Type to search…', help, required, disabled }: {
+export function SearchSelect<O extends Option>({ label, hideLabel, none, value, onChange, url, toOption, placeholder = 'Type to search…', help, required, disabled }: {
   label: string;
+  /** For filters: the label is only read out, not shown. */
+  hideLabel?: boolean;
+  /** Adds a first choice that clears the value, e.g. "All products". */
+  none?: string;
   value: Option | null;
-  onChange: (o: Option) => void;
+  onChange: (o: O | null) => void;
   /** The list address for a search text, e.g. (q) => `/products?search=${q}`. The text is already URL-safe. */
   url: (q: string) => string;
-  toOption: (row: any) => Option;
+  toOption: (row: any) => O;
   placeholder?: string;
   help?: string;
   required?: boolean;
@@ -47,7 +51,9 @@ export function SearchSelect({ label, value, onChange, url, toOption, placeholde
   }, [open, address]);
 
   const ready = got?.address === address ? got : undefined;
-  const options = (ready?.rows ?? []).map(toOption);
+  const found: (O | null)[] = (ready?.rows ?? []).map(toOption);
+  // null is the "none" choice; it steps aside while searching.
+  const options = none && ready && !typed.trim() ? [null, ...found] : found;
   useEffect(() => {
     if (open) list.current?.scrollIntoView({ block: 'nearest' });
   }, [open, ready]);
@@ -58,7 +64,7 @@ export function SearchSelect({ label, value, onChange, url, toOption, placeholde
     setAt(0);
     setOpen(true);
   };
-  const pick = (o: Option) => {
+  const pick = (o: O | null) => {
     onChange(o);
     setOpen(false);
   };
@@ -69,7 +75,7 @@ export function SearchSelect({ label, value, onChange, url, toOption, placeholde
       else setAt((n) => Math.max(0, Math.min(options.length - 1, n + (e.key === 'ArrowDown' ? 1 : -1))));
     } else if (open && e.key === 'Enter') {
       e.preventDefault();
-      if (options[at]) pick(options[at]);
+      if (at < options.length) pick(options[at]);
     } else if (open && e.key === 'Escape') {
       e.stopPropagation(); // close the list, not the drawer around it
       setOpen(false);
@@ -79,7 +85,8 @@ export function SearchSelect({ label, value, onChange, url, toOption, placeholde
   return (
     <div className="relative">
       <Input
-        label={label}
+        label={hideLabel ? undefined : label}
+        aria-label={hideLabel ? label : undefined}
         help={help}
         required={required}
         disabled={disabled}
@@ -88,7 +95,7 @@ export function SearchSelect({ label, value, onChange, url, toOption, placeholde
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
-        aria-activedescendant={open && options[at] ? `${listId}-${at}` : undefined}
+        aria-activedescendant={open && at < options.length ? `${listId}-${at}` : undefined}
         autoComplete="off"
         placeholder={open && value ? value.label : placeholder}
         value={open ? typed : (value?.label ?? '')}
@@ -100,9 +107,9 @@ export function SearchSelect({ label, value, onChange, url, toOption, placeholde
       {open && (
         <ul ref={list} id={listId} role="listbox" aria-label={label} className="panel absolute inset-x-0 z-10 mt-1 max-h-60 overflow-y-auto !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-1.5 text-sm">
           {options.map((o, i) => (
-            <li key={o.id} id={`${listId}-${i}`} role="option" aria-selected={i === at} onMouseEnter={() => setAt(i)} onMouseDown={(e) => { e.preventDefault(); pick(o); }} className={`cursor-pointer rounded-ctl px-3 py-2 text-fg ${i === at ? 'bg-brand-soft' : ''}`}>
-              {o.label}
-              {o.note && <span className="block text-xs text-muted">{o.note}</span>}
+            <li key={o?.id ?? 'none'} id={`${listId}-${i}`} role="option" aria-selected={i === at} onMouseEnter={() => setAt(i)} onMouseDown={(e) => { e.preventDefault(); pick(o); }} className={`cursor-pointer rounded-ctl px-3 py-2 text-fg ${i === at ? 'bg-brand-soft' : ''}`}>
+              {o?.label ?? none}
+              {o?.note && <span className="block text-xs text-muted">{o.note}</span>}
             </li>
           ))}
           {!options.length && <li className={`px-3 py-2 ${ready?.error ? 'text-bad' : 'text-muted'}`}>{!ready ? 'Searching…' : ready.error || 'No match.'}</li>}

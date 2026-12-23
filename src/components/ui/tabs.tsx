@@ -7,6 +7,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
     <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
       {items.map((i) => (
         <button
+          type="button"
           key={i.value}
           role="tab"
           aria-selected={value === i.value}
@@ -27,6 +28,7 @@ export function Segmented<T extends string>({ value, onChange, items, label }: {
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-line bg-surface-2 p-1">
       {items.map((i) => (
         <button
+          type="button"
           key={i.value}
           role="radio"
           aria-checked={value === i.value}

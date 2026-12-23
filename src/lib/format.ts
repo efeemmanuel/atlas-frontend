@@ -16,6 +16,10 @@ export function when(t: string, timeZone?: string) {
 export function day(d: string) {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
 }
+/** A change in stock with its sign: "+5", "-3". */
+export function signed(n: number) {
+  return `${n > 0 ? '+' : ''}${num(n)}`;
+}
 /** Today in the business's timezone, as YYYY-MM-DD. */
 export function todayIn(timeZone?: string) {
   return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date());

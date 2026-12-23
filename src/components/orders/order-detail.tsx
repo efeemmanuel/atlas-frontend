@@ -1,7 +1,7 @@
 /** One order in a Drawer: customer, delivery, lines, history. Drafts can be confirmed and edited; open orders cancelled. */
 'use client';
-import { ReactNode, useEffect, useState } from 'react';
-import { Badge, Button, Confirm, Dialog, Drawer, Notice, Skeleton, Textarea, useToast } from '@/components/ui';
+import { useEffect, useState } from 'react';
+import { Badge, Button, Confirm, Dialog, Drawer, Fact, Facts, Notice, Skeleton, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { addressLine, day, exactMoney, num, when, words } from '@/lib/format';
 import { useRecords, useSave } from '@/lib/records';
@@ -78,7 +78,7 @@ export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: 
               <span className="text-xl font-semibold text-fg">{exactMoney(o.total, o.currency)}</span>
             </div>
             {o.cancelReason && <Notice tone="neutral" title="Cancelled">{o.cancelReason}</Notice>}
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+            <Facts>
               {s.can('partners.view') && <Fact label="Customer">{nameOf(customers, o.customerPartnerId) ?? '—'}</Fact>}
               {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === o.branchId)?.name ?? '—'}</Fact>}
               <Fact label="Order date">{day(o.orderDate)}</Fact>
@@ -87,7 +87,7 @@ export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: 
               <Fact label="Delivery contact">{[o.deliveryContactName, o.deliveryContactPhone].filter(Boolean).join(' · ') || '—'}</Fact>
               {o.customerReference && <Fact label="Customer reference">{o.customerReference}</Fact>}
               {o.note && <Fact label="Note">{o.note}</Fact>}
-            </dl>
+            </Facts>
 
             <section className="border-t border-line pt-4">
               <h3 className="mb-2 text-sm font-semibold text-fg">Products</h3>
@@ -141,14 +141,5 @@ export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: 
         <Textarea label="Reason" required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Dialog>
     </>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 break-words text-fg">{children}</dd>
-    </div>
   );
 }
