@@ -4,7 +4,7 @@
  * (The API still checks both on every call.)
  */
 import {
-  ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, Factory, FileBarChart, Handshake, LayoutDashboard, LucideIcon,
+  ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LucideIcon,
   MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Warehouse,
 } from 'lucide-react';
 
@@ -34,6 +34,7 @@ export const NAV: NavSection[] = [
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
       { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check'] },
+      { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.manage', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
       { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.use' },
       { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.use' },
       { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
