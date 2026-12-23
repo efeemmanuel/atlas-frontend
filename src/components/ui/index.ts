@@ -2,6 +2,7 @@
 export * from './button';
 export * from './facts';
 export * from './feedback';
+export * from './file-picker';
 export * from './form';
 export * from './form-dialog';
 export * from './form-drawer';

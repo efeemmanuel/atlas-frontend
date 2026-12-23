@@ -14,6 +14,8 @@ import { api } from '@/lib/api';
 import { Mode } from '@/lib/appearance';
 import { HOME, NAV, NavItem, NavSection, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
+import { onAlertsChanged } from './alerts/types';
+import { SearchBox } from './search-box';
 import { EmptyState, ListSelect, Menu, MenuItem, PageNotFound, Toaster } from './ui';
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -99,7 +101,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
             <button onClick={() => setSearchOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-ctl border border-line bg-surface-2 px-3 text-sm text-muted transition hover:text-fg sm:max-w-xs">
               <Search className="h-4 w-4 shrink-0" />
-              <span className="truncate">Search screens…</span>
+              <span className="truncate">Search…</span>
               <kbd className="ml-auto hidden rounded border border-line px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
             </button>
 
@@ -143,7 +145,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
-      {searchOpen && <SearchScreens sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
+      {searchOpen && <SearchBox sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
     </Toaster>
   );
 }
@@ -224,64 +226,17 @@ function AlertBell() {
     const load = () => api('/alerts?status=open&limit=1').then((r) => setN(r.total ?? 0)).catch(() => null);
     load();
     const t = setInterval(load, 60_000);
-    return () => clearInterval(t);
+    const off = onAlertsChanged(load);
+    return () => {
+      clearInterval(t);
+      off();
+    };
   }, []);
   return (
     <Link href="/alerts" className="relative rounded-ctl p-2.5 text-fg hover:bg-surface-2" aria-label={`Alerts${n ? `: ${n} open` : ''}`}>
       <Bell className="h-[18px] w-[18px]" />
       {!!n && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10px] font-semibold text-white">{n > 99 ? '99+' : n}</span>}
     </Link>
-  );
-}
-
-/** Ctrl+K: jump to any screen this user can open. */
-function SearchScreens({ sections, home, onClose }: { sections: NavSection[]; home: NavItem | null; onClose: () => void }) {
-  const router = useRouter();
-  const [q, setQ] = useState('');
-  const [at, setAt] = useState(0);
-  const all = [...(home ? [{ ...home, group: '' }] : []), ...sections.flatMap((s) => s.items.map((i) => ({ ...i, group: s.section })))];
-  const hits = all.filter((i) => `${i.label} ${i.group}`.toLowerCase().includes(q.toLowerCase()));
-  const go = (href: string) => {
-    router.push(href);
-    onClose();
-  };
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div role="dialog" aria-label="Search screens" className="panel rise relative w-full max-w-lg overflow-hidden !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))]">
-        <div className="flex items-center gap-3 border-b border-line px-4">
-          <Search className="h-4 w-4 text-muted" />
-          <input
-            autoFocus
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setAt(0); }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose();
-              if (e.key === 'ArrowDown') setAt((a) => Math.min(a + 1, hits.length - 1));
-              if (e.key === 'ArrowUp') setAt((a) => Math.max(a - 1, 0));
-              if (e.key === 'Enter' && hits[at]) go(hits[at].href);
-            }}
-            placeholder="Go to…"
-            className="h-14 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-muted"
-          />
-        </div>
-        <ul className="max-h-80 overflow-y-auto p-2">
-          {hits.map((i, n) => {
-            const I = i.icon;
-            return (
-              <li key={i.href}>
-                <button onMouseEnter={() => setAt(n)} onClick={() => go(i.href)} className={`flex w-full items-center gap-3 rounded-ctl px-3 py-2.5 text-left text-sm ${n === at ? 'bg-brand-soft text-fg' : 'text-fg'}`}>
-                  <I className="h-4 w-4 text-muted" />
-                  <span className="flex-1">{i.label}</span>
-                  {i.group && <span className="text-xs text-muted">{i.group}</span>}
-                </button>
-              </li>
-            );
-          })}
-          {!hits.length && <li className="px-3 py-6 text-center text-sm text-muted">No screen matches “{q}”.</li>}
-        </ul>
-      </div>
-    </div>
   );
 }
 

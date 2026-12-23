@@ -1,5 +1,6 @@
 /** small hooks shared by the list screens (products, customers, locations, orders). */
 'use client';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChangeEvent, useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 
@@ -76,6 +77,21 @@ export function useRecords<T extends { id: string }>(path: string, ids: (string 
   }, [path, missing, listed]);
 
   return got;
+}
+
+/** For lists whose records open in a drawer: an address ending in ?open=<id> opens that record, then clears itself. */
+export function useOpenFromAddress<T>(path: string, open: (record: T) => void, failed: (message: string) => void) {
+  const id = useSearchParams().get('open');
+  const router = useRouter();
+  const page = usePathname();
+  useEffect(() => {
+    if (!id) return;
+    let current = true;
+    api<T>(`${path}/${id}`).then((r) => current && open(r), (e) => current && failed(e.message)).then(() => current && router.replace(page));
+    return () => {
+      current = false;
+    };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Form values, whether they changed, and bind('name') for Input, Select and Textarea. */

@@ -7,6 +7,7 @@ import { DueTab } from '@/components/fleet/due';
 import { makeAndModel, Vehicle, VEHICLE_TYPES, vehicleState } from '@/components/fleet/types';
 import { VehicleForm } from '@/components/fleet/vehicle-form';
 import { Model } from '@/components/three/lazy';
+import { ImportButton } from '@/components/imports/import-button';
 import { Badge, Button, DataTable, EmptyState, Input, Notice, PageHeader, Pager, Panel, Select, Tabs } from '@/components/ui';
 import { num, words } from '@/lib/format';
 import { useDebounced, useList } from '@/lib/records';
@@ -29,7 +30,7 @@ export default function VehiclesPage() {
 
   return (
     <div>
-      <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Your trucks, vans and bikes'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add vehicle</Button>} />
+      <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Your trucks, vans and bikes'} actions={<><ImportButton kind="vehicles" />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add vehicle</Button>}</>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <div className="px-4 pt-2"><Tabs value={tab} onChange={setTab} items={[{ value: 'all', label: 'All vehicles', icon: <Truck /> }, { value: 'due', label: 'Due soon', icon: <CalendarClock /> }]} /></div>

@@ -15,6 +15,7 @@ import { StatusAction } from '@/components/status-action';
 import { useCanWriteReceipts } from '@/components/stock/pickers';
 import type { Receipt } from '@/components/stock/receipt-types';
 import { Model } from '@/components/three/lazy';
+import { ImportButton } from '@/components/imports/import-button';
 import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, ListSelect, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { addressLine, day, exactMoney, words } from '@/lib/format';
@@ -72,7 +73,7 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
 
   return (
     <div>
-      <PageHeader title={k.title} subtitle={branch ? `${k.title} whose home branch is ${branch.name}` : k.about} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/${k.many}/new`)}>Add {k.one}</Button>} />
+      <PageHeader title={k.title} subtitle={branch ? `${k.title} whose home branch is ${branch.name}` : k.about} actions={<><ImportButton kind={k.many} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/${k.many}/new`)}>Add {k.one}</Button>}</>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
 
       <Panel pad={false}>

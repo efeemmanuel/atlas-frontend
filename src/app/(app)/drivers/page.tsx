@@ -7,6 +7,7 @@ import { LicenceDate } from '@/components/fleet/driver-detail';
 import { DriverForm } from '@/components/fleet/driver-form';
 import { Driver, driverState } from '@/components/fleet/types';
 import { Model } from '@/components/three/lazy';
+import { ImportButton } from '@/components/imports/import-button';
 import { Badge, Button, DataTable, EmptyState, Input, Notice, PageHeader, Pager, Panel, Select } from '@/components/ui';
 import { words } from '@/lib/format';
 import { useDebounced, useList } from '@/lib/records';
@@ -28,7 +29,7 @@ export default function DriversPage() {
 
   return (
     <div>
-      <PageHeader title="Drivers" subtitle={branch ? `Drivers of ${branch.name}` : 'The people who take your goods out'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add driver</Button>} />
+      <PageHeader title="Drivers" subtitle={branch ? `Drivers of ${branch.name}` : 'The people who take your goods out'} actions={<><ImportButton kind="drivers" />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add driver</Button>}</>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <div className="flex flex-wrap gap-3 border-b border-line p-4">

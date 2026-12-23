@@ -7,7 +7,7 @@ import { StatusAction } from '@/components/status-action';
 import { Model } from '@/components/three/lazy';
 import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, ListSelect, Notice, Option, PageHeader, Pager, Panel, SearchSelect, Select, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { number, text, useDebounced, useForm, useList, useRecords, useSave } from '@/lib/records';
+import { number, text, useDebounced, useForm, useList, useOpenFromAddress, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 const TYPES = { warehouse: 'Warehouse', store: 'Store', factory_floor: 'Factory floor', third_party_warehouse: 'Third-party warehouse' };
@@ -34,6 +34,8 @@ export default function LocationsPage() {
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState<Location | 'new' | null>(null);
   const list = useList<Location>('/locations', { q: useDebounced(q).trim(), type, status, branchId: s.branchId });
+  const [openError, setOpenError] = useState('');
+  useOpenFromAddress<Location>('/locations', setOpen, setOpenError);
 
   const branch = s.branches.find((b) => b.id === s.branchId);
   // A new location needs a branch to belong to, so the user must be able to see one.
@@ -46,7 +48,7 @@ export default function LocationsPage() {
   return (
     <div>
       <PageHeader title="Locations" subtitle={branch ? `Where ${branch.name} keeps stock` : 'Where your business keeps stock'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add location</Button>} />
-      {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
+      {(list.error || openError) && <div className="mb-4"><Notice>{list.error || openError}</Notice></div>}
 
       <Panel pad={false}>
         <div className="flex flex-wrap gap-3 border-b border-line p-4">

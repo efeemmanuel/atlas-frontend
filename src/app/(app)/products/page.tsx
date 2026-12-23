@@ -4,10 +4,11 @@ import { Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { StatusAction } from '@/components/status-action';
 import { Model } from '@/components/three/lazy';
+import { ImportButton } from '@/components/imports/import-button';
 import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, ListSelect, Notice, PageHeader, Pager, Panel, Select, Switch, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { num } from '@/lib/format';
-import { number, text, useDebounced, useForm, useList, useSave } from '@/lib/records';
+import { number, text, useDebounced, useForm, useList, useOpenFromAddress, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 interface Product {
@@ -38,6 +39,8 @@ export default function ProductsPage() {
   const [units, setUnits] = useState<Unit[]>([]);
   const [setupError, setSetupError] = useState('');
   const list = useList<Product>('/products', { search: useDebounced(q).trim(), categoryId, status });
+  const [openError, setOpenError] = useState('');
+  useOpenFromAddress<Product>('/products', setOpen, setOpenError);
 
   useEffect(() => {
     Promise.all([api('/product-categories'), api('/units')])
@@ -57,8 +60,8 @@ export default function ProductsPage() {
 
   return (
     <div>
-      <PageHeader title="Products" subtitle="Everything your business stocks and sells" actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add product</Button>} />
-      {(list.error || setupError) && <div className="mb-4"><Notice>{list.error || setupError}</Notice></div>}
+      <PageHeader title="Products" subtitle="Everything your business stocks and sells" actions={<><ImportButton kind="products" />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add product</Button>}</>} />
+      {(list.error || setupError || openError) && <div className="mb-4"><Notice>{list.error || setupError || openError}</Notice></div>}
 
       <Panel pad={false}>
         <div className="flex flex-wrap gap-3 border-b border-line p-4">

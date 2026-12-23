@@ -34,6 +34,9 @@ const STATUS_TONE: Record<string, Tone> = {
   draft: 'neutral', pending: 'neutral', open: 'warn', recount: 'bad', recalled: 'bad', expired: 'bad', low: 'warn', late: 'warn', overdue: 'bad', suspended: 'bad', unavailable: 'warn', returned: 'warn', accepted: 'ok', revoked: 'neutral', deactivated: 'neutral', awaiting_check: 'warn', in_maintenance: 'warn',
   delivery_failed: 'bad', failed: 'bad', cancelled: 'neutral', voided: 'neutral', rejected: 'bad', inactive: 'neutral', retired: 'neutral',
   critical: 'bad', warning: 'warn', info: 'info',
+  acknowledged: 'info', closed: 'neutral', opened: 'warn', resolved: 'ok',
+  review: 'warn', saved: 'ok', unreadable: 'bad', discarded: 'neutral',
+  valid: 'info', invalid: 'bad', done: 'ok', skipped: 'neutral',
 };
 
 /** The text colour of a status, for dots and lines that match its Badge. */

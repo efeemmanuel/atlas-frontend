@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { AddEmployee } from '@/components/admin/add-employee';
 import { Invitations } from '@/components/admin/invitations';
 import { Employee } from '@/components/admin/types';
+import { ImportButton } from '@/components/imports/import-button';
 import { Badge, Button, DataTable, EmptyState, Input, Notice, PageHeader, Pager, Panel, Select, Tabs } from '@/components/ui';
 import { ago, words } from '@/lib/format';
 import { useDebounced, useList } from '@/lib/records';
@@ -23,7 +24,7 @@ export default function EmployeesPage() {
 
   return (
     <div>
-      <PageHeader title="Employees" subtitle="The people who can sign in to your business" actions={s.can('employees.invite') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add employee</Button>} />
+      <PageHeader title="Employees" subtitle="The people who can sign in to your business" actions={<><ImportButton kind="employees" />{s.can('employees.invite') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add employee</Button>}</>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <div className="px-4 pt-2"><Tabs value={tab} onChange={setTab} items={[{ value: 'people', label: 'People', icon: <Users /> }, { value: 'invitations', label: 'Invitations', icon: <Mail /> }]} /></div>

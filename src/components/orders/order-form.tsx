@@ -2,12 +2,14 @@
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
 import { Plus, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Button, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchSelect, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { addressLine, exactMoney, num, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { ReadHint } from '@/components/captures/parts';
+import type { Reading } from '@/components/captures/types';
 import { FullOrder, Named } from './types';
 
 interface Line {
@@ -16,13 +18,31 @@ interface Line {
   from: Option | null;
   quantity: string;
   unitPrice: string;
+  /** What was read from the customer's message, when the order starts from one. */
+  read?: Reading;
+}
+/** An order read from a message: what to fill in, what was read, and where saving goes. */
+export interface OrderStart {
+  path: string;
+  source: ReactNode;
+  actions: ReactNode;
+  customer: Option | null;
+  customerRead: Reading;
+  addressId: string;
+  addressRead: Reading;
+  contactName: string;
+  contactPhone: string;
+  to: string;
+  reference: string;
+  note: string;
+  lines: Line[];
 }
 interface Address { id: string; type: 'billing' | 'delivery'; isDefault: boolean; label: string | null; line1: string; line2: string | null; city: string | null; state: string | null }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const lineTotal = (l: Line) => round2(Number(l.quantity) * Number(l.unitPrice)) || 0;
 
-export function OrderForm({ order: o, customer: startWith = null, products = {}, locations = {}, onClose, onSaved }: { order?: FullOrder; customer?: Option | null; products?: Record<string, Named | null>; locations?: Record<string, Named | null>; onClose: () => void; onSaved: (order: FullOrder) => void }) {
+export function OrderForm({ order: o, start, customer: startWith = null, products = {}, locations = {}, onClose, onSaved }: { order?: FullOrder; start?: OrderStart; customer?: Option | null; products?: Record<string, Named | null>; locations?: Record<string, Named | null>; onClose: () => void; onSaved: (order: FullOrder) => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
@@ -34,22 +54,22 @@ export function OrderForm({ order: o, customer: startWith = null, products = {},
 
   const { f, set, bind, dirty } = useForm({
     branchId: o?.branchId ?? branch?.id ?? '',
-    customer: startWith,
-    addressId: '',
-    contactName: o?.deliveryContactName ?? '',
-    contactPhone: o?.deliveryContactPhone ?? '',
+    customer: start?.customer ?? startWith,
+    addressId: start?.addressId ?? '',
+    contactName: o?.deliveryContactName ?? start?.contactName ?? '',
+    contactPhone: o?.deliveryContactPhone ?? start?.contactPhone ?? '',
     orderDate: o?.orderDate ?? todayIn(s.branding.timezone),
     from: o?.expectedDeliveryFrom ?? '',
-    to: o?.expectedDeliveryTo ?? '',
-    reference: o?.customerReference ?? '',
-    note: o?.note ?? '',
+    to: o?.expectedDeliveryTo ?? start?.to ?? '',
+    reference: o?.customerReference ?? start?.reference ?? '',
+    note: o?.note ?? start?.note ?? '',
     lines: (o?.lines.map((l) => ({
       key: l.lineNumber,
       product: { id: l.productId, label: products[l.productId]?.name ?? 'Current product' },
       from: l.shipFromLocationId ? { id: l.shipFromLocationId, label: locations[l.shipFromLocationId]?.name ?? 'Current location' } : null,
       quantity: String(l.quantity),
       unitPrice: String(l.unitPrice),
-    })) ?? [{ key: 1, product: null, from: null, quantity: '', unitPrice: '' }]) as Line[],
+    })) ?? start?.lines ?? [{ key: 1, product: null, from: null, quantity: '', unitPrice: '' }]) as Line[],
   });
 
   // The chosen customer's addresses.
@@ -86,7 +106,7 @@ export function OrderForm({ order: o, customer: startWith = null, products = {},
         note: text(f.note),
         lines: f.lines.map((l) => ({ productId: l.product?.id, shipFromLocationId: l.from?.id ?? null, quantity: Number(l.quantity), unitPrice: Number(l.unitPrice) })),
       };
-      const saved = await api<FullOrder>(o ? `/orders/${o.id}` : '/orders', { method: o ? 'PATCH' : 'POST', body });
+      const saved = start ? (await api<{ order: FullOrder }>(start.path, { method: 'POST', body })).order : await api<FullOrder>(o ? `/orders/${o.id}` : '/orders', { method: o ? 'PATCH' : 'POST', body });
       toast(o ? `${saved.number} saved.` : `${saved.number} created as a draft.`);
       onSaved(saved);
     });
@@ -122,7 +142,8 @@ export function OrderForm({ order: o, customer: startWith = null, products = {},
   );
 
   return (
-    <FormPage summary={summary} back={{ href: '/orders', label: 'Orders' }} title={o ? `Edit ${o.number}` : 'New order'} submitLabel={o ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
+    <FormPage summary={summary} back={start ? { href: '/ai-orders', label: 'AI orders' } : { href: '/orders', label: 'Orders' }} title={o ? `Edit ${o.number}` : start ? 'Check this order' : 'New order'} actions={start?.actions} submitLabel={o ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
+      {start?.source}
       <FormSection title="Customer and delivery">
       <ListSelect label="Branch" required disabled={!!o} options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />
       <SearchSelect
@@ -135,16 +156,18 @@ export function OrderForm({ order: o, customer: startWith = null, products = {},
         url={(q) => `/partners?role=customer&status=active&q=${q}`}
         toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })}
       />
+      <ReadHint reading={start?.customerRead} chosen={!!f.customer} onPick={(id, label) => set({ customer: { id, label }, addressId: '' })} />
       {customer?.error && <Notice>{customer.error}</Notice>}
       {customer && !customer.error && !o && !byDefault && (
         <Notice tone="warn">{customer.addresses.length ? `${customer.name} has no delivery address. Choose another address below.` : `${customer.name} has no address yet. Add one on the Customers screen first.`}</Notice>
       )}
       {customer && (o || customer.addresses.length > 0) && (
-        <Select label="Deliver to" required={!o && !byDefault} {...bind('addressId')}>
+        <Select label="Deliver to" required={!o && !byDefault} {...bind('addressId')} value={!o && f.addressId === byDefault?.id ? '' : f.addressId}>
           {o ? <option value="">{addressLine(o.deliveryAddress)}</option> : <option value="" disabled={!byDefault}>{byDefault ? addressLine(byDefault) : 'Choose…'}</option>}
           {customer.addresses.filter((a) => o || a !== byDefault).map((a) => <option key={a.id} value={a.id}>{addressLine(a)}{a.type === 'billing' ? ' (billing)' : ''}</option>)}
         </Select>
       )}
+      <ReadHint reading={start?.addressRead} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Delivery contact" maxLength={150} help={o ? undefined : "Blank uses the address's contact"} {...bind('contactName')} />
         <Input label="Contact phone" type="tel" maxLength={20} {...bind('contactPhone')} />
@@ -175,6 +198,7 @@ export function OrderForm({ order: o, customer: startWith = null, products = {},
               </div>
               {f.lines.length > 1 && <Button size="icon" variant="ghost" aria-label={`Remove line ${i + 1}`} icon={<Trash2 className="h-4 w-4" />} onClick={() => set({ lines: f.lines.filter((x) => x.key !== l.key) })} />}
             </div>
+            <ReadHint reading={l.read} chosen={!!l.product} onPick={(id, label) => setLine(l.key, { product: { id, label } })} />
             <div className={`grid grid-cols-2 gap-3 ${canPickWarehouse ? 'md:grid-cols-4' : ''}`}>
               <Input label="Quantity" type="number" required min={0.001} step="0.001" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} />
               <Input label={`Unit price (${currency})`} type="number" required min={0} step="0.01" value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} />
