@@ -5,6 +5,7 @@
  *   A screen the user can't open is not shown at all, even by typing its address.
  */
 'use client';
+import { toBranch } from '@/components/fleet/branch-field';
 import { Bell, ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -13,7 +14,7 @@ import { api } from '@/lib/api';
 import { Mode } from '@/lib/appearance';
 import { HOME, NAV, NavItem, NavSection, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
-import { EmptyState, Menu, MenuItem, PageNotFound, Toaster } from './ui';
+import { EmptyState, ListSelect, Menu, MenuItem, PageNotFound, Toaster } from './ui';
 
 export function Shell({ children }: { children: ReactNode }) {
   const s = useSession();
@@ -103,10 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
 
             {s.branches.length > 1 && (
-              <select value={s.branchId} onChange={(e) => s.setBranchId(e.target.value)} className="hidden h-10 rounded-ctl border border-line bg-surface px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-brand-soft sm:block" aria-label="Branch">
-                <option value="">All my branches</option>
-                {s.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+              <div className="hidden w-52 sm:block"><ListSelect label="Branch" hideLabel none="All my branches" placeholder="Search branches" options={s.branches.map(toBranch)} value={s.branchId} onChange={s.setBranchId} /></div>
             )}
 
             <div className="ml-auto flex items-center gap-1">

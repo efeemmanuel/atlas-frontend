@@ -38,7 +38,7 @@ export default function ShipmentsPage() {
       <Panel pad={false}>
         <div className="px-4 pt-2"><Tabs value={tab} onChange={setTab} items={[{ value: '', label: 'All' }, { value: 'late', label: 'Late' }, ...STATUSES.map((k) => ({ value: k as string, label: words(k) }))]} /></div>
         <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
-          {seesDrivers && <div className="min-w-52 max-w-sm flex-1"><SearchSelect label="Driver" hideLabel none="All drivers" placeholder="All drivers" value={driver} onChange={setDriver} url={(q) => `/drivers?limit=20&q=${q}`} toOption={(d) => ({ id: d.id, label: d.fullName, note: d.code })} /></div>}
+          {seesDrivers && <div className="min-w-52 max-w-sm flex-1"><SearchSelect label="Driver" hideLabel none="All drivers" placeholder="All drivers" value={driver} onChange={setDriver} url={(q) => `/drivers?q=${q}`} toOption={(d) => ({ id: d.id, label: d.fullName, note: d.code })} /></div>}
           <div className="flex items-center gap-2 text-sm text-muted">
             <Input type="date" aria-label="Created from" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
             to

@@ -98,7 +98,7 @@ export function ShipmentForm({ shipment: x, orderId, onClose, onSaved }: { shipm
           placeholder="Search confirmed orders by number"
           value={picked ?? (o ? { id: o.id, label: o.number } : null)}
           onChange={(p) => { setPicked(p); setLoadError(''); set({ quantities: {} }); }}
-          url={(q) => `/orders?limit=50${s.branchId ? `&branchId=${s.branchId}` : ''}&q=${q}`}
+          url={(q) => `/orders?q=${q}${s.branchId ? `&branchId=${s.branchId}` : ''}`}
           toOption={(r) => ({ id: r.id, label: r.number, note: [words(r.status), r.deliveryContactName].filter(Boolean).join(' · ') })}
         />
       )}

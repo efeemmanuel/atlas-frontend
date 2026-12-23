@@ -2,6 +2,9 @@
 'use client';
 import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { ShipmentCosts } from '@/components/costs/shipment-costs';
+import { RelatedHandovers } from '@/components/handovers/related-handovers';
+import { StartHandover } from '@/components/handovers/start-handover';
 import { period } from '@/components/orders/types';
 import { Badge, Button, Fact, Facts, Menu, MenuItem, Notice, Panel, RecordPage, Steps, TextLink, Timeline } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -30,6 +33,7 @@ export function ShipmentDetail({ id }: { id: string }) {
 
   const seesPlaces = s.moduleOn('locations') && s.can('locations.view');
   const orders = useRecords<{ id: string; number: string }>('/orders', s.moduleOn('orders') && s.can('orders.view') ? [x?.orderId] : []);
+  const transfers = useRecords<{ id: string; number: string }>('/transfers', s.moduleOn('transfers') && s.can('transfers.view') ? [x?.transferId] : []);
   const products = useRecords<Named>('/products', s.can('products.view') ? (x?.lines ?? []).map((l) => l.productId) : []);
   const locations = useRecords<Named>('/locations', seesPlaces ? [x?.originLocationId, x?.destinationLocationId] : []);
   const drivers = useRecords<{ id: string; fullName: string; phone: string }>('/drivers', s.can('drivers.view') ? [x?.driverId] : []);
@@ -38,7 +42,12 @@ export function ShipmentDetail({ id }: { id: string }) {
   const nameOf = (productId: string, lineNumber: number) => products[productId]?.name ?? `Line ${lineNumber}`;
 
   const can = { manage: s.can('shipments.manage'), links: s.can('pod.record') };
-  const { main, more } = x ? actionsFor(x, can) : { main: undefined, more: [] };
+  // Where two people must count the load, dispatching becomes a handover, which has its own permission.
+  const counts = s.branding.checks.shipmentLoading;
+  const countsLoad = counts && !!x && ['assigned', 'ready'].includes(x.status) && s.canAt('handovers.make', x.branchId);
+  const steps = x ? actionsFor(x, can) : { main: undefined, more: [] };
+  const main = counts && steps.main === 'dispatch' ? undefined : steps.main;
+  const more = steps.more;
   const rows = (x?.lines ?? []).map((l) => ({ id: l.id, label: nameOf(l.productId, l.lineNumber), unit: products[l.productId]?.unitCode ?? '', expected: l.quantityLoaded ?? l.quantityPlanned }));
   const delay = reasons.find((r) => r.id === x?.delayReasonId)?.name;
 
@@ -59,6 +68,7 @@ export function ShipmentDetail({ id }: { id: string }) {
               </Menu>
             )}
             {x?.status === 'draft' && can.manage && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
+            {countsLoad && <Button onClick={() => setAction('dispatch')}>Count the load</Button>}
             {main && <Button onClick={() => setAction(main)}>{LABELS[main]}</Button>}
           </>
         }
@@ -74,7 +84,7 @@ export function ShipmentDetail({ id }: { id: string }) {
             {(x.late || x.onTime === false) && (x.delayReasonId ? <Notice tone="warn" title={`Late: ${delay ?? 'reason recorded'}`}>{x.delayNote}</Notice> : <Notice tone="warn">This shipment is late and has no reason yet.</Notice>)}
             <Panel title="Details">
               <Facts>
-                <Fact label={x.orderId ? 'Order' : 'Source'}>{!x.orderId ? 'Stock transfer' : orders[x.orderId] ? <TextLink href={`/orders/${x.orderId}`}>{orders[x.orderId]!.number}</TextLink> : '—'}</Fact>
+                <Fact label={x.orderId ? 'Order' : 'Transfer'}>{x.transferId ? (transfers[x.transferId] ? <TextLink href={`/transfers/${x.transferId}`}>{transfers[x.transferId]!.number}</TextLink> : 'Stock transfer') : !x.orderId ? '—' : orders[x.orderId] ? <TextLink href={`/orders/${x.orderId}`}>{orders[x.orderId]!.number}</TextLink> : '—'}</Fact>
                 <Fact label="Expected delivery">{period(x)}</Fact>
                 {seesPlaces && x.originLocationId && <Fact label="Leaves from">{locations[x.originLocationId]?.name ?? '—'}</Fact>}
                 <Fact label="Going to">{x.destinationAddress ? addressLine(x.destinationAddress) : ((x.destinationLocationId && locations[x.destinationLocationId]?.name) || '—')}</Fact>
@@ -104,11 +114,14 @@ export function ShipmentDetail({ id }: { id: string }) {
                 ))}
               </ul>
             </Panel>
+            {counts && x.status !== 'draft' && <RelatedHandovers sourceId={x.id} />}
             {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={can.links} />}
+            {s.moduleOn('costs') && s.can('costs.view') && <ShipmentCosts shipmentId={x.id} branchId={x.branchId} cancelled={x.status === 'cancelled'} />}
           </>
         )}
       </RecordPage>
-      {x && action && <ActionDialog action={action} shipment={x} rows={rows} delayReasons={reasons} onClose={() => setAction(null)} onDone={() => { setAction(null); load(); }} />}
+      {x && action === 'dispatch' && counts && <StartHandover stage="shipment_loading" source={{ shipmentId: x.id }} title={`Count the load for ${x.number}`} rows={rows.map((r) => ({ key: r.id, label: r.label, unit: r.unit }))} onClose={() => setAction(null)} />}
+      {x && action && !(action === 'dispatch' && counts) && <ActionDialog action={action} shipment={x} rows={rows} delayReasons={reasons} onClose={() => setAction(null)} onDone={() => { setAction(null); load(); }} />}
     </>
   );
 }

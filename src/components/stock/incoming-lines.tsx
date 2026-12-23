@@ -23,6 +23,22 @@ export const incomingBody = (lines: IncomingLine[]) =>
     ...(l.product?.isBatchTracked && { batchNumber: l.batchNumber, manufacturedAt: text(l.manufacturedAt), expiresAt: text(l.expiresAt) }),
   }));
 
+/** Quantity, and the batch details when the product has batches. */
+export function IncomingFields({ line: l, onChange }: { line: IncomingLine; onChange: (c: Partial<IncomingLine>) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <Input label={`Quantity${l.product ? ` (${l.product.unitCode})` : ''}`} type="number" required min={0.001} step="0.001" value={l.quantity} onChange={(e) => onChange({ quantity: e.target.value })} />
+      {l.product?.isBatchTracked && (
+        <>
+          <Input label="Batch number" required maxLength={50} value={l.batchNumber} onChange={(e) => onChange({ batchNumber: e.target.value })} />
+          <Input label="Made on" type="date" value={l.manufacturedAt} onChange={(e) => onChange({ manufacturedAt: e.target.value })} />
+          <Input label="Expires on" type="date" required={l.product.hasExpiry} min={l.manufacturedAt || undefined} value={l.expiresAt} onChange={(e) => onChange({ expiresAt: e.target.value })} />
+        </>
+      )}
+    </div>
+  );
+}
+
 export function IncomingLines({ lines, onChange }: { lines: IncomingLine[]; onChange: (lines: IncomingLine[]) => void }) {
   const change = (key: number, c: Partial<IncomingLine>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...c } : l)));
   return (
@@ -36,16 +52,7 @@ export function IncomingLines({ lines, onChange }: { lines: IncomingLine[]; onCh
             </div>
             {lines.length > 1 && <Button size="icon" variant="ghost" aria-label={`Remove line ${i + 1}`} icon={<Trash2 className="h-4 w-4" />} onClick={() => onChange(lines.filter((x) => x.key !== l.key))} />}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Input label={`Quantity${l.product ? ` (${l.product.unitCode})` : ''}`} type="number" required min={0.001} step="0.001" value={l.quantity} onChange={(e) => change(l.key, { quantity: e.target.value })} />
-            {l.product?.isBatchTracked && (
-              <>
-                <Input label="Batch number" required maxLength={50} value={l.batchNumber} onChange={(e) => change(l.key, { batchNumber: e.target.value })} />
-                <Input label="Made on" type="date" value={l.manufacturedAt} onChange={(e) => change(l.key, { manufacturedAt: e.target.value })} />
-                <Input label="Expires on" type="date" required={l.product.hasExpiry} min={l.manufacturedAt || undefined} value={l.expiresAt} onChange={(e) => change(l.key, { expiresAt: e.target.value })} />
-              </>
-            )}
-          </div>
+          <IncomingFields line={l} onChange={(c) => change(l.key, c)} />
         </div>
       ))}
       <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => onChange([...lines, blankLine(Math.max(...lines.map((l) => l.key)) + 1)])}>Add product</Button>

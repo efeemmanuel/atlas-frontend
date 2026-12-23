@@ -7,7 +7,7 @@ import { Driver, Vehicle } from '@/components/fleet/types';
 import { locationsUrl, toPlace } from '@/components/stock/pickers';
 import { api } from '@/lib/api';
 import { daysBack, when } from '@/lib/format';
-import { text, useForm, useSave } from '@/lib/records';
+import { text, useForm, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { driverCount } from './proof';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
@@ -122,12 +122,12 @@ function AssignDialog(p: Props) {
   const x = p.shipment;
   const { busy, error, post } = useStep(p);
   const ownPossible = s.can('drivers.view') && s.can('vehicles.view');
-  const [free, setFree] = useState<{ drivers: Driver[]; vehicles: Vehicle[] }>();
-  const [loadError, setLoadError] = useState('');
+  const drivers = useRecords<Driver>('/drivers', [ownPossible ? x.driverId : null]);
+  const vehicles = useRecords<Vehicle>('/vehicles', [ownPossible ? x.vehicleId : null]);
   const { f, set, bind } = useForm({
     provision: (ownPossible ? (x.provision ?? 'internal') : 'external') as 'internal' | 'external',
-    driverId: x.driverId ?? '',
-    vehicleId: x.vehicleId ?? '',
+    driver: undefined as Option | null | undefined, // undefined = whoever has it now
+    vehicle: undefined as Option | null | undefined,
     providerName: x.providerName ?? '',
     providerContact: x.providerContact ?? '',
     providerReference: x.providerReference ?? '',
@@ -135,32 +135,24 @@ function AssignDialog(p: Props) {
   // Licence and documents must be valid on the day it's delivered, or today if that has passed.
   const today = daysBack(0);
   const date = x.expectedDeliveryFrom && x.expectedDeliveryFrom > today ? x.expectedDeliveryFrom : today;
-  useEffect(() => {
-    if (ownPossible) Promise.all([api(`/drivers/assignable?date=${date}`), api(`/vehicles/assignable?date=${date}`)]).then(([drivers, vehicles]) => setFree({ drivers, vehicles }), (e) => setLoadError(e.message));
-  }, [ownPossible, date]);
   const branch = (id: string) => (s.branches.length > 1 ? ` · ${s.branches.find((b) => b.id === id)?.name ?? ''}` : '');
-  // Someone assigned earlier who can't take the trip any more must be picked again.
-  const pick = (id: string, list: { id: string }[]) => (list.some((i) => i.id === id) ? id : '');
+  const nowDriver = drivers[x.driverId ?? ''];
+  const nowVehicle = vehicles[x.vehicleId ?? ''];
+  const driver = f.driver === undefined ? (nowDriver ? { id: nowDriver.id, label: nowDriver.fullName } : null) : f.driver;
+  const vehicle = f.vehicle === undefined ? (nowVehicle ? { id: nowVehicle.id, label: nowVehicle.registrationNumber } : null) : f.vehicle;
 
   const save = () =>
     f.provision === 'internal'
-      ? post('assign', { provision: 'internal', driverId: pick(f.driverId, free!.drivers), vehicleId: pick(f.vehicleId, free!.vehicles) }, 'assigned')
+      ? post('assign', { provision: 'internal', driverId: driver?.id, vehicleId: vehicle?.id }, 'assigned')
       : post('assign', { provision: 'external', providerName: f.providerName, providerContact: text(f.providerContact), providerReference: text(f.providerReference) }, 'assigned');
 
   return (
-    <FormDialog title={`Who carries ${x.number}?`} submitLabel="Assign" onClose={p.onClose} onSubmit={save} busy={busy} error={error || loadError}>
+    <FormDialog title={`Who carries ${x.number}?`} submitLabel="Assign" onClose={p.onClose} onSubmit={save} busy={busy} error={error}>
       {ownPossible && <Segmented label="Carried by" value={f.provision} onChange={(provision) => set({ provision })} items={[{ value: 'internal', label: 'Our driver' }, { value: 'external', label: 'Transport company' }]} />}
-      {f.provision === 'internal' && !free && !loadError && <Skeleton className="h-24 w-full" />}
-      {f.provision === 'internal' && free && (
+      {f.provision === 'internal' && (
         <>
-          <Select label="Driver" required {...bind('driverId')} value={pick(f.driverId, free.drivers)} help={free.drivers.length ? undefined : 'No driver is free with a valid licence'}>
-            <option value="" disabled>Choose…</option>
-            {free.drivers.map((d) => <option key={d.id} value={d.id}>{d.fullName}{branch(d.branchId)}</option>)}
-          </Select>
-          <Select label="Vehicle" required {...bind('vehicleId')} value={pick(f.vehicleId, free.vehicles)} help={free.vehicles.length ? undefined : 'No vehicle is free with all its documents valid'}>
-            <option value="" disabled>Choose…</option>
-            {free.vehicles.map((v) => <option key={v.id} value={v.id}>{v.registrationNumber}{branch(v.branchId)}</option>)}
-          </Select>
+          <SearchSelect label="Driver" required placeholder="Search name, code or phone" empty="No driver is free with a valid licence." value={driver} onChange={(driver) => set({ driver })} url={(q) => `/drivers/assignable?date=${date}&q=${q}`} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: `${d.code}${branch(d.branchId)}` })} />
+          <SearchSelect label="Vehicle" required placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={vehicle} onChange={(vehicle) => set({ vehicle })} url={(q) => `/vehicles/assignable?date=${date}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: `${v.code}${branch(v.branchId)}` })} />
         </>
       )}
       {f.provision === 'external' && (

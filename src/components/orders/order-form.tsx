@@ -1,8 +1,9 @@
 /** Create an order, or edit a draft. Saving always leaves a draft; confirming happens on the order itself. */
 'use client';
+import { toBranch } from '@/components/fleet/branch-field';
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, Fact, Facts, FormPage, FormSection, Input, Notice, Option, Panel, SearchSelect, Select, Textarea, useToast } from '@/components/ui';
+import { Button, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchSelect, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { addressLine, exactMoney, num, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
@@ -123,10 +124,7 @@ export function OrderForm({ order: o, customer: startWith = null, products = {},
   return (
     <FormPage summary={summary} back={{ href: '/orders', label: 'Orders' }} title={o ? `Edit ${o.number}` : 'New order'} submitLabel={o ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
       <FormSection title="Customer and delivery">
-      <Select label="Branch" required disabled={!!o} {...bind('branchId')}>
-        <option value="" disabled>Choose…</option>
-        {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-      </Select>
+      <ListSelect label="Branch" required disabled={!!o} options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />
       <SearchSelect
         label="Customer"
         required
@@ -134,7 +132,7 @@ export function OrderForm({ order: o, customer: startWith = null, products = {},
         placeholder="Search name, code or phone"
         value={o ? { id: o.customerPartnerId, label: customer?.name ?? '' } : f.customer}
         onChange={(c) => set({ customer: c, addressId: '' })}
-        url={(q) => `/partners?role=customer&status=active&limit=20&q=${q}`}
+        url={(q) => `/partners?role=customer&status=active&q=${q}`}
         toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })}
       />
       {customer?.error && <Notice>{customer.error}</Notice>}
@@ -171,7 +169,7 @@ export function OrderForm({ order: o, customer: startWith = null, products = {},
                   placeholder="Search name, SKU or barcode"
                   value={l.product}
                   onChange={(p) => setLine(l.key, { product: p })}
-                  url={(q) => `/products?status=active&limit=20&search=${q}`}
+                  url={(q) => `/products?status=active&search=${q}`}
                   toOption={(p) => ({ id: p.id, label: p.name, note: `${p.sku} · ${p.unitCode}` })}
                 />
               </div>
@@ -189,7 +187,7 @@ export function OrderForm({ order: o, customer: startWith = null, products = {},
                     placeholder="Search warehouses and stores"
                     value={l.from}
                     onChange={(w) => setLine(l.key, { from: w })}
-                    url={(q) => `/locations?status=active&limit=20&q=${q}`}
+                    url={(q) => `/locations?status=active&q=${q}`}
                     toOption={(w) => ({ id: w.id, label: w.name, note: [w.code, s.branches.find((b) => b.id === w.branchId)?.name].filter(Boolean).join(' · ') })}
                   />
                 </div>

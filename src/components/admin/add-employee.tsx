@@ -2,11 +2,12 @@
 'use client';
 import { Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, Dialog, FormDrawer, Input, Notice, Segmented, Select, useToast } from '@/components/ui';
+import { Button, Dialog, FormDrawer, Input, ListSelect, Notice, Segmented, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { BranchChoice } from './branch-choice';
+import { EmailNotSent } from './email-not-sent';
 import { Employee, Role } from './types';
 
 export function AddEmployee({ onClose, onInvited, onCreated }: { onClose: () => void; onInvited: () => void; onCreated: (id: string) => void }) {
@@ -15,6 +16,7 @@ export function AddEmployee({ onClose, onInvited, onCreated }: { onClose: () => 
   const { busy, error, run } = useSave();
   const [roles, setRoles] = useState<Role[]>([]);
   const [rolesError, setRolesError] = useState('');
+  const [unsent, setUnsent] = useState(false);
   const [made, setMade] = useState<{ employee: Employee; temporaryPassword: string }>();
   const { f, set, bind, dirty } = useForm({ how: 'invite' as 'invite' | 'password', fullName: '', email: '', phone: '', role: '', branchIds: null as string[] | null });
   // Someone who may not hand out roles can still add people; an administrator gives the role later.
@@ -31,9 +33,11 @@ export function AddEmployee({ onClose, onInvited, onCreated }: { onClose: () => 
         const role = roles.find((r) => r.id === f.role);
         // Invitations name roles and branches instead of using IDs.
         const branches = f.branchIds?.map((id) => s.branches.find((b) => b.id === id)!.code);
-        await api('/employees/invite', { method: 'POST', body: { ...person, ...(role && { access: { roles: [role.name], ...(branches && { branches }) } }) } });
-        toast(`Invitation created for ${f.fullName}.`);
-        onInvited();
+        const { emailSent } = await api('/employees/invite', { method: 'POST', body: { ...person, ...(role && { access: { roles: [role.name], ...(branches && { branches }) } }) } });
+        if (emailSent) {
+          toast(`Invitation sent to ${f.email}.`);
+          onInvited();
+        } else setUnsent(true);
         return;
       }
       const created = await api('/employees', { method: 'POST', body: person });
@@ -42,6 +46,7 @@ export function AddEmployee({ onClose, onInvited, onCreated }: { onClose: () => 
     });
 
   if (made) return <PasswordDialog {...made} roleError={error} onDone={() => onCreated(made.employee.id)} />;
+  if (unsent) return <EmailNotSent name={f.fullName} onDone={onInvited} />;
   return (
     <FormDrawer title="Add employee" submitLabel={f.how === 'invite' ? 'Send invitation' : 'Add employee'} onClose={onClose} onSubmit={save} busy={busy} error={error || rolesError} dirty={dirty}>
       <Segmented label="How they join" value={f.how} onChange={(how) => set({ how })} items={[{ value: 'invite', label: 'Invite by email' }, { value: 'password', label: 'Temporary password' }]} />
@@ -51,10 +56,7 @@ export function AddEmployee({ onClose, onInvited, onCreated }: { onClose: () => 
       <Input label="Phone" type="tel" maxLength={25} {...bind('phone')} />
       {canGiveRoles ? (
         <>
-          <Select label="Role" help="What they can see and do" {...bind('role')}>
-            <option value="">No role yet (they won&apos;t see anything)</option>
-            {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </Select>
+          <ListSelect label="Role" none="No role yet (they won't see anything)" help="What they can see and do" options={roles.map((r) => ({ id: r.id, label: r.name }))} value={f.role} onChange={(role) => set({ role })} />
           {f.role && <BranchChoice value={f.branchIds} onChange={(branchIds) => set({ branchIds })} />}
         </>
       ) : (

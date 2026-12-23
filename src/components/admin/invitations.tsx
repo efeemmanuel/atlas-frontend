@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { when, words } from '@/lib/format';
 import { useList, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { EmailNotSent } from './email-not-sent';
 import { Invitation } from './types';
 
 const label = (status: string) => (status === 'revoked' ? 'Cancelled' : words(status));
@@ -15,12 +16,15 @@ export function Invitations() {
   const toast = useToast();
   const [status, setStatus] = useState('');
   const [cancelling, setCancelling] = useState<Invitation | null>(null);
+  const [unsent, setUnsent] = useState<Invitation | null>(null);
   const { busy, error, setError, run } = useSave();
   const list = useList<Invitation>('/invitations', { status });
   const act = (i: Invitation, action: 'resend' | 'revoke') =>
     run(async () => {
-      await api(`/invitations/${i.id}/${action}`, { method: 'POST' });
-      toast(action === 'resend' ? `New link created for ${i.fullName}. The old one no longer works.` : `Invitation for ${i.fullName} cancelled.`);
+      const { emailSent } = await api(`/invitations/${i.id}/${action}`, { method: 'POST' });
+      if (action === 'revoke') toast(`Invitation for ${i.fullName} cancelled.`);
+      else if (emailSent) toast(`New link sent to ${i.email}. The old one no longer works.`);
+      else setUnsent(i);
       setCancelling(null);
       list.reload();
     });
@@ -63,6 +67,7 @@ export function Invitations() {
         <p>Their link stops working. You can invite them again later.</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       </Confirm>
+      {unsent && <EmailNotSent name={unsent.fullName} onDone={() => setUnsent(null)} />}
     </>
   );
 }

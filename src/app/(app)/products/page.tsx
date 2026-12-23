@@ -4,7 +4,7 @@ import { Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { StatusAction } from '@/components/status-action';
 import { Model } from '@/components/three/lazy';
-import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, Notice, PageHeader, Pager, Panel, Select, Switch, Textarea, useToast } from '@/components/ui';
+import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, ListSelect, Notice, PageHeader, Pager, Panel, Select, Switch, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { num } from '@/lib/format';
 import { number, text, useDebounced, useForm, useList, useSave } from '@/lib/records';
@@ -65,10 +65,7 @@ export default function ProductsPage() {
           <div className="min-w-56 flex-1"><Input type="search" aria-label="Search products" placeholder="Search name, SKU or barcode" maxLength={100} icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} /></div>
           {categories.length > 0 && (
             <div className="w-44">
-              <Select aria-label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                <option value="">All categories</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </Select>
+              <ListSelect label="Category" hideLabel none="All categories" options={categories.map((c) => ({ id: c.id, label: c.name }))} value={categoryId} onChange={setCategoryId} />
             </div>
           )}
           <div className="w-36">
@@ -162,15 +159,9 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
       <Input label="Name" required maxLength={200} {...bind('name')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="SKU" required maxLength={40} help="Your code for it, e.g. IND-40" {...bind('sku')} />
-        <Select label="Unit" required {...bind('unitCode')}>
-          <option value="" disabled>Choose…</option>
-          {units.map((u) => <option key={u.code} value={u.code}>{u.name} ({u.code})</option>)}
-        </Select>
+        <ListSelect label="Unit" required options={units.map((u) => ({ id: u.code, label: u.name, note: u.code }))} value={f.unitCode} onChange={(unitCode) => set({ unitCode })} />
         {categories.length > 0 && (
-          <Select label="Category" {...bind('categoryId')}>
-            <option value="">None</option>
-            {categories.filter((c) => c.isActive || c.id === p?.categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
+          <ListSelect label="Category" none="None" options={categories.filter((c) => c.isActive || c.id === p?.categoryId).map((c) => ({ id: c.id, label: c.name }))} value={f.categoryId} onChange={(categoryId) => set({ categoryId })} />
         )}
         <Input label="Barcode" maxLength={50} {...bind('barcode')} />
       </div>

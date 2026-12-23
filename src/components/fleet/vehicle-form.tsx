@@ -11,7 +11,7 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
   const toast = useToast();
   const first = useFirstBranch();
   const { busy, error, run } = useSave();
-  const { f, bind, dirty } = useForm({
+  const { f, set, bind, dirty } = useForm({
     branchId: v?.branchId ?? first,
     registrationNumber: v?.registrationNumber ?? '',
     type: v?.type ?? 'truck',
@@ -49,7 +49,7 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
         <Input label="Registration" required maxLength={20} placeholder="KJA-123-XY" {...bind('registrationNumber')} />
         <Select label="Type" {...bind('type')}>{VEHICLE_TYPES.map((k) => <option key={k} value={k}>{words(k)}</option>)}</Select>
       </div>
-      <BranchField current={v?.branchId} {...bind('branchId')} />
+      <BranchField current={v?.branchId} value={f.branchId} onChange={(branchId) => set({ branchId })} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Make" maxLength={50} {...bind('make')} />
         <Input label="Model" maxLength={50} {...bind('model')} />

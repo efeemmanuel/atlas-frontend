@@ -2,7 +2,7 @@
 'use client';
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, Confirm, FormPage, Input, Notice, Option, SearchSelect, Segmented, Select, Textarea, useToast } from '@/components/ui';
+import { Button, Confirm, FormPage, Input, ListSelect, Notice, Option, SearchSelect, Segmented, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, num } from '@/lib/format';
 import { text, useForm, useList, useSave } from '@/lib/records';
@@ -110,10 +110,7 @@ function AnyBatch({ product, ...rest }: { product: ProductOption; here: StockRow
 
 function BatchSelect({ batches, here, unit, batchId, onBatch }: { batches: BatchRow[]; here: StockRow[]; unit: string; batchId: string; onBatch: (id: string) => void }) {
   return (
-    <Select label="Batch" required value={batchId} onChange={(e) => onBatch(e.target.value)}>
-      <option value="" disabled>Choose…</option>
-      {batches.map((b) => <option key={b.id} value={b.id}>{b.batchNumber}{b.expiresAt ? ` · expires ${day(b.expiresAt)}` : ''} · {num(here.find((r) => r.batchId === b.id)?.onHand ?? 0)} {unit} here</option>)}
-    </Select>
+    <ListSelect label="Batch" required placeholder="Search batches" value={batchId} onChange={onBatch} options={batches.map((b) => ({ id: b.id, label: b.batchNumber, note: `${num(here.find((r) => r.batchId === b.id)?.onHand ?? 0)} ${unit} here${b.expiresAt ? ` · expires ${day(b.expiresAt)}` : ''}` }))} />
   );
 }
 

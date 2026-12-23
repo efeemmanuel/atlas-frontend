@@ -1,7 +1,7 @@
 /** The business's own details, and the country, currency and time zone everything is shown in. */
 'use client';
 import { useEffect, useState } from 'react';
-import { Button, Input, Notice, Panel, Select, useToast } from '@/components/ui';
+import { Button, Input, ListSelect, Notice, Panel, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { text, useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
@@ -66,17 +66,9 @@ export function BusinessForm({ org, readOnly }: { org: Organisation; readOnly: b
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="City" maxLength={100} {...bind('city')} />
             <Input label="State" maxLength={100} {...bind('state')} />
-            <Select label="Country" help="Phone numbers without a country code are read as this country's" value={f.country} onChange={(e) => pickCountry(e.target.value)}>
-              {!countries.some((c) => c.code === f.country) && <option value={f.country}>{names('region').of(f.country)}</option>}
-              {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-            </Select>
-            <Select label="Time zone" {...bind('timezone')}>
-              {!ZONES.includes(f.timezone) && <option value={f.timezone}>{f.timezone}</option>}
-              {ZONES.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
-            </Select>
-            <Select label="Currency" {...bind('currency')}>
-              {CURRENCIES.map((c) => <option key={c} value={c}>{c} · {names('currency').of(c)}</option>)}
-            </Select>
+            <ListSelect label="Country" help="Phone numbers without a country code are read as this country's" value={f.country} onChange={pickCountry} options={(countries.some((c) => c.code === f.country) ? countries : [{ code: f.country, name: names('region').of(f.country) ?? f.country }, ...countries]).map((c) => ({ id: c.code, label: c.name }))} />
+            <ListSelect label="Time zone" value={f.timezone} onChange={(timezone) => set({ timezone })} options={(ZONES.includes(f.timezone) ? ZONES : [f.timezone, ...ZONES]).map((z) => ({ id: z, label: z.replace(/_/g, ' ') }))} />
+            <ListSelect label="Currency" value={f.currency} onChange={(currency) => set({ currency })} options={CURRENCIES.map((c) => ({ id: c, label: `${c} · ${names('currency').of(c)}` }))} />
           </div>
           {f.currency !== s.branding.currency && <Notice tone="warn">Amounts already recorded are not converted.</Notice>}
           {!readOnly && <div className="flex justify-end"><Button type="submit" busy={busy} disabled={!changed}>Save</Button></div>}

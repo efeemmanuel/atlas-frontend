@@ -4,6 +4,7 @@
  * Their branch is only a "home" branch for filtering; every branch can use them.
  */
 'use client';
+import { toBranch } from '@/components/fleet/branch-field';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -14,7 +15,7 @@ import { StatusAction } from '@/components/status-action';
 import { useCanWriteReceipts } from '@/components/stock/pickers';
 import type { Receipt } from '@/components/stock/receipt-types';
 import { Model } from '@/components/three/lazy';
-import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, ListSelect, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { addressLine, day, exactMoney, words } from '@/lib/format';
 import { text, useDebounced, useForm, useList, useSave } from '@/lib/records';
@@ -288,10 +289,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
           <Input label="Tax ID" maxLength={50} {...bind('taxId')} />
         </div>
         {s.branches.length > 0 && (
-          <Select label="Home branch" help="For filtering only. Every branch can use them." {...bind('branchId')}>
-            <option value="">None</option>
-            {s.branches.filter((b) => b.status === 'active' || b.id === c?.branchId).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </Select>
+          <ListSelect label="Home branch" none="None" help="For filtering only. Every branch can use them." options={s.branches.filter((b) => b.status === 'active' || b.id === c?.branchId).map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />
         )}
         <Textarea label="Notes" maxLength={2000} {...bind('notes')} />
         {(s.moduleOn(KINDS[other].many) || f.alsoOther) && <Switch label={`Also a ${other}`} help={other === 'supplier' ? 'You buy from them too.' : 'You sell to them too.'} checked={f.alsoOther} onChange={(on) => set({ alsoOther: on })} />}

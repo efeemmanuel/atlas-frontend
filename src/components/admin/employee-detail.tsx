@@ -1,7 +1,7 @@
 /** One employee's page: their details, their roles, and stopping or restoring their access. */
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Confirm, Fact, Facts, FormDialog, FormDrawer, Input, Notice, Panel, RecordPage, Select, Skeleton, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, Fact, Facts, FormDialog, FormDrawer, Input, ListSelect, Notice, Panel, RecordPage, Skeleton, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { when, words } from '@/lib/format';
 import { useForm, useSave } from '@/lib/records';
@@ -162,10 +162,7 @@ function GiveRole({ employee, given, current, onClose, onDone }: { employee: Emp
   return (
     <FormDialog title={current ? `Where ${current.roleName} applies` : `Give ${employee.fullName} a role`} submitLabel={current ? 'Save' : 'Give role'} onClose={onClose} onSubmit={save} busy={busy} error={error}>
       {!current && (
-        <Select label="Role" required value={roleId} onChange={(e) => setRoleId(e.target.value)} help={roles.length && !free.length ? 'They already have every role' : undefined}>
-          <option value="" disabled>Choose…</option>
-          {free.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </Select>
+        <ListSelect label="Role" required options={free.map((r) => ({ id: r.id, label: r.name }))} value={roleId} onChange={setRoleId} help={roles.length && !free.length ? 'They already have every role' : undefined} />
       )}
       <BranchChoice value={branchIds} onChange={setBranchIds} />
     </FormDialog>

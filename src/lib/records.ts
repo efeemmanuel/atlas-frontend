@@ -49,8 +49,8 @@ export function useList<T>(path: string, filters: Record<string, string>, limit 
 }
 
 /**
- * Records by ID, for showing names where the API only sends IDs. Loads the first 100 in one call,
- * then only the ones still missing, to stay well under the API's request limit.
+ * Records by ID, for showing names where the API only sends IDs. A few are fetched one by one;
+ * more than that takes the first 100 in one call, then only the ones still missing (the API limits requests).
  * An ID maps to null when the user can't see that record.
  */
 export function useRecords<T extends { id: string }>(path: string, ids: (string | null | undefined)[]) {
@@ -62,7 +62,7 @@ export function useRecords<T extends { id: string }>(path: string, ids: (string 
     if (!missing) return;
     let current = true;
     const want = missing.split(',');
-    const load: Promise<Record<string, T | null>> = listed
+    const load: Promise<Record<string, T | null>> = listed || want.length <= 5
       ? Promise.all(want.map((id) => api<T>(`${path}/${id}`).then((r) => [id, r] as const, () => [id, null] as const))).then(Object.fromEntries)
       : api<{ data: T[] }>(`${path}?limit=100`).then((r) => Object.fromEntries(r.data.map((x) => [x.id, x])), () => Object.fromEntries(want.map((id) => [id, null])));
     load.then((more) => {

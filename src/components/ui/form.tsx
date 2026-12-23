@@ -2,7 +2,7 @@
 'use client';
 import { forwardRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, useId } from 'react';
 
-const CONTROL =
+export const CONTROL =
   'w-full rounded-ctl border border-line bg-surface px-3 text-sm text-fg placeholder:text-muted outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-soft disabled:opacity-60 aria-[invalid=true]:border-bad';
 
 interface Wrap {
@@ -12,7 +12,7 @@ interface Wrap {
   icon?: ReactNode;
 }
 
-function FieldShell({ id, label, help, error, children }: Wrap & { id: string; children: ReactNode }) {
+export function FieldShell({ id, label, help, error, children }: Wrap & { id: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
       {label && <label htmlFor={id} className="block text-sm font-medium text-fg">{label}</label>}

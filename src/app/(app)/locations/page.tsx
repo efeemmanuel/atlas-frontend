@@ -1,10 +1,11 @@
 /** Locations: warehouses, stores, factory floors and third-party warehouses, each in one branch. */
 'use client';
+import { toBranch } from '@/components/fleet/branch-field';
 import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { StatusAction } from '@/components/status-action';
 import { Model } from '@/components/three/lazy';
-import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, Notice, Option, PageHeader, Pager, Panel, SearchSelect, Select, useToast } from '@/components/ui';
+import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, ListSelect, Notice, Option, PageHeader, Pager, Panel, SearchSelect, Select, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { number, text, useDebounced, useForm, useList, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
@@ -166,15 +167,12 @@ function LocationForm({ location: l, onClose, onDone }: { location: Location | n
           help="The customer or supplier that operates it"
           value={operator}
           onChange={(o) => set({ operator: o })}
-          url={(q) => `/partners?status=active&limit=20&q=${q}`}
+          url={(q) => `/partners?status=active&q=${q}`}
           toOption={(p) => ({ id: p.id, label: p.name, note: p.code })}
         />
       )}
       {branches.length > 0 && (
-        <Select label="Branch" required {...bind('branchId')}>
-          <option value="" disabled>Choose…</option>
-          {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </Select>
+        <ListSelect label="Branch" required options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />
       )}
       <Input label="Address" maxLength={200} {...bind('line1')} />
       <div className="grid gap-4 sm:grid-cols-2">

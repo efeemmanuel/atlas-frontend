@@ -10,7 +10,7 @@ export function DriverForm({ driver: d, onClose, onSaved }: { driver: Driver | n
   const toast = useToast();
   const first = useFirstBranch();
   const { busy, error, run } = useSave();
-  const { f, bind, dirty } = useForm({
+  const { f, set, bind, dirty } = useForm({
     branchId: d?.branchId ?? first,
     fullName: d?.fullName ?? '',
     phone: d?.phone ?? '',
@@ -47,7 +47,7 @@ export function DriverForm({ driver: d, onClose, onSaved }: { driver: Driver | n
         <Input label="Phone" type="tel" required maxLength={25} {...bind('phone')} />
         <Input label="Email" type="email" {...bind('email')} />
       </div>
-      <BranchField current={d?.branchId} {...bind('branchId')} />
+      <BranchField current={d?.branchId} value={f.branchId} onChange={(branchId) => set({ branchId })} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Licence number" required maxLength={30} {...bind('licenceNumber')} />
         <Input label="Licence class" maxLength={20} {...bind('licenceClass')} />
