@@ -62,6 +62,12 @@ export function ChartPanel({ title, subtitle, table, children, action }: { title
   );
 }
 
+/** Axis ticks stay short: "₦40,000" becomes "₦40K" (the tooltip shows the full amount). */
+const short = (label: string) => label.replace(/([\d,]+)(\.\d+)?/, (m, whole: string) => {
+  const n = Number(whole.replace(/,/g, ''));
+  return n >= 1000 ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n) : m;
+});
+
 const shortDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 /** One measure over time, as a soft area in the brand colour. */
@@ -78,7 +84,7 @@ export function TrendArea({ data, dataKey, name, format, height = 220 }: { data:
         </defs>
         {grid}
         <XAxis dataKey="date" tickFormatter={shortDate} {...axis} minTickGap={24} />
-        <YAxis {...axis} tickFormatter={format} width={56} allowDecimals={false} />
+        <YAxis {...axis} tickFormatter={format ? (n: number) => short(format(n)) : undefined} width={60} allowDecimals={false} />
         <Tooltip content={<Tip format={format} />} cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }} />
         <Area type="monotone" dataKey={dataKey} name={name} stroke="var(--brand)" strokeWidth={2} fill={`url(#${id})`} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface)' }} />
       </AreaChart>

@@ -86,9 +86,18 @@ export function Shell({ children }: { children: ReactNode }) {
         {mobileOpen && (
           <div className="fixed inset-0 z-40 md:hidden">
             <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-            <aside className="panel absolute inset-y-2 left-2 overflow-hidden !bg-sidebar">
-              <button className="absolute right-3 top-5 text-muted" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X className="h-5 w-5" /></button>
+            {/* Solid underlay: the glass menu colour is see-through, which is unreadable over the page. */}
+            <aside className="panel absolute inset-y-2 left-2 flex flex-col overflow-hidden" style={{ background: 'linear-gradient(var(--sidebar), var(--sidebar)), var(--bg)' }}>
+              <button className="absolute right-3 top-5 z-10 text-muted" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X className="h-5 w-5" /></button>
               {sidebar(false)}
+              {s.branches.length > 1 && (
+                <div className="mt-auto px-3 pb-3 sm:hidden">
+                  <select value={s.branchId} onChange={(e) => s.setBranchId(e.target.value)} className="h-10 w-full rounded-ctl border border-line bg-surface px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-brand-soft" aria-label="Branch">
+                    <option value="">All my branches</option>
+                    {s.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                </div>
+              )}
             </aside>
           </div>
         )}
