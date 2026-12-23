@@ -14,3 +14,4 @@ export * from './search-select';
 export * from './signature-pad';
 export * from './table';
 export * from './tabs';
+export * from './filters';

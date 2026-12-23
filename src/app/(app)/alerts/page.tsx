@@ -1,6 +1,7 @@
 /** Alerts: what needs attention, newest first. Most close by themselves once the problem is gone. */
 'use client';
 import { RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AlertDrawer } from '@/components/alerts/alert-drawer';
 import { RulesForm } from '@/components/alerts/rules-form';
@@ -17,7 +18,8 @@ export default function AlertsPage() {
   const toast = useToast();
   const { busy, error, run } = useSave();
   const [status, setStatus] = useState('');
-  const [rule, setRule] = useState('');
+  const params = useSearchParams();
+  const [rule, setRule] = useState(() => params.get('rule') ?? '');
   const [openId, setOpenId] = useState<string | null>(null);
   const [rules, setRules] = useState(false);
   const list = useList<Alert>('/alerts', { status, rule });

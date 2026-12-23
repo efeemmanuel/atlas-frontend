@@ -13,28 +13,15 @@ import { EmptyState, Notice, Skeleton } from './feedback';
 import type { FormShell } from './form-drawer';
 import { Confirm } from './overlay';
 import { PageHeader, Panel } from './panel';
-import { useBrand, YardScene } from '../three/lazy';
-import { useSession } from '@/lib/session';
 
 export interface Back {
   href: string;
   label: string;
 }
 
-/** The glass header of a record or form page: soft brand glow, dot texture and a small live yard on wide screens. */
+/** The header card of a record or form page: title, status, actions and progress. Flat and calm. */
 function Hero({ children }: { children: ReactNode }) {
-  const s = useSession();
-  const brand = useBrand();
-  return (
-    <section className="panel rise relative mb-5 overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_240px_at_92%_10%,var(--brand-soft),transparent_70%)]" />
-      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(var(--line)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:linear-gradient(90deg,transparent,black_70%)]" />
-      {s.branding.show3d && (
-        <div aria-hidden className="pointer-events-none absolute -right-6 -top-4 hidden h-[150px] w-[230px] opacity-90 md:block lg:h-[170px] lg:w-[300px] [mask-image:linear-gradient(90deg,transparent,black_35%)]"><YardScene brand={brand} motion={s.motion} zoom={26} /></div>
-      )}
-      <div className="relative p-5 sm:p-6 md:pr-[220px] lg:pr-[300px]">{children}</div>
-    </section>
-  );
+  return <section className="panel rise relative mb-5 p-5 sm:p-6">{children}</section>;
 }
 
 export function RecordPage({ back, title, badge, subtitle, actions, error, loading, steps, side, children }: {

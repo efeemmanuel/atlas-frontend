@@ -18,6 +18,7 @@ import { Badge, EmptyState, Notice, Panel, Skeleton, StatCard } from '@/componen
 import { api } from '@/lib/api';
 import { ago, change, money, num, previous, words } from '@/lib/format';
 import { useSession } from '@/lib/session';
+import { TasksPanel } from '@/components/tasks/tasks-panel';
 
 export default function DashboardPage() {
   const s = useSession();
@@ -54,7 +55,12 @@ export default function DashboardPage() {
   const branchName = s.branches.find((b) => b.id === s.branchId)?.name ?? 'All my branches';
 
   return (
+    // Two columns on wide screens: the dashboard scrolls on the left, Tasks stays put on the right.
     <div className="space-y-5">
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="min-w-0 space-y-5">
+      {/* The greeting and any alerts stay pinned; the cards and charts scroll under them. */}
+      <div className="page-bg sticky top-[76px] z-10 -mt-3 space-y-3 pb-1 pt-3">
       {/* ------------------------------------------------ top, by theme */}
       {theme === 'command' && scene ? (
         <section className="panel relative h-[460px] overflow-hidden !p-0">
@@ -110,7 +116,7 @@ export default function DashboardPage() {
           <PeriodPicker value={period} onChange={setPeriod} />
         </div>
       ) : (
-        <section className="panel relative overflow-hidden !p-0">
+        <section className="panel relative overflow-hidden !p-0" style={{ background: 'linear-gradient(var(--surface), var(--surface)), var(--bg)' }}>
           <div className="absolute inset-0 bg-[radial-gradient(600px_300px_at_100%_0%,var(--brand-soft),transparent_70%)]" />
           <div className={`relative grid items-center ${scene ? 'md:grid-cols-[1fr_minmax(320px,46%)]' : ''}`}>
             <div className="p-6">
@@ -126,6 +132,8 @@ export default function DashboardPage() {
           </div>
         </section>
       )}
+      {d?.alerts?.open > 0 && <AlertsBanner alerts={d.alerts} />}
+      </div>
       {theme === 'command' && scene && <div className="sm:hidden"><PeriodPicker value={period} onChange={setPeriod} /></div>}
 
       {error && <Notice>{error}</Notice>}
@@ -180,14 +188,6 @@ export default function DashboardPage() {
               </Panel>
             )}
             <div className="space-y-4">
-              {d.alerts && (
-                <Panel title="Alerts" href={d.alerts.link} action={<Badge tone={d.alerts.open ? 'bad' : 'ok'}>{d.alerts.open} open</Badge>}>
-                  <ul className="space-y-2">
-                    {Object.entries(d.alerts.byRule).map(([k, v]) => <li key={k} className="flex items-center justify-between text-sm"><span className="flex items-center gap-2 text-fg"><AlertTriangle className="h-4 w-4 text-warn" />{words(k)}</span><span className="font-medium tabular-nums">{v as number}</span></li>)}
-                    {!d.alerts.open && <li className="text-sm text-muted">All clear.</li>}
-                  </ul>
-                </Panel>
-              )}
               {(d.handovers || d.transfers) && (
                 <div className="grid grid-cols-2 gap-4">
                   {d.handovers && <Panel href={d.handovers.link}><Mini icon={<ClipboardCheck />} label="Handovers waiting" value={d.handovers.waiting} tone={d.handovers.inRecount ? 'bad' : d.handovers.waiting ? 'warn' : undefined} /></Panel>}
@@ -222,6 +222,11 @@ export default function DashboardPage() {
           </div>
         </>
       )}
+    </div>
+    <aside aria-label="Tasks" className="min-w-0 xl:sticky xl:top-[88px] xl:max-h-[calc(100vh-100px)] xl:overflow-y-auto xl:rounded-panel no-scrollbar">
+      <TasksPanel compact />
+    </aside>
+    </div>
     </div>
   );
 }
@@ -269,6 +274,26 @@ function Loading() {
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="panel space-y-3 p-5"><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-20" /><Skeleton className="h-3 w-32" /></div>)}</div>
       <div className="grid gap-4 xl:grid-cols-2">{Array.from({ length: 2 }).map((_, i) => <div key={i} className="panel p-5"><Skeleton className="h-56 w-full" /></div>)}</div>
+    </div>
+  );
+}
+
+/** Open alerts, as a banner across the top of the dashboard. Hidden when all is clear. */
+function AlertsBanner({ alerts }: { alerts: { open: number; link: string; byRule: Record<string, number> } }) {
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-bad/30 px-4 py-3" style={{ background: 'linear-gradient(color-mix(in srgb, var(--bad) 10%, var(--surface)), color-mix(in srgb, var(--bad) 10%, var(--surface)))' }}>
+      <span className="flex items-center gap-2 text-sm font-semibold text-fg">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-bad/15 text-bad"><AlertTriangle className="h-4 w-4" /></span>
+        {alerts.open} alert{alerts.open > 1 ? 's' : ''} need{alerts.open > 1 ? '' : 's'} attention
+      </span>
+      <span className="flex flex-wrap gap-2">
+        {Object.entries(alerts.byRule).map(([k, v]) => (
+          <Link key={k} href={`/alerts?rule=${k}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-fg hover:bg-surface-2">
+            {words(k)} <span className="tabular-nums text-bad">{v}</span>
+          </Link>
+        ))}
+      </span>
+      <Link href={alerts.link} className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">View alerts <ArrowRight className="h-4 w-4" /></Link>
     </div>
   );
 }

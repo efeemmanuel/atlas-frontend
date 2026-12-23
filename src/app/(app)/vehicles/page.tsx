@@ -1,82 +1,121 @@
-/** Vehicles: the list, and what is due soon (services and documents). A row opens the vehicle's page. */
+/** Vehicles: cards, chips (incl. what is due soon), search, filters, saved views, sort and paging. */
 'use client';
-import { CalendarClock, Plus, Search, Truck } from 'lucide-react';
+import { CircleCheck, Plus, Route, Truck, Wrench } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { DueTab } from '@/components/fleet/due';
 import { makeAndModel, Vehicle, VEHICLE_TYPES, vehicleState } from '@/components/fleet/types';
 import { VehicleForm } from '@/components/fleet/vehicle-form';
-import { Model } from '@/components/three/lazy';
 import { ImportButton } from '@/components/imports/import-button';
-import { Badge, Button, DataTable, EmptyState, Input, Notice, PageHeader, Pager, Panel, Select, Tabs } from '@/components/ui';
+import { Model } from '@/components/three/lazy';
+import {
+  ActiveFilters, Badge, Button, ChoiceChips, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Notice, PageHeader, Pager, Panel, QuickFilters, SavedViews, SearchBox,
+  SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters,
+} from '@/components/ui';
 import { num, words } from '@/lib/format';
-import { useDebounced, useList } from '@/lib/records';
+import { useList } from '@/lib/records';
 import { useSession } from '@/lib/session';
+
+type Summary = { byStatus: Record<string, number>; total: number; byAvailability: Record<string, number>; byType: Record<string, number> };
+const STATES = ['available', 'on_trip', 'unavailable', 'in_maintenance', 'retired'];
 
 export default function VehiclesPage() {
   const s = useSession();
   const router = useRouter();
-  const [tab, setTab] = useState<'all' | 'due'>('all');
-  const [q, setQ] = useState('');
-  const [type, setType] = useState('');
-  const [state, setState] = useState('');
+  const F = useUrlFilters({ q: '', chip: '', type: '', state: '', sort: 'registration', limit: '20' }, 'vehicles');
+  const v = F.values;
+  const [panel, setPanel] = useState(false);
   const [adding, setAdding] = useState(false);
+  const state = v.chip && v.chip !== 'due' ? v.chip : v.state;
   // "In maintenance" and "Retired" are statuses; the others only mean something for active vehicles.
   const isStatus = state === 'in_maintenance' || state === 'retired';
-  const list = useList<Vehicle>('/vehicles', { q: useDebounced(q).trim(), type, status: isStatus ? state : state && 'active', availability: isStatus ? '' : state, branchId: s.branchId });
+  const list = useList<Vehicle>('/vehicles', { q: v.q, type: v.type, status: isStatus ? state : state && 'active', availability: isStatus ? '' : state, sort: v.sort, branchId: s.branchId }, Number(v.limit) || 20);
+  const summary = useSummary<Summary>('/vehicles/summary', s.branchId, list.rows);
+  const a = (k: string) => summary?.byAvailability[k] ?? 0;
+  const st = (k: string) => summary?.byStatus[k] ?? 0;
 
   const branch = s.branches.find((b) => b.id === s.branchId);
   const canAdd = s.can('vehicles.manage') && s.branches.some((b) => b.status === 'active');
+  const tags = [
+    ...(v.type ? [{ key: 'type', label: `Type: ${words(v.type)}`, onRemove: () => F.set({ type: '' }) }] : []),
+    ...(v.state && !v.chip ? [{ key: 'state', label: `Status: ${words(v.state)}`, onRemove: () => F.set({ state: '' }) }] : []),
+  ];
 
   return (
     <div>
       <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Your trucks, vans and bikes'} actions={<><ImportButton kind="vehicles" />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add vehicle</Button>}</>} />
+      <StatStrip>
+        <StatCard label="In the fleet" value={summary ? summary.total - st('retired') : '—'} hint="Not retired" icon={<Truck />} />
+        <StatCard label="Available" value={summary ? a('available') : '—'} hint="Ready for a trip" icon={<CircleCheck />} />
+        <StatCard label="On a trip" value={summary ? a('on_trip') : '—'} hint="Out with a shipment" icon={<Route />} />
+        <StatCard label="In maintenance" value={summary ? st('in_maintenance') : '—'} hint="Off the road" icon={<Wrench />} tone={st('in_maintenance') ? 'warn' : undefined} />
+      </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
-        <div className="px-4 pt-2"><Tabs value={tab} onChange={setTab} items={[{ value: 'all', label: 'All vehicles', icon: <Truck /> }, { value: 'due', label: 'Due soon', icon: <CalendarClock /> }]} /></div>
-        {tab === 'due' && <DueTab key={s.branchId} />}
-        {tab === 'all' && (
+        <Toolbar search={v.chip !== 'due' && <SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search registration, code, make or model" />}>
+          {v.chip !== 'due' && (
+            <>
+              <FilterButton count={tags.length} onClick={() => setPanel(true)} />
+              <SortMenu value={v.sort} onChange={(sort) => F.set({ sort })} options={[{ value: 'registration', label: 'Registration' }, { value: 'newest', label: 'Newest first' }, { value: 'odometer', label: 'Highest mileage' }]} />
+              <SavedViews list="vehicles" values={v} onPick={(vals) => F.set({ ...F.defaults, ...vals })} />
+            </>
+          )}
+        </Toolbar>
+        <QuickFilters
+          value={v.chip}
+          onChange={(chip) => F.set({ chip, state: '' })}
+          items={[
+            { value: '', label: 'All', count: summary?.total },
+            { value: 'available', label: 'Available', count: summary && a('available') },
+            { value: 'on_trip', label: 'On a trip', count: summary && a('on_trip'), tone: 'info' },
+            { value: 'unavailable', label: 'Unavailable', count: summary && a('unavailable') },
+            { value: 'in_maintenance', label: 'In maintenance', count: summary && st('in_maintenance'), tone: 'warn' },
+            { value: 'retired', label: 'Retired', count: summary && st('retired') },
+            { value: 'due', label: 'Services & documents due' },
+          ]}
+        />
+        {v.chip === 'due' ? (
+          <div className="border-t border-line"><DueTab key={s.branchId} /></div>
+        ) : (
           <>
-            <div className="flex flex-wrap gap-3 border-b border-line p-4">
-              <div className="min-w-56 flex-1"><Input type="search" aria-label="Search vehicles" placeholder="Search registration, code, make or model" maxLength={100} icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} /></div>
-              <div className="w-40">
-                <Select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
-                  <option value="">All types</option>
-                  {VEHICLE_TYPES.map((k) => <option key={k} value={k}>{words(k)}</option>)}
-                </Select>
-              </div>
-              <div className="w-44">
-                <Select aria-label="Status" value={state} onChange={(e) => setState(e.target.value)}>
-                  <option value="">Any status</option>
-                  {['available', 'on_trip', 'unavailable', 'in_maintenance', 'retired'].map((k) => <option key={k} value={k}>{words(k)}</option>)}
-                </Select>
-              </div>
-            </div>
+            <ActiveFilters items={tags} onClear={() => F.reset(['sort', 'limit'])} />
             <DataTable
               rows={list.rows}
               loading={list.loading}
-              rowKey={(v) => v.id}
-              rowHref={(v) => `/vehicles/${v.id}`}
+              rowKey={(x) => x.id}
+              rowHref={(x) => `/vehicles/${x.id}`}
               columns={[
-                { key: 'reg', header: 'Vehicle', cell: (v) => <><span className="font-medium">{v.registrationNumber}</span><span className="block text-xs text-muted">{v.code}</span></> },
-                { key: 'type', header: 'Type', cell: (v) => <>{words(v.type)}{makeAndModel(v) && <span className="block text-xs text-muted">{makeAndModel(v)}</span>}</> },
-                ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (v: Vehicle) => s.branches.find((b) => b.id === v.branchId)?.name ?? '—' }] : []),
-                { key: 'capacity', header: 'Capacity', align: 'right', cell: (v) => (v.capacity == null ? '—' : `${num(v.capacity)} ${v.capacityUnit ?? ''}`) },
-                { key: 'odometer', header: 'Odometer', align: 'right', cell: (v) => `${num(v.odometerKm)} km` },
-                { key: 'status', header: 'Status', cell: (v) => <Badge status={vehicleState(v)}>{words(vehicleState(v))}</Badge> },
+                { key: 'reg', header: 'Vehicle', cell: (x) => <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand-soft text-fg"><Truck className="h-4 w-4" /></span><span><span className="font-medium">{x.registrationNumber}</span><span className="block text-xs text-muted">{x.code}</span></span></span> },
+                { key: 'type', header: 'Type', cell: (x) => <>{words(x.type)}{makeAndModel(x) && <span className="block text-xs text-muted">{makeAndModel(x)}</span>}</> },
+                ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (x: Vehicle) => s.branches.find((b) => b.id === x.branchId)?.name ?? '—' }] : []),
+                { key: 'capacity', header: 'Capacity', align: 'right', cell: (x) => (x.capacity == null ? '—' : `${num(x.capacity)} ${x.capacityUnit ?? ''}`) },
+                { key: 'odometer', header: 'Odometer', align: 'right', cell: (x) => <span className="tabular-nums">{num(x.odometerKm)} km</span> },
+                { key: 'status', header: 'Status', cell: (x) => <Badge status={vehicleState(x)}>{words(vehicleState(x))}</Badge> },
               ]}
               empty={
-                q || type || state ? (
-                  <EmptyState title="No vehicles match">Try another search or clear the filters.</EmptyState>
+                v.q || state || v.type ? (
+                  <EmptyState title="No vehicles match" action={<Button variant="secondary" onClick={() => F.reset(['sort', 'limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
                 ) : (
                   <EmptyState art={<Model kind="van" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={branch ? `No vehicles in ${branch.name}` : 'No vehicles yet'}>{canAdd ? 'Add your first vehicle, then its documents, so it can take trips.' : 'Vehicles appear here once someone adds them.'}</EmptyState>
                 )
               }
             />
-            <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
+            <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} onLimit={(l) => F.set({ limit: String(l) })} />
           </>
         )}
       </Panel>
+      <FilterDrawer open={panel} onClose={() => setPanel(false)} eyebrow="Vehicles" values={v} defaults={F.defaults} onApply={(d) => F.set({ ...d, chip: d.state ? '' : v.chip })}>
+        {(d, set) => (
+          <>
+            <FilterSection title="Type">
+              <ChoiceChips label="Type" value={d.type} onChange={(type) => set({ type })} items={[{ value: '', label: 'Any type' }, ...VEHICLE_TYPES.map((k) => ({ value: k, label: `${words(k)}${summary?.byType[k] ? ` · ${summary.byType[k]}` : ''}` }))]} />
+            </FilterSection>
+            <FilterSection title="Status">
+              <ChoiceChips label="Status" value={d.state} onChange={(state) => set({ state })} items={[{ value: '', label: 'Any status' }, ...STATES.map((k) => ({ value: k, label: words(k) }))]} />
+            </FilterSection>
+          </>
+        )}
+      </FilterDrawer>
       {adding && <VehicleForm vehicle={null} onClose={() => setAdding(false)} onSaved={(id) => { setAdding(false); router.push(`/vehicles/${id}`); }} />}
     </div>
   );

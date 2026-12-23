@@ -7,7 +7,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ReactNode } from 'react';
-import { Button } from './button';
 import { EmptyState, Skeleton } from './feedback';
 
 export interface Column<T> {
@@ -114,17 +113,34 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
   );
 }
 
-/** Page controls under a table. Hidden when everything fits on one page. */
-export function Pager({ page, limit, total, onChange }: { page: number; limit: number; total: number; onChange: (page: number) => void }) {
+/** Page controls under a table: "Showing 1–20 of 161", numbered pages, and rows per page. */
+export function Pager({ page, limit, total, onChange, onLimit }: { page: number; limit: number; total: number; onChange: (page: number) => void; onLimit?: (limit: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / limit));
-  if (pages === 1 && page === 1) return null;
+  if (total === 0) return null;
+  const nums: (number | '…')[] = [];
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - page) <= 1) nums.push(i);
+    else if (nums[nums.length - 1] !== '…') nums.push('…');
+  }
+  const btn = 'inline-flex h-8 min-w-8 items-center justify-center rounded-ctl px-2 text-sm font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-40';
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-muted">
-      <span>Page {page} of {pages} · {total} in total</span>
-      <span className="flex gap-1">
-        <Button variant="secondary" size="icon" aria-label="Previous page" disabled={page <= 1} onClick={() => onChange(page - 1)} icon={<ChevronLeft className="h-4 w-4" />} />
-        <Button variant="secondary" size="icon" aria-label="Next page" disabled={page >= pages} onClick={() => onChange(page + 1)} icon={<ChevronRight className="h-4 w-4" />} />
+    <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-muted">
+      <span>Showing <b className="font-medium text-fg">{(page - 1) * limit + 1}–{Math.min(page * limit, total)}</b> of <b className="font-medium text-fg">{total.toLocaleString()}</b></span>
+      <span className="flex items-center gap-1">
+        <button type="button" className={`${btn} hover:bg-surface-2`} aria-label="Previous page" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft className="h-4 w-4" /></button>
+        {nums.map((n, i) => n === '…'
+          ? <span key={`gap${i}`} className="px-1">…</span>
+          : <button type="button" key={n} aria-current={n === page ? 'page' : undefined} onClick={() => onChange(n)} className={`${btn} ${n === page ? 'bg-fg text-bg' : 'text-fg hover:bg-surface-2'}`}>{n}</button>)}
+        <button type="button" className={`${btn} hover:bg-surface-2`} aria-label="Next page" disabled={page >= pages} onClick={() => onChange(page + 1)}><ChevronRight className="h-4 w-4" /></button>
       </span>
+      {onLimit && (
+        <label className="flex items-center gap-2">
+          <span className="sr-only">Rows per page</span>
+          <select value={limit} onChange={(e) => onLimit(Number(e.target.value))} className="h-8 rounded-ctl border border-line bg-surface px-2 text-sm text-fg outline-none">
+            {[10, 20, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
+          </select>
+        </label>
+      )}
     </nav>
   );
 }

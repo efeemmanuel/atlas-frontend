@@ -5,7 +5,7 @@
  */
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Layers, Pencil, Plus, Trash2, UserCheck, Users, UserX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useCanWriteOrders } from '@/components/orders/access';
@@ -16,10 +16,11 @@ import { useCanWriteReceipts } from '@/components/stock/pickers';
 import type { Receipt } from '@/components/stock/receipt-types';
 import { Model } from '@/components/three/lazy';
 import { ImportButton } from '@/components/imports/import-button';
+import { ActiveFilters, Avatar, ChoiceChips, FilterButton, FilterDrawer, FilterSection, QuickFilters, SavedViews, SearchBox, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
 import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, ListSelect, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { addressLine, day, exactMoney, words } from '@/lib/format';
-import { text, useDebounced, useForm, useList, useSave } from '@/lib/records';
+import { text, useForm, useList, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 const TIERS = { manufacturer: 'Manufacturer', distributor: 'Distributor', wholesaler: 'Wholesaler', retailer: 'Retailer', end_consumer: 'End consumer' };
@@ -63,43 +64,52 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
   const k = KINDS[kind];
   const s = useSession();
   const router = useRouter();
-  const [q, setQ] = useState('');
-  const [tier, setTier] = useState('');
-  const [status, setStatus] = useState('');
-  const list = useList<Partner>('/partners', { role: kind, q: useDebounced(q).trim(), tier, status, branchId: s.branchId });
+  const F = useUrlFilters({ q: '', status: '', tier: '', sort: 'name', limit: '20' }, k.many);
+  const v = F.values;
+  const [panel, setPanel] = useState(false);
+  const list = useList<Partner>('/partners', { role: kind, q: v.q, tier: v.tier, status: v.status, sort: v.sort, branchId: s.branchId }, Number(v.limit) || 20);
+  const summary = useSummary<{ byStatus: Record<string, number>; total: number; byTier: Record<string, number> }>(`/partners/summary?role=${kind}`, '', list.rows);
 
   const branch = s.branches.find((b) => b.id === s.branchId);
   const canAdd = s.can('partners.create');
+  const tierName = (t: string) => TIERS[t as keyof typeof TIERS] ?? 'No tier';
+  const tags = v.tier ? [{ key: 'tier', label: `Tier: ${tierName(v.tier)}`, onRemove: () => F.set({ tier: '' }) }] : [];
+  const topTier = summary && Object.entries(summary.byTier).filter(([t]) => t !== 'null').sort((x, y) => y[1] - x[1])[0];
 
   return (
     <div>
       <PageHeader title={k.title} subtitle={branch ? `${k.title} whose home branch is ${branch.name}` : k.about} actions={<><ImportButton kind={k.many} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/${k.many}/new`)}>Add {k.one}</Button>}</>} />
+      <StatStrip>
+        <StatCard label={`All ${k.many}`} value={summary?.total ?? '—'} hint="Active and inactive" icon={<Users />} />
+        <StatCard label="Active" value={summary ? (summary.byStatus.active ?? 0) : '—'} hint={`Can be used on new ${kind === 'customer' ? 'orders' : 'receipts'}`} icon={<UserCheck />} />
+        <StatCard label="Inactive" value={summary ? (summary.byStatus.inactive ?? 0) : '—'} hint="Kept for history" icon={<UserX />} />
+        <StatCard label="Largest tier" value={topTier ? tierName(topTier[0]) : '—'} hint={topTier ? `${topTier[1]} active` : 'No tiers set'} icon={<Layers />} />
+      </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
 
       <Panel pad={false}>
-        <div className="flex flex-wrap gap-3 border-b border-line p-4">
-          <div className="min-w-56 flex-1"><Input type="search" aria-label={`Search ${k.many}`} placeholder="Search name, code, phone or email" maxLength={100} icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <div className="w-44">
-            <Select aria-label="Tier" value={tier} onChange={(e) => setTier(e.target.value)}>
-              <option value="">All tiers</option>
-              {Object.entries(TIERS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-            </Select>
-          </div>
-          <div className="w-36">
-            <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">Any status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </Select>
-          </div>
-        </div>
+        <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search name, code, phone or email" />}>
+          <FilterButton count={tags.length} onClick={() => setPanel(true)} />
+          <SortMenu value={v.sort} onChange={(sort) => F.set({ sort })} options={[{ value: 'name', label: 'Name A–Z' }, { value: 'newest', label: 'Newest first' }, { value: 'code', label: 'Code' }]} />
+          <SavedViews list={k.many} values={v} onPick={(vals) => F.set({ ...F.defaults, ...vals })} />
+        </Toolbar>
+        <QuickFilters
+          value={v.status}
+          onChange={(status) => F.set({ status })}
+          items={[
+            { value: '', label: 'All', count: summary?.total },
+            { value: 'active', label: 'Active', count: summary ? (summary.byStatus.active ?? 0) : null },
+            { value: 'inactive', label: 'Inactive', count: summary ? (summary.byStatus.inactive ?? 0) : null },
+          ]}
+        />
+        <ActiveFilters items={tags} onClear={() => F.reset(['sort', 'limit', 'status'])} />
         <DataTable
           rows={list.rows}
           loading={list.loading}
           rowKey={(c) => c.id}
           rowHref={(c) => `/${k.many}/${c.id}`}
           columns={[
-            { key: 'name', header: words(k.one), cell: (c) => <><span className="font-medium">{c.name}</span><span className="block text-xs text-muted">{c.code}</span></> },
+            { key: 'name', header: words(k.one), cell: (c) => <span className="flex items-center gap-3"><Avatar name={c.name} /><span><span className="font-medium">{c.name}</span><span className="block text-xs text-muted">{c.code}</span></span></span> },
             { key: 'contact', header: 'Contact', cell: (c) => c.contactPerson ?? '—' },
             { key: 'phone', header: 'Phone', cell: (c) => c.phone ?? '—' },
             { key: 'email', header: 'Email', cell: (c) => c.email ?? '—' },
@@ -107,8 +117,8 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
             { key: 'status', header: 'Status', cell: (c) => <Badge status={c.status} /> },
           ]}
           empty={
-            q || tier || status ? (
-              <EmptyState title={`No ${k.many} match`}>Try another search or clear the filters.</EmptyState>
+            v.q || v.tier || v.status ? (
+              <EmptyState title={`No ${k.many} match`} action={<Button variant="secondary" onClick={() => F.reset(['sort', 'limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
             ) : branch ? (
               <EmptyState title={`No ${k.many} with ${branch.name} as home branch`}>Choose “All my branches” at the top to see every {k.one}.</EmptyState>
             ) : (
@@ -116,8 +126,20 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
             )
           }
         />
-        <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
+        <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} onLimit={(l) => F.set({ limit: String(l) })} />
       </Panel>
+      <FilterDrawer open={panel} onClose={() => setPanel(false)} eyebrow={k.title} values={v} defaults={F.defaults} onApply={(d) => F.set(d)}>
+        {(d, set) => (
+          <>
+            <FilterSection title="Status">
+              <ChoiceChips label="Status" value={d.status} onChange={(status) => set({ status })} items={[{ value: '', label: 'Any status' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} />
+            </FilterSection>
+            <FilterSection title="Tier" hint="Where they sit in the supply chain.">
+              <ChoiceChips label="Tier" value={d.tier} onChange={(tier) => set({ tier })} items={[{ value: '', label: 'Any tier' }, ...Object.entries(TIERS).map(([t, label]) => ({ value: t, label: `${label}${summary?.byTier[t] ? ` · ${summary.byTier[t]}` : ''}` }))]} />
+            </FilterSection>
+          </>
+        )}
+      </FilterDrawer>
     </div>
   );
 }

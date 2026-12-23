@@ -6,10 +6,11 @@
  */
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
-import { Bell, ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, X } from 'lucide-react';
+import { Bell, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { PageTitleProvider, usePageTitleValue } from '@/lib/page-title';
 import { api } from '@/lib/api';
 import { Mode } from '@/lib/appearance';
 import { HOME, NAV, NavItem, NavSection, navItemFor } from '@/lib/nav';
@@ -77,6 +78,7 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 
   return (
+    <PageTitleProvider>
     <Toaster>
       <div className="flex min-h-screen gap-0 md:gap-3 md:p-3">
         {/* desktop menu */}
@@ -105,20 +107,17 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* The page scrolls under the top bar, so cover the strip above it. */}
           <div aria-hidden className="page-bg sticky top-0 z-20 -mt-3 hidden h-3 shrink-0 md:block" />
-          <header className="panel sticky top-0 z-30 mb-3 flex h-16 items-center gap-2 rounded-none border-x-0 border-t-0 px-3 md:top-3 md:rounded-panel md:border md:px-4">
+          <header className="panel sticky top-0 z-30 mb-3 flex min-h-16 items-center gap-2 py-2 rounded-none border-x-0 border-t-0 px-3 md:top-3 md:rounded-panel md:border md:px-4">
             <button className="rounded-ctl p-2 text-fg hover:bg-surface-2 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>
 
-            <button onClick={() => setSearchOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-ctl border border-line bg-surface-2 px-3 text-sm text-muted transition hover:text-fg sm:max-w-xs">
-              <Search className="h-4 w-4 shrink-0" />
-              <span className="truncate">Search…</span>
-              <kbd className="ml-auto hidden rounded border border-line px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
-            </button>
+            <TopTitle />
+            <button onClick={() => setSearchOpen(true)} title="Search (Ctrl K)" aria-label="Search" className="ml-auto rounded-ctl p-2.5 text-fg hover:bg-surface-2"><Search className="h-[18px] w-[18px]" /></button>
 
             {s.branches.length > 1 && (
               <div className="hidden w-52 sm:block"><ListSelect label="Branch" hideLabel none="All my branches" placeholder="Search branches" options={s.branches.map(toBranch)} value={s.branchId} onChange={s.setBranchId} /></div>
             )}
 
-            <div className="ml-auto flex items-center gap-1">
+            <div className="flex items-center gap-1">
               <ModeButton mode={s.mode} setMode={s.setMode} />
               {s.moduleOn('alerts') && s.can('alerts.view') && <AlertBell />}
               <Menu
@@ -156,6 +155,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
       {searchOpen && <SearchBox sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
     </Toaster>
+    </PageTitleProvider>
   );
 }
 
@@ -251,4 +251,26 @@ function AlertBell() {
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
+}
+
+/** Breadcrumb, page title and its one-line description, set by the screen's PageHeader. */
+function TopTitle() {
+  const t = usePageTitleValue();
+  if (!t) return <div className="min-w-0 flex-1" />;
+  return (
+    <div className="min-w-0 flex-1 pl-1">
+      {t.crumbs && t.crumbs.length > 1 && (
+        <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-xs text-muted sm:flex">
+          {t.crumbs.slice(0, -1).map((c) => (
+            <span key={c.label} className="flex items-center gap-1.5">
+              {c.href ? <Link href={c.href} className="hover:text-fg">{c.label}</Link> : <span>{c.label}</span>}
+              <ChevronRight className="h-3 w-3" />
+            </span>
+          ))}
+        </nav>
+      )}
+      <h1 className="truncate text-lg font-semibold leading-tight tracking-tight text-fg">{t.title}</h1>
+      {t.subtitle && !(t.crumbs && t.crumbs.length > 1) && <p className="hidden truncate text-xs text-muted sm:block">{t.subtitle}</p>}
+    </div>
+  );
 }
