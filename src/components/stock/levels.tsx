@@ -2,7 +2,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Model } from '@/components/three/lazy';
-import { Badge, Button, DataTable, Drawer, EmptyState, Fact, Facts, Notice, Option, Pager, SearchSelect, Select, Skeleton } from '@/components/ui';
+import { ActiveFilters, Badge, Button, DataTable, Drawer, EmptyState, Fact, Facts, FilterButton, FilterDrawer, FilterSection, Notice, Option, Pager, QuickFilters, SearchBox, SearchSelect, SortMenu, Skeleton, Toolbar } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, num } from '@/lib/format';
 import { useList } from '@/lib/records';
@@ -45,26 +45,50 @@ export function PlaceFilters({ product, setProduct, location, setLocation }: Sto
   );
 }
 
-export function LevelsTab({ onBatch, onMovements, ...filters }: StockFilters & { onBatch: (id: string) => void; onMovements: (p: Option) => void }) {
+export interface Overview { products: number; units: number; low: number; expired: number; expiring: number; recalled: number }
+
+const SHOW = [
+  { value: '', label: 'In stock' },
+  { value: 'low', label: 'Low or run out' },
+  { value: 'expiring', label: 'Expiring in 30 days' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'recalled', label: 'Recalled' },
+  { value: 'all', label: 'Include empty' },
+];
+
+export function LevelsTab({ onBatch, onMovements, overview, ...filters }: StockFilters & { onBatch: (id: string) => void; onMovements: (p: Option) => void; overview?: Overview }) {
   const s = useSession();
-  const { product, location } = filters;
+  const { product, location, setProduct, setLocation } = filters;
+  const [q, setQ] = useState('');
   const [show, setShow] = useState('');
+  const [sort, setSort] = useState('product');
+  const [limit, setLimit] = useState(20);
+  const [panel, setPanel] = useState(false);
   const [open, setOpen] = useState<Row | null>(null);
+  const flag = ['expired', 'expiring', 'recalled'].includes(show) ? show : '';
   // Low stock must include empty rows: a product that has run out is the lowest of all.
-  const list = useList<Row>('/stock', { productId: product?.id ?? '', locationId: location?.id ?? '', lowStock: show === 'low' ? 'true' : '', includeEmpty: show ? 'true' : '' });
+  const list = useList<Row>('/stock', { q, productId: product?.id ?? '', locationId: location?.id ?? '', lowStock: show === 'low' ? 'true' : '', includeEmpty: show === 'low' || show === 'all' ? 'true' : '', flag, sort }, limit);
+  const tags = [
+    ...(product ? [{ key: 'p', label: `Product: ${product.label}`, onRemove: () => setProduct(null) }] : []),
+    ...(location ? [{ key: 'l', label: `Location: ${location.label}`, onRemove: () => setLocation(null) }] : []),
+  ];
 
   return (
     <>
-      <div className="flex flex-wrap gap-3 border-b border-line p-4">
-        <PlaceFilters {...filters} />
-        <div className="w-44">
-          <Select aria-label="Show" value={show} onChange={(e) => setShow(e.target.value)}>
-            <option value="">In stock</option>
-            <option value="low">Low or run out</option>
-            <option value="all">Include empty</option>
-          </Select>
-        </div>
-      </div>
+      <Toolbar search={<SearchBox value={q} onChange={setQ} placeholder="Search product name or SKU" />}>
+        <FilterButton count={tags.length} onClick={() => setPanel(true)} />
+        <SortMenu value={sort} onChange={setSort} options={[{ value: 'product', label: 'Product A–Z' }, { value: 'available_asc', label: 'Least available' }, { value: 'available_desc', label: 'Most available' }, { value: 'expiry', label: 'Expiring first' }]} />
+      </Toolbar>
+      <QuickFilters
+        value={show}
+        onChange={setShow}
+        items={SHOW.map((x) => ({
+          ...x,
+          count: !overview ? null : x.value === 'low' ? overview.low : x.value === 'expiring' ? overview.expiring : x.value === 'expired' ? overview.expired : x.value === 'recalled' ? overview.recalled : null,
+          tone: x.value === 'low' || x.value === 'expiring' ? ('warn' as const) : x.value === 'expired' || x.value === 'recalled' ? ('bad' as const) : undefined,
+        }))}
+      />
+      <ActiveFilters items={tags} onClear={() => { setProduct(null); setLocation(null); }} />
       {list.error && <div className="p-4"><Notice>{list.error}</Notice></div>}
       <DataTable
         rows={list.rows}
@@ -75,20 +99,27 @@ export function LevelsTab({ onBatch, onMovements, ...filters }: StockFilters & {
           { key: 'product', header: 'Product', cell: (r) => <><span className="font-medium">{r.productName}</span><span className="block text-xs text-muted">{r.sku}</span></> },
           { key: 'location', header: 'Location', cell: (r) => r.locationName },
           { key: 'batch', header: 'Batch', cell: (r) => (r.batchNumber ? <>{r.batchNumber}{r.expiresAt && <span className="block text-xs text-muted">Expires {day(r.expiresAt)}</span>}</> : '—') },
-          { key: 'onHand', header: 'On hand', align: 'right', cell: (r) => `${num(r.onHand)} ${r.unitCode}` },
-          { key: 'reserved', header: 'Reserved', align: 'right', cell: (r) => num(r.reserved) },
-          { key: 'available', header: 'Available', align: 'right', cell: (r) => <span className="font-medium">{num(r.available)}</span> },
+          { key: 'onHand', header: 'On hand', align: 'right', cell: (r) => <span className="tabular-nums">{num(r.onHand)} {r.unitCode}</span> },
+          { key: 'reserved', header: 'Reserved', align: 'right', cell: (r) => <span className="tabular-nums">{num(r.reserved)}</span> },
+          { key: 'available', header: 'Available', align: 'right', cell: (r) => <span className="font-medium tabular-nums">{num(r.available)}</span> },
           { key: 'flags', header: 'Status', cell: (r) => (r.recalled ? <Badge status="recalled">Recalled</Badge> : r.expired ? <Badge status="expired">Expired</Badge> : r.lowStock ? <Badge status="low">Low</Badge> : <Badge tone="ok">OK</Badge>) },
         ]}
         empty={
-          product || location || show ? (
-            <EmptyState title={show === 'low' ? 'Nothing is low' : 'No stock matches'}>{show === 'low' ? 'Only products with a reorder level are checked.' : 'Try another product or location.'}</EmptyState>
+          q || product || location || show ? (
+            <EmptyState title={show === 'low' ? 'Nothing is low' : 'No stock matches'}>{show === 'low' ? 'Only products with a reorder level are checked.' : 'Try another search, chip or filter.'}</EmptyState>
           ) : (
             <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No stock yet">Stock appears here once a goods receipt is posted or opening stock is entered.</EmptyState>
           )
         }
       />
-      <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
+      <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} onLimit={setLimit} />
+      <FilterDrawer open={panel} onClose={() => setPanel(false)} eyebrow="Stock" values={{}} defaults={{}} onApply={() => {}}>
+        {() => (
+          <FilterSection title="Product and location" hint="Changes apply straight away.">
+            <div className="space-y-3 sm:col-span-2"><PlaceFilters {...filters} /></div>
+          </FilterSection>
+        )}
+      </FilterDrawer>
       {open && <ProductStock key={open.productId} row={open} onClose={() => setOpen(null)} onBatch={(id) => { setOpen(null); onBatch(id); }} onMovements={() => { setOpen(null); onMovements({ id: open.productId, label: open.productName }); }} />}
     </>
   );

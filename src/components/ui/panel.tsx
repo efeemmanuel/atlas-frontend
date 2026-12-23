@@ -56,10 +56,10 @@ export function StatCard({ label, value, hint, icon, change, goodWhen = 'up', hr
   const good = change == null || change === 0 ? null : (change > 0) === (goodWhen === 'up');
   return (
     <Panel href={href}>
-      <div className="flex items-start justify-between gap-3">
+      <div className="@container flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted">{label}</p>
-          <p className={`mt-2 truncate text-2xl font-semibold tracking-tight tabular-nums xl:text-[28px] ${tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-fg'}`}>{value}</p>
+          <p className={`mt-2 whitespace-nowrap text-[clamp(1rem,11cqw,1.75rem)] font-semibold leading-tight tracking-tight tabular-nums ${tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-fg'}`}>{value}</p>
         </div>
         {icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl bg-brand-soft text-brand [&>svg]:h-5 [&>svg]:w-5">{icon}</span>}
       </div>

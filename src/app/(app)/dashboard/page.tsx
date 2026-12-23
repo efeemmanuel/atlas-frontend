@@ -18,6 +18,7 @@ import { Badge, EmptyState, Notice, Panel, Skeleton, StatCard } from '@/componen
 import { api } from '@/lib/api';
 import { ago, change, money, num, previous, words } from '@/lib/format';
 import { useSession } from '@/lib/session';
+import { CalendarPanel } from '@/components/tasks/calendar-panel';
 import { TasksPanel } from '@/components/tasks/tasks-panel';
 
 export default function DashboardPage() {
@@ -224,7 +225,10 @@ export default function DashboardPage() {
       )}
     </div>
     <aside aria-label="Tasks" className="min-w-0 xl:sticky xl:top-[88px] xl:max-h-[calc(100vh-100px)] xl:overflow-y-auto xl:rounded-panel no-scrollbar">
-      <TasksPanel compact />
+      <div className="space-y-5">
+        <TasksPanel compact />
+        <CalendarPanel />
+      </div>
     </aside>
     </div>
     </div>

@@ -126,7 +126,7 @@ export function QuickFilters({ value, onChange, items }: { value: string; onChan
         return (
           <button
             type="button"
-            key={i.value || 'all'}
+            key={`v:${i.value}`}
             role="radio"
             aria-checked={on}
             onClick={() => onChange(i.value)}
@@ -213,7 +213,7 @@ export function ChoiceChips({ value, onChange, items, label }: { value: string; 
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2 sm:col-span-2">
       {items.map((i) => (
-        <button type="button" key={i.value || 'any'} role="radio" aria-checked={value === i.value} onClick={() => onChange(i.value)}
+        <button type="button" key={`v:${i.value}`} role="radio" aria-checked={value === i.value} onClick={() => onChange(i.value)}
           className={`rounded-ctl border px-3.5 py-2 text-sm font-medium transition ${value === i.value ? 'border-fg bg-fg text-bg' : 'border-line bg-surface text-fg hover:bg-surface-2'}`}>
           {i.label}
         </button>

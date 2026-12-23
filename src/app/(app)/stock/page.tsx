@@ -1,12 +1,13 @@
 /** Stock: what is where now, batches by expiry, and the ledger of every movement. */
 'use client';
-import { Boxes, CalendarClock, History } from 'lucide-react';
+import { AlertTriangle, Boxes, CalendarClock, History, Package } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { BatchDrawer, BatchesTab } from '@/components/stock/batches';
-import { LevelsTab } from '@/components/stock/levels';
+import { LevelsTab, Overview } from '@/components/stock/levels';
 import { MovementsTab } from '@/components/stock/movements';
-import { Option, PageHeader, Panel, Tabs } from '@/components/ui';
+import { Option, PageHeader, Panel, StatCard, StatStrip, Tabs, useSummary } from '@/components/ui';
+import { num } from '@/lib/format';
 import { useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
@@ -31,15 +32,23 @@ function Stock({ startProduct, startBatch }: { startProduct: Option | null; star
   const [batchId, setBatchId] = useState<string | null>(startBatch);
   const [version, setVersion] = useState(0);
   const filters = { product, setProduct, location, setLocation };
+  const s = useSession();
+  const overview = useSummary<Overview>('/stock/overview', '', `${s.branchId}${version}`);
 
   return (
     <div>
       <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every location you can see. Pick one to narrow it down.'} />
+      <StatStrip>
+        <StatCard label="Products in stock" value={overview ? overview.products : '—'} hint="Across your locations" icon={<Package />} />
+        <StatCard label="Units on hand" value={overview ? num(overview.units) : '—'} hint="All products together" icon={<Boxes />} />
+        <StatCard label="Low or run out" value={overview ? overview.low : '—'} hint="At or under reorder level" icon={<AlertTriangle />} tone={overview?.low ? 'warn' : undefined} />
+        <StatCard label="Expiring in 30 days" value={overview ? overview.expiring : '—'} hint={overview ? `${overview.expired} already expired` : undefined} icon={<CalendarClock />} tone={overview?.expired ? 'bad' : overview?.expiring ? 'warn' : undefined} />
+      </StatStrip>
       <Panel pad={false}>
         <div className="px-4 pt-2">
           <Tabs value={tab} onChange={setTab} items={[{ value: 'levels', label: 'Levels', icon: <Boxes /> }, { value: 'batches', label: 'Batches', icon: <CalendarClock /> }, { value: 'movements', label: 'Movements', icon: <History /> }]} />
         </div>
-        {tab === 'levels' && <LevelsTab key={version} {...filters} onBatch={setBatchId} onMovements={(p) => { setProduct(p); setTab('movements'); }} />}
+        {tab === 'levels' && <LevelsTab key={version} overview={overview} {...filters} onBatch={setBatchId} onMovements={(p) => { setProduct(p); setTab('movements'); }} />}
         {tab === 'batches' && <BatchesTab key={version} product={product} setProduct={setProduct} onBatch={setBatchId} />}
         {tab === 'movements' && <MovementsTab {...filters} />}
       </Panel>
