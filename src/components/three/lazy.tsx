@@ -10,6 +10,7 @@ import type { ModelKind } from './scenes';
 
 const placeholder = () => <div className="h-full w-full animate-pulse rounded-[inherit] bg-surface-2/40" />;
 export const CityScene = dynamic(() => import('./scenes').then((m) => m.CityScene), { ssr: false, loading: placeholder });
+export const SupplyChainScene = dynamic(() => import('./scenes').then((m) => m.SupplyChainScene), { ssr: false, loading: placeholder });
 export const YardScene = dynamic(() => import('./scenes').then((m) => m.YardScene), { ssr: false, loading: placeholder });
 const ModelScene = dynamic(() => import('./scenes').then((m) => m.ModelScene), { ssr: false, loading: placeholder });
 

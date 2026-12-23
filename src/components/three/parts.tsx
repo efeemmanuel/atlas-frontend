@@ -241,7 +241,7 @@ export function StoreModel({ position = [0, 0, 0], brand, s = 1 }: { position?: 
 export function InfoCard({ position, color, kind = 'chart' }: { position: [number, number, number]; color: string; kind?: 'chart' | 'alert' | 'settings' }) {
   return (
     <Float speed={1.6} rotationIntensity={0.15} floatIntensity={0.6}>
-      <group position={position} rotation={[0, -Math.PI / 4, 0]}>
+      <group position={position} rotation={[0, Math.PI / 4, 0]}>
         <RoundedBox args={[1.3, 0.75, 0.06]} radius={0.06} castShadow>
           <meshStandardMaterial color="#f8fafc" roughness={0.3} />
         </RoundedBox>
@@ -291,4 +291,123 @@ export function Patch({ position, w, d, color = '#4cc9a6' }: { position: [number
       <meshStandardMaterial color={color} roughness={0.9} />
     </mesh>
   );
+}
+
+/** A factory: main hall, saw-tooth roof and a chimney with rising puffs. */
+export function FactoryModel({ position = [0, 0, 0], brand, motion = true }: { position?: [number, number, number]; brand: string; motion?: boolean }) {
+  const puffs = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!motion || !puffs.current) return;
+    puffs.current.children.forEach((p, i) => {
+      const t = (clock.elapsedTime * 0.35 + i / 3) % 1;
+      p.position.y = 1.55 + t * 1.1;
+      p.scale.setScalar(0.12 + t * 0.22);
+      ((p as THREE.Mesh).material as THREE.MeshStandardMaterial).opacity = 0.7 * (1 - t);
+    });
+  });
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.6, 0.8, 1.1]} />
+        <meshStandardMaterial color={COLORS.wall} roughness={0.85} />
+      </mesh>
+      {[-0.55, -0.15, 0.25].map((x) => (
+        <mesh key={x} position={[x + 0.2, 0.92, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.22, 0.22, 1.1, 3, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial color={COLORS.concreteDark} roughness={0.6} />
+        </mesh>
+      ))}
+      <mesh position={[-0.6, 0.95, -0.3]} castShadow>
+        <cylinderGeometry args={[0.09, 0.11, 1.2, 12]} />
+        <meshStandardMaterial color="#b9bfc9" />
+      </mesh>
+      <mesh position={[-0.6, 1.25, -0.3]}>
+        <cylinderGeometry args={[0.115, 0.115, 0.08, 12]} />
+        <meshStandardMaterial color={brand} />
+      </mesh>
+      <group ref={puffs} position={[-0.6, 0, -0.3]}>
+        {[0, 1, 2].map((i) => (
+          <mesh key={i} position={[0, 1.6 + i * 0.3, 0]}>
+            <sphereGeometry args={[1, 10, 10]} />
+            <meshStandardMaterial color="#eef2f7" transparent opacity={0.5} />
+          </mesh>
+        ))}
+      </group>
+      <mesh position={[0.3, 0.3, 0.551]}>
+        <planeGeometry args={[0.5, 0.5]} />
+        <meshStandardMaterial color="#5d6675" />
+      </mesh>
+    </group>
+  );
+}
+
+/** A conveyor belt from a to b (along x) with parcels riding on it. */
+export function Conveyor({ from, to, z = 0, motion = true, count = 4 }: { from: number; to: number; z?: number; motion?: boolean; count?: number }) {
+  const boxes = useRef<THREE.Group>(null);
+  const len = to - from;
+  useFrame(({ clock }) => {
+    if (!boxes.current) return;
+    boxes.current.children.forEach((b, i) => {
+      const t = ((motion ? clock.elapsedTime * 0.12 : 0) + i / count) % 1;
+      b.position.x = from + t * len;
+    });
+  });
+  return (
+    <group position={[0, 0, z]}>
+      <mesh position={[(from + to) / 2, 0.18, 0]} castShadow receiveShadow>
+        <boxGeometry args={[Math.abs(len), 0.08, 0.36]} />
+        <meshStandardMaterial color="#4b5563" roughness={0.6} />
+      </mesh>
+      {Array.from({ length: Math.floor(Math.abs(len) / 0.6) + 1 }).map((_, i) => (
+        <mesh key={i} position={[from + Math.sign(len) * i * 0.6, 0.07, 0]}>
+          <boxGeometry args={[0.05, 0.14, 0.32]} />
+          <meshStandardMaterial color="#9ca3af" />
+        </mesh>
+      ))}
+      <group ref={boxes}>
+        {Array.from({ length: count }).map((_, i) => (
+          <group key={i} position={[from, 0.22, 0]}><Parcel s={0.45} /></group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** A house (the end customer) with a bobbing delivery pin above it. */
+export function HouseWithPin({ position, brand, motion = true }: { position: [number, number, number]; brand: string; motion?: boolean }) {
+  const pin = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (motion && pin.current) pin.current.position.y = 1.35 + Math.sin(clock.elapsedTime * 2) * 0.08;
+  });
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.6, 0.5, 0.55]} />
+        <meshStandardMaterial color="#fdf6ec" />
+      </mesh>
+      <mesh position={[0, 0.66, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+        <coneGeometry args={[0.5, 0.35, 4]} />
+        <meshStandardMaterial color={COLORS.accent} />
+      </mesh>
+      <group ref={pin} position={[0, 1.35, 0]}>
+        <mesh>
+          <sphereGeometry args={[0.16, 16, 16]} />
+          <meshStandardMaterial color={brand} emissive={brand} emissiveIntensity={0.25} />
+        </mesh>
+        <mesh position={[0, -0.2, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.1, 0.22, 16]} />
+          <meshStandardMaterial color={brand} />
+        </mesh>
+        <mesh position={[0, 0, 0.13]}>
+          <sphereGeometry args={[0.06, 12, 12]} />
+          <meshStandardMaterial color="#ffffff" />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** A straight-ish open road between points (a vehicle drives it there and back). */
+export function usePath(points: [number, number][], y = 0.06) {
+  return useMemo(() => new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, y, z)), true, 'catmullrom', 0.2), [points, y]);
 }

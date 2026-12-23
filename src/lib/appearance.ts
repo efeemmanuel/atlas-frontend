@@ -23,7 +23,7 @@ export function applyMode(mode: Mode) {
   document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && prefersDark()));
 }
 
-export function applyBusiness(a: { theme: Theme; brandColor: string | null; animations: boolean }) {
+export function applyBusiness(a: { theme: Theme; brandColor: string | null; animations: boolean; modules?: string[] }) {
   const html = document.documentElement;
   html.dataset.theme = a.theme;
   html.classList.toggle('no-motion', !a.animations);
@@ -31,6 +31,8 @@ export function applyBusiness(a: { theme: Theme; brandColor: string | null; anim
   localStorage.setItem('atlas.theme', a.theme);
   localStorage.setItem('atlas.brand', a.brandColor ?? DEFAULT_BRAND);
   localStorage.setItem('atlas.motion', a.animations ? '1' : '0');
+  // Remembered so the sign-in scene on this device shows this business's part of the chain.
+  if (a.modules) localStorage.setItem('atlas.modules', JSON.stringify(a.modules));
 }
 
 /** Runs in <head> before the page paints (no flash of the wrong theme). Kept tiny on purpose. */

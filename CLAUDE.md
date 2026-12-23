@@ -1,0 +1,48 @@
+# Atlas web: rules for every session
+
+Project Atlas: a multi-tenant logistics and supply-chain SaaS for Nigeria. This repo is the web app
+(Next.js 16, Tailwind 4). The API is the separate repo `efeemmanuel/atlas_api` (NestJS); read its
+controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 differs from older versions).
+
+## How to work
+- Keep it simple. No new packages, libraries or abstractions without asking the owner first.
+  Approved so far: three, @react-three/fiber, @react-three/drei, recharts, lucide-react.
+- Plain, short replies. Never fewer checks: run `npx tsc --noEmit`, `npx eslint src` and `npm run build`
+  before saying something is done. Say honestly what was and wasn't tested.
+- Work on a branch, never push to `main`. No Claude/AI attribution in commits or PRs.
+- Test data uses human names only (never "Claude", "AI", "test bot").
+- Never put secrets in code or commits. `.env*` files stay out of git (only `.env.example`).
+
+## Multi-tenant rules
+- Every business (tenant) is configurable. Never hard-code one business, its names or its colours.
+- A user only sees what they may use: a screen they lack permission for, or whose module is off for
+  the business, is hidden from the side menu AND blocked if its address is typed in ("Page not found").
+  Add every new screen to `src/lib/nav.ts` with its `module` and `permission` (the shell enforces both).
+  Inside a screen, hide buttons the user can't use (`useSession().can('perm')`).
+- Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it.
+
+## Look and feel (the "UI rules")
+- Build screens ONLY from the shared parts in `src/components/ui` (Button, Input, Select, Switch, Panel,
+  PageHeader, StatCard, DataTable, Tabs, Segmented, Dialog, Confirm, Drawer, Menu, Badge, Notice,
+  EmptyState, Skeleton, toast). Add a new shared part there rather than one-off styling in a screen.
+- Colours ONLY through theme tokens: bg-bg, bg-surface, bg-surface-2, border-line, text-fg, text-muted,
+  bg-brand / text-brand / bg-brand-soft, text-ok / warn / bad / info. Never raw colours like gray-500.
+  This keeps every screen right in all four themes (glass, clean, midnight, command), light and dark,
+  with each business's own brand colour.
+- Themes are chosen by the business admin (Appearance page); light/dark by each user.
+- 3D and animation are optional per business: use `<Model>` / scenes from `src/components/three/lazy`,
+  pass `show3d={s.branding.show3d}` and `motion={s.motion}`. With 3D off they show flat icons.
+  3D is drawn in code; never copy other people's artwork.
+- Consistent UX: one primary button per area; destructive actions use `Confirm`; lists use `DataTable`
+  with loading and empty states; details and longer forms open in a `Drawer`; short forms in a `Dialog`;
+  success messages via `toast`; API errors shown as the API wrote them (`Notice`).
+- Side menu groups open and close; keep that structure.
+- Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
+
+## Charts
+- One measure per chart, never two y-axes. A single series uses the brand colour and has no legend.
+- On time vs late use the status colours (good / serious) with a legend.
+- Hover tooltip on every chart, and a "show as table" switch (`ChartPanel` in `src/components/charts.tsx`).
+
+## Money, dates
+- Currency and timezone come from `useSession().branding` (formatters in `src/lib/format.ts`).
