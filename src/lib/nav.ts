@@ -1,0 +1,96 @@
+/**
+ * The side menu. An item shows only when its module is on for the business and the user
+ * holds its permission; the same rule blocks the screen if its address is typed in.
+ * (The API still checks both on every call.)
+ */
+import {
+  ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, Factory, FileBarChart, Handshake, LayoutDashboard, LucideIcon,
+  MapPin, Package, PackageCheck, Palette, Plug, Receipt, Settings, Shield, ShoppingCart, SlidersHorizontal, Truck, UserRound, Users, Warehouse,
+} from 'lucide-react';
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  module?: string;
+  /** One key, or several (any one is enough). */
+  permission?: string | string[];
+}
+
+export interface NavSection {
+  section: string;
+  icon: LucideIcon;
+  items: NavItem[];
+}
+
+export const HOME: NavItem = { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, module: 'reports', permission: 'reports.view' };
+
+export const NAV: NavSection[] = [
+  {
+    section: 'Operations',
+    icon: Truck,
+    items: [
+      { label: 'Orders', href: '/orders', icon: ShoppingCart, module: 'orders', permission: 'orders.view' },
+      { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
+      { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
+      { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check'] },
+      { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
+    ],
+  },
+  {
+    section: 'Stock',
+    icon: Boxes,
+    items: [
+      { label: 'Stock levels', href: '/stock', icon: Boxes, module: 'inventory', permission: 'inventory.view' },
+      { label: 'Goods receipts', href: '/goods-receipts', icon: PackageCheck, module: 'inventory', permission: 'inventory.view' },
+      { label: 'Adjustments', href: '/stock-adjustments', icon: SlidersHorizontal, module: 'inventory', permission: 'inventory.view' },
+    ],
+  },
+  {
+    section: 'Fleet',
+    icon: Truck,
+    items: [
+      { label: 'Vehicles', href: '/vehicles', icon: Truck, module: 'fleet', permission: 'vehicles.view' },
+      { label: 'Drivers', href: '/drivers', icon: UserRound, module: 'fleet', permission: 'drivers.view' },
+      { label: 'Delivery costs', href: '/delivery-costs', icon: Receipt, module: 'costs', permission: 'costs.view' },
+    ],
+  },
+  {
+    section: 'Records',
+    icon: Package,
+    items: [
+      { label: 'Products', href: '/products', icon: Package, module: 'products', permission: 'products.view' },
+      { label: 'Customers', href: '/customers', icon: Handshake, module: 'customers', permission: 'partners.view' },
+      { label: 'Suppliers', href: '/suppliers', icon: Building2, module: 'suppliers', permission: 'partners.view' },
+      { label: 'Locations', href: '/locations', icon: Warehouse, module: 'locations', permission: 'locations.view' },
+    ],
+  },
+  {
+    section: 'Insight',
+    icon: BarChart3,
+    items: [
+      { label: 'Analytics', href: '/analytics', icon: BarChart3, module: 'reports', permission: 'reports.view' },
+      { label: 'Reports', href: '/reports', icon: FileBarChart, module: 'reports', permission: 'reports.view' },
+      { label: 'Alerts', href: '/alerts', icon: Bell, module: 'alerts', permission: 'alerts.view' },
+    ],
+  },
+  {
+    section: 'Admin',
+    icon: Settings,
+    items: [
+      { label: 'Employees', href: '/employees', icon: Users, permission: 'employees.view' },
+      { label: 'Roles', href: '/roles', icon: Shield, permission: 'roles.view' },
+      { label: 'Branches', href: '/branches', icon: MapPin, module: 'branches', permission: 'branches.view' },
+      { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'settings.manage' },
+      { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.manage' },
+      { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view' },
+    ],
+  },
+];
+
+const ALL = [HOME, ...NAV.flatMap((s) => s.items)];
+
+/** The menu item a path belongs to (longest match), or undefined for paths not in the menu. */
+export function navItemFor(path: string): NavItem | undefined {
+  return ALL.filter((i) => path === i.href || path.startsWith(i.href + '/')).sort((a, b) => b.href.length - a.href.length)[0];
+}

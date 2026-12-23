@@ -1,0 +1,80 @@
+/** Form controls: label, help and error always in the same place; errors are announced to screen readers. */
+'use client';
+import { forwardRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, useId } from 'react';
+
+const CONTROL =
+  'w-full rounded-ctl border border-line bg-surface px-3 text-sm text-fg placeholder:text-muted outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-soft disabled:opacity-60 aria-[invalid=true]:border-bad';
+
+interface Wrap {
+  label?: string;
+  help?: string;
+  error?: string;
+  icon?: ReactNode;
+}
+
+function FieldShell({ id, label, help, error, children }: Wrap & { id: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      {label && <label htmlFor={id} className="block text-sm font-medium text-fg">{label}</label>}
+      {children}
+      {error ? <p id={`${id}-err`} role="alert" className="text-xs text-bad">{error}</p> : help ? <p id={`${id}-help`} className="text-xs text-muted">{help}</p> : null}
+    </div>
+  );
+}
+
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & Wrap>(function Input({ label, help, error, icon, className = '', ...rest }, ref) {
+  const auto = useId();
+  const id = rest.id ?? auto;
+  return (
+    <FieldShell id={id} label={label} help={help} error={error}>
+      <div className="relative">
+        {icon && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
+        <input ref={ref} id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : help ? `${id}-help` : undefined} {...rest} className={`${CONTROL} h-10 ${icon ? 'pl-9' : ''} ${className}`} />
+      </div>
+    </FieldShell>
+  );
+});
+
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & Wrap>(function Select({ label, help, error, className = '', children, ...rest }, ref) {
+  const auto = useId();
+  const id = rest.id ?? auto;
+  return (
+    <FieldShell id={id} label={label} help={help} error={error}>
+      <select ref={ref} id={id} aria-invalid={!!error} {...rest} className={`${CONTROL} h-10 pr-8 ${className}`}>
+        {children}
+      </select>
+    </FieldShell>
+  );
+});
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & Wrap>(function Textarea({ label, help, error, className = '', ...rest }, ref) {
+  const auto = useId();
+  const id = rest.id ?? auto;
+  return (
+    <FieldShell id={id} label={label} help={help} error={error}>
+      <textarea ref={ref} id={id} aria-invalid={!!error} rows={3} {...rest} className={`${CONTROL} py-2 ${className}`} />
+    </FieldShell>
+  );
+});
+
+/** An on/off switch (for settings). */
+export function Switch({ checked, onChange, label, help, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: string; disabled?: boolean }) {
+  return (
+    <label className="flex cursor-pointer items-start justify-between gap-4">
+      <span>
+        <span className="block text-sm font-medium text-fg">{label}</span>
+        {help && <span className="block text-xs text-muted">{help}</span>}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition outline-none focus-visible:ring-2 focus-visible:ring-brand ${checked ? 'bg-brand' : 'bg-line'} disabled:opacity-50`}
+      >
+        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+      </button>
+    </label>
+  );
+}

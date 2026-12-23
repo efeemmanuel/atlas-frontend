@@ -1,0 +1,107 @@
+/**
+ * Overlays: Dialog (centred; confirms and short forms), Drawer (side panel; details and longer forms)
+ * and Menu (a dropdown). All close on Escape and outside click and keep keyboard focus inside.
+ */
+'use client';
+import { X } from 'lucide-react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Button } from './button';
+
+function useEscape(open: boolean, onClose: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, [open, onClose]);
+}
+
+function useFocusIn(open: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open || !ref.current) return;
+    const before = document.activeElement as HTMLElement | null;
+    const first = ref.current.querySelector<HTMLElement>('input,select,textarea,button:not([data-close])');
+    (first ?? ref.current).focus();
+    return () => before?.focus();
+  }, [open]);
+  return ref;
+}
+
+export function Dialog({ open, onClose, title, children, footer, width = 'max-w-md' }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; width?: string }) {
+  useEscape(open, onClose);
+  const ref = useFocusIn(open);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`panel rise relative w-full ${width} !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-6 outline-none`}>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-fg">{title}</h2>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" data-close icon={<X className="h-4 w-4" />} />
+        </div>
+        <div className="space-y-4">{children}</div>
+        {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Ask before anything destructive. */
+export function Confirm({ open, onClose, onConfirm, title, children, confirmLabel = 'Confirm', danger, busy }: { open: boolean; onClose: () => void; onConfirm: () => void; title: string; children: ReactNode; confirmLabel?: string; danger?: boolean; busy?: boolean }) {
+  return (
+    <Dialog open={open} onClose={onClose} title={title} footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} busy={busy}>{confirmLabel}</Button></>}>
+      <div className="text-sm text-muted">{children}</div>
+    </Dialog>
+  );
+}
+
+export function Drawer({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+  useEscape(open, onClose);
+  const ref = useFocusIn(open);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50">
+      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="panel absolute inset-y-2 right-2 flex w-[min(480px,calc(100vw-16px))] flex-col !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] outline-none">
+        <div className="flex items-center justify-between border-b border-line p-5">
+          <h2 className="text-lg font-semibold text-fg">{title}</h2>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" data-close icon={<X className="h-4 w-4" />} />
+        </div>
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-line p-4">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Menu({ trigger, children, align = 'right' }: { trigger: (open: boolean) => ReactNode; children: ReactNode; align?: 'left' | 'right' }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEscape(open, () => setOpen(false));
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', out);
+    return () => document.removeEventListener('mousedown', out);
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <div onClick={() => setOpen((o) => !o)}>{trigger(open)}</div>
+      {open && (
+        <div role="menu" onClick={() => setOpen(false)} className={`panel rise absolute z-40 mt-2 min-w-52 !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MenuItem({ icon, children, onClick, danger }: { icon?: ReactNode; children: ReactNode; onClick?: () => void; danger?: boolean }) {
+  return (
+    <button role="menuitem" onClick={onClick} className={`flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-left text-sm outline-none hover:bg-surface-2 focus-visible:bg-surface-2 [&>svg]:h-4 [&>svg]:w-4 ${danger ? 'text-bad' : 'text-fg'}`}>
+      {icon}
+      {children}
+    </button>
+  );
+}

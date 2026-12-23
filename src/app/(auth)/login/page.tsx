@@ -1,0 +1,46 @@
+'use client';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import Link from 'next/link';
+import { FormEvent, useState } from 'react';
+import { AuthFrame } from '@/components/auth-frame';
+import { Button, Input, Notice } from '@/components/ui';
+import { api } from '@/lib/api';
+
+export default function LoginPage() {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    setError('');
+    try {
+      await api('/session', { method: 'POST', body: { email: f.get('email'), password: f.get('password') } });
+      window.location.href = '/home';
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthFrame title="Welcome back" subtitle="Sign in to your workspace.">
+      <form onSubmit={submit} className="space-y-4" noValidate={false}>
+        {error && <Notice>{error}</Notice>}
+        <Input label="Email" name="email" type="email" autoComplete="email" required icon={<Mail />} placeholder="you@company.com" />
+        <div className="relative">
+          <Input label="Password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password" required icon={<Lock />} />
+          <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-[34px] text-muted hover:text-fg" aria-label={show ? 'Hide password' : 'Show password'}>
+            {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
+        <div className="flex justify-end">
+          <Link href="/forgot-password" className="text-sm font-medium text-brand hover:underline">Forgot password?</Link>
+        </div>
+        <Button type="submit" busy={busy} size="lg" className="w-full">Sign in</Button>
+      </form>
+    </AuthFrame>
+  );
+}

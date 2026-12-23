@@ -1,0 +1,50 @@
+/**
+ * Button: one look per role, used everywhere.
+ *   primary   the main action on a screen (one per area)
+ *   secondary other actions
+ *   ghost     low-key actions in toolbars and menus
+ *   danger    destructive actions (always confirmed in a dialog first)
+ */
+'use client';
+import { Loader2 } from 'lucide-react';
+import { ButtonHTMLAttributes, forwardRef, ReactNode } from 'react';
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Size = 'sm' | 'md' | 'lg' | 'icon';
+
+const VARIANT: Record<Variant, string> = {
+  primary: 'bg-brand text-brand-fg shadow-sm hover:brightness-110 active:brightness-95',
+  secondary: 'border border-line bg-surface text-fg hover:bg-surface-2',
+  ghost: 'text-fg hover:bg-surface-2',
+  danger: 'bg-bad text-white hover:brightness-110',
+};
+const SIZE: Record<Size, string> = {
+  sm: 'h-8 px-3 text-xs gap-1.5',
+  md: 'h-10 px-4 text-sm gap-2',
+  lg: 'h-12 px-6 text-base gap-2',
+  icon: 'h-9 w-9 justify-center',
+};
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant;
+  size?: Size;
+  busy?: boolean;
+  icon?: ReactNode;
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = 'primary', size = 'md', busy, icon, className = '', children, type = 'button', ...rest }, ref) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      {...rest}
+      disabled={busy || rest.disabled}
+      aria-busy={busy || undefined}
+      className={`inline-flex shrink-0 items-center justify-center rounded-ctl font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT[variant]} ${SIZE[size]} ${className}`}
+    >
+      {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : icon}
+      {size !== 'icon' && children}
+      {size === 'icon' && !busy && !icon && children}
+    </button>
+  );
+});

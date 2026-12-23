@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+/*
+ * Atlas design tokens.
+ *
+ * Three things combine on <html>:
+ *   data-theme="glass|clean|midnight|command"  chosen by the business admin (everyone sees it)
+ *   class="dark"                                 each user's light / dark / follow-device choice
+ *   --brand                                      the business's colour (Atlas default below)
+ * Screens never use raw colours: only the tokens below, through Tailwind
+ * (bg-bg, bg-surface, text-fg, text-muted, border-line, bg-brand, ...).
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --brand: #0f766e;
+  --brand-fg: #ffffff;
+  --brand-soft: color-mix(in srgb, var(--brand) 12%, transparent);
+
+  --bg: #f4f6fa;
+  --bg-art: none;
+  --surface: #ffffff;
+  --surface-2: #f6f7f9;
+  --line: #e4e7ec;
+  --fg: #101828;
+  --muted: #667085;
+  --ok: #12b76a;
+  --warn: #f79009;
+  --bad: #f04438;
+  --info: #2e90fa;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --blur: 0px;
+  --sidebar: var(--surface);
+}
+
+/* Glass: frosted panels over a soft scene (default). */
+[data-theme="glass"],
+[data-theme="command"] {
+  --bg: #e9eef6;
+  --bg-art: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #c7d7f5aa, transparent 60%);
+  --surface: rgb(255 255 255 / 0.66);
+  --surface-2: rgb(255 255 255 / 0.5);
+  --line: rgb(255 255 255 / 0.75);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 8px 32px rgb(31 41 72 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.6);
+  --blur: 18px;
+  --sidebar: rgb(255 255 255 / 0.55);
+}
+.dark[data-theme="glass"],
+.dark[data-theme="command"] {
+  --bg: #0a0f1e;
+  --bg-art: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #1d2b55aa, transparent 60%);
+  --surface: rgb(22 29 50 / 0.62);
+  --surface-2: rgb(30 38 64 / 0.5);
+  --line: rgb(255 255 255 / 0.08);
+  --fg: #eef2ff;
+  --muted: #98a2b3;
+  --shadow: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --sidebar: rgb(17 23 42 / 0.6);
+}
+
+/* Command: same glass, bigger rounding; the dashboard gets a full 3D stage. */
+[data-theme="command"] {
+  --radius: 24px;
+}
+
+/* Clean: white cards, crisp lines, no effects. */
+.dark[data-theme="clean"],
+.dark:not([data-theme]) {
+  --bg: #0c0e12;
+  --surface: #15181e;
+  --surface-2: #1b1f27;
+  --line: #262b35;
+  --fg: #f2f4f7;
+  --muted: #98a2b3;
+  --shadow: none;
+  --sidebar: #111318;
+}
+
+/* Midnight: dark-first, high contrast, glowing accents (light version keeps a dark menu). */
+[data-theme="midnight"] {
+  --bg: #f2f3f7;
+  --radius: 16px;
+  --sidebar: #0d0f14;
+}
+.dark[data-theme="midnight"] {
+  --bg: #050608;
+  --bg-art: radial-gradient(800px 400px at 100% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 60%);
+  --surface: #0f1115;
+  --surface-2: #16191f;
+  --line: #1e2128;
+  --fg: #f5f5f6;
+  --muted: #8b90a0;
+  --shadow: 0 0 0 1px rgb(255 255 255 / 0.02);
+  --sidebar: #0a0b0f;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-info: var(--info);
+  --color-sidebar: var(--sidebar);
+  --radius-panel: var(--radius);
+  --radius-ctl: var(--radius-sm);
+  --shadow-panel: var(--shadow);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+body {
+  min-height: 100vh;
+  background: var(--bg-art), var(--bg);
+  background-attachment: fixed;
+}
+
+/* A panel: the one surface style every theme draws differently. */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(var(--blur)) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4);
+}
+
+/* Animations follow the business switch (html.no-motion) and the device's reduced-motion setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+html.no-motion *, html.no-motion *::before, html.no-motion *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.35s ease both; }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 0%, color-mix(in srgb, var(--fg) 6%, var(--surface-2)) 50%, var(--surface-2) 100%);
+  background-size: 800px 100%;
+  animation: shimmer 1.2s linear infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* Midnight's dark side menu, even in light mode. */
+[data-theme="midnight"] .menu-dark {
+  --fg: #f5f5f6;
+  --muted: #8b90a0;
+  --surface-2: #1a1d24;
+  --line: #1e2128;
+  color: var(--fg);
+}
