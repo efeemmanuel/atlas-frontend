@@ -4,10 +4,10 @@
  * DELETE /api/session  sign out: the refresh token is revoked at the API and the cookies cleared.
  */
 import { cookies } from 'next/headers';
-import { API_URL, REFRESH, callApi, clearTokens, saveTokens, visitor } from '@/lib/server-api';
+import { REFRESH, callApi, clearTokens, reachApi, saveTokens, visitor } from '@/lib/server-api';
 
 async function signIn(path: string, req: Request) {
-  const res = await fetch(`${API_URL}${path}`, { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: await req.text() });
+  const res = await reachApi(path, { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: await req.text() });
   const body = await res.json();
   if (!res.ok) return Response.json(body, { status: res.status });
   await saveTokens(body);

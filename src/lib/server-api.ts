@@ -8,6 +8,33 @@ export const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
 export const ACCESS = 'atlas_at';
 export const REFRESH = 'atlas_rt';
 
+/** Never got through to the API at all, so sending it again can't do anything twice. */
+const NOT_SENT = ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT'];
+const WAITS_MS = [200, 500, 1000, 1500, 2000];
+
+/**
+ * fetch() to the API that rides out a restart or a dropped connection. A read is tried again; a change only when
+ * it never reached the API. If the API stays away, the answer is a 503 the screens can show.
+ */
+export async function reachApi(path: string, init: RequestInit = {}): Promise<Response> {
+  const read = (init.method ?? 'GET') === 'GET';
+  for (let i = 0; ; i++) {
+    try {
+      return await fetch(`${API_URL}${path}`, { ...init, cache: 'no-store' });
+    } catch (e) {
+      const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+      const notSent = NOT_SENT.includes(cause?.code ?? '');
+      if ((read || notSent) && i < WAITS_MS.length) {
+        await new Promise((r) => setTimeout(r, WAITS_MS[i]));
+        continue;
+      }
+      console.error(`Atlas API not reached at ${API_URL}: ${cause?.code ?? cause?.message ?? (e as Error).message}`);
+      const message = read || notSent ? "Can't reach the Atlas server right now. Try again in a moment." : 'The connection dropped before Atlas answered. Check whether your change was saved before trying again.';
+      return Response.json({ code: 'API_UNREACHABLE', message }, { status: 503 });
+    }
+  }
+}
+
 /** The visitor's address, passed on so the API limits each visitor and not this whole app (see TRUST_PROXY there). */
 export async function visitor(): Promise<Record<string, string>> {
   const from = (await headers()).get('x-forwarded-for');
@@ -39,7 +66,7 @@ const refreshes = new Map<string, Promise<Tokens | Response>>();
 const KEEP_MS = 30_000;
 
 async function requestTokens(refreshToken: string): Promise<Tokens | Response> {
-  const res = await fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
+  const res = await reachApi('/auth/refresh', { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
   return res.ok ? res.json() : res;
 }
 
@@ -69,11 +96,10 @@ async function refreshTokens(): Promise<'ok' | Response | null> {
 export async function callApi(path: string, init: { method?: string; body?: BodyInit | null; contentType?: string | null } = {}) {
   const send = async () => {
     const token = (await cookies()).get(ACCESS)?.value;
-    return fetch(`${API_URL}${path}`, {
+    return reachApi(path, {
       method: init.method ?? 'GET',
       headers: { ...(await visitor()), ...(init.contentType ? { 'content-type': init.contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: init.body ?? undefined,
-      cache: 'no-store',
     });
   };
   let res = await send();

@@ -13,6 +13,15 @@ function failed(status: number, data: any, path: string) {
   return new ApiError(status, data?.code ?? 'ERROR', msg ?? 'Something went wrong. Please try again.');
 }
 
+/** Something between here and the API can answer with a web page instead of JSON. */
+function readJson(text: string) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ApiError(502, 'BAD_REPLY', "Atlas gave an answer this page couldn't read. Try again in a moment.");
+  }
+}
+
 /** A body is sent as JSON, except FormData (file uploads), which goes as it is. */
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const form = init.body instanceof FormData ? init.body : undefined;
@@ -22,7 +31,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
     body: form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
   });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  const data = text ? readJson(text) : null;
   if (!res.ok) throw failed(res.status, data, path);
   return data as T;
 }
