@@ -1,10 +1,10 @@
 /** Plan a shipment from a confirmed order, or edit a draft. What is left blank on a new one is taken from the order. */
 'use client';
 import { useEffect, useState } from 'react';
-import { FullOrder, Named } from '@/components/orders/types';
-import { FormPage, Input, Notice, Option, SearchSelect, Segmented, Textarea, useToast } from '@/components/ui';
+import { FullOrder, Named, period } from '@/components/orders/types';
+import { Fact, Facts, FormPage, FormSection, Input, Notice, Option, Panel, SearchSelect, Segmented, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { fromLocalInput, num, toLocalInput, words } from '@/lib/format';
+import { addressLine, fromLocalInput, num, toLocalInput, words } from '@/lib/format';
 import { text, useForm, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { FullShipment } from './types';
@@ -66,8 +66,31 @@ export function ShipmentForm({ shipment: x, orderId, onClose, onSaved }: { shipm
       onSaved(saved);
     });
 
+  const summary = o && (
+    <Panel title={`From ${o.number}`}>
+      <div className="space-y-4">
+        <Facts>
+          <Fact label="Deliver to">{addressLine(o.deliveryAddress)}</Fact>
+          <Fact label="Expected delivery">{period(o)}</Fact>
+          <Fact label="Contact">{[o.deliveryContactName, o.deliveryContactPhone].filter(Boolean).join(' · ')}</Fact>
+          <Fact label="Order note">{o.note}</Fact>
+        </Facts>
+        <ul className="space-y-2 border-t border-line pt-4 text-sm">
+          {o.lines.map((l) => (
+            <li key={l.id} className="flex justify-between gap-3">
+              <span className="min-w-0 break-words text-muted">{products[l.productId]?.name ?? `Line ${l.lineNumber}`}</span>
+              <span className="shrink-0 tabular-nums text-fg">{num(l.quantity - l.quantityShipped)} of {num(l.quantity)} left</span>
+            </li>
+          ))}
+        </ul>
+        {!x && <p className="text-xs text-muted">Next, you choose the driver and vehicle.</p>}
+      </div>
+    </Panel>
+  );
+
   return (
-    <FormPage back={{ href: '/shipments', label: 'Shipments' }} title={x ? `Edit ${x.number}` : 'New shipment'} submitLabel={x ? 'Save' : 'Create shipment'} onClose={onClose} onSubmit={save} busy={busy} error={error || loadError} dirty={dirty || !!picked}>
+    <FormPage summary={summary} back={{ href: '/shipments', label: 'Shipments' }} title={x ? `Edit ${x.number}` : 'New shipment'} submitLabel={x ? 'Save' : 'Create shipment'} onClose={onClose} onSubmit={save} busy={busy} error={error || loadError} dirty={dirty || !!picked}>
+      <FormSection title="What to send">
       {!x && (
         <SearchSelect
           label="Order"
@@ -95,18 +118,24 @@ export function ShipmentForm({ shipment: x, orderId, onClose, onSaved }: { shipm
           })}
         </ul>
       )}
+      </FormSection>
+      <FormSection title="Receiver" hint={x ? undefined : 'Left blank, this is taken from the order.'}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Receiver" maxLength={150} placeholder={o?.deliveryContactName ?? ''} {...bind('receiverName')} />
         <Input label="Receiver phone" type="tel" maxLength={20} help="The delivery code is sent here" placeholder={o?.deliveryContactPhone ?? ''} {...bind('receiverPhone')} />
       </div>
       <Input label="Receiver email" type="email" maxLength={254} {...bind('receiverEmail')} />
+      </FormSection>
+      <FormSection title="Dates" hint={x ? undefined : 'Left blank, the delivery dates are taken from the order.'}>
       <Input label="Planned to leave" type="datetime-local" {...bind('plannedDispatchAt')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Deliver from" type="date" {...bind('expectedDeliveryFrom')} />
         <Input label="Deliver by" type="date" min={f.expectedDeliveryFrom || undefined} {...bind('expectedDeliveryTo')} />
       </div>
-      {!x && <p className="text-xs text-muted">Receiver and dates left blank are taken from the order.</p>}
-      <Textarea label="Note" maxLength={1000} {...bind('note')} />
+      </FormSection>
+      <FormSection title="Note">
+        <Textarea aria-label="Note" maxLength={1000} {...bind('note')} />
+      </FormSection>
     </FormPage>
   );
 }

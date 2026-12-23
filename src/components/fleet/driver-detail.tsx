@@ -2,7 +2,8 @@
 'use client';
 import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Confirm, Fact, Facts, FormDialog, Menu, MenuItem, Notice, Panel, RecordPage, Textarea, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, Fact, Facts, FormDialog, Menu, MenuItem, Notice, Panel, RecordPage, Textarea, TextLink, useToast } from '@/components/ui';
+import { RelatedShipments } from '@/components/related-list';
 import { api } from '@/lib/api';
 import { day, daysBack, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
@@ -75,7 +76,7 @@ export function DriverDetail({ id }: { id: string }) {
             <Panel title="Details">
               <Facts>
                 <Fact label="Code">{d.code}</Fact>
-                <Fact label="Phone"><a href={`tel:${d.phone}`} className="text-brand hover:underline">{d.phone}</a></Fact>
+                <Fact label="Phone"><TextLink href={`tel:${d.phone}`}>{d.phone}</TextLink></Fact>
                 <Fact label="Email">{d.email ?? '—'}</Fact>
                 <Fact label="Employment">{words(d.employmentType)}</Fact>
                 <Fact label="Licence number">{d.licenceNumber}{d.licenceClass && ` (class ${d.licenceClass})`}</Fact>
@@ -84,6 +85,7 @@ export function DriverDetail({ id }: { id: string }) {
                 <Fact label="Emergency contact">{[d.emergencyContactName, d.emergencyContactPhone].filter(Boolean).join(' · ') || '—'}</Fact>
               </Facts>
             </Panel>
+            <RelatedShipments title="Deliveries" filters={{ driverId: d.id }} empty="No shipments given to this driver yet." />
           </>
         )}
       </RecordPage>

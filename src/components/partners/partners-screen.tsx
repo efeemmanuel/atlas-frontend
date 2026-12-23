@@ -7,11 +7,16 @@
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { useCanWriteOrders } from '@/components/orders/access';
+import type { Order } from '@/components/orders/types';
+import { RelatedList } from '@/components/related-list';
 import { StatusAction } from '@/components/status-action';
+import { useCanWriteReceipts } from '@/components/stock/pickers';
+import type { Receipt } from '@/components/stock/receipt-types';
 import { Model } from '@/components/three/lazy';
-import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, FormPage, Input, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
-import { addressLine, words } from '@/lib/format';
+import { addressLine, day, exactMoney, words } from '@/lib/format';
 import { text, useDebounced, useForm, useList, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
@@ -115,19 +120,83 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
   );
 }
 
-/** One customer or supplier on its own page: the form, with its addresses under it. */
+/** One customer or supplier on its own page: contact, addresses, and its orders or deliveries. */
 export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
   const k = KINDS[kind];
+  const s = useSession();
   const router = useRouter();
-  const [got, setGot] = useState<{ partner: Partner; version: number }>();
+  const canOrder = useCanWriteOrders();
+  const canReceive = useCanWriteReceipts();
+  const [c, setPartner] = useState<Partner>();
   const [error, setError] = useState('');
-  // A new version starts the form again from what was saved.
-  const load = useCallback((fresh: boolean) => api<Partner>(`/partners/${id}`).then((partner) => setGot((g) => ({ partner, version: (g?.version ?? 0) + (fresh ? 1 : 0) })), (e) => setError(e.message)), [id]);
+  const [editing, setEditing] = useState(false);
+  const load = useCallback(() => api<Partner>(`/partners/${id}`).then(setPartner, (e) => setError(e.message)), [id]);
   useEffect(() => {
-    load(false);
+    load();
   }, [load]);
-  if (!got) return <RecordPage back={{ href: `/${k.many}`, label: k.title }} title={words(k.one)} error={error} loading />;
-  return <PartnerForm key={got.version} kind={kind} partner={got.partner} onClose={() => router.push(`/${k.many}`)} onDone={() => load(true)} />;
+
+  if (c && editing) return <PartnerForm kind={kind} partner={c} onClose={() => setEditing(false)} onDone={() => load().then(() => setEditing(false))} />;
+  const canEdit = s.can('partners.edit');
+  // The most likely next step: sell to a customer, or receive from a supplier.
+  const next =
+    c?.status !== 'active' ? null
+    : kind === 'customer' ? s.moduleOn('orders') && canOrder && { label: 'New order', href: `/orders/new?${new URLSearchParams({ customer: c.id, name: c.name })}` }
+    : s.moduleOn('inventory') && canReceive && { label: 'Receive goods', href: `/goods-receipts/new?${new URLSearchParams({ supplier: c.id, supplierName: c.name })}` };
+  return (
+    <RecordPage
+      back={{ href: `/${k.many}`, label: k.title }}
+      title={c?.name ?? words(k.one)}
+      badge={c && <Badge status={c.status}>{words(c.status)}</Badge>}
+      subtitle={c && [c.code, words(c.type), c.tier && TIERS[c.tier], c.isCustomer && c.isSupplier && 'Customer and supplier'].filter(Boolean).join(' · ')}
+      error={error}
+      loading={!c}
+      actions={c && (
+        <>
+          {canEdit && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be used on new records. You can activate them again later." onDone={load} />}
+          {canEdit && <Button variant={next ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>Edit</Button>}
+          {next && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(next.href)}>{next.label}</Button>}
+        </>
+      )}
+      side={c && <Addresses partnerId={c.id} hint={kind === 'customer' ? 'Orders need a delivery address.' : ''} readOnly={!canEdit} />}
+    >
+      {c && (
+        <>
+          <Panel title="Contact">
+            {c.contactPerson || c.phone || c.email || c.taxId || c.notes || c.branchId ? (
+              <Facts>
+                <Fact label="Contact person">{c.contactPerson}</Fact>
+                <Fact label="Phone">{c.phone && <TextLink href={`tel:${c.phone}`}>{c.phone}</TextLink>}</Fact>
+                <Fact label="Email">{c.email && <TextLink href={`mailto:${c.email}`}>{c.email}</TextLink>}</Fact>
+                <Fact label="Tax ID">{c.taxId}</Fact>
+                <Fact label="Home branch">{s.branches.find((b) => b.id === c.branchId)?.name}</Fact>
+                <Fact label="Notes">{c.notes && <span className="whitespace-pre-line">{c.notes}</span>}</Fact>
+              </Facts>
+            ) : (
+              <p className="text-sm text-muted">No contact details yet.</p>
+            )}
+          </Panel>
+          {c.isCustomer && s.moduleOn('orders') && s.can('orders.view') && (
+            <RelatedList<Order>
+              title="Orders"
+              path="/orders"
+              filters={{ customerId: c.id }}
+              empty="No orders yet."
+              row={(o) => ({ href: `/orders/${o.id}`, title: o.number, note: day(o.orderDate), badge: <Badge status={o.status}>{words(o.status)}</Badge>, value: exactMoney(o.total, o.currency) })}
+            />
+          )}
+          {c.isSupplier && s.moduleOn('inventory') && s.can('inventory.view') && (
+            <RelatedList<Receipt>
+              title="Goods received"
+              path="/goods-receipts"
+              filters={{ supplierPartnerId: c.id }}
+              empty="Nothing received from them yet."
+              row={(r) => ({ href: `/goods-receipts/${r.id}`, title: r.number, note: day(r.receivedAt), badge: <Badge status={r.status}>{words(r.status)}</Badge> })}
+            />
+          )}
+        </>
+      )}
+    </RecordPage>
+  );
 }
 
 export function NewPartnerPage({ kind }: { kind: Kind }) {
@@ -145,7 +214,6 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
   const toast = useToast();
   const { busy, error, setError, run } = useSave();
   const [duplicate, setDuplicate] = useState(''); // the API's "already used" message
-  const readOnly = !!c && !s.can('partners.edit');
   const { f, set, bind, dirty } = useForm({
     name: c?.name ?? '',
     type: c?.type ?? 'business',
@@ -196,16 +264,13 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
     <>
       <FormPage
         back={{ href: `/${k.many}`, label: k.title }}
-        title={c ? c.name : `Add ${k.one}`}
+        title={c ? `Edit ${c.name}` : `Add ${k.one}`}
         submitLabel={c ? 'Save' : `Add ${k.one}`}
         onClose={onClose}
         onSubmit={() => save()}
         busy={busy}
         error={error}
         dirty={dirty}
-        readOnly={readOnly}
-        actions={c && !readOnly && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be used on new records. You can activate them again later." onDone={() => onDone(c.id)} />}
-        after={c && <Addresses partnerId={c.id} hint={kind === 'customer' ? 'Orders need a delivery address.' : ''} readOnly={readOnly} />}
       >
         <Input label="Name" required maxLength={200} {...bind('name')} />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -229,7 +294,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
           </Select>
         )}
         <Textarea label="Notes" maxLength={2000} {...bind('notes')} />
-        {(s.moduleOn(KINDS[other].many) || f.alsoOther) && <Switch label={`Also a ${other}`} help={other === 'supplier' ? 'You buy from them too.' : 'You sell to them too.'} disabled={readOnly} checked={f.alsoOther} onChange={(on) => set({ alsoOther: on })} />}
+        {(s.moduleOn(KINDS[other].many) || f.alsoOther) && <Switch label={`Also a ${other}`} help={other === 'supplier' ? 'You buy from them too.' : 'You sell to them too.'} checked={f.alsoOther} onChange={(on) => set({ alsoOther: on })} />}
         {!c && (
           <>
             <Input label={kind === 'customer' ? 'Delivery address' : 'Address'} maxLength={200} help={`${kind === 'customer' ? 'Orders need one. ' : ''}You can add more after saving.`} {...bind('line1')} />

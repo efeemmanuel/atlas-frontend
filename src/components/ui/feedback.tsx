@@ -36,6 +36,9 @@ const STATUS_TONE: Record<string, Tone> = {
   critical: 'bad', warning: 'warn', info: 'info',
 };
 
+/** The text colour of a status, for dots and lines that match its Badge. */
+export const statusColour = (status: string) => TONE[STATUS_TONE[status] ?? 'neutral'].split(' ')[1];
+
 export function Badge({ tone, status, children, dot = true }: { tone?: Tone; status?: string; children?: ReactNode; dot?: boolean }) {
   const t = tone ?? (status ? STATUS_TONE[status] : undefined) ?? 'neutral';
   return (
@@ -77,7 +80,8 @@ export function Toaster({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Toast[]>([]);
   const show = useCallback((text: string, tone: Tone = 'ok') => {
     const id = Date.now() + Math.random();
-    setItems((t) => [...t, { id, tone, text }]);
+    // A new success replaces the last one, so quick work doesn't pile messages up. Problems stay.
+    setItems((t) => [...t.filter((x) => x.tone !== 'ok'), { id, tone, text }]);
     setTimeout(() => setItems((t) => t.filter((x) => x.id !== id)), 4500);
   }, []);
   return (

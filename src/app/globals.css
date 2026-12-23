@@ -133,6 +133,8 @@ html.dark {
 }
 body {
   min-height: 100vh;
+}
+body, .page-bg {
   background: var(--bg-art), var(--bg);
   background-attachment: fixed;
 }

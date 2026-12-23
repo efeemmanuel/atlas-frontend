@@ -34,8 +34,13 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   pass `show3d={s.branding.show3d}` and `motion={s.motion}`. With 3D off they show flat icons.
   3D is drawn in code; never copy other people's artwork.
 - Consistent UX: one primary button per area; destructive actions use `Confirm`; lists use `DataTable`
-  with loading and empty states; details and longer forms open in a `Drawer`; short forms in a `Dialog`;
+  with loading and empty states; records open as pages (see below); short forms in a `Dialog`;
   success messages via `toast`; API errors shown as the API wrote them (`Notice`).
+- Pages, not side panels, for records people work in: orders, shipments, goods receipts, customers, suppliers,
+  vehicles, drivers, employees, roles, and any form with product lines. Use `RecordPage` and `FormPage`, give each
+  its own address, and use `rowHref` on the list. A `Drawer` is only for short add/edit forms and quick looks.
+- A record page shows how far along it is (`Steps`), its next action, and links to related records (`RelatedList`).
+  Leave empty details out (`Fact` does this). Group form fields with `FormSection`.
 - Side menu groups open and close; keep that structure.
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
 

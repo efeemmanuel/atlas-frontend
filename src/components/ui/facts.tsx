@@ -1,15 +1,24 @@
-/** Label and value pairs for details. */
+/** Label and value pairs for details, and links inside them. */
+import Link from 'next/link';
 import { ReactNode } from 'react';
 
 export function Facts({ children }: { children: ReactNode }) {
   return <dl className="grid gap-4 text-sm sm:grid-cols-2">{children}</dl>;
 }
 
+/** Left out when there is nothing to show, so a page isn't full of dashes. */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
+  if (children == null || children === '' || children === '—') return null;
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="mt-0.5 break-words text-fg">{children}</dd>
     </div>
   );
+}
+
+export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  // Normal text colour with a brand underline: a dark brand colour is hard to read on dark themes.
+  const className = 'rounded text-fg underline decoration-brand decoration-2 underline-offset-4 outline-none hover:decoration-fg focus-visible:ring-2 focus-visible:ring-brand';
+  return href.startsWith('/') ? <Link href={href} className={className}>{children}</Link> : <a href={href} className={className}>{children}</a>;
 }

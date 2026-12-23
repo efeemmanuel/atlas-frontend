@@ -19,23 +19,27 @@ export interface Back {
   label: string;
 }
 
-export function RecordPage({ back, title, badge, actions, error, loading, side, children }: {
+export function RecordPage({ back, title, badge, subtitle, actions, error, loading, steps, side, children }: {
   back: Back;
   title: string;
-  /** Status badges, under the title. */
+  /** Status badges, beside the title. */
   badge?: ReactNode;
+  subtitle?: ReactNode;
   actions?: ReactNode;
   error?: string;
   loading?: boolean;
+  /** How far along it is, across the top. */
+  steps?: ReactNode;
   /** Panels for the narrower right-hand column (below the others on small screens). */
   side?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div>
-      <PageHeader back={back} title={title} subtitle={badge && <span className="flex flex-wrap gap-1.5">{badge}</span>} actions={actions} />
+      <PageHeader back={back} title={title} badge={badge && <span className="flex flex-wrap gap-1.5">{badge}</span>} subtitle={subtitle} actions={actions} />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       {loading && !error && <Panel><div className="space-y-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div></Panel>}
+      {!loading && steps && <div className="mb-4">{steps}</div>}
       {!loading && (
         <div className={side ? 'grid items-start gap-4 lg:grid-cols-3' : ''}>
           <div className={`min-w-0 space-y-4 ${side ? 'lg:col-span-2' : 'max-w-4xl'}`}>{children}</div>
@@ -46,7 +50,11 @@ export function RecordPage({ back, title, badge, actions, error, loading, side, 
   );
 }
 
-export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, children }: FormShell & { back: Back }) {
+export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, summary, children }: FormShell & {
+  back: Back;
+  /** What has been filled in so far, beside the form on wide screens. Keep anything essential in the form too. */
+  summary?: ReactNode;
+}) {
   const id = useId();
   const router = useRouter();
   const [leaving, setLeaving] = useState<{ to?: string } | null>(null);
@@ -88,17 +96,18 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
   };
 
   return (
-    <div className="max-w-4xl">
+    <div className={summary ? '' : 'max-w-4xl'}>
       <PageHeader back={back} title={title} />
       {error && <div ref={errorAt} className="mb-4"><Notice>{error}</Notice></div>}
-      <div className="space-y-4">
+      <div className={summary ? 'grid items-start gap-4 lg:grid-cols-3' : ''}>
+      <div className="min-w-0 space-y-4 lg:col-span-2">
         <Panel pad={false}>
           {/* Fields keep clear of the top bar and the buttons when the keyboard moves to them. */}
           <form id={id} className="p-5 [&_:is(input,select,textarea,button)]:scroll-my-24" onSubmit={(e) => { e.preventDefault(); if (!busy) onSubmit(); }}>
             <fieldset disabled={readOnly} className="min-w-0 space-y-4">{children}</fieldset>
           </form>
           {(actions || !readOnly) && (
-            <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 rounded-b-panel border-t border-line bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-4">
+            <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 rounded-b-panel border-t border-line bg-[linear-gradient(var(--surface),var(--surface)),linear-gradient(var(--bg),var(--bg))] p-4">
               {actions && <div className="mr-auto">{actions}</div>}
               {!readOnly && <Button variant="secondary" onClick={close}>Cancel</Button>}
               {!readOnly && <Button type="submit" form={id} busy={busy}>{submitLabel}</Button>}
@@ -107,10 +116,25 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
         </Panel>
         {after}
       </div>
+      {summary && <aside aria-label="Summary" className="hidden lg:sticky lg:top-24 lg:block">{summary}</aside>}
+      </div>
       <Confirm open={!!leaving} onClose={() => setLeaving(null)} onConfirm={leave} title="Discard changes?" confirmLabel="Discard" danger>
         What you typed hasn&apos;t been saved.
       </Confirm>
     </div>
+  );
+}
+
+/** A titled group of fields inside a form page. */
+export function FormSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 border-t border-line pt-5 first:border-0 first:pt-0">
+      <div>
+        <h2 className="text-sm font-semibold text-fg">{title}</h2>
+        {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 

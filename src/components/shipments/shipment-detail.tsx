@@ -1,10 +1,9 @@
 /** One shipment's page: where it goes, who carries it, what's on it, proof and history, and its next step. */
 'use client';
 import { MoreHorizontal } from 'lucide-react';
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { period } from '@/components/orders/types';
-import { Badge, Button, Fact, Facts, Menu, MenuItem, Notice, Panel, RecordPage } from '@/components/ui';
+import { Badge, Button, Fact, Facts, Menu, MenuItem, Notice, Panel, RecordPage, Steps, TextLink, Timeline } from '@/components/ui';
 import { api } from '@/lib/api';
 import { addressLine, num, when, words } from '@/lib/format';
 import { useRecords } from '@/lib/records';
@@ -14,7 +13,6 @@ import { Action, actionsFor, ActionDialog, LABELS } from './shipment-actions';
 import { ShipmentForm } from './shipment-form';
 import { FullShipment, ShipmentReason } from './types';
 
-const LINK = 'text-brand hover:underline';
 type Named = { id: string; name: string; unitCode?: string };
 
 export function ShipmentDetail({ id }: { id: string }) {
@@ -64,16 +62,10 @@ export function ShipmentDetail({ id }: { id: string }) {
             {main && <Button onClick={() => setAction(main)}>{LABELS[main]}</Button>}
           </>
         }
+        steps={x && x.status !== 'cancelled' && <ShipmentSteps shipment={x} zone={s.branding.timezone} />}
         side={x && (
           <Panel title="History">
-              <ol className="space-y-3 text-sm">
-                {x.events.map((e) => (
-                  <li key={e.id} className="flex items-start justify-between gap-3">
-                    <div><Badge status={e.toStatus}>{words(e.toStatus)}</Badge>{(e.note || e.actorType === 'delivery_link') && <p className="mt-1 text-xs text-muted">{[e.note, e.actorType === 'delivery_link' && 'Through a delivery link'].filter(Boolean).join(' · ')}</p>}</div>
-                    <span className="shrink-0 text-xs text-muted">{when(e.occurredAt, s.branding.timezone)}</span>
-                  </li>
-                ))}
-              </ol>
+            <Timeline items={x.events.map((e) => ({ id: e.id, status: e.toStatus, label: words(e.toStatus), at: when(e.occurredAt, s.branding.timezone), note: [e.note, e.actorType === 'delivery_link' && 'Through a delivery link'].filter(Boolean).join(' · ') }))} />
           </Panel>
         )}
       >
@@ -82,7 +74,7 @@ export function ShipmentDetail({ id }: { id: string }) {
             {(x.late || x.onTime === false) && (x.delayReasonId ? <Notice tone="warn" title={`Late: ${delay ?? 'reason recorded'}`}>{x.delayNote}</Notice> : <Notice tone="warn">This shipment is late and has no reason yet.</Notice>)}
             <Panel title="Details">
               <Facts>
-                <Fact label={x.orderId ? 'Order' : 'Source'}>{!x.orderId ? 'Stock transfer' : orders[x.orderId] ? <Link href={`/orders/${x.orderId}`} className={LINK}>{orders[x.orderId]!.number}</Link> : '—'}</Fact>
+                <Fact label={x.orderId ? 'Order' : 'Source'}>{!x.orderId ? 'Stock transfer' : orders[x.orderId] ? <TextLink href={`/orders/${x.orderId}`}>{orders[x.orderId]!.number}</TextLink> : '—'}</Fact>
                 <Fact label="Expected delivery">{period(x)}</Fact>
                 {seesPlaces && x.originLocationId && <Fact label="Leaves from">{locations[x.originLocationId]?.name ?? '—'}</Fact>}
                 <Fact label="Going to">{x.destinationAddress ? addressLine(x.destinationAddress) : ((x.destinationLocationId && locations[x.destinationLocationId]?.name) || '—')}</Fact>
@@ -91,8 +83,8 @@ export function ShipmentDetail({ id }: { id: string }) {
                   <Fact label="Transport company">{[x.providerName, x.providerContact, x.providerReference].filter(Boolean).join(' · ')}</Fact>
                 ) : (
                   <>
-                    <Fact label="Driver">{driver ? <><Link href={`/drivers/${driver.id}`} className={LINK}>{driver.fullName}</Link> · <a href={`tel:${driver.phone}`} className={LINK}>{driver.phone}</a></> : x.driverId ? 'Assigned' : 'Not assigned'}</Fact>
-                    <Fact label="Vehicle">{!x.vehicleId ? 'Not assigned' : vehicles[x.vehicleId] ? <Link href={`/vehicles/${x.vehicleId}`} className={LINK}>{vehicles[x.vehicleId]!.registrationNumber}</Link> : 'Assigned'}</Fact>
+                    <Fact label="Driver">{driver ? <><TextLink href={`/drivers/${driver.id}`}>{driver.fullName}</TextLink> · <TextLink href={`tel:${driver.phone}`}>{driver.phone}</TextLink></> : x.driverId ? 'Assigned' : 'Not assigned'}</Fact>
+                    <Fact label="Vehicle">{!x.vehicleId ? 'Not assigned' : vehicles[x.vehicleId] ? <TextLink href={`/vehicles/${x.vehicleId}`}>{vehicles[x.vehicleId]!.registrationNumber}</TextLink> : 'Assigned'}</Fact>
                   </>
                 )}
                 {x.plannedDispatchAt && <Fact label="Planned to leave">{when(x.plannedDispatchAt, s.branding.timezone)}</Fact>}
@@ -118,5 +110,26 @@ export function ShipmentDetail({ id }: { id: string }) {
       </RecordPage>
       {x && action && <ActionDialog action={action} shipment={x} rows={rows} delayReasons={reasons} onClose={() => setAction(null)} onDone={() => { setAction(null); load(); }} />}
     </>
+  );
+}
+
+/** Which of the four stages each status belongs to. */
+const STAGE: Record<string, number> = { draft: 0, assigned: 1, ready: 1, dispatched: 2, in_transit: 2, delivered: 3, delivery_failed: 3, returned: 3 };
+
+function ShipmentSteps({ shipment: x, zone }: { shipment: FullShipment; zone?: string }) {
+  const current = STAGE[x.status];
+  const failed = ['delivery_failed', 'returned'].includes(x.status);
+  return (
+    <Steps
+      label="Shipment progress"
+      current={current}
+      finished={x.status === 'delivered'}
+      failed={failed}
+      items={['draft', 'assigned', 'dispatched', 'delivered'].map((stage, i) => {
+        const shown = i === current ? x.status : stage;
+        const at = i <= current ? x.events.findLast((e) => e.toStatus === shown)?.occurredAt : undefined;
+        return { label: words(shown), at: at && when(at, zone) };
+      })}
+    />
   );
 }

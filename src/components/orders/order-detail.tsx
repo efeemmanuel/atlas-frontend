@@ -2,7 +2,8 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Badge, Button, Confirm, Dialog, Fact, Facts, Notice, Panel, RecordPage, Textarea, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, Dialog, Fact, Facts, Notice, Panel, RecordPage, Steps, Textarea, TextLink, Timeline, useToast } from '@/components/ui';
+import { RelatedShipments } from '@/components/related-list';
 import { api } from '@/lib/api';
 import { addressLine, day, exactMoney, num, when, words } from '@/lib/format';
 import { useRecords, useSave } from '@/lib/records';
@@ -77,16 +78,10 @@ export function OrderDetail({ id }: { id: string }) {
             {canShip && <Button onClick={() => router.push(`/shipments/new?order=${o.id}`)}>Create shipment</Button>}
           </>
         }
+        steps={o && o.status !== 'cancelled' && <OrderSteps order={o} zone={s.branding.timezone} />}
         side={o && (
           <Panel title="History">
-              <ol className="space-y-3 text-sm">
-                {o.history.map((h) => (
-                  <li key={h.id} className="flex items-start justify-between gap-3">
-                    <div><Badge status={h.toStatus}>{words(h.toStatus)}</Badge>{h.note && <p className="mt-1 text-xs text-muted">{h.note}</p>}</div>
-                    <span className="shrink-0 text-xs text-muted">{when(h.changedAt, s.branding.timezone)}</span>
-                  </li>
-                ))}
-              </ol>
+            <Timeline items={o.history.map((h) => ({ id: h.id, status: h.toStatus, label: words(h.toStatus), at: when(h.changedAt, s.branding.timezone), note: h.note }))} />
           </Panel>
         )}
       >
@@ -95,7 +90,7 @@ export function OrderDetail({ id }: { id: string }) {
             {o.cancelReason && <Notice tone="neutral" title="Cancelled">{o.cancelReason}</Notice>}
             <Panel title="Details">
               <Facts>
-                {s.can('partners.view') && <Fact label="Customer">{nameOf(customers, o.customerPartnerId) ?? '—'}</Fact>}
+                {s.can('partners.view') && <Fact label="Customer">{!nameOf(customers, o.customerPartnerId) ? null : s.moduleOn('customers') ? <TextLink href={`/customers/${o.customerPartnerId}`}>{nameOf(customers, o.customerPartnerId)}</TextLink> : nameOf(customers, o.customerPartnerId)}</Fact>}
                 {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === o.branchId)?.name ?? '—'}</Fact>}
                 <Fact label="Order date">{day(o.orderDate)}</Fact>
                 <Fact label="Expected delivery">{period(o)}</Fact>
@@ -126,6 +121,7 @@ export function OrderDetail({ id }: { id: string }) {
               </ul>
               <p className="flex justify-between border-t border-line pt-4 text-sm text-muted">Total <span className="text-xl font-semibold tabular-nums text-fg">{exactMoney(o.total, o.currency)}</span></p>
             </Panel>
+            {o.status !== 'draft' && <RelatedShipments title="Shipments" filters={{ orderId: o.id }} empty={canShip ? 'Nothing sent yet. Create a shipment to deliver this order.' : 'No shipments for this order.'} />}
           </>
         )}
       </RecordPage>
@@ -145,5 +141,20 @@ export function OrderDetail({ id }: { id: string }) {
         <Textarea label="Reason" required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Dialog>
     </>
+  );
+}
+
+const STAGES = ['draft', 'confirmed', 'processing', 'fulfilled'];
+
+function OrderSteps({ order: o, zone }: { order: FullOrder; zone?: string }) {
+  const partly = o.status === 'partially_fulfilled';
+  const at = (stage: string) => o.history.findLast((h) => h.toStatus === stage)?.changedAt;
+  return (
+    <Steps
+      label="Order progress"
+      current={partly ? 3 : STAGES.indexOf(o.status)}
+      finished={o.status === 'fulfilled'}
+      items={STAGES.map((stage) => (partly && stage === 'fulfilled' ? 'partially_fulfilled' : stage)).map((stage) => ({ label: words(stage), at: at(stage) && when(at(stage)!, zone) }))}
+    />
   );
 }

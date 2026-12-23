@@ -91,6 +91,8 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
+          {/* The page scrolls under the top bar, so cover the strip above it. */}
+          <div aria-hidden className="page-bg sticky top-0 z-20 -mt-3 hidden h-3 shrink-0 md:block" />
           <header className="panel sticky top-0 z-30 mb-3 flex h-16 items-center gap-2 rounded-none border-x-0 border-t-0 px-3 md:top-3 md:rounded-panel md:border md:px-4">
             <button className="rounded-ctl p-2 text-fg hover:bg-surface-2 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>
 

@@ -18,13 +18,16 @@ export function Panel({ title, action, children, className = '', href, pad = tru
   return href ? <Link href={href} className="block rounded-panel outline-none focus-visible:ring-2 focus-visible:ring-brand">{body}</Link> : body;
 }
 
-/** back: a link above the title, for pages inside a list (e.g. one order). */
-export function PageHeader({ title, subtitle, actions, back }: { title: string; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+/** back: a link above the title, for pages inside a list (e.g. one order). badge: its status, beside the title. */
+export function PageHeader({ title, badge, subtitle, actions, back }: { title: string; badge?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         {back && <Link href={back.href} className="mb-2 inline-flex items-center gap-1 rounded-ctl text-sm text-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-brand"><ChevronLeft className="h-4 w-4" />{back.label}</Link>}
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
+          {badge}
+        </div>
         {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

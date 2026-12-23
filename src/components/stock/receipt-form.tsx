@@ -1,6 +1,6 @@
 /** Record a delivery, or edit a draft. Saving always leaves a draft; posting happens on the receipt itself. */
 'use client';
-import { FormPage, Input, Option, SearchSelect, Textarea, useToast } from '@/components/ui';
+import { FormPage, FormSection, Input, Option, SearchSelect, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { daysBack, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
@@ -42,12 +42,14 @@ export function ReceiptForm({ receipt: r, products = {}, location, supplier = nu
 
   return (
     <FormPage back={{ href: '/goods-receipts', label: 'Goods receipts' }} title={r ? `Edit ${r.number}` : 'Receive goods'} submitLabel={r ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
+      <FormSection title="Delivery" hint="This saves a draft. The stock goes in when you post it on the next page.">
       <SearchSelect label="Location" required placeholder="Where the goods arrived" value={f.location} onChange={(l) => set({ location: l })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
       {seesSuppliers && <SearchSelect label="Supplier" none="No supplier" placeholder="Search suppliers" value={f.supplier} onChange={(p) => set({ supplier: p })} url={activeSuppliersUrl} toOption={toPlace} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Received on" type="date" required max={latest} {...bind('receivedAt')} />
         <Input label="Reference" maxLength={100} placeholder="Delivery note or invoice" {...bind('reference')} />
       </div>
+      </FormSection>
       <IncomingLines lines={f.lines} onChange={(lines) => set({ lines })} />
       <Textarea label="Note" maxLength={1000} {...bind('note')} />
     </FormPage>

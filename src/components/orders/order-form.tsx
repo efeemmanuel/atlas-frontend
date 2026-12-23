@@ -2,9 +2,9 @@
 'use client';
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, FormPage, Input, Notice, Option, SearchSelect, Select, Textarea, useToast } from '@/components/ui';
+import { Button, Fact, Facts, FormPage, FormSection, Input, Notice, Option, Panel, SearchSelect, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { addressLine, exactMoney, todayIn } from '@/lib/format';
+import { addressLine, exactMoney, num, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { FullOrder, Named } from './types';
@@ -21,7 +21,7 @@ interface Address { id: string; type: 'billing' | 'delivery'; isDefault: boolean
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const lineTotal = (l: Line) => round2(Number(l.quantity) * Number(l.unitPrice)) || 0;
 
-export function OrderForm({ order: o, products = {}, locations = {}, onClose, onSaved }: { order?: FullOrder; products?: Record<string, Named | null>; locations?: Record<string, Named | null>; onClose: () => void; onSaved: (order: FullOrder) => void }) {
+export function OrderForm({ order: o, customer: startWith = null, products = {}, locations = {}, onClose, onSaved }: { order?: FullOrder; customer?: Option | null; products?: Record<string, Named | null>; locations?: Record<string, Named | null>; onClose: () => void; onSaved: (order: FullOrder) => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
@@ -33,7 +33,7 @@ export function OrderForm({ order: o, products = {}, locations = {}, onClose, on
 
   const { f, set, bind, dirty } = useForm({
     branchId: o?.branchId ?? branch?.id ?? '',
-    customer: null as Option | null,
+    customer: startWith,
     addressId: '',
     contactName: o?.deliveryContactName ?? '',
     contactPhone: o?.deliveryContactPhone ?? '',
@@ -90,8 +90,39 @@ export function OrderForm({ order: o, products = {}, locations = {}, onClose, on
       onSaved(saved);
     });
 
+  const total = exactMoney(round2(f.lines.reduce((t, l) => t + lineTotal(l), 0)), currency);
+  const address = customer?.addresses.find((a) => a.id === f.addressId) ?? (o ? o.deliveryAddress : byDefault);
+  const chosen = f.lines.filter((l) => l.product);
+  const summary = (
+    <Panel title="Summary">
+      <div className="space-y-4">
+        {customer?.name ? (
+          <Facts>
+            <Fact label="Customer">{customer.name}</Fact>
+            <Fact label="Deliver to">{address && addressLine(address)}</Fact>
+          </Facts>
+        ) : (
+          <p className="text-sm text-muted">The customer, products and total show here as you fill in the order.</p>
+        )}
+        {chosen.length > 0 && (
+          <ul className="space-y-2 border-t border-line pt-4 text-sm">
+            {chosen.map((l) => (
+              <li key={l.key} className="flex justify-between gap-3">
+                <span className="min-w-0 break-words text-muted">{l.quantity && `${num(Number(l.quantity))} × `}{l.product!.label}</span>
+                <span className="shrink-0 tabular-nums text-fg">{exactMoney(lineTotal(l), currency)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="flex items-baseline justify-between border-t border-line pt-4 text-sm text-muted">Total <span className="text-xl font-semibold tabular-nums text-fg">{total}</span></p>
+        <p className="text-xs text-muted">This saves a draft. You can check it, then confirm it on the next page.</p>
+      </div>
+    </Panel>
+  );
+
   return (
-    <FormPage back={{ href: '/orders', label: 'Orders' }} title={o ? `Edit ${o.number}` : 'New order'} submitLabel={o ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
+    <FormPage summary={summary} back={{ href: '/orders', label: 'Orders' }} title={o ? `Edit ${o.number}` : 'New order'} submitLabel={o ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
+      <FormSection title="Customer and delivery">
       <Select label="Branch" required disabled={!!o} {...bind('branchId')}>
         <option value="" disabled>Choose…</option>
         {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -119,14 +150,17 @@ export function OrderForm({ order: o, products = {}, locations = {}, onClose, on
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Delivery contact" maxLength={150} help={o ? undefined : "Blank uses the address's contact"} {...bind('contactName')} />
         <Input label="Contact phone" type="tel" maxLength={20} {...bind('contactPhone')} />
+      </div>
+      </FormSection>
+      <FormSection title="Dates and reference">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Order date" type="date" required {...bind('orderDate')} />
         <Input label="Customer reference" maxLength={100} {...bind('reference')} />
         <Input label="Deliver from" type="date" {...bind('from')} />
         <Input label="Deliver by" type="date" min={f.from || undefined} {...bind('to')} />
       </div>
-
-      <section className="space-y-3 border-t border-line pt-4">
-        <h3 className="text-sm font-semibold text-fg">Products</h3>
+      </FormSection>
+      <FormSection title="Products">
         {f.lines.map((l, i) => (
           <div key={l.key} role="group" aria-label={`Line ${i + 1}`} className="space-y-3 rounded-ctl border border-line p-3">
             <div className="flex items-end gap-2">
@@ -166,10 +200,12 @@ export function OrderForm({ order: o, products = {}, locations = {}, onClose, on
         ))}
         <div className="flex items-center justify-between">
           <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={addLine}>Add product</Button>
-          <p className="text-sm text-muted">Total <span className="text-base font-semibold tabular-nums text-fg">{exactMoney(round2(f.lines.reduce((t, l) => t + lineTotal(l), 0)), currency)}</span></p>
+          <p className="text-sm text-muted lg:hidden">Total <span className="text-base font-semibold tabular-nums text-fg">{total}</span></p>
         </div>
-      </section>
-      <Textarea label="Note" maxLength={1000} {...bind('note')} />
+      </FormSection>
+      <FormSection title="Note">
+        <Textarea aria-label="Note" maxLength={1000} {...bind('note')} />
+      </FormSection>
     </FormPage>
   );
 }
