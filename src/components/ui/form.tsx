@@ -29,7 +29,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
     <FieldShell id={id} label={label} help={help} error={error}>
       <div className="relative">
         {icon && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
-        <input ref={ref} id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : help ? `${id}-help` : undefined} {...rest} className={`${CONTROL} h-10 ${icon ? 'pl-9' : ''} ${className}`} />
+        <input {...rest} ref={ref} id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : help ? `${id}-help` : undefined} className={`${CONTROL} h-10 ${icon ? 'pl-9' : ''} ${className}`} />
       </div>
     </FieldShell>
   );
@@ -40,7 +40,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   const id = rest.id ?? auto;
   return (
     <FieldShell id={id} label={label} help={help} error={error}>
-      <select ref={ref} id={id} aria-invalid={!!error} {...rest} className={`${CONTROL} h-10 pr-8 ${className}`}>
+      <select {...rest} ref={ref} id={id} aria-invalid={!!error} className={`${CONTROL} h-10 pr-8 ${className}`}>
         {children}
       </select>
     </FieldShell>
@@ -52,7 +52,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   const id = rest.id ?? auto;
   return (
     <FieldShell id={id} label={label} help={help} error={error}>
-      <textarea ref={ref} id={id} aria-invalid={!!error} rows={3} {...rest} className={`${CONTROL} py-2 ${className}`} />
+      <textarea rows={3} {...rest} ref={ref} id={id} aria-invalid={!!error} className={`${CONTROL} py-2 ${className}`} />
     </FieldShell>
   );
 });
