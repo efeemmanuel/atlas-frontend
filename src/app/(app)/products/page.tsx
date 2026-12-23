@@ -3,6 +3,7 @@
 import { Plus, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { StatusAction } from '@/components/status-action';
+import { inTreeOrder, TreeCategory } from '@/components/products/categories';
 import { Model } from '@/components/three/lazy';
 import { ImportButton } from '@/components/imports/import-button';
 import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, ListSelect, Notice, PageHeader, Pager, Panel, Select, Switch, Textarea, useToast } from '@/components/ui';
@@ -26,7 +27,6 @@ interface Product {
   volumeM3: number | null;
   status: 'active' | 'inactive';
 }
-interface Category { id: string; name: string; isActive: boolean }
 interface Unit { code: string; name: string }
 
 export default function ProductsPage() {
@@ -35,7 +35,7 @@ export default function ProductsPage() {
   const [categoryId, setCategoryId] = useState('');
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState<Product | 'new' | null>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<TreeCategory[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [setupError, setSetupError] = useState('');
   const list = useList<Product>('/products', { search: useDebounced(q).trim(), categoryId, status });
@@ -45,7 +45,7 @@ export default function ProductsPage() {
   useEffect(() => {
     Promise.all([api('/product-categories'), api('/units')])
       .then(([c, u]) => {
-        setCategories(c);
+        setCategories(inTreeOrder(c));
         setUnits(u);
       })
       .catch((e) => setSetupError(e.message));
@@ -68,7 +68,7 @@ export default function ProductsPage() {
           <div className="min-w-56 flex-1"><Input type="search" aria-label="Search products" placeholder="Search name, SKU or barcode" maxLength={100} icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} /></div>
           {categories.length > 0 && (
             <div className="w-44">
-              <ListSelect label="Category" hideLabel none="All categories" options={categories.map((c) => ({ id: c.id, label: c.name }))} value={categoryId} onChange={setCategoryId} />
+              <ListSelect label="Category" hideLabel none="All categories" options={categories.map((c) => ({ id: c.id, label: c.path }))} value={categoryId} onChange={setCategoryId} />
             </div>
           )}
           <div className="w-36">
@@ -108,7 +108,7 @@ export default function ProductsPage() {
   );
 }
 
-function ProductForm({ product: p, categories, units, onClose, onDone }: { product: Product | null; categories: Category[]; units: Unit[]; onClose: () => void; onDone: () => void }) {
+function ProductForm({ product: p, categories, units, onClose, onDone }: { product: Product | null; categories: TreeCategory[]; units: Unit[]; onClose: () => void; onDone: () => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
@@ -164,7 +164,7 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
         <Input label="SKU" required maxLength={40} help="Your code for it, e.g. IND-40" {...bind('sku')} />
         <ListSelect label="Unit" required options={units.map((u) => ({ id: u.code, label: u.name, note: u.code }))} value={f.unitCode} onChange={(unitCode) => set({ unitCode })} />
         {categories.length > 0 && (
-          <ListSelect label="Category" none="None" options={categories.filter((c) => c.isActive || c.id === p?.categoryId).map((c) => ({ id: c.id, label: c.name }))} value={f.categoryId} onChange={(categoryId) => set({ categoryId })} />
+          <ListSelect label="Category" none="None" options={categories.filter((c) => c.isActive || c.id === p?.categoryId).map((c) => ({ id: c.id, label: c.path }))} value={f.categoryId} onChange={(categoryId) => set({ categoryId })} />
         )}
         <Input label="Barcode" maxLength={50} {...bind('barcode')} />
       </div>

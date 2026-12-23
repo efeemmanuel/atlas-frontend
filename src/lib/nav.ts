@@ -5,7 +5,7 @@
  */
 import {
   ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, Factory, FileBarChart, Handshake, LayoutDashboard, LucideIcon,
-  MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Truck, UserRound, Users, Warehouse,
+  MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Warehouse,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -62,6 +62,7 @@ export const NAV: NavSection[] = [
     icon: Package,
     items: [
       { label: 'Products', href: '/products', icon: Package, module: 'products', permission: 'products.view' },
+      { label: 'Categories & units', href: '/product-setup', icon: Tags, module: 'products', permission: 'products.view' },
       { label: 'Customers', href: '/customers', icon: Handshake, module: 'customers', permission: 'partners.view' },
       { label: 'Suppliers', href: '/suppliers', icon: Building2, module: 'suppliers', permission: 'partners.view' },
       { label: 'Locations', href: '/locations', icon: Warehouse, module: 'locations', permission: 'locations.view' },
