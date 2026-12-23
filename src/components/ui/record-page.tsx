@@ -13,10 +13,28 @@ import { EmptyState, Notice, Skeleton } from './feedback';
 import type { FormShell } from './form-drawer';
 import { Confirm } from './overlay';
 import { PageHeader, Panel } from './panel';
+import { useBrand, YardScene } from '../three/lazy';
+import { useSession } from '@/lib/session';
 
 export interface Back {
   href: string;
   label: string;
+}
+
+/** The glass header of a record or form page: soft brand glow, dot texture and a small live yard on wide screens. */
+function Hero({ children }: { children: ReactNode }) {
+  const s = useSession();
+  const brand = useBrand();
+  return (
+    <section className="panel rise relative mb-5 overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_240px_at_92%_10%,var(--brand-soft),transparent_70%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(var(--line)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:linear-gradient(90deg,transparent,black_70%)]" />
+      {s.branding.show3d && (
+        <div aria-hidden className="pointer-events-none absolute -right-6 -top-4 hidden h-[150px] w-[230px] opacity-90 md:block lg:h-[170px] lg:w-[300px] [mask-image:linear-gradient(90deg,transparent,black_35%)]"><YardScene brand={brand} motion={s.motion} zoom={26} /></div>
+      )}
+      <div className="relative p-5 sm:p-6 md:pr-[220px] lg:pr-[300px]">{children}</div>
+    </section>
+  );
 }
 
 export function RecordPage({ back, title, badge, subtitle, actions, error, loading, steps, side, children }: {
@@ -37,13 +55,10 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
   return (
     <div>
       {/* Hero: where the record stands, at a glance, with its actions. */}
-      <section className="panel rise relative mb-5 overflow-hidden p-5 sm:p-6">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_220px_at_100%_0%,var(--brand-soft),transparent_70%)]" />
-        <div className="relative">
-          <PageHeader back={back} title={title} badge={badge && <span className="flex flex-wrap gap-1.5">{badge}</span>} subtitle={subtitle} actions={actions} flush />
-          {!loading && steps && <div className="mt-5 border-t border-line pt-5">{steps}</div>}
-        </div>
-      </section>
+      <Hero>
+        <PageHeader back={back} title={title} badge={badge && <span className="flex flex-wrap gap-1.5">{badge}</span>} subtitle={subtitle} actions={actions} flush />
+        {!loading && steps && <div className="mt-5 border-t border-line pt-5">{steps}</div>}
+      </Hero>
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       {loading && !error && <Panel><div className="space-y-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div></Panel>}
       {!loading && (
@@ -103,14 +118,14 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
 
   return (
     <div className={summary ? '' : 'max-w-4xl'}>
-      <PageHeader back={back} title={title} />
+      <Hero><PageHeader back={back} title={title} subtitle={readOnly ? undefined : 'Fill in the details below, then save.'} flush /></Hero>
       {error && <div ref={errorAt} className="mb-4"><Notice>{error}</Notice></div>}
       <div className={summary ? 'grid items-start gap-4 lg:grid-cols-3' : ''}>
       <div className="min-w-0 space-y-4 lg:col-span-2">
         <Panel pad={false}>
           {/* Fields keep clear of the top bar and the buttons when the keyboard moves to them. */}
           <form id={id} className="p-5 sm:p-6 [&_:is(input,select,textarea,button)]:scroll-my-28" onSubmit={(e) => { e.preventDefault(); if (!busy) onSubmit(); }}>
-            <fieldset disabled={readOnly} className="min-w-0 space-y-4">{children}</fieldset>
+            <fieldset disabled={readOnly} className="min-w-0 space-y-4 [counter-reset:section]">{children}</fieldset>
           </form>
         </Panel>
         {(actions || !readOnly) && (
@@ -137,10 +152,10 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
 export function FormSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="space-y-4 border-t border-line pt-6 first:border-0 first:pt-0">
-      <div className="flex items-start gap-2.5">
-        <span aria-hidden className="mt-1 h-3.5 w-1 rounded-full bg-brand" />
+      <div className="flex items-start gap-3 [counter-increment:section]">
+        <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand ring-1 ring-brand/20 before:content-[counter(section)]" />
         <div>
-          <h2 className="text-[15px] font-semibold tracking-tight text-fg">{title}</h2>
+          <h2 className="pt-0.5 text-[15px] font-semibold tracking-tight text-fg">{title}</h2>
           {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
         </div>
       </div>

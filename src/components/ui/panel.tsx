@@ -14,7 +14,7 @@ export function Panel({ title, action, children, className = '', href, pad = tru
     <section className={`panel rise ${pad ? 'p-5' : ''} ${href ? 'transition hover:-translate-y-0.5 hover:shadow-lg' : ''} ${className}`}>
       {(title || action) && (
         <header className={`mb-4 flex items-center justify-between gap-3 ${pad ? '' : 'px-5 pt-5'}`}>
-          {title && <h2 className="text-[15px] font-semibold tracking-tight text-fg">{title}</h2>}
+          {title && <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-fg"><span aria-hidden className="h-4 w-1 rounded-full bg-brand" />{title}</h2>}
           {action}
         </header>
       )}
