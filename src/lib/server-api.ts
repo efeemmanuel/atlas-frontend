@@ -7,6 +7,29 @@ import { cookies, headers } from 'next/headers';
 export const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
 export const ACCESS = 'atlas_at';
 export const REFRESH = 'atlas_rt';
+/** The platform admin's own session, kept apart from a business user's in the same browser. */
+export const PLATFORM_REFRESH = 'atlas_prt';
+/** The business a platform admin has entered. While it is set, the business screens run as them. */
+export const ENTERED = 'atlas_in';
+
+interface Who {
+  access: string;
+  refresh: string;
+  refreshPath: string;
+  /** Seconds the browser keeps the refresh token. */
+  keep: number;
+}
+const USER: Who = { access: ACCESS, refresh: REFRESH, refreshPath: '/auth/refresh', keep: 60 * 60 * 24 * 30 };
+const PLATFORM: Who = { access: 'atlas_pat', refresh: PLATFORM_REFRESH, refreshPath: '/platform/refresh', keep: 60 * 60 * 12 };
+
+/** The business entered, if there is a platform session to be in it with. */
+export async function entered(): Promise<string | undefined> {
+  const jar = await cookies();
+  return jar.get(PLATFORM_REFRESH) && jar.get(ENTERED)?.value;
+}
+
+/** /platform/... always runs as the platform admin; everything else does too while they are inside a business. */
+const whoFor = async (path: string) => (path.startsWith('/platform/') || (await entered()) ? PLATFORM : USER);
 
 /** Never got through to the API at all, so sending it again can't do anything twice. */
 const NOT_SENT = ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT'];
@@ -43,16 +66,27 @@ export async function visitor(): Promise<Record<string, string>> {
 
 const cookieBase = { httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production', path: '/' };
 
-export async function saveTokens(t: { accessToken: string; refreshToken: string }) {
+export async function saveTokens(t: { accessToken: string; refreshToken: string }, platform = false) {
   const jar = await cookies();
-  jar.set(ACCESS, t.accessToken, { ...cookieBase, maxAge: 60 * 60 });
-  jar.set(REFRESH, t.refreshToken, { ...cookieBase, maxAge: 60 * 60 * 24 * 30 });
+  const who = platform ? PLATFORM : USER;
+  jar.set(who.access, t.accessToken, { ...cookieBase, maxAge: 60 * 60 });
+  jar.set(who.refresh, t.refreshToken, { ...cookieBase, maxAge: who.keep });
+  // Signing in as someone from a business means seeing it as them.
+  if (!platform) jar.delete(ENTERED);
 }
 
-export async function clearTokens() {
+export async function clearTokens(platform = false) {
   const jar = await cookies();
-  jar.delete(ACCESS);
-  jar.delete(REFRESH);
+  const who = platform ? PLATFORM : USER;
+  jar.delete(who.access);
+  jar.delete(who.refresh);
+  if (platform) jar.delete(ENTERED);
+}
+
+export async function setEntered(id: string | null) {
+  const jar = await cookies();
+  if (id) jar.set(ENTERED, id, { ...cookieBase, maxAge: PLATFORM.keep });
+  else jar.delete(ENTERED);
 }
 
 type Tokens = { accessToken: string; refreshToken: string };
@@ -65,18 +99,18 @@ type Tokens = { accessToken: string; refreshToken: string };
 const refreshes = new Map<string, Promise<Tokens | Response>>();
 const KEEP_MS = 30_000;
 
-async function requestTokens(refreshToken: string): Promise<Tokens | Response> {
-  const res = await reachApi('/auth/refresh', { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
+async function requestTokens(path: string, refreshToken: string): Promise<Tokens | Response> {
+  const res = await reachApi(path, { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken }) });
   return res.ok ? res.json() : res;
 }
 
 /** Swap the refresh token for new tokens. Returns the API's reply when that fails, or null with no session. */
-async function refreshTokens(): Promise<'ok' | Response | null> {
-  const rt = (await cookies()).get(REFRESH)?.value;
+async function refreshTokens(who: Who): Promise<'ok' | Response | null> {
+  const rt = (await cookies()).get(who.refresh)?.value;
   if (!rt) return null;
   let refresh = refreshes.get(rt);
   if (!refresh) {
-    refresh = requestTokens(rt);
+    refresh = requestTokens(who.refreshPath, rt);
     refreshes.set(rt, refresh);
     const forget = () => refreshes.delete(rt);
     // Only a success is kept; after a failure the next call may try again.
@@ -84,27 +118,31 @@ async function refreshTokens(): Promise<'ok' | Response | null> {
   }
   const result = await refresh;
   if (!(result instanceof Response)) {
-    await saveTokens(result);
+    const jar = await cookies();
+    jar.set(who.access, result.accessToken, { ...cookieBase, maxAge: 60 * 60 });
+    jar.set(who.refresh, result.refreshToken, { ...cookieBase, maxAge: who.keep });
     return 'ok';
   }
   // The session is over only if the API says so, not when it is busy or down.
-  if (result.status === 401 || result.status === 403) await clearTokens();
+  if (result.status === 401 || result.status === 403) await clearTokens(who === PLATFORM);
   return result.clone();
 }
 
 /** Calls the API with the signed-in user's token, refreshing once if it has expired. */
 export async function callApi(path: string, init: { method?: string; body?: BodyInit | null; contentType?: string | null } = {}) {
+  const who = await whoFor(path);
+  const tenant = path.startsWith('/platform/') ? undefined : await entered();
   const send = async () => {
-    const token = (await cookies()).get(ACCESS)?.value;
+    const token = (await cookies()).get(who.access)?.value;
     return reachApi(path, {
       method: init.method ?? 'GET',
-      headers: { ...(await visitor()), ...(init.contentType ? { 'content-type': init.contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: { ...(await visitor()), ...(init.contentType ? { 'content-type': init.contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...(tenant ? { 'x-atlas-tenant': tenant } : {}) },
       body: init.body ?? undefined,
     });
   };
   let res = await send();
   if (res.status === 401) {
-    const refreshed = await refreshTokens();
+    const refreshed = await refreshTokens(who);
     if (refreshed === 'ok') res = await send();
     else if (refreshed) res = refreshed;
   }

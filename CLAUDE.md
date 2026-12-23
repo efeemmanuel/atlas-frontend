@@ -21,6 +21,11 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   Inside a screen, hide buttons the user can't use (`useSession().can('perm')`).
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it.
 
+- The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in
+  (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`) and shared parts in `src/components/platform`. Only they set a
+  business's sector packs, plan, limits and features; the business sees them read-only in Settings. Inside a business they use the
+  ordinary screens (`useSession().platform` is true) under a bar that names it.
+
 ## Look and feel (the "UI rules")
 - Build screens ONLY from the shared parts in `src/components/ui` (Button, Input, Select, Switch, Panel,
   PageHeader, StatCard, DataTable, Tabs, Segmented, Dialog, Confirm, Drawer, Menu, Badge, Notice,

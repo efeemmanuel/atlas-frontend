@@ -4,7 +4,7 @@
  */
 'use client';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
-import { api } from './api';
+import { api, setOpenedIn } from './api';
 import { applyBusiness, applyMode, Mode, motionAllowed, Theme } from './appearance';
 
 /** Steps that need two people's counts, all off until the API says otherwise. */
@@ -36,6 +36,8 @@ interface Branch {
 interface Session {
   user: { id: string; fullName: string; email: string; isOwner: boolean };
   tenant: { id: string; name: string };
+  /** A platform admin working inside this business. They may do everything. */
+  platform: boolean;
   branding: Branding;
   branches: Branch[];
   /** '' = all my branches */
@@ -61,6 +63,9 @@ interface Session {
 
 const SessionContext = createContext<Session | null>(null);
 
+/** Who is signed in, for shared parts that also work outside a business (the platform admin's screens). */
+export const useUserId = () => useContext(SessionContext)?.user.id ?? 'platform';
+
 export function useSession() {
   const s = useContext(SessionContext);
   if (!s) throw new Error('useSession must be used inside <SessionProvider>');
@@ -68,7 +73,7 @@ export function useSession() {
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<{ user: Session['user']; tenant: Session['tenant']; branding: Branding; branches: Branch[]; perms: Map<string, 'all' | string[]>; modules: Set<string> }>();
+  const [data, setData] = useState<{ user: Session['user']; tenant: Session['tenant']; platform: boolean; branding: Branding; branches: Branch[]; perms: Map<string, 'all' | string[]>; modules: Set<string> }>();
   const [error, setError] = useState('');
   const [branchId, setBranchIdState] = useState('');
 
@@ -76,9 +81,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const [me, perms, branding] = await Promise.all([api('/auth/me'), api<{ key: string; branches: 'all' | string[] }[]>('/auth/me/permissions'), loadBranding()]);
+        setOpenedIn(me.platform ? me.tenant.id : 'own');
         const permMap = new Map(perms.map((p) => [p.key, p.branches]));
         const branches = permMap.has('branches.view') ? (await api('/branches?limit=100')).data : [];
-        setData({ user: me.user, tenant: me.tenant, branding, branches, perms: permMap, modules: new Set(branding.modules) });
+        setData({ user: me.user, tenant: me.tenant, platform: !!me.platform, branding, branches, perms: permMap, modules: new Set(branding.modules) });
         setBranchIdState(localStorage.getItem('atlas.branch') ?? '');
       } catch (e) {
         setError((e as Error).message);

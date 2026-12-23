@@ -51,7 +51,7 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
       {!loading && (
         <div className={side ? 'grid items-start gap-5 lg:grid-cols-3' : ''}>
           <div className={`min-w-0 space-y-5 ${side ? 'lg:col-span-2' : 'max-w-4xl'}`}>{children}</div>
-          {side && <div className="min-w-0 space-y-5 lg:sticky lg:top-24">{side}</div>}
+          {side && <div className="min-w-0 space-y-5 lg:sticky lg:top-[calc(6rem+var(--bar,0px))]">{side}</div>}
         </div>
       )}
     </div>
@@ -126,7 +126,7 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
         )}
         {after}
       </div>
-      {summary && <aside aria-label="Summary" className="hidden lg:sticky lg:top-24 lg:block">{summary}</aside>}
+      {summary && <aside aria-label="Summary" className="hidden lg:sticky lg:top-[calc(6rem+var(--bar,0px))] lg:block">{summary}</aside>}
       </div>
       <Confirm open={!!leaving} onClose={() => setLeaving(null)} onConfirm={leave} title="Discard changes?" confirmLabel="Discard" danger>
         What you typed hasn&apos;t been saved.

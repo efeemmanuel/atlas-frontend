@@ -1,0 +1,68 @@
+/** What the platform API sends, and small helpers the platform screens share. */
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { exactMoney } from '@/lib/format';
+
+export interface Feature { key: string; name: string; requires: string[] }
+export type Art = 'truck' | 'van' | 'warehouse' | 'store' | 'parcel';
+export interface Pack { id: string; name: string; description: string; art: Art; color: string; features: string[]; status: 'active' | 'retired'; tenants: number }
+export interface Plan {
+  id: string; name: string; description: string; price: number; currency: string; period: 'monthly' | 'yearly';
+  /** null = every feature */
+  features: string[] | null;
+  /** null = no limit */
+  maxUsers: number | null; maxBranches: number | null;
+  status: 'active' | 'retired'; tenants: number;
+}
+export type State = 'active' | 'quiet' | 'waiting' | 'suspended';
+export interface Tenant {
+  id: string; name: string; country: string; state: State; createdAt: string; suspendedReason: string | null; suspendedAt: string | null;
+  brandColor: string | null; logoUrl: string | null; packs: { id: string; name: string; color: string }[]; plan: string | null; planId: string | null;
+  price: number | null; currency: string | null; period: string | null; people: number; lastActive: string | null;
+}
+export interface Setup {
+  packIds: string[];
+  planId: string | null;
+  /** Changes for this business only: on or off, whatever the packs and plan say. */
+  features: Record<string, boolean>;
+  /** What is here wins over the plan; null = no limit. */
+  limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number };
+}
+export interface Resolved { key: string; name: string; on: boolean; why: 'pack' | 'added' | 'needed' | 'removed' | 'plan' | 'needs' | 'none' }
+export interface TenantDetail extends Tenant {
+  owner: { fullName: string; email: string; phone: string | null } | null;
+  setup: Setup;
+  features: Resolved[];
+  use: { maxUsers: number | null; maxBranches: number | null; users: number; branches: number };
+  month: { orders: number; shipments: number };
+}
+
+export const priceOf = (p: { price: number | null; currency: string | null; period: string | null }) =>
+  p.price === null || !p.currency ? '' : p.price === 0 ? 'Free' : `${exactMoney(p.price, p.currency)} a ${p.period === 'yearly' ? 'year' : 'month'}`;
+export const businesses = (n: number) => `${n} ${n === 1 ? 'business' : 'businesses'}`;
+
+/** Loads one address, and again on reload(). */
+export function useGet<T>(path: string) {
+  const [got, setGot] = useState<{ path: string; data?: T; error: string }>();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let current = true;
+    api<T>(path).then((data) => current && setGot({ path, data, error: '' }), (e) => current && setGot({ path, error: e.message }));
+    return () => {
+      current = false;
+    };
+  }, [path, n]);
+  const mine = got?.path === path ? got : undefined;
+  return { data: mine?.data, error: mine?.error ?? '', loading: !mine, reload: useCallback(() => setN((x) => x + 1), []), set: (data: T) => setGot({ path, data, error: '' }) };
+}
+
+/** Packs, plans and features together, for the forms that choose between them. */
+export function useCatalog() {
+  const packs = useGet<Pack[]>('/platform/packs');
+  const plans = useGet<Plan[]>('/platform/plans');
+  const features = useGet<Feature[]>('/platform/features');
+  const ready = packs.data && plans.data && features.data;
+  return { catalog: ready ? { packs: packs.data!, plans: plans.data!, features: features.data! } : undefined, error: packs.error || plans.error || features.error };
+}
+export type Catalog = NonNullable<ReturnType<typeof useCatalog>['catalog']>;

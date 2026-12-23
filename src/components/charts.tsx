@@ -109,6 +109,21 @@ export function OnTimeBars({ data, height = 220 }: { data: any[]; height?: numbe
   );
 }
 
+/** One count per period (e.g. a month), as bars in the brand colour. */
+export function CountBars({ data, dataKey, name, label, height = 220 }: { data: any[]; dataKey: string; name: string; /** The field with the period's name. */ label: string; height?: number }) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barCategoryGap="28%">
+        {grid}
+        <XAxis dataKey={label} {...axis} />
+        <YAxis {...axis} allowDecimals={false} width={56} />
+        <Tooltip content={<Tip />} cursor={{ fill: 'var(--surface-2)' }} />
+        <Bar dataKey={dataKey} name={name} fill="var(--brand)" radius={[4, 4, 0, 0]} maxBarSize={32} />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
 /** A ranked list as thin horizontal bars with the value written at the end (e.g. on-time % per driver). */
 export function RankBars({ rows, format = (n) => `${n}`, max }: { rows: { name: string; value: number; note?: string }[]; format?: (n: number) => string; max?: number }) {
   const top = max ?? Math.max(1, ...rows.map((r) => r.value));

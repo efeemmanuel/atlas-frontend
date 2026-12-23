@@ -92,6 +92,15 @@ export const NAV: NavSection[] = [
   },
 ];
 
+/** The platform admin's own menu (src/app/platform). Not part of any business; the API checks the platform session on every call. */
+export const PLATFORM_NAV: NavItem[] = [
+  { label: 'Overview', href: '/platform', icon: LayoutDashboard },
+  { label: 'Businesses', href: '/platform/tenants', icon: Building2 },
+  { label: 'Sector packs', href: '/platform/packs', icon: Boxes },
+  { label: 'Plans', href: '/platform/plans', icon: Tags },
+  { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck },
+];
+
 const ALL = [HOME, ...NAV.flatMap((s) => s.items)];
 
 /** The menu item a path belongs to (longest match), or undefined for paths not in the menu. */

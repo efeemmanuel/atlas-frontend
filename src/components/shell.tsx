@@ -9,13 +9,14 @@ import { toBranch } from '@/components/fleet/branch-field';
 import { Bell, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageTitleProvider, usePageTitleValue } from '@/lib/page-title';
 import { api } from '@/lib/api';
 import { Mode } from '@/lib/appearance';
 import { HOME, NAV, NavItem, NavSection, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { onAlertsChanged } from './alerts/types';
+import { InsideBar, leaveBusiness } from './platform/inside-bar';
 import { SearchBox } from './search-box';
 import { EmptyState, ListSelect, Menu, MenuItem, PageNotFound, Toaster } from './ui';
 
@@ -80,9 +81,12 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <PageTitleProvider>
     <Toaster>
-      <div className="flex min-h-screen gap-0 md:gap-3 md:p-3">
+      {/* --bar: the height the platform admin's bar takes, which everything that sticks to the top makes room for. */}
+      <div style={{ '--bar': s.platform ? '44px' : '0px' } as CSSProperties}>
+      {s.platform && <InsideBar id={s.tenant.id} name={s.tenant.name} />}
+      <div className="flex min-h-[calc(100vh-var(--bar))] gap-0 md:gap-3 md:p-3">
         {/* desktop menu */}
-        <aside className="panel sticky top-3 hidden h-[calc(100vh-24px)] shrink-0 overflow-hidden !bg-sidebar md:block">{sidebar(collapsed)}</aside>
+        <aside className="panel sticky top-[calc(12px+var(--bar))] hidden h-[calc(100vh-24px-var(--bar))] shrink-0 overflow-hidden !bg-sidebar md:block">{sidebar(collapsed)}</aside>
 
         {/* phone menu */}
         {mobileOpen && (
@@ -106,8 +110,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* The page scrolls under the top bar, so cover the strip above it. */}
-          <div aria-hidden className="page-bg sticky top-0 z-20 -mt-3 hidden h-3 shrink-0 md:block" />
-          <header className="panel sticky top-0 z-30 mb-3 flex min-h-16 items-center gap-2 py-2 rounded-none border-x-0 border-t-0 px-3 md:top-3 md:rounded-panel md:border md:px-4">
+          <div aria-hidden className="page-bg sticky top-[var(--bar)] z-20 -mt-3 hidden h-3 shrink-0 md:block" />
+          <header className="panel sticky top-[var(--bar)] z-30 mb-3 flex min-h-16 items-center gap-2 py-2 rounded-none border-x-0 border-t-0 px-3 md:top-[calc(12px+var(--bar))] md:rounded-panel md:border md:px-4">
             <button className="rounded-ctl p-2 text-fg hover:bg-surface-2 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>
 
             <TopTitle />
@@ -126,7 +130,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-brand-fg">{initials(s.user.fullName)}</span>
                     <span className="hidden text-left leading-tight lg:block">
                       <span className="block text-sm font-medium text-fg">{s.user.fullName}</span>
-                      <span className="block text-xs text-muted">{s.user.isOwner ? 'Owner' : s.user.email}</span>
+                      <span className="block text-xs text-muted">{s.platform ? 'Platform admin' : s.user.isOwner ? 'Owner' : s.user.email}</span>
                     </span>
                     <ChevronDown className="hidden h-4 w-4 text-muted lg:block" />
                   </button>
@@ -137,7 +141,9 @@ export function Shell({ children }: { children: ReactNode }) {
                   <p className="text-xs text-muted">{s.user.email}</p>
                 </div>
                 <div className="my-1 h-px bg-line" />
-                <MenuItem icon={<LogOut />} onClick={s.signOut} danger>Sign out</MenuItem>
+                {s.platform
+                  ? <MenuItem icon={<LogOut />} onClick={() => leaveBusiness(s.tenant.id)}>Exit {s.tenant.name}</MenuItem>
+                  : <MenuItem icon={<LogOut />} onClick={s.signOut} danger>Sign out</MenuItem>}
               </Menu>
             </div>
           </header>
@@ -152,6 +158,7 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </main>
         </div>
+      </div>
       </div>
       {searchOpen && <SearchBox sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
     </Toaster>
@@ -170,7 +177,7 @@ function Logo() {
   );
 }
 
-function NavLink({ item, active, small, nested }: { item: NavItem; active: boolean; small: boolean; nested?: boolean }) {
+export function NavLink({ item, active, small, nested }: { item: NavItem; active: boolean; small: boolean; nested?: boolean }) {
   const I = item.icon;
   return (
     <Link
@@ -218,7 +225,7 @@ function NavGroup({ section, path, small }: { section: NavSection; path: string;
   );
 }
 
-function ModeButton({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
+export function ModeButton({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
   const I = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor;
   return (
     <Menu trigger={() => <button className="rounded-ctl p-2.5 text-fg hover:bg-surface-2" aria-label="Light or dark"><I className="h-[18px] w-[18px]" /></button>}>
@@ -249,12 +256,12 @@ function AlertBell() {
   );
 }
 
-function initials(name: string) {
+export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
 }
 
 /** Breadcrumb, page title and its one-line description, set by the screen's PageHeader. */
-function TopTitle() {
+export function TopTitle() {
   const t = usePageTitleValue();
   if (!t) return <div className="min-w-0 flex-1" />;
   return (

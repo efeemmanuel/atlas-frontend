@@ -13,6 +13,8 @@ export const THEMES: { key: Theme; name: string; about: string }[] = [
 ];
 
 export const DEFAULT_BRAND = '#0f766e';
+/** Colours offered first when choosing one. */
+export const SWATCHES = ['#0f766e', '#2563eb', '#7c3aed', '#db2777', '#ea580c', '#ca8a04', '#16a34a', '#0f172a'];
 
 export function prefersDark() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;

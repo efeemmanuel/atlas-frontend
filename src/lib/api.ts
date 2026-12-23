@@ -6,10 +6,18 @@ export class ApiError extends Error {
   }
 }
 
+/** The business this page was opened in, once known: a platform admin's choice, or 'own' for its own people. */
+let openedIn: string | undefined;
+export const setOpenedIn = (v: string) => {
+  openedIn = v;
+};
+const base = (): Record<string, string> => (openedIn ? { 'x-atlas-in': openedIn } : {});
+const signInPage = (path: string) => (path.startsWith('/platform') || (openedIn && openedIn !== 'own') ? '/platform/login' : '/login');
+
 /** The API sends { code, message }; validation errors send message as a list. */
 function failed(status: number, data: any, path: string) {
   const msg = Array.isArray(data?.message) ? data.message[0] : data?.message;
-  if (status === 401 && typeof window !== 'undefined' && !path.startsWith('/session')) window.location.href = '/login';
+  if (status === 401 && typeof window !== 'undefined' && !path.startsWith('/session') && !path.startsWith('/platform-session')) window.location.href = signInPage(path);
   return new ApiError(status, data?.code ?? 'ERROR', msg ?? 'Something went wrong. Please try again.');
 }
 
@@ -27,7 +35,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   const form = init.body instanceof FormData ? init.body : undefined;
   const res = await fetch(`/api${path}`, {
     method: init.method ?? 'GET',
-    headers: init.body !== undefined && !form ? { 'content-type': 'application/json' } : undefined,
+    headers: { ...base(), ...(init.body !== undefined && !form && { 'content-type': 'application/json' }) },
     body: form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
   });
   const text = await res.text();
@@ -38,7 +46,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
 
 /** Saves a file the API makes (CSV, Excel) under the name the API gives it. */
 export async function download(path: string) {
-  const res = await fetch(`/api${path}`);
+  const res = await fetch(`/api${path}`, { headers: base() });
   if (!res.ok) throw failed(res.status, await res.json().catch(() => null), path);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await res.blob());

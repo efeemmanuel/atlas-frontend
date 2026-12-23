@@ -12,7 +12,7 @@ import { ArrowUpDown, Bookmark, Check, RotateCcw, Search, SlidersHorizontal, Sta
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { useDebounced } from '@/lib/records';
-import { useSession } from '@/lib/session';
+import { useUserId } from '@/lib/session';
 import { Button } from './button';
 import { CONTROL } from './form';
 import { Drawer, Menu } from './overlay';
@@ -37,7 +37,7 @@ export function useUrlFilters<K extends string>(defaults: Record<K, string>, lis
   const params = useSearchParams();
   const router = useRouter();
   const path = usePathname();
-  const s = useSession();
+  const userId = useUserId();
   const keys = Object.keys(defaults) as K[];
   const values = useMemo(() => Object.fromEntries(keys.map((k) => [k, params.get(k) ?? defaults[k]])) as Record<K, string>, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -53,7 +53,7 @@ export function useUrlFilters<K extends string>(defaults: Record<K, string>, lis
   // A saved default view, the first time the list opens with nothing in the address.
   useEffect(() => {
     if (!list || keys.some((k) => params.has(k))) return;
-    const def = readViews(viewsKey(s.user.id, list)).find((v) => v.isDefault);
+    const def = readViews(viewsKey(userId, list)).find((v) => v.isDefault);
     if (def) write({ ...defaults, ...def.values } as Record<K, string>);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -246,8 +246,8 @@ export function MultiChips({ value, onChange, items, label }: { value: string; o
 
 /** Saved filter sets for one list, kept per person on this device. */
 export function SavedViews({ list, values, onPick }: { list: string; values: Values; onPick: (v: Values) => void }) {
-  const s = useSession();
-  const key = viewsKey(s.user.id, list);
+  const userId = useUserId();
+  const key = viewsKey(userId, list);
   const [views, setViews] = useState<View[]>(() => readViews(key));
   const [name, setName] = useState('');
   const save = (next: View[]) => {
