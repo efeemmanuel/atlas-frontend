@@ -1,41 +1,33 @@
-/** Orders: list with search and filters. A row opens the order; drafts can be edited, confirmed or cancelled there. */
+/** Orders: list with search and filters. A row opens the order's page. */
 'use client';
 import { Plus, Search } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { OrderDetail } from '@/components/orders/order-detail';
-import { OrderForm } from '@/components/orders/order-form';
-import { FullOrder, Named, Order, period, STATUSES } from '@/components/orders/types';
+import { useCanWriteOrders } from '@/components/orders/access';
+import { Named, Order, period, STATUSES } from '@/components/orders/types';
 import { Model } from '@/components/three/lazy';
 import { Badge, Button, DataTable, EmptyState, Input, Notice, PageHeader, Pager, Panel, Tabs } from '@/components/ui';
 import { day, exactMoney, words } from '@/lib/format';
 import { useDebounced, useList, useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
-type Open = { mode: 'new' } | { mode: 'view'; id: string } | { mode: 'edit'; order: FullOrder; products: Record<string, Named | null>; locations: Record<string, Named | null> };
-
 export default function OrdersPage() {
   const s = useSession();
+  const router = useRouter();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [open, setOpen] = useState<Open | null>(null);
   const list = useList<Order>('/orders', { q: useDebounced(q).trim(), status, from, to, branchId: s.branchId });
   const canSeeCustomers = s.can('partners.view');
   const customers = useRecords<Named>('/partners', canSeeCustomers ? (list.rows ?? []).map((o) => o.customerPartnerId) : []);
 
   const branch = s.branches.find((b) => b.id === s.branchId);
-  // Writing an order means picking a branch, customer, products and (with Inventory on) a warehouse.
-  const canWrite = s.can('orders.create') && canSeeCustomers && s.can('products.view') && (!s.moduleOn('inventory') || s.can('locations.view'));
-  const canAdd = canWrite && s.branches.some((b) => b.status === 'active');
-  const show = (id: string) => {
-    setOpen({ mode: 'view', id });
-    list.reload();
-  };
+  const canAdd = useCanWriteOrders() && s.branches.some((b) => b.status === 'active');
 
   return (
     <div>
-      <PageHeader title="Orders" subtitle={branch ? `Customer orders for ${branch.name}` : 'Customer orders, newest first'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen({ mode: 'new' })}>New order</Button>} />
+      <PageHeader title="Orders" subtitle={branch ? `Customer orders for ${branch.name}` : 'Customer orders, newest first'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/orders/new')}>New order</Button>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
 
       <Panel pad={false}>
@@ -52,7 +44,7 @@ export default function OrdersPage() {
           rows={list.rows}
           loading={list.loading}
           rowKey={(o) => o.id}
-          onRowClick={(o) => setOpen({ mode: 'view', id: o.id })}
+          rowHref={(o) => `/orders/${o.id}`}
           columns={[
             { key: 'number', header: 'Order', cell: (o) => <><span className="font-medium">{o.number}</span>{o.customerReference && <span className="block text-xs text-muted">{o.customerReference}</span>}</> },
             ...(canSeeCustomers ? [{ key: 'customer', header: 'Customer', cell: (o: Order) => (o.customerPartnerId in customers ? (customers[o.customerPartnerId]?.name ?? '—') : '…') }] : []),
@@ -72,10 +64,6 @@ export default function OrdersPage() {
         />
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
       </Panel>
-
-      {open?.mode === 'view' && <OrderDetail key={open.id} id={open.id} canWrite={canWrite} onClose={() => setOpen(null)} onChanged={list.reload} onEdit={(order, products, locations) => setOpen({ mode: 'edit', order, products, locations })} />}
-      {open?.mode === 'new' && <OrderForm onClose={() => setOpen(null)} onSaved={show} />}
-      {open?.mode === 'edit' && <OrderForm {...open} onClose={() => setOpen({ mode: 'view', id: open.order.id })} onSaved={show} />}
     </div>
   );
 }

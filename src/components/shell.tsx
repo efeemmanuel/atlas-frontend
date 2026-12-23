@@ -13,7 +13,7 @@ import { api } from '@/lib/api';
 import { Mode } from '@/lib/appearance';
 import { HOME, NAV, NavItem, NavSection, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
-import { EmptyState, Menu, MenuItem, Toaster } from './ui';
+import { EmptyState, Menu, MenuItem, PageNotFound, Toaster } from './ui';
 
 export function Shell({ children }: { children: ReactNode }) {
   const s = useSession();
@@ -138,7 +138,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ) : canSeeHere ? (
               children
             ) : (
-              <div className="panel"><EmptyState title="Page not found">This page doesn&apos;t exist, or it isn&apos;t part of your role.</EmptyState></div>
+              <PageNotFound />
             )}
           </main>
         </div>

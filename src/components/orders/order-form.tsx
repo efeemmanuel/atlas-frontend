@@ -2,7 +2,7 @@
 'use client';
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, FormDrawer, Input, Notice, Option, SearchSelect, Select, Textarea, useToast } from '@/components/ui';
+import { Button, FormPage, Input, Notice, Option, SearchSelect, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { addressLine, exactMoney, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
@@ -21,7 +21,7 @@ interface Address { id: string; type: 'billing' | 'delivery'; isDefault: boolean
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const lineTotal = (l: Line) => round2(Number(l.quantity) * Number(l.unitPrice)) || 0;
 
-export function OrderForm({ order: o, products = {}, locations = {}, onClose, onSaved }: { order?: FullOrder; products?: Record<string, Named | null>; locations?: Record<string, Named | null>; onClose: () => void; onSaved: (id: string) => void }) {
+export function OrderForm({ order: o, products = {}, locations = {}, onClose, onSaved }: { order?: FullOrder; products?: Record<string, Named | null>; locations?: Record<string, Named | null>; onClose: () => void; onSaved: (order: FullOrder) => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
@@ -87,11 +87,11 @@ export function OrderForm({ order: o, products = {}, locations = {}, onClose, on
       };
       const saved = await api<FullOrder>(o ? `/orders/${o.id}` : '/orders', { method: o ? 'PATCH' : 'POST', body });
       toast(o ? `${saved.number} saved.` : `${saved.number} created as a draft.`);
-      onSaved(saved.id);
+      onSaved(saved);
     });
 
   return (
-    <FormDrawer title={o ? `Edit ${o.number}` : 'New order'} submitLabel={o ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
+    <FormPage back={{ href: '/orders', label: 'Orders' }} title={o ? `Edit ${o.number}` : 'New order'} submitLabel={o ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
       <Select label="Branch" required disabled={!!o} {...bind('branchId')}>
         <option value="" disabled>Choose…</option>
         {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -143,22 +143,24 @@ export function OrderForm({ order: o, products = {}, locations = {}, onClose, on
               </div>
               {f.lines.length > 1 && <Button size="icon" variant="ghost" aria-label={`Remove line ${i + 1}`} icon={<Trash2 className="h-4 w-4" />} onClick={() => set({ lines: f.lines.filter((x) => x.key !== l.key) })} />}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className={`grid grid-cols-2 gap-3 ${canPickWarehouse ? 'md:grid-cols-4' : ''}`}>
               <Input label="Quantity" type="number" required min={0.001} step="0.001" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} />
               <Input label={`Unit price (${currency})`} type="number" required min={0} step="0.01" value={l.unitPrice} onChange={(e) => setLine(l.key, { unitPrice: e.target.value })} />
+              {canPickWarehouse && (
+                <div className="col-span-2">
+                  <SearchSelect
+                    label="Ship from"
+                    required={needsWarehouse}
+                    none={needsWarehouse ? undefined : 'Not set'}
+                    placeholder="Search warehouses and stores"
+                    value={l.from}
+                    onChange={(w) => setLine(l.key, { from: w })}
+                    url={(q) => `/locations?status=active&limit=20&q=${q}`}
+                    toOption={(w) => ({ id: w.id, label: w.name, note: [w.code, s.branches.find((b) => b.id === w.branchId)?.name].filter(Boolean).join(' · ') })}
+                  />
+                </div>
+              )}
             </div>
-            {canPickWarehouse && (
-              <SearchSelect
-                label="Ship from"
-                required={needsWarehouse}
-                none={needsWarehouse ? undefined : 'Not set'}
-                placeholder="Search warehouses and stores"
-                value={l.from}
-                onChange={(w) => setLine(l.key, { from: w })}
-                url={(q) => `/locations?status=active&limit=20&q=${q}`}
-                toOption={(w) => ({ id: w.id, label: w.name, note: [w.code, s.branches.find((b) => b.id === w.branchId)?.name].filter(Boolean).join(' · ') })}
-              />
-            )}
             <p className="text-right text-sm text-muted">Line total <span className="font-medium tabular-nums text-fg">{exactMoney(lineTotal(l), currency)}</span></p>
           </div>
         ))}
@@ -168,6 +170,6 @@ export function OrderForm({ order: o, products = {}, locations = {}, onClose, on
         </div>
       </section>
       <Textarea label="Note" maxLength={1000} {...bind('note')} />
-    </FormDrawer>
+    </FormPage>
   );
 }

@@ -1,7 +1,7 @@
-/** One employee: their details, their roles, and stopping or restoring their access. */
+/** One employee's page: their details, their roles, and stopping or restoring their access. */
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Confirm, Drawer, Fact, Facts, FormDialog, FormDrawer, Input, Notice, Select, Skeleton, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, Fact, Facts, FormDialog, FormDrawer, Input, Notice, Panel, RecordPage, Select, Skeleton, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { when, words } from '@/lib/format';
 import { useForm, useSave } from '@/lib/records';
@@ -9,7 +9,7 @@ import { useSession } from '@/lib/session';
 import { BranchChoice } from './branch-choice';
 import { Assignment, Employee, Role } from './types';
 
-export function EmployeeDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+export function EmployeeDetail({ id }: { id: string }) {
   const s = useSession();
   const toast = useToast();
   const [e, setEmployee] = useState<Employee>();
@@ -25,44 +25,40 @@ export function EmployeeDrawer({ id, onClose, onChanged }: { id: string; onClose
       setEmployee(await api(`/employees/${id}/${action}`, { method: 'POST' }));
       toast(`${e!.fullName} ${action}d.`);
       setOpen(null);
-      onChanged();
     });
   const canStop = !!e && s.can('employees.deactivate') && !e.isOwner && e.id !== s.user.id;
 
-  if (e && open === 'edit') return <EditEmployee employee={e} onClose={() => setOpen(null)} onDone={(x) => { setEmployee(x); setOpen(null); onChanged(); }} />;
   return (
     <>
-      <Drawer
-        open
-        onClose={onClose}
+      <RecordPage
+        back={{ href: '/employees', label: 'Employees' }}
         title={e?.fullName ?? 'Employee'}
-        footer={
+        badge={e && <><Badge status={e.status}>{words(e.status)}</Badge>{e.isOwner && <Badge tone="brand" dot={false}>Owner</Badge>}</>}
+        error={loadError}
+        loading={!e}
+        actions={
           <>
-            {canStop && (
-              <div className="mr-auto">
-                {e.status === 'deactivated' ? <Button variant="secondary" busy={busy} onClick={() => change('reactivate')}>Reactivate</Button> : <Button variant="ghost" onClick={() => { setError(''); setOpen('deactivate'); }}>Deactivate</Button>}
-              </div>
-            )}
-            <Button variant="secondary" onClick={onClose}>Close</Button>
+            {canStop && (e.status === 'deactivated' ? <Button variant="secondary" busy={busy} onClick={() => change('reactivate')}>Reactivate</Button> : <Button variant="ghost" onClick={() => { setError(''); setOpen('deactivate'); }}>Deactivate</Button>)}
             {e && s.can('employees.edit') && <Button onClick={() => setOpen('edit')}>Edit</Button>}
           </>
         }
       >
-        {(loadError || (error && !open)) && <Notice>{loadError || error}</Notice>}
-        {!e && !loadError && <Skeleton className="h-32 w-full" />}
+        {error && !open && <Notice>{error}</Notice>}
         {e && (
           <>
-            <div className="flex flex-wrap gap-1.5"><Badge status={e.status}>{words(e.status)}</Badge>{e.isOwner && <Badge tone="brand" dot={false}>Owner</Badge>}</div>
             {e.mustChangePassword && <Notice tone="info">Hasn&apos;t replaced the temporary password yet.</Notice>}
-            <Facts>
-              <Fact label="Email">{e.email}</Fact>
-              <Fact label="Phone">{e.phone ? <a href={`tel:${e.phone}`} className="text-brand hover:underline">{e.phone}</a> : '—'}</Fact>
-              <Fact label="Last sign-in">{e.lastLoginAt ? when(e.lastLoginAt, s.branding.timezone) : 'Never'}</Fact>
-            </Facts>
+            <Panel title="Details">
+              <Facts>
+                <Fact label="Email">{e.email}</Fact>
+                <Fact label="Phone">{e.phone ? <a href={`tel:${e.phone}`} className="text-brand hover:underline">{e.phone}</a> : '—'}</Fact>
+                <Fact label="Last sign-in">{e.lastLoginAt ? when(e.lastLoginAt, s.branding.timezone) : 'Never'}</Fact>
+              </Facts>
+            </Panel>
             {s.can('roles.view') && <Roles employee={e} />}
           </>
         )}
-      </Drawer>
+      </RecordPage>
+      {e && open === 'edit' && <EditEmployee employee={e} onClose={() => setOpen(null)} onDone={(x) => { setEmployee(x); setOpen(null); }} />}
       <Confirm open={open === 'deactivate'} onClose={() => setOpen(null)} onConfirm={() => change('deactivate')} title={`Deactivate ${e?.fullName}?`} confirmLabel="Deactivate" danger busy={busy}>
         <p>They are signed out at once and can&apos;t sign in. Their past work stays, and you can reactivate them later.</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
@@ -119,11 +115,7 @@ function Roles({ employee }: { employee: Employee }) {
   const where = (a: Assignment) => (a.scopeType === 'tenant' ? 'All branches' : a.branchIds.map((id) => s.branches.find((b) => b.id === id)?.name ?? 'Another branch').join(', '));
 
   return (
-    <section className="border-t border-line pt-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-fg">Roles</h3>
-        {canManage && given && <Button size="sm" variant="secondary" onClick={() => setOpen('new')}>Give a role</Button>}
-      </div>
+    <Panel title="Roles" action={canManage && given && <Button size="sm" variant="secondary" onClick={() => setOpen('new')}>Give a role</Button>}>
       {error && <Notice>{error}</Notice>}
       {!given && !error && <Skeleton className="mt-3 h-12 w-full" />}
       {given?.length === 0 && <p className="py-3 text-sm text-muted">No roles, so they can sign in but won&apos;t see anything.</p>}
@@ -145,7 +137,7 @@ function Roles({ employee }: { employee: Employee }) {
         <p>{employee.fullName} loses what this role allows straight away.</p>
         {removal.error && <div className="mt-3"><Notice>{removal.error}</Notice></div>}
       </Confirm>
-    </section>
+    </Panel>
   );
 }
 

@@ -2,14 +2,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { FullOrder, Named } from '@/components/orders/types';
-import { FormDrawer, Input, Notice, Option, SearchSelect, Segmented, Textarea, useToast } from '@/components/ui';
+import { FormPage, Input, Notice, Option, SearchSelect, Segmented, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fromLocalInput, num, toLocalInput, words } from '@/lib/format';
 import { text, useForm, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { FullShipment } from './types';
 
-export function ShipmentForm({ shipment: x, orderId, onClose, onSaved }: { shipment?: FullShipment; orderId?: string; onClose: () => void; onSaved: (id: string) => void }) {
+export function ShipmentForm({ shipment: x, orderId, onClose, onSaved }: { shipment?: FullShipment; orderId?: string; onClose: () => void; onSaved: (shipment: FullShipment) => void }) {
   const s = useSession();
   const toast = useToast();
   const zone = s.branding.timezone;
@@ -63,11 +63,11 @@ export function ShipmentForm({ shipment: x, orderId, onClose, onSaved }: { shipm
       };
       const saved = await api<FullShipment>(x ? `/shipments/${x.id}` : '/shipments', { method: x ? 'PATCH' : 'POST', body });
       toast(x ? `${saved.number} saved.` : `${saved.number} created. Assign a driver next.`);
-      onSaved(saved.id);
+      onSaved(saved);
     });
 
   return (
-    <FormDrawer title={x ? `Edit ${x.number}` : 'New shipment'} submitLabel={x ? 'Save' : 'Create shipment'} onClose={onClose} onSubmit={save} busy={busy} error={error || loadError} dirty={dirty || !!picked}>
+    <FormPage back={{ href: '/shipments', label: 'Shipments' }} title={x ? `Edit ${x.number}` : 'New shipment'} submitLabel={x ? 'Save' : 'Create shipment'} onClose={onClose} onSubmit={save} busy={busy} error={error || loadError} dirty={dirty || !!picked}>
       {!x && (
         <SearchSelect
           label="Order"
@@ -107,6 +107,6 @@ export function ShipmentForm({ shipment: x, orderId, onClose, onSaved }: { shipm
       </div>
       {!x && <p className="text-xs text-muted">Receiver and dates left blank are taken from the order.</p>}
       <Textarea label="Note" maxLength={1000} {...bind('note')} />
-    </FormDrawer>
+    </FormPage>
   );
 }

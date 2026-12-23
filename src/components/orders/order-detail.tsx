@@ -1,23 +1,27 @@
-/** One order in a Drawer: customer, delivery, lines, history. Drafts can be confirmed and edited; open orders cancelled. */
+/** One order's page: customer, delivery, lines, history. Drafts can be confirmed and edited; open orders cancelled. */
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Badge, Button, Confirm, Dialog, Drawer, Fact, Facts, Notice, Skeleton, Textarea, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, Dialog, Fact, Facts, Notice, Panel, RecordPage, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { addressLine, day, exactMoney, num, when, words } from '@/lib/format';
 import { useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { useCanWriteOrders } from './access';
+import { OrderForm } from './order-form';
 import { FullOrder, Named, period } from './types';
 
 type Names = Record<string, Named | null>;
 
-export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: string; canWrite: boolean; onClose: () => void; onChanged: () => void; onEdit: (o: FullOrder, products: Names, locations: Names) => void }) {
+export function OrderDetail({ id }: { id: string }) {
   const s = useSession();
+  const canWrite = useCanWriteOrders();
   const router = useRouter();
   const toast = useToast();
   const [o, setOrder] = useState<FullOrder>();
   const [loadError, setLoadError] = useState('');
   const [stock, setStock] = useState<Record<string, { available: number | null; enough: boolean }>>({});
+  const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState<'confirm' | 'cancel' | null>(null);
   const [reason, setReason] = useState('');
   const { busy, error, setError, run } = useSave();
@@ -35,14 +39,13 @@ export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: 
   useEffect(() => {
     if (!checkStock) return;
     api(`/orders/${id}/availability`).then((r) => setStock(Object.fromEntries(r.lines.map((l: any) => [l.lineId, l]))), () => null);
-  }, [checkStock, id]);
+  }, [checkStock, id, o]); // o: editing changes the lines
 
   const change = (action: 'confirm' | 'cancel') =>
     run(async () => {
       setOrder(await api(`/orders/${id}/${action}`, { method: 'POST', body: action === 'cancel' ? { reason: reason.trim() } : undefined }));
       toast(`${o!.number} ${action === 'cancel' ? 'cancelled' : 'confirmed'}.`);
       setAsking(null);
-      onChanged();
     });
   const ask = (what: 'confirm' | 'cancel') => {
     setError('');
@@ -57,44 +60,52 @@ export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: 
   const namesReady = !!o && o.lines.every((l) => l.productId in products && (!l.shipFromLocationId || !s.moduleOn('locations') || !s.can('locations.view') || l.shipFromLocationId in locations));
   const nameOf = (names: Names, key: string) => (key in names ? names[key]?.name : undefined);
 
+  if (o && editing) return <OrderForm order={o} products={products} locations={locations} onClose={() => setEditing(false)} onSaved={(saved) => { setOrder(saved); setEditing(false); }} />;
   return (
     <>
-      <Drawer
-        open
-        onClose={onClose}
+      <RecordPage
+        back={{ href: '/orders', label: 'Orders' }}
         title={o?.number ?? 'Order'}
-        footer={
+        badge={o && <Badge status={o.status}>{words(o.status)}</Badge>}
+        error={loadError}
+        loading={!o}
+        actions={
           <>
-            {canCancel && <div className="mr-auto"><Button variant="ghost" onClick={() => ask('cancel')}>Cancel order</Button></div>}
-            <Button variant="secondary" onClick={onClose}>Close</Button>
-            {draft && canWrite && <Button variant="secondary" disabled={!namesReady} onClick={() => onEdit(o, products, locations)}>Edit</Button>}
+            {canCancel && <Button variant="ghost" onClick={() => ask('cancel')}>Cancel order</Button>}
+            {draft && canWrite && <Button variant="secondary" disabled={!namesReady} onClick={() => setEditing(true)}>Edit</Button>}
             {draft && s.can('orders.create') && <Button onClick={() => ask('confirm')}>Confirm order</Button>}
-            {canShip && <Button onClick={() => router.push(`/shipments?order=${o.id}`)}>Create shipment</Button>}
+            {canShip && <Button onClick={() => router.push(`/shipments/new?order=${o.id}`)}>Create shipment</Button>}
           </>
         }
+        side={o && (
+          <Panel title="History">
+              <ol className="space-y-3 text-sm">
+                {o.history.map((h) => (
+                  <li key={h.id} className="flex items-start justify-between gap-3">
+                    <div><Badge status={h.toStatus}>{words(h.toStatus)}</Badge>{h.note && <p className="mt-1 text-xs text-muted">{h.note}</p>}</div>
+                    <span className="shrink-0 text-xs text-muted">{when(h.changedAt, s.branding.timezone)}</span>
+                  </li>
+                ))}
+              </ol>
+          </Panel>
+        )}
       >
-        {loadError && <Notice>{loadError}</Notice>}
-        {!o && !loadError && [1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
         {o && (
           <>
-            <div className="flex items-center justify-between gap-3">
-              <Badge status={o.status}>{words(o.status)}</Badge>
-              <span className="text-xl font-semibold text-fg">{exactMoney(o.total, o.currency)}</span>
-            </div>
             {o.cancelReason && <Notice tone="neutral" title="Cancelled">{o.cancelReason}</Notice>}
-            <Facts>
-              {s.can('partners.view') && <Fact label="Customer">{nameOf(customers, o.customerPartnerId) ?? '—'}</Fact>}
-              {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === o.branchId)?.name ?? '—'}</Fact>}
-              <Fact label="Order date">{day(o.orderDate)}</Fact>
-              <Fact label="Expected delivery">{period(o)}</Fact>
-              <Fact label="Deliver to">{addressLine(o.deliveryAddress)}</Fact>
-              <Fact label="Delivery contact">{[o.deliveryContactName, o.deliveryContactPhone].filter(Boolean).join(' · ') || '—'}</Fact>
-              {o.customerReference && <Fact label="Customer reference">{o.customerReference}</Fact>}
-              {o.note && <Fact label="Note">{o.note}</Fact>}
-            </Facts>
-
-            <section className="border-t border-line pt-4">
-              <h3 className="mb-2 text-sm font-semibold text-fg">Products</h3>
+            <Panel title="Details">
+              <Facts>
+                {s.can('partners.view') && <Fact label="Customer">{nameOf(customers, o.customerPartnerId) ?? '—'}</Fact>}
+                {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === o.branchId)?.name ?? '—'}</Fact>}
+                <Fact label="Order date">{day(o.orderDate)}</Fact>
+                <Fact label="Expected delivery">{period(o)}</Fact>
+                <Fact label="Deliver to">{addressLine(o.deliveryAddress)}</Fact>
+                <Fact label="Delivery contact">{[o.deliveryContactName, o.deliveryContactPhone].filter(Boolean).join(' · ') || '—'}</Fact>
+                {o.customerReference && <Fact label="Customer reference">{o.customerReference}</Fact>}
+                {o.note && <Fact label="Note">{o.note}</Fact>}
+              </Facts>
+            </Panel>
+            <Panel title="Products">
               <ul className="divide-y divide-line text-sm">
                 {o.lines.map((l) => {
                   const unit = products[l.productId]?.unitCode ?? '';
@@ -113,22 +124,11 @@ export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: 
                   );
                 })}
               </ul>
-            </section>
-
-            <section className="border-t border-line pt-4">
-              <h3 className="mb-3 text-sm font-semibold text-fg">History</h3>
-              <ol className="space-y-3 text-sm">
-                {o.history.map((h) => (
-                  <li key={h.id} className="flex items-start justify-between gap-3">
-                    <div><Badge status={h.toStatus}>{words(h.toStatus)}</Badge>{h.note && <p className="mt-1 text-xs text-muted">{h.note}</p>}</div>
-                    <span className="shrink-0 text-xs text-muted">{when(h.changedAt, s.branding.timezone)}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
+              <p className="flex justify-between border-t border-line pt-4 text-sm text-muted">Total <span className="text-xl font-semibold tabular-nums text-fg">{exactMoney(o.total, o.currency)}</span></p>
+            </Panel>
           </>
         )}
-      </Drawer>
+      </RecordPage>
 
       <Confirm open={asking === 'confirm'} onClose={() => setAsking(null)} onConfirm={() => change('confirm')} title={`Confirm ${o?.number}?`} confirmLabel="Confirm order" busy={busy}>
         <p>{s.moduleOn('inventory') ? "This reserves the stock. The order can't be edited afterwards." : "The order can't be edited afterwards."}</p>

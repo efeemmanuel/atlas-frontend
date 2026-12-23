@@ -105,7 +105,7 @@ export function SearchSelect<O extends Option>({ label, hideLabel, none, value, 
         onChange={(e) => { setOpen(true); setTyped(e.target.value); setAt(0); }}
       />
       {open && (
-        <ul ref={list} id={listId} role="listbox" aria-label={label} className="panel absolute inset-x-0 z-10 mt-1 max-h-60 overflow-y-auto !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-1.5 text-sm">
+        <ul ref={list} id={listId} role="listbox" aria-label={label} className="panel absolute inset-x-0 z-20 mt-1 scroll-mb-24 max-h-60 overflow-y-auto !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-1.5 text-sm">
           {options.map((o, i) => (
             <li key={o?.id ?? 'none'} id={`${listId}-${i}`} role="option" aria-selected={i === at} onMouseEnter={() => setAt(i)} onMouseDown={(e) => { e.preventDefault(); pick(o); }} className={`cursor-pointer rounded-ctl px-3 py-2 text-fg ${i === at ? 'bg-brand-soft' : ''}`}>
               {o?.label ?? none}

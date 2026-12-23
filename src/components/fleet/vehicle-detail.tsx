@@ -1,22 +1,23 @@
-/** One vehicle: its details, documents and servicing, and what can be done with it. */
+/** One vehicle's page: its details, documents and servicing, and what can be done with it. */
 'use client';
 import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Confirm, Drawer, Fact, Facts, Menu, MenuItem, Notice, Skeleton, Tabs, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, Fact, Facts, Menu, MenuItem, Notice, Panel, RecordPage, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { num, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { makeAndModel, Vehicle, vehicleState } from './types';
 import { VehicleDocuments } from './vehicle-documents';
+import { VehicleForm } from './vehicle-form';
 import { VehicleServicing } from './vehicle-servicing';
 
-export function VehicleDrawer({ id, onClose, onChanged, onEdit }: { id: string; onClose: () => void; onChanged: () => void; onEdit: (v: Vehicle) => void }) {
+export function VehicleDetail({ id }: { id: string }) {
   const s = useSession();
   const toast = useToast();
   const [v, setVehicle] = useState<Vehicle>();
   const [loadError, setLoadError] = useState('');
-  const [tab, setTab] = useState<'details' | 'documents' | 'servicing'>('details');
+  const [editing, setEditing] = useState(false);
   const [retiring, setRetiring] = useState(false);
   const { busy, error, setError, run } = useSave();
   const load = useCallback(() => api(`/vehicles/${id}`).then(setVehicle, (e) => setLoadError(e.message)), [id]);
@@ -29,22 +30,22 @@ export function VehicleDrawer({ id, onClose, onChanged, onEdit }: { id: string; 
       setVehicle(await api(`/vehicles/${id}/${path}`, { method: 'POST', body }));
       toast(`${v!.registrationNumber} ${said}.`);
       setRetiring(false);
-      onChanged();
     });
   const canManage = s.can('vehicles.manage') && !!v && v.status !== 'retired';
   const onTrip = v?.availability === 'on_trip';
 
   return (
     <>
-      <Drawer open onClose={onClose} title={v?.registrationNumber ?? 'Vehicle'} footer={<><Button variant="secondary" onClick={onClose}>Close</Button>{canManage && <Button onClick={() => onEdit(v)}>Edit</Button>}</>}>
-        {(loadError || (error && !retiring)) && <Notice>{loadError || error}</Notice>}
-        {!v && !loadError && <Skeleton className="h-32 w-full" />}
-        {v && (
+      <RecordPage
+        back={{ href: '/vehicles', label: 'Vehicles' }}
+        title={v?.registrationNumber ?? 'Vehicle'}
+        badge={v && <Badge status={vehicleState(v)}>{words(vehicleState(v))}</Badge>}
+        error={loadError}
+        loading={!v}
+        actions={
           <>
-            <div className="flex items-center justify-between gap-3">
-              <Badge status={vehicleState(v)}>{words(vehicleState(v))}</Badge>
               {canManage && !onTrip && (
-                <Menu trigger={() => <Button size="sm" variant="secondary" busy={busy} icon={<MoreHorizontal className="h-4 w-4" />}>Change status</Button>}>
+                <Menu trigger={() => <Button variant="secondary" busy={busy} icon={<MoreHorizontal className="h-4 w-4" />}>Change status</Button>}>
                   {v.status === 'active' && (v.availability === 'available'
                     ? <MenuItem onClick={() => act('availability', 'marked unavailable', { availability: 'unavailable' })}>Mark unavailable</MenuItem>
                     : <MenuItem onClick={() => act('availability', 'is available', { availability: 'available' })}>Mark available</MenuItem>)}
@@ -54,9 +55,11 @@ export function VehicleDrawer({ id, onClose, onChanged, onEdit }: { id: string; 
                   <MenuItem danger onClick={() => { setError(''); setRetiring(true); }}>Retire vehicle</MenuItem>
                 </Menu>
               )}
-            </div>
-            <Tabs value={tab} onChange={setTab} items={[{ value: 'details', label: 'Details' }, { value: 'documents', label: 'Documents' }, { value: 'servicing', label: 'Servicing' }]} />
-            {tab === 'details' && (
+            {canManage && <Button onClick={() => setEditing(true)}>Edit</Button>}
+          </>
+        }
+        side={v && (
+          <Panel title="Details">
               <Facts>
                 <Fact label="Code">{v.code}</Fact>
                 <Fact label="Type">{words(v.type)}</Fact>
@@ -67,12 +70,18 @@ export function VehicleDrawer({ id, onClose, onChanged, onEdit }: { id: string; 
                 <Fact label="Ownership">{words(v.ownership)}</Fact>
                 {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === v.branchId)?.name ?? '—'}</Fact>}
               </Facts>
-            )}
-            {tab === 'documents' && <VehicleDocuments vehicle={v} canManage={canManage} onChanged={onChanged} />}
-            {tab === 'servicing' && <VehicleServicing vehicle={v} canManage={canManage} onChanged={() => { load(); onChanged(); }} />}
+          </Panel>
+        )}
+      >
+        {error && !retiring && <Notice>{error}</Notice>}
+        {v && (
+          <>
+            <VehicleDocuments vehicle={v} canManage={canManage} />
+            <VehicleServicing vehicle={v} canManage={canManage} onChanged={load} />
           </>
         )}
-      </Drawer>
+      </RecordPage>
+      {v && editing && <VehicleForm vehicle={v} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
       <Confirm open={retiring} onClose={() => setRetiring(false)} onConfirm={() => act('retire', 'retired')} title={`Retire ${v?.registrationNumber}?`} confirmLabel="Retire vehicle" danger busy={busy}>
         <p>It stays on past records but never takes another trip. This can&apos;t be undone.</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}

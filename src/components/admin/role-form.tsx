@@ -1,7 +1,8 @@
-/** Add, edit or read a role: its name and the permissions it gives, grouped by area. */
+/** Add, edit or read a role on its own page: its name and the permissions it gives, grouped by area. */
 'use client';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Button, Checkbox, Confirm, FormDrawer, Input, Notice, Skeleton, useToast } from '@/components/ui';
+import { Button, Checkbox, Confirm, FormPage, Input, Notice, RecordPage, Skeleton, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { words } from '@/lib/format';
 import { useForm, useSave } from '@/lib/records';
@@ -9,6 +10,20 @@ import { useSession } from '@/lib/session';
 import { Role } from './types';
 
 interface Area { area: string; permissions: { key: string; label: string }[] }
+const BACK = { href: '/roles', label: 'Roles' };
+
+/** Loads the role first, so the form starts from what is saved. */
+export function RolePage({ id }: { id: string }) {
+  const router = useRouter();
+  const [role, setRole] = useState<Role>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api(`/roles/${id}`).then(setRole, (e) => setError(e.message));
+  }, [id]);
+  if (!role) return <RecordPage back={BACK} title="Role" error={error} loading />;
+  return <RoleForm role={role} onClose={() => router.push('/roles')} onDone={() => router.replace('/roles')} />;
+}
+
 const viewOf = (key: string) => `${key.split('.')[0]}.view`;
 
 export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose: () => void; onDone: () => void }) {
@@ -51,7 +66,8 @@ export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose
 
   return (
     <>
-      <FormDrawer
+      <FormPage
+        back={BACK}
         title={role ? role.name : 'Add role'}
         submitLabel={role ? 'Save' : 'Add role'}
         onClose={onClose}
@@ -66,23 +82,25 @@ export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose
         <Input label="Name" required maxLength={80} placeholder="Dispatcher" {...bind('name')} />
         <Input label="Description" maxLength={300} {...bind('description')} />
         {!areas && !loadError && <Skeleton className="h-40 w-full" />}
-        {areas?.map(({ area, permissions }) => {
-          const keys = permissions.map((p) => p.key);
-          const all = keys.every((k) => f.permissions.includes(k));
-          return (
-            <section key={area} aria-label={area} className="rounded-ctl border border-line p-3">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold text-fg">{area}</h3>
-                {!readOnly && keys.length > 1 && <Button size="sm" variant="ghost" aria-label={`${all ? 'Clear' : 'Tick all'}: ${area}`} onClick={() => toggleArea(keys, !all)}>{all ? 'Clear' : 'Tick all'}</Button>}
-              </div>
-              <div className="space-y-2.5">
-                {permissions.map((p) => <Checkbox key={p.key} label={words(p.label)} checked={f.permissions.includes(p.key)} onChange={(e) => toggle(p.key, e.target.checked)} />)}
-              </div>
-            </section>
-          );
-        })}
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          {areas?.map(({ area, permissions }) => {
+            const keys = permissions.map((p) => p.key);
+            const all = keys.every((k) => f.permissions.includes(k));
+            return (
+              <section key={area} aria-label={area} className="rounded-ctl border border-line p-3">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-semibold text-fg">{area}</h3>
+                  {!readOnly && keys.length > 1 && <Button size="sm" variant="ghost" aria-label={`${all ? 'Clear' : 'Tick all'}: ${area}`} onClick={() => toggleArea(keys, !all)}>{all ? 'Clear' : 'Tick all'}</Button>}
+                </div>
+                <div className="space-y-2.5">
+                  {permissions.map((p) => <Checkbox key={p.key} label={words(p.label)} checked={f.permissions.includes(p.key)} onChange={(e) => toggle(p.key, e.target.checked)} />)}
+                </div>
+              </section>
+            );
+          })}
+        </div>
         {hidden > 0 && !role?.isSystem && <p className="text-xs text-muted">{hidden === 1 ? '1 more permission belongs' : `${hidden} more permissions belong`} to modules that are switched off. The role keeps {hidden === 1 ? 'it' : 'them'}.</p>}
-      </FormDrawer>
+      </FormPage>
       <Confirm open={deleting} onClose={() => setDeleting(false)} onConfirm={remove} title={`Delete ${role?.name}?`} confirmLabel="Delete role" danger busy={removal.busy}>
         <p>This can&apos;t be undone.</p>
         {removal.error && <div className="mt-3"><Notice>{removal.error}</Notice></div>}

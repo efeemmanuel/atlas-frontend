@@ -8,7 +8,8 @@ import { Button } from './button';
 import { Notice } from './feedback';
 import { Confirm, Drawer } from './overlay';
 
-export function FormDrawer({ title, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, children }: {
+/** What FormDrawer and FormPage both take. */
+export interface FormShell {
   title: string;
   onClose: () => void;
   onSubmit: () => void;
@@ -22,7 +23,9 @@ export function FormDrawer({ title, onClose, onSubmit, submitLabel = 'Save', bus
   /** Content below the form that saves by itself (e.g. a customer's addresses). */
   after?: ReactNode;
   children: ReactNode;
-}) {
+}
+
+export function FormDrawer({ title, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, children }: FormShell) {
   const id = useId();
   const [leaving, setLeaving] = useState(false);
   const errorAt = useRef<HTMLDivElement>(null);

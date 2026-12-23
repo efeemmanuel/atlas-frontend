@@ -2,13 +2,13 @@
 'use client';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, FormDialog, Input, Notice, Select, Skeleton, useToast } from '@/components/ui';
+import { Badge, Button, FormDialog, Input, Notice, Panel, Select, Skeleton, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
 import { DocumentType, Vehicle, VehicleDocument } from './types';
 
-export function VehicleDocuments({ vehicle, canManage, onChanged }: { vehicle: Vehicle; canManage: boolean; onChanged: () => void }) {
+export function VehicleDocuments({ vehicle, canManage }: { vehicle: Vehicle; canManage: boolean }) {
   const [got, setGot] = useState<{ docs: VehicleDocument[]; types: DocumentType[] }>();
   const [error, setError] = useState('');
   const [open, setOpen] = useState<VehicleDocument | 'new' | null>(null);
@@ -24,7 +24,7 @@ export function VehicleDocuments({ vehicle, canManage, onChanged }: { vehicle: V
   const missing = got.types.filter((t) => t.isRequired && !got.docs.some((d) => d.documentTypeId === t.id && d.status === 'current'));
 
   return (
-    <div className="space-y-4">
+    <Panel title="Documents" action={canManage && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setOpen('new')}>Add document</Button>}>
       {missing.length > 0 && vehicle.status !== 'retired' && <Notice tone="warn" title="Can't take trips yet">Missing: {missing.map((t) => t.name).join(', ')}.</Notice>}
       <ul className="divide-y divide-line text-sm">
         {got.docs.map((d) => (
@@ -40,9 +40,9 @@ export function VehicleDocuments({ vehicle, canManage, onChanged }: { vehicle: V
           </li>
         ))}
       </ul>
-      {canManage && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setOpen('new')}>Add document</Button>}
-      {open && <DocumentForm vehicleId={vehicle.id} renew={open === 'new' ? null : open} types={got.types} firstType={missing[0]?.id ?? ''} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); onChanged(); }} />}
-    </div>
+      {!got.docs.length && <p className="pt-3 text-sm text-muted">No documents yet.</p>}
+      {open && <DocumentForm vehicleId={vehicle.id} renew={open === 'new' ? null : open} types={got.types} firstType={missing[0]?.id ?? ''} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); }} />}
+    </Panel>
   );
 }
 

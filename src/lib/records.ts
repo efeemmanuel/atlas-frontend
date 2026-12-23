@@ -1,4 +1,4 @@
-/** Small hooks shared by the list-and-drawer screens (products, customers, locations, orders). */
+/** small hooks shared by the list screens (products, customers, locations, orders). */
 'use client';
 import { ChangeEvent, useCallback, useEffect, useState } from 'react';
 import { api } from './api';

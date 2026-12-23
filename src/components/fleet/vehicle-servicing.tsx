@@ -1,7 +1,7 @@
 /** Regular services (every so many days or km) and the record of each one done. */
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, FormDialog, Input, Notice, Select, Skeleton, Textarea, useToast } from '@/components/ui';
+import { Badge, Button, FormDialog, Input, Notice, Panel, Select, Skeleton, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, daysBack, exactMoney, num, todayIn } from '@/lib/format';
 import { number, text, useForm, useSave } from '@/lib/records';
@@ -29,12 +29,8 @@ export function VehicleServicing({ vehicle: v, canManage, onChanged }: { vehicle
   };
 
   return (
-    <div className="space-y-5">
-      <section>
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-fg">Regular services</h3>
-          {canManage && <Button size="sm" variant="secondary" onClick={() => setOpen({ schedule: null })}>Add service</Button>}
-        </div>
+    <>
+      <Panel title="Regular services" action={canManage && <Button size="sm" variant="secondary" onClick={() => setOpen({ schedule: null })}>Add service</Button>}>
         <ul className="divide-y divide-line text-sm">
           {got.schedules.map((x) => (
             <li key={x.id} className="flex items-center justify-between gap-3 py-3">
@@ -50,12 +46,8 @@ export function VehicleServicing({ vehicle: v, canManage, onChanged }: { vehicle
           ))}
         </ul>
         {!got.schedules.length && <p className="py-3 text-sm text-muted">None yet. Add one, such as an oil change, to be reminded when it&apos;s due.</p>}
-      </section>
-      <section className="border-t border-line pt-4">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-fg">Service history</h3>
-          {canManage && <Button size="sm" variant="secondary" onClick={() => setOpen('record')}>Record a service</Button>}
-        </div>
+      </Panel>
+      <Panel title="Service history" action={canManage && <Button size="sm" variant="secondary" onClick={() => setOpen('record')}>Record a service</Button>}>
         <ul className="divide-y divide-line text-sm">
           {got.records.map((r) => (
             <li key={r.id} className="flex justify-between gap-3 py-3">
@@ -65,10 +57,10 @@ export function VehicleServicing({ vehicle: v, canManage, onChanged }: { vehicle
           ))}
         </ul>
         {!got.records.length && <p className="py-3 text-sm text-muted">No services recorded yet.</p>}
-      </section>
+      </Panel>
       {open === 'record' && <RecordForm vehicle={v} schedules={got.schedules} onClose={() => setOpen(null)} onDone={done} />}
       {open && open !== 'record' && <ScheduleForm vehicle={v} schedule={open.schedule} onClose={() => setOpen(null)} onDone={done} />}
-    </div>
+    </>
   );
 }
 

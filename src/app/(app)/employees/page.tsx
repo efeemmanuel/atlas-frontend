@@ -1,9 +1,9 @@
 /** Employees: who works here and can sign in, and the invitations sent. */
 'use client';
 import { Mail, Plus, Search, Users } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AddEmployee } from '@/components/admin/add-employee';
-import { EmployeeDrawer } from '@/components/admin/employee-drawer';
 import { Invitations } from '@/components/admin/invitations';
 import { Employee } from '@/components/admin/types';
 import { Badge, Button, DataTable, EmptyState, Input, Notice, PageHeader, Pager, Panel, Select, Tabs } from '@/components/ui';
@@ -13,10 +13,10 @@ import { useSession } from '@/lib/session';
 
 export default function EmployeesPage() {
   const s = useSession();
+  const router = useRouter();
   const [tab, setTab] = useState<'people' | 'invitations'>('people');
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
-  const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [sent, setSent] = useState(0); // counts invitations made here, so their list starts afresh
   const list = useList<Employee>('/employees', { search: useDebounced(q).trim(), status });
@@ -44,7 +44,7 @@ export default function EmployeesPage() {
               rows={list.rows}
               loading={list.loading}
               rowKey={(e) => e.id}
-              onRowClick={(e) => setOpen(e.id)}
+              rowHref={(e) => `/employees/${e.id}`}
               columns={[
                 { key: 'name', header: 'Employee', cell: (e) => <><span className="font-medium">{e.fullName}</span><span className="block text-xs text-muted">{e.email}</span></> },
                 { key: 'phone', header: 'Phone', className: 'whitespace-nowrap', cell: (e) => e.phone ?? '—' },
@@ -57,12 +57,11 @@ export default function EmployeesPage() {
           </>
         )}
       </Panel>
-      {open && <EmployeeDrawer key={open} id={open} onClose={() => setOpen(null)} onChanged={list.reload} />}
       {adding && (
         <AddEmployee
           onClose={() => setAdding(false)}
           onInvited={() => { setAdding(false); setSent((n) => n + 1); setTab('invitations'); }}
-          onCreated={(id) => { setAdding(false); list.reload(); setTab('people'); setOpen(id); }}
+          onCreated={(id) => { setAdding(false); setTab('people'); router.push(`/employees/${id}`); }}
         />
       )}
     </div>

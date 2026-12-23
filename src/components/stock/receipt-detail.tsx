@@ -1,21 +1,24 @@
-/** One goods receipt in a Drawer. Drafts can be edited and posted; anything not voided can be voided. */
+/** One goods receipt's page. Drafts can be edited and posted; anything not voided can be voided. */
 'use client';
 import { useEffect, useState } from 'react';
-import { Badge, Button, Confirm, Dialog, Drawer, Fact, Facts, Notice, Option, Skeleton, Textarea, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, Dialog, Fact, Facts, Notice, Panel, RecordPage, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, num, words } from '@/lib/format';
 import { text, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { ProductOption, toProduct } from './pickers';
+import { toProduct, useCanWriteReceipts } from './pickers';
+import { ReceiptForm } from './receipt-form';
 import { FullReceipt } from './receipt-types';
 
 type Named = { id: string; name: string };
 
-export function ReceiptDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: string; canWrite: boolean; onClose: () => void; onChanged: () => void; onEdit: (e: { receipt: FullReceipt; products: Record<string, ProductOption>; location: Option; supplier: Option | null }) => void }) {
+export function ReceiptDetail({ id }: { id: string }) {
   const s = useSession();
+  const canWrite = useCanWriteReceipts();
   const toast = useToast();
   const [r, setReceipt] = useState<FullReceipt>();
   const [loadError, setLoadError] = useState('');
+  const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState<'post' | 'void' | null>(null);
   const [reason, setReason] = useState('');
   const { busy, error, setError, run } = useSave();
@@ -30,19 +33,11 @@ export function ReceiptDetail({ id, canWrite, onClose, onChanged, onEdit }: { id
   // Editing starts once every name is loaded, so the form can show them.
   const ready = !!r && r.locationId in locations && r.lines.every((l) => products[l.productId]) && (!r.supplierPartnerId || !seesSuppliers || r.supplierPartnerId in suppliers);
 
-  const edit = () =>
-    onEdit({
-      receipt: r!,
-      products: Object.fromEntries(r!.lines.map((l) => [l.productId, toProduct(products[l.productId])])),
-      location: { id: r!.locationId, label: locations[r!.locationId]?.name ?? 'Current location' },
-      supplier: r!.supplierPartnerId ? { id: r!.supplierPartnerId, label: suppliers[r!.supplierPartnerId]?.name ?? 'Current supplier' } : null,
-    });
   const change = (action: 'post' | 'void') =>
     run(async () => {
       setReceipt(await api(`/goods-receipts/${id}/${action}`, { method: 'POST', body: action === 'void' ? { reason: text(reason) } : undefined }));
       toast(action === 'post' ? `${r!.number} posted. The stock is in.` : `${r!.number} voided.`);
       setAsking(null);
-      onChanged();
     });
   const ask = (what: 'post' | 'void') => {
     setError('');
@@ -51,37 +46,47 @@ export function ReceiptDetail({ id, canWrite, onClose, onChanged, onEdit }: { id
   };
   const may = s.can('inventory.receive');
 
+  if (r && editing)
+    return (
+      <ReceiptForm
+        receipt={r}
+        products={Object.fromEntries(r.lines.map((l) => [l.productId, toProduct(products[l.productId])]))}
+        location={{ id: r.locationId, label: locations[r.locationId]?.name ?? 'Current location' }}
+        supplier={r.supplierPartnerId ? { id: r.supplierPartnerId, label: suppliers[r.supplierPartnerId]?.name ?? 'Current supplier' } : null}
+        onClose={() => setEditing(false)}
+        onSaved={(saved) => { setReceipt(saved); setEditing(false); }}
+      />
+    );
   return (
     <>
-      <Drawer
-        open
-        onClose={onClose}
+      <RecordPage
+        back={{ href: '/goods-receipts', label: 'Goods receipts' }}
         title={r?.number ?? 'Goods receipt'}
-        footer={
+        badge={r && <Badge status={r.status}>{words(r.status)}</Badge>}
+        error={loadError}
+        loading={!r}
+        actions={
           <>
-            {may && r && r.status !== 'voided' && <div className="mr-auto"><Button variant="ghost" onClick={() => ask('void')}>Void</Button></div>}
-            <Button variant="secondary" onClick={onClose}>Close</Button>
-            {canWrite && r?.status === 'draft' && <Button variant="secondary" disabled={!ready} onClick={edit}>Edit</Button>}
+            {may && r && r.status !== 'voided' && <Button variant="ghost" onClick={() => ask('void')}>Void</Button>}
+            {canWrite && r?.status === 'draft' && <Button variant="secondary" disabled={!ready} onClick={() => setEditing(true)}>Edit</Button>}
             {may && r?.status === 'draft' && <Button onClick={() => ask('post')}>Post receipt</Button>}
           </>
         }
       >
-        {loadError && <Notice>{loadError}</Notice>}
-        {!r && !loadError && <Skeleton className="h-32 w-full" />}
         {r && (
           <>
-            <div><Badge status={r.status}>{words(r.status)}</Badge></div>
             {r.status === 'draft' && <Notice tone="info">Nothing is in stock yet. Post the receipt to add it.</Notice>}
             {r.voidReason && <Notice tone="neutral" title="Voided">{r.voidReason}</Notice>}
-            <Facts>
-              <Fact label="Location">{locations[r.locationId]?.name ?? '—'}</Fact>
-              <Fact label="Received">{day(r.receivedAt)}</Fact>
-              {seesSuppliers && <Fact label="Supplier">{(r.supplierPartnerId && suppliers[r.supplierPartnerId]?.name) || '—'}</Fact>}
-              <Fact label="Reference">{r.reference ?? '—'}</Fact>
-              {r.note && <Fact label="Note">{r.note}</Fact>}
-            </Facts>
-            <section className="border-t border-line pt-4">
-              <h3 className="mb-2 text-sm font-semibold text-fg">Products</h3>
+            <Panel title="Details">
+              <Facts>
+                <Fact label="Location">{locations[r.locationId]?.name ?? '—'}</Fact>
+                <Fact label="Received">{day(r.receivedAt)}</Fact>
+                {seesSuppliers && <Fact label="Supplier">{(r.supplierPartnerId && suppliers[r.supplierPartnerId]?.name) || '—'}</Fact>}
+                <Fact label="Reference">{r.reference ?? '—'}</Fact>
+                {r.note && <Fact label="Note">{r.note}</Fact>}
+              </Facts>
+            </Panel>
+            <Panel title="Products">
               <ul className="divide-y divide-line text-sm">
                 {r.lines.map((l) => (
                   <li key={l.id} className="flex justify-between gap-3 py-3">
@@ -93,10 +98,10 @@ export function ReceiptDetail({ id, canWrite, onClose, onChanged, onEdit }: { id
                   </li>
                 ))}
               </ul>
-            </section>
+            </Panel>
           </>
         )}
-      </Drawer>
+      </RecordPage>
       <Confirm open={asking === 'post'} onClose={() => setAsking(null)} onConfirm={() => change('post')} title={`Post ${r?.number}?`} confirmLabel="Post receipt" busy={busy}>
         <p>This adds the stock at {(r && locations[r.locationId]?.name) ?? 'the location'}. The receipt can&apos;t be edited afterwards.</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}

@@ -1,10 +1,10 @@
-/** Vehicles: the list, and what is due soon (services and documents). A row opens the vehicle. */
+/** Vehicles: the list, and what is due soon (services and documents). A row opens the vehicle's page. */
 'use client';
 import { CalendarClock, Plus, Search, Truck } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { DueTab } from '@/components/fleet/due';
 import { makeAndModel, Vehicle, VEHICLE_TYPES, vehicleState } from '@/components/fleet/types';
-import { VehicleDrawer } from '@/components/fleet/vehicle-drawer';
 import { VehicleForm } from '@/components/fleet/vehicle-form';
 import { Model } from '@/components/three/lazy';
 import { Badge, Button, DataTable, EmptyState, Input, Notice, PageHeader, Pager, Panel, Select, Tabs } from '@/components/ui';
@@ -14,30 +14,26 @@ import { useSession } from '@/lib/session';
 
 export default function VehiclesPage() {
   const s = useSession();
+  const router = useRouter();
   const [tab, setTab] = useState<'all' | 'due'>('all');
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [state, setState] = useState('');
-  const [open, setOpen] = useState<{ id: string } | { edit: Vehicle | null } | null>(null);
-  const [version, setVersion] = useState(0);
+  const [adding, setAdding] = useState(false);
   // "In maintenance" and "Retired" are statuses; the others only mean something for active vehicles.
   const isStatus = state === 'in_maintenance' || state === 'retired';
   const list = useList<Vehicle>('/vehicles', { q: useDebounced(q).trim(), type, status: isStatus ? state : state && 'active', availability: isStatus ? '' : state, branchId: s.branchId });
 
   const branch = s.branches.find((b) => b.id === s.branchId);
   const canAdd = s.can('vehicles.manage') && s.branches.some((b) => b.status === 'active');
-  const changed = () => {
-    list.reload();
-    setVersion((v) => v + 1);
-  };
 
   return (
     <div>
-      <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Your trucks, vans and bikes'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen({ edit: null })}>Add vehicle</Button>} />
+      <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Your trucks, vans and bikes'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add vehicle</Button>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <div className="px-4 pt-2"><Tabs value={tab} onChange={setTab} items={[{ value: 'all', label: 'All vehicles', icon: <Truck /> }, { value: 'due', label: 'Due soon', icon: <CalendarClock /> }]} /></div>
-        {tab === 'due' && <DueTab key={`${s.branchId}|${version}`} onOpen={(id) => setOpen({ id })} />}
+        {tab === 'due' && <DueTab key={s.branchId} />}
         {tab === 'all' && (
           <>
             <div className="flex flex-wrap gap-3 border-b border-line p-4">
@@ -59,7 +55,7 @@ export default function VehiclesPage() {
               rows={list.rows}
               loading={list.loading}
               rowKey={(v) => v.id}
-              onRowClick={(v) => setOpen({ id: v.id })}
+              rowHref={(v) => `/vehicles/${v.id}`}
               columns={[
                 { key: 'reg', header: 'Vehicle', cell: (v) => <><span className="font-medium">{v.registrationNumber}</span><span className="block text-xs text-muted">{v.code}</span></> },
                 { key: 'type', header: 'Type', cell: (v) => <>{words(v.type)}{makeAndModel(v) && <span className="block text-xs text-muted">{makeAndModel(v)}</span>}</> },
@@ -80,8 +76,7 @@ export default function VehiclesPage() {
           </>
         )}
       </Panel>
-      {open && 'id' in open && <VehicleDrawer key={open.id} id={open.id} onClose={() => setOpen(null)} onChanged={changed} onEdit={(v) => setOpen({ edit: v })} />}
-      {open && 'edit' in open && <VehicleForm vehicle={open.edit} onClose={() => setOpen(open.edit && { id: open.edit.id })} onSaved={(id) => { setOpen({ id }); changed(); }} />}
+      {adding && <VehicleForm vehicle={null} onClose={() => setAdding(false)} onSaved={(id) => { setAdding(false); router.push(`/vehicles/${id}`); }} />}
     </div>
   );
 }

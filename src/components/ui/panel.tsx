@@ -1,5 +1,5 @@
 /** Surfaces: Panel (the one card style; each theme draws it), page header, stat card. */
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { ReactNode } from 'react';
 
@@ -18,12 +18,14 @@ export function Panel({ title, action, children, className = '', href, pad = tru
   return href ? <Link href={href} className="block rounded-panel outline-none focus-visible:ring-2 focus-visible:ring-brand">{body}</Link> : body;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+/** back: a link above the title, for pages inside a list (e.g. one order). */
+export function PageHeader({ title, subtitle, actions, back }: { title: string; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
+        {back && <Link href={back.href} className="mb-2 inline-flex items-center gap-1 rounded-ctl text-sm text-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-brand"><ChevronLeft className="h-4 w-4" />{back.label}</Link>}
         <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

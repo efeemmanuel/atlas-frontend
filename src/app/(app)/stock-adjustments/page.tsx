@@ -1,11 +1,11 @@
 /** Stock adjustments: counts, damage, loss, found stock and opening stock. They take effect at once and are never edited. */
 'use client';
 import { Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AdjustmentDetail } from '@/components/stock/adjustment-detail';
-import { AdjustmentForm, OpeningForm } from '@/components/stock/adjustment-forms';
 import { Adjustment, Reason, TYPES } from '@/components/stock/adjustment-types';
-import { locationsUrl, toPlace } from '@/components/stock/pickers';
+import { locationsUrl, startAt, toPlace, useCanAdjust } from '@/components/stock/pickers';
 import { Model } from '@/components/three/lazy';
 import { Badge, Button, DataTable, EmptyState, Notice, Option, PageHeader, Pager, Panel, SearchSelect, Select } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -20,30 +20,27 @@ export default function AdjustmentsPage() {
 
 function Adjustments() {
   const s = useSession();
+  const router = useRouter();
   const [type, setType] = useState('');
   const [location, setLocation] = useState<Option | null>(null);
-  const [open, setOpen] = useState<Adjustment | 'new' | 'opening' | null>(null);
+  const [open, setOpen] = useState<Adjustment | null>(null);
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [reasonError, setReasonError] = useState('');
   const list = useList<Adjustment>('/stock-adjustments', { type, locationId: location?.id ?? '' });
   const seesLocations = s.can('locations.view');
   const locations = useRecords<{ id: string; name: string }>('/locations', seesLocations ? (list.rows ?? []).map((a) => a.locationId) : []);
-  const canWrite = s.can('inventory.adjust') && seesLocations && s.can('products.view');
+  const canWrite = useCanAdjust();
   useEffect(() => {
     api('/adjustment-reasons').then(setReasons, (e) => setReasonError(e.message));
   }, []);
   const reasonOf = (a: Adjustment) => reasons.find((r) => r.id === a.reasonId)?.name;
-  const done = () => {
-    setOpen(null);
-    list.reload();
-  };
 
   return (
     <div>
       <PageHeader
         title="Stock adjustments"
         subtitle="Counts, damage, losses and finds, newest first"
-        actions={canWrite && <><Button variant="secondary" onClick={() => setOpen('opening')}>Opening stock</Button><Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Adjust stock</Button></>}
+        actions={canWrite && <><Button variant="secondary" onClick={() => router.push(`/stock-adjustments/opening${startAt(location)}`)}>Opening stock</Button><Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/stock-adjustments/new${startAt(location)}`)}>Adjust stock</Button></>}
       />
       {(list.error || reasonError) && <div className="mb-4"><Notice>{list.error || reasonError}</Notice></div>}
       <Panel pad={false}>
@@ -78,9 +75,7 @@ function Adjustments() {
         />
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
       </Panel>
-      {open === 'new' && <AdjustmentForm reasons={reasons.filter((r) => r.isActive)} location={location} onClose={() => setOpen(null)} onDone={done} />}
-      {open === 'opening' && <OpeningForm location={location} onClose={() => setOpen(null)} onDone={done} />}
-      {open && typeof open === 'object' && <AdjustmentDetail key={open.id} adjustment={open} reason={reasonOf(open)} location={locations[open.locationId]?.name} onClose={() => setOpen(null)} />}
+      {open && <AdjustmentDetail key={open.id} adjustment={open} reason={reasonOf(open)} location={locations[open.locationId]?.name} onClose={() => setOpen(null)} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-/** Label and value pairs for a details Drawer. */
+/** Label and value pairs for details. */
 import { ReactNode } from 'react';
 
 export function Facts({ children }: { children: ReactNode }) {

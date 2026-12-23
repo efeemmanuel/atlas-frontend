@@ -5,10 +5,11 @@
  */
 'use client';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { StatusAction } from '@/components/status-action';
 import { Model } from '@/components/three/lazy';
-import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, FormDrawer, Input, Notice, PageHeader, Pager, Panel, Select, Skeleton, Switch, Textarea, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, FormPage, Input, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { addressLine, words } from '@/lib/format';
 import { text, useDebounced, useForm, useList, useSave } from '@/lib/records';
@@ -54,22 +55,18 @@ interface Address {
 export function PartnersScreen({ kind }: { kind: Kind }) {
   const k = KINDS[kind];
   const s = useSession();
+  const router = useRouter();
   const [q, setQ] = useState('');
   const [tier, setTier] = useState('');
   const [status, setStatus] = useState('');
-  const [open, setOpen] = useState<Partner | 'new' | null>(null);
   const list = useList<Partner>('/partners', { role: kind, q: useDebounced(q).trim(), tier, status, branchId: s.branchId });
 
   const branch = s.branches.find((b) => b.id === s.branchId);
   const canAdd = s.can('partners.create');
-  const done = () => {
-    setOpen(null);
-    list.reload();
-  };
 
   return (
     <div>
-      <PageHeader title={k.title} subtitle={branch ? `${k.title} whose home branch is ${branch.name}` : k.about} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add {k.one}</Button>} />
+      <PageHeader title={k.title} subtitle={branch ? `${k.title} whose home branch is ${branch.name}` : k.about} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/${k.many}/new`)}>Add {k.one}</Button>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
 
       <Panel pad={false}>
@@ -93,7 +90,7 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
           rows={list.rows}
           loading={list.loading}
           rowKey={(c) => c.id}
-          onRowClick={setOpen}
+          rowHref={(c) => `/${k.many}/${c.id}`}
           columns={[
             { key: 'name', header: words(k.one), cell: (c) => <><span className="font-medium">{c.name}</span><span className="block text-xs text-muted">{c.code}</span></> },
             { key: 'contact', header: 'Contact', cell: (c) => c.contactPerson ?? '—' },
@@ -114,13 +111,34 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
         />
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
       </Panel>
-
-      {open && <PartnerForm key={open === 'new' ? 'new' : open.id} kind={kind} partner={open === 'new' ? null : open} onClose={() => setOpen(null)} onDone={done} />}
     </div>
   );
 }
 
-function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partner: Partner | null; onClose: () => void; onDone: () => void }) {
+/** One customer or supplier on its own page: the form, with its addresses under it. */
+export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
+  const k = KINDS[kind];
+  const router = useRouter();
+  const [got, setGot] = useState<{ partner: Partner; version: number }>();
+  const [error, setError] = useState('');
+  // A new version starts the form again from what was saved.
+  const load = useCallback((fresh: boolean) => api<Partner>(`/partners/${id}`).then((partner) => setGot((g) => ({ partner, version: (g?.version ?? 0) + (fresh ? 1 : 0) })), (e) => setError(e.message)), [id]);
+  useEffect(() => {
+    load(false);
+  }, [load]);
+  if (!got) return <RecordPage back={{ href: `/${k.many}`, label: k.title }} title={words(k.one)} error={error} loading />;
+  return <PartnerForm key={got.version} kind={kind} partner={got.partner} onClose={() => router.push(`/${k.many}`)} onDone={() => load(true)} />;
+}
+
+export function NewPartnerPage({ kind }: { kind: Kind }) {
+  const s = useSession();
+  const router = useRouter();
+  const list = `/${KINDS[kind].many}`;
+  if (!s.can('partners.create')) return <PageNotFound />;
+  return <PartnerForm kind={kind} partner={null} onClose={() => router.replace(list)} onDone={(id) => router.replace(`${list}/${id}`)} />;
+}
+
+function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partner: Partner | null; onClose: () => void; onDone: (id: string) => void }) {
   const s = useSession();
   const k = KINDS[kind];
   const other = kind === 'customer' ? ('supplier' as const) : ('customer' as const);
@@ -161,20 +179,23 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
         ...(!c && f.line1.trim() && { addresses: [{ type: kind === 'customer' ? 'delivery' : 'billing', line1: f.line1, city: text(f.city), state: text(f.state) }] }),
         ...(confirmDuplicate && { confirmDuplicate }),
       };
+      let saved: Partner;
       try {
-        await api(c ? `/partners/${c.id}` : '/partners', { method: c ? 'PATCH' : 'POST', body });
+        saved = await api<Partner>(c ? `/partners/${c.id}` : '/partners', { method: c ? 'PATCH' : 'POST', body });
       } catch (e) {
         if (e instanceof ApiError && e.code === 'PARTNER_POSSIBLE_DUPLICATE') return setDuplicate(e.message);
         setDuplicate('');
         throw e;
       }
+      setDuplicate('');
       toast(c ? `${f.name} saved.` : `${f.name} added.`);
-      onDone();
+      onDone(saved.id);
     });
 
   return (
     <>
-      <FormDrawer
+      <FormPage
+        back={{ href: `/${k.many}`, label: k.title }}
         title={c ? c.name : `Add ${k.one}`}
         submitLabel={c ? 'Save' : `Add ${k.one}`}
         onClose={onClose}
@@ -183,7 +204,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
         error={error}
         dirty={dirty}
         readOnly={readOnly}
-        actions={c && !readOnly && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be used on new records. You can activate them again later." onDone={onDone} />}
+        actions={c && !readOnly && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be used on new records. You can activate them again later." onDone={() => onDone(c.id)} />}
         after={c && <Addresses partnerId={c.id} hint={kind === 'customer' ? 'Orders need a delivery address.' : ''} readOnly={readOnly} />}
       >
         <Input label="Name" required maxLength={200} {...bind('name')} />
@@ -218,7 +239,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
             </div>
           </>
         )}
-      </FormDrawer>
+      </FormPage>
       <Confirm open={!!duplicate} onClose={() => { setDuplicate(''); setError(''); }} onConfirm={() => save(true)} title="Possible duplicate" confirmLabel="Save anyway" busy={busy}>
         {duplicate}
       </Confirm>
@@ -252,11 +273,8 @@ function Addresses({ partnerId, hint, readOnly }: { partnerId: string; hint: str
     });
 
   return (
-    <section className="space-y-3 border-t border-line pt-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-fg">Addresses</h3>
-        {!readOnly && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setEditing('new')}>Add address</Button>}
-      </div>
+    <Panel title="Addresses" action={!readOnly && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setEditing('new')}>Add address</Button>}>
+      <div className="space-y-3">
       {loadError && <Notice>{loadError}</Notice>}
       {!list && !loadError && <Skeleton className="h-16 w-full" />}
       {list?.length === 0 && <p className="text-sm text-muted">No addresses yet. {hint}</p>}
@@ -284,7 +302,8 @@ function Addresses({ partnerId, hint, readOnly }: { partnerId: string; hint: str
         <p className="mt-1">Past orders keep their own copy.</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       </Confirm>
-    </section>
+      </div>
+    </Panel>
   );
 }
 

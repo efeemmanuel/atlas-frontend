@@ -1,10 +1,10 @@
 /**
- * Overlays: Dialog (centred; confirms and short forms), Drawer (side panel; details and longer forms)
+ * Overlays: Dialog (centred; confirms and short forms), Drawer (side panel; quick looks and add/edit forms without product lines)
  * and Menu (a dropdown). All close on Escape and outside click and keep keyboard focus inside.
  */
 'use client';
 import { X } from 'lucide-react';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from './button';
 
@@ -41,13 +41,28 @@ function useFocusIn(open: boolean) {
   return ref;
 }
 
+/** Next.js hides a page it leaves instead of removing it, which misses what is drawn on <body>. So hide that here. */
+function useHideWithPage(open: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.display = '';
+    return () => {
+      el.style.display = 'none';
+    };
+  }, [open]);
+  return ref;
+}
+
 export function Dialog({ open, onClose, title, children, footer, width = 'max-w-md' }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; width?: string }) {
   useEscape(open, onClose);
   const ref = useFocusIn(open);
+  const layer = useHideWithPage(open);
   if (!open) return null;
   // Drawn on <body>: inside a frosted panel, "fixed" would be trapped in that panel.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div ref={layer} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`panel rise relative w-full ${width} !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-6 outline-none`}>
         <div className="mb-4 flex items-center justify-between">
@@ -74,10 +89,11 @@ export function Confirm({ open, onClose, onConfirm, title, children, confirmLabe
 export function Drawer({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   useEscape(open, onClose);
   const ref = useFocusIn(open);
+  const layer = useHideWithPage(open);
   if (!open) return null;
   // On <body> for the same reason as Dialog.
   return createPortal(
-    <div className="fixed inset-0 z-50">
+    <div ref={layer} className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="panel absolute inset-y-2 right-2 flex w-[min(480px,calc(100vw-16px))] flex-col !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] outline-none">
         <div className="flex items-center justify-between border-b border-line p-5">

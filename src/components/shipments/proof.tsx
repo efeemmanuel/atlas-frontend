@@ -1,7 +1,7 @@
 /** Proof of delivery: each handover with its counts, code or signature. Records never change; a correction is added next to them. */
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Button, FormDialog, Notice, Textarea, useToast } from '@/components/ui';
+import { Button, FormDialog, Notice, Panel, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { num, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
@@ -44,8 +44,7 @@ export function Proof({ shipmentId, rows, canCorrect }: { shipmentId: string; ro
   if (!records.length) return null;
 
   return (
-    <section className="border-t border-line pt-4">
-      <h3 className="mb-3 text-sm font-semibold text-fg">Proof of delivery</h3>
+    <Panel title="Proof of delivery">
       <ol className="space-y-3 text-sm">
         {records.map((r) => (
           <li key={r.id} className="space-y-2 rounded-ctl border border-line p-3">
@@ -68,7 +67,7 @@ export function Proof({ shipmentId, rows, canCorrect }: { shipmentId: string; ro
         ))}
       </ol>
       {fixing && <CorrectDialog shipmentId={shipmentId} record={fixing} rows={rows} onClose={() => setFixing(null)} onDone={() => { setFixing(null); load(); }} />}
-    </section>
+    </Panel>
   );
 }
 

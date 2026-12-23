@@ -1,8 +1,9 @@
-/** Drivers: list with search and filters. A row opens the driver. Drivers are records, not logins. */
+/** Drivers: list with search and filters. A row opens the driver's page. Drivers are records, not logins. */
 'use client';
 import { Plus, Search } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { DriverDrawer, LicenceDate } from '@/components/fleet/driver-drawer';
+import { LicenceDate } from '@/components/fleet/driver-detail';
 import { DriverForm } from '@/components/fleet/driver-form';
 import { Driver, driverState } from '@/components/fleet/types';
 import { Model } from '@/components/three/lazy';
@@ -13,10 +14,11 @@ import { useSession } from '@/lib/session';
 
 export default function DriversPage() {
   const s = useSession();
+  const router = useRouter();
   const [q, setQ] = useState('');
   const [state, setState] = useState('');
   const [licence, setLicence] = useState('');
-  const [open, setOpen] = useState<{ id: string } | { edit: Driver | null } | null>(null);
+  const [adding, setAdding] = useState(false);
   // "Suspended" and "Inactive" are statuses; the others only mean something for active drivers.
   const isStatus = state === 'suspended' || state === 'inactive';
   const list = useList<Driver>('/drivers', { q: useDebounced(q).trim(), status: isStatus ? state : state && 'active', availability: isStatus ? '' : state, licenceExpiringWithinDays: licence, branchId: s.branchId });
@@ -26,7 +28,7 @@ export default function DriversPage() {
 
   return (
     <div>
-      <PageHeader title="Drivers" subtitle={branch ? `Drivers of ${branch.name}` : 'The people who take your goods out'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen({ edit: null })}>Add driver</Button>} />
+      <PageHeader title="Drivers" subtitle={branch ? `Drivers of ${branch.name}` : 'The people who take your goods out'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add driver</Button>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <div className="flex flex-wrap gap-3 border-b border-line p-4">
@@ -49,7 +51,7 @@ export default function DriversPage() {
           rows={list.rows}
           loading={list.loading}
           rowKey={(d) => d.id}
-          onRowClick={(d) => setOpen({ id: d.id })}
+          rowHref={(d) => `/drivers/${d.id}`}
           columns={[
             { key: 'name', header: 'Driver', cell: (d) => <><span className="font-medium">{d.fullName}</span><span className="block text-xs text-muted">{d.code}</span></> },
             { key: 'phone', header: 'Phone', className: 'whitespace-nowrap', cell: (d) => d.phone },
@@ -67,8 +69,7 @@ export default function DriversPage() {
         />
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
       </Panel>
-      {open && 'id' in open && <DriverDrawer key={open.id} id={open.id} onClose={() => setOpen(null)} onChanged={list.reload} onEdit={(d) => setOpen({ edit: d })} />}
-      {open && 'edit' in open && <DriverForm driver={open.edit} onClose={() => setOpen(open.edit && { id: open.edit.id })} onSaved={(id) => { setOpen({ id }); list.reload(); }} />}
+      {adding && <DriverForm driver={null} onClose={() => setAdding(false)} onSaved={(id) => { setAdding(false); router.push(`/drivers/${id}`); }} />}
     </div>
   );
 }

@@ -1,8 +1,8 @@
 /** Adjust stock (count, damage, loss, found) and enter a location's opening stock. Both ask first: they take effect at once. */
 'use client';
 import { Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { Button, Confirm, FormDrawer, Input, Notice, Option, SearchSelect, Segmented, Select, Textarea, useToast } from '@/components/ui';
+import { useEffect, useState } from 'react';
+import { Button, Confirm, FormPage, Input, Notice, Option, SearchSelect, Segmented, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, num } from '@/lib/format';
 import { text, useForm, useList, useSave } from '@/lib/records';
@@ -14,6 +14,7 @@ import { locationsUrl, ProductOption, productsUrl, toPlace, toProduct } from './
 type Type = 'count' | 'damage' | 'loss' | 'found';
 interface Line { key: number; product: ProductOption | null; batchId: string; quantity: string }
 
+const BACK = { href: '/stock-adjustments', label: 'Adjustments' };
 const HELP: Record<Type, string> = {
   count: 'Enter what you counted. Atlas works out the difference.',
   damage: 'Enter how many to take out as damaged.',
@@ -21,12 +22,17 @@ const HELP: Record<Type, string> = {
   found: 'Enter how many extra you found.',
 };
 
-export function AdjustmentForm({ reasons, location, onClose, onDone }: { reasons: Reason[]; location: Option | null; onClose: () => void; onDone: () => void }) {
+export function AdjustmentForm({ location, onClose, onDone }: { location: Option | null; onClose: () => void; onDone: () => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
   const [asking, setAsking] = useState(false);
   const { f, set, bind, dirty } = useForm({ type: 'count' as Type, location, reasonId: '', note: '', lines: [{ key: 1, product: null, batchId: '', quantity: '' }] as Line[] });
+  const [reasons, setReasons] = useState<Reason[]>([]);
+  const [loadError, setLoadError] = useState('');
+  useEffect(() => {
+    api<Reason[]>('/adjustment-reasons').then((r) => setReasons(r.filter((x) => x.isActive)), (e) => setLoadError(e.message));
+  }, []);
   const setLine = (key: number, c: Partial<Line>) => set({ lines: f.lines.map((l) => (l.key === key ? { ...l, ...c } : l)) });
 
   const save = () => {
@@ -45,7 +51,7 @@ export function AdjustmentForm({ reasons, location, onClose, onDone }: { reasons
 
   return (
     <>
-      <FormDrawer title="Adjust stock" submitLabel="Adjust stock" onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error} dirty={dirty}>
+      <FormPage back={BACK} title="Adjust stock" submitLabel="Adjust stock" onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error || loadError} dirty={dirty}>
         <div className="space-y-2">
           <Segmented label="Type" value={f.type} onChange={(type) => set({ type, lines: f.lines.map((l) => ({ ...l, batchId: '' })) })} items={[{ value: 'count', label: 'Count' }, { value: 'damage', label: 'Damage' }, { value: 'loss', label: 'Loss' }, { value: 'found', label: 'Found' }]} />
           <p className="text-xs text-muted">{HELP[f.type]}</p>
@@ -70,7 +76,7 @@ export function AdjustmentForm({ reasons, location, onClose, onDone }: { reasons
           <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => set({ lines: [...f.lines, { key: Math.max(...f.lines.map((l) => l.key)) + 1, product: null, batchId: '', quantity: '' }] })}>Add product</Button>
         </section>
         <Textarea label="Note" maxLength={1000} {...bind('note')} />
-      </FormDrawer>
+      </FormPage>
       <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title={`Adjust stock at ${f.location?.label}?`} confirmLabel="Adjust stock">
         Stock changes straight away. To correct a mistake you make another adjustment.
       </Confirm>
@@ -127,12 +133,12 @@ export function OpeningForm({ location, onClose, onDone }: { location: Option | 
   };
   return (
     <>
-      <FormDrawer title="Opening stock" submitLabel="Save opening stock" onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error} dirty={dirty}>
+      <FormPage back={BACK} title="Opening stock" submitLabel="Save opening stock" onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error} dirty={dirty}>
         <Notice tone="info">What a location already holds when you start using Atlas. It can be entered once per location, so list every product.</Notice>
         <SearchSelect label="Location" required placeholder="Search locations" value={f.location} onChange={(l) => set({ location: l })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
         <IncomingLines lines={f.lines} onChange={(lines) => set({ lines })} />
         <Textarea label="Note" maxLength={1000} {...bind('note')} />
-      </FormDrawer>
+      </FormPage>
       <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title={`Save opening stock for ${f.location?.label}?`} confirmLabel="Save opening stock">
         This can only be done once for this location. Later changes are made with receipts and adjustments.
       </Confirm>

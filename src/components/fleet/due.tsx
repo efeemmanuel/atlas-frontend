@@ -12,7 +12,7 @@ interface Due {
 }
 interface Row { key: string; vehicleId: string; reg: string; what: string; due: string; badge: 'overdue' | 'expired' | null }
 
-export function DueTab({ onOpen }: { onOpen: (vehicleId: string) => void }) {
+export function DueTab() {
   const s = useSession();
   const [days, setDays] = useState('30');
   const [got, setGot] = useState<{ days: string; due?: Due; error?: string }>();
@@ -46,7 +46,7 @@ export function DueTab({ onOpen }: { onOpen: (vehicleId: string) => void }) {
         rows={rows}
         loading={!ready}
         rowKey={(r) => r.key}
-        onRowClick={(r) => onOpen(r.vehicleId)}
+        rowHref={(r) => `/vehicles/${r.vehicleId}`}
         columns={[
           { key: 'vehicle', header: 'Vehicle', cell: (r) => <span className="font-medium">{r.reg}</span> },
           { key: 'what', header: 'What', cell: (r) => r.what },

@@ -1,5 +1,7 @@
 /** How stock screens search for products, locations and suppliers in a SearchSelect. */
+import { useSearchParams } from 'next/navigation';
 import type { Option } from '@/components/ui';
+import { useSession } from '@/lib/session';
 
 export interface ProductOption extends Option {
   isBatchTracked: boolean;
@@ -16,3 +18,19 @@ export const activeProductsUrl = (q: string) => `/products?status=active&limit=2
 export const locationsUrl = (branchId: string, activeOnly = false) => (q: string) => `/locations?limit=20${activeOnly ? '&status=active' : ''}${branchId ? `&branchId=${branchId}` : ''}&q=${q}`;
 export const suppliersUrl = (q: string) => `/partners?role=supplier&limit=20&q=${q}`;
 export const activeSuppliersUrl = (q: string) => `/partners?role=supplier&status=active&limit=20&q=${q}`;
+
+/** Opens a "new" page with the list's location already chosen: startAt writes it in the address, useStartAt reads it. */
+export const startAt = (l: Option | null) => (l ? `?${new URLSearchParams({ location: l.id, name: l.label })}` : '');
+export function useStartAt(): Option | null {
+  const params = useSearchParams();
+  const id = params.get('location');
+  return id ? { id, label: params.get('name') ?? 'Chosen location' } : null;
+}
+
+/** Receipts and adjustments need a location and products, so the user must be able to see both. */
+const useCanWrite = (permission: string) => {
+  const s = useSession();
+  return s.can(permission) && s.can('locations.view') && s.can('products.view');
+};
+export const useCanWriteReceipts = () => useCanWrite('inventory.receive');
+export const useCanAdjust = () => useCanWrite('inventory.adjust');
