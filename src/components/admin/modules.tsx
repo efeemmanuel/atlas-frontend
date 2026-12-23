@@ -29,7 +29,7 @@ export function Modules() {
           <Fact label="Plan">{plan.plan}</Fact>
           <Fact label="Set up for">{plan.packs.join(', ')}</Fact>
           <Fact label="People">{used(plan.users, plan.maxUsers)}</Fact>
-          <Fact label="Branches">{used(plan.branches, plan.maxBranches)}</Fact>
+          <Fact label="Branches">{s.moduleOn('branches') && used(plan.branches, plan.maxBranches)}</Fact>
         </Facts>
         <p className="mt-5 text-xs text-muted">{s.platform ? <TextLink href={`/platform/tenants/${s.tenant.id}/setup`}>Change what this business has</TextLink> : 'To change your plan or features, contact Atlas.'}</p>
       </Panel>

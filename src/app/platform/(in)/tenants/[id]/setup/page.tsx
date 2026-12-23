@@ -1,4 +1,4 @@
-/** Changing what a business has: packs, plan, limits, price and features. */
+/** Changing what a business has: packs, plan, limits and price. */
 'use client';
 import { useParams, useRouter } from 'next/navigation';
 import { CatalogError, SetupFields, SetupSummary, usePreview } from '@/components/platform/setup-fields';
@@ -46,10 +46,10 @@ function SetupForm({ tenant: t, catalog }: { tenant: TenantDetail; catalog: Cata
   return (
     <>
       <FormPage back={back} title={`What ${t.name} has`} onClose={() => router.push(back.href)} onSubmit={check} submitLabel="Save" busy={busy} error={error || preview.error} dirty={dirty} summary={<SetupSummary features={preview.features} setup={f.setup} catalog={catalog} />}>
-        <SetupFields value={f.setup} onChange={(setup) => set({ setup })} catalog={catalog} features={preview.features} had={t.setup} />
+        <SetupFields value={f.setup} onChange={(setup) => set({ setup })} catalog={catalog} had={t.setup} />
       </FormPage>
       <Confirm open={!!losing.length} onClose={() => setLosing([])} onConfirm={save} title={`Hide ${losing.length === 1 ? losing[0] : `${losing.length} features`} from ${t.name}?`} confirmLabel="Save" busy={busy}>
-        <p>Everyone there stops seeing {losing.join(', ')} straight away. Nothing is deleted: switch it on again and it is all still there.</p>
+        <p>Everyone there stops seeing {losing.join(', ')} straight away. Nothing is deleted: give it back and it is all still there.</p>
       </Confirm>
     </>
   );

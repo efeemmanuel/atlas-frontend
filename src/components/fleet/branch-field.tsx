@@ -1,4 +1,4 @@
-/** The branch a vehicle or driver belongs to. Hidden when the user can't see branches. */
+/** The branch a vehicle or driver belongs to. Hidden when the user can't see branches or the business doesn't use them. */
 'use client';
 import { ListSelect, Option } from '@/components/ui';
 import { useSession } from '@/lib/session';
@@ -16,6 +16,6 @@ export const toBranch = (b: { id: string; name: string; code: string }): Option 
 export function BranchField({ current, value, onChange }: { current?: string; value: string; onChange: (id: string) => void }) {
   const s = useSession();
   const branches = s.branches.filter((b) => b.status === 'active' || b.id === current);
-  if (!branches.length) return null;
+  if (!branches.length || !s.moduleOn('branches')) return null;
   return <ListSelect label="Branch" required options={branches.map(toBranch)} value={value} onChange={onChange} />;
 }

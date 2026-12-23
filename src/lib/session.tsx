@@ -32,6 +32,7 @@ interface Branch {
   code: string;
   name: string;
   status: 'active' | 'inactive';
+  isDefault: boolean;
 }
 interface Session {
   user: { id: string; fullName: string; email: string; isOwner: boolean };
@@ -139,7 +140,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const canEverywhere = (p: string) => data.perms.get(p) === 'all';
   const canAt = (p: string, branchId: string) => canEverywhere(p) || !!data.perms.get(p)?.includes(branchId);
   const moduleOn = (k?: string) => !k || data.modules.has(k);
-  return <SessionContext.Provider value={{ ...data, branchId, setBranchId, can, canEverywhere, canAt, moduleOn, signOut, mode, setMode, motion: motionAllowed(data.branding.animations), reloadBranding, reloadBranches }}>{children}</SessionContext.Provider>;
+  // Without Branch management the business works as one place: its main branch, and no choosing anywhere.
+  const oneBranch = !moduleOn('branches');
+  const branches = oneBranch ? [data.branches.find((b) => b.isDefault) ?? data.branches[0]].filter(Boolean) : data.branches;
+  return <SessionContext.Provider value={{ ...data, branches, branchId: oneBranch ? '' : branchId, setBranchId, can, canEverywhere, canAt, moduleOn, signOut, mode, setMode, motion: motionAllowed(data.branding.animations), reloadBranding, reloadBranches }}>{children}</SessionContext.Provider>;
 }
 
 /** Shown for the moment the account loads. */

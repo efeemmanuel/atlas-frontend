@@ -66,10 +66,10 @@ export default function OrdersPage() {
 
   return (
     <div>
-      <PageHeader title="Orders" subtitle={branch ? `Customer orders for ${branch.name}` : 'Customer orders across your branches'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/orders/new')}>New order</Button>} />
+      <PageHeader title="Orders" subtitle={branch ? `Customer orders for ${branch.name}` : 'What customers have ordered'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/orders/new')}>New order</Button>} />
 
       <StatStrip>
-        <StatCard label="All orders" value={summary?.total ?? '—'} hint="In your branches" icon={<ClipboardList />} />
+        <StatCard label="All orders" value={summary?.total ?? '—'} hint="Every status" icon={<ClipboardList />} />
         <StatCard label="Open" value={openCount ?? '—'} hint="Draft to part-delivered" icon={<Truck />} />
         <StatCard label="Fulfilled" value={n('fulfilled') ?? '—'} hint="Delivered in full" icon={<PackageCheck />} />
         <StatCard label="Open value" value={summary ? money(summary.openValue, cur) : '—'} hint="Still to deliver" icon={<CircleDollarSign />} />

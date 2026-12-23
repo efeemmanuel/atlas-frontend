@@ -31,7 +31,7 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
     window.scrollTo({ top: 0 });
   };
   const submit = () => {
-    if (step === 1 && !preview.features?.some((x) => x.on)) return setError('Choose at least one sector pack or feature.');
+    if (step === 1 && !f.setup.packIds.length) return setError('Choose at least one sector pack.');
     if (step < STEPS.length - 1) return go(step + 1);
     run(async () => {
       const t = await api('/platform/tenants', {
@@ -71,7 +71,7 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
             <ListSelect label="Country" required value={f.country} onChange={(country) => set({ country })} options={(countries.data ?? [{ code: 'NG', name: 'Nigeria' }]).map((c) => ({ id: c.code, label: c.name }))} />
           </FormSection>
         )}
-        {step === 1 && <SetupFields value={f.setup} onChange={(setup) => { setError(''); set({ setup }); }} catalog={catalog} features={preview.features} />}
+        {step === 1 && <SetupFields value={f.setup} onChange={(setup) => { setError(''); set({ setup }); }} catalog={catalog} />}
         {step === 2 && (
           <FormSection title="How it looks" hint="Or leave it as it is. Their admin can change it any time under Appearance, and add a logo there.">
             <ThemeChoice value={f.theme} onChange={(theme) => set({ theme })} color={f.color} />

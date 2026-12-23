@@ -145,7 +145,7 @@ export function OrderForm({ order: o, start, customer: startWith = null, product
     <FormPage summary={summary} back={start ? { href: '/ai-orders', label: 'AI orders' } : { href: '/orders', label: 'Orders' }} title={o ? `Edit ${o.number}` : start ? 'Check this order' : 'New order'} actions={start?.actions} submitLabel={o ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
       {start?.source}
       <FormSection title="Customer and delivery">
-      <ListSelect label="Branch" required disabled={!!o} options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />
+      {s.moduleOn('branches') && <ListSelect label="Branch" required disabled={!!o} options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />}
       <SearchSelect
         label="Customer"
         required

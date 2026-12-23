@@ -173,7 +173,7 @@ function LocationForm({ location: l, onClose, onDone }: { location: Location | n
           toOption={(p) => ({ id: p.id, label: p.name, note: p.code })}
         />
       )}
-      {branches.length > 0 && (
+      {s.moduleOn('branches') && branches.length > 0 && (
         <ListSelect label="Branch" required options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />
       )}
       <Input label="Address" maxLength={200} {...bind('line1')} />

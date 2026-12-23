@@ -53,7 +53,7 @@ export default function DashboardPage() {
   const scene = s.branding.show3d;
   const hour = new Date().getHours();
   const hello = `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${s.user.fullName.split(' ')[0]}`;
-  const branchName = s.branches.find((b) => b.id === s.branchId)?.name ?? 'All my branches';
+  const branchName = s.branches.find((b) => b.id === s.branchId)?.name ?? (s.moduleOn('branches') ? 'All my branches' : s.branding.name);
 
   return (
     // Two columns on wide screens: the dashboard scrolls on the left, Tasks stays put on the right.

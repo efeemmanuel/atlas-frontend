@@ -24,7 +24,7 @@ export interface Tenant {
 export interface Setup {
   packIds: string[];
   planId: string | null;
-  /** Changes for this business only: on or off, whatever the packs and plan say. */
+  /** Left over from when a pack changed for new businesses only: what this one keeps. Not set by hand. */
   features: Record<string, boolean>;
   /** What is here wins over the plan; null = no limit. */
   limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number };

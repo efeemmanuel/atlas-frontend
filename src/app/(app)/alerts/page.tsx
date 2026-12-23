@@ -35,7 +35,7 @@ export default function AlertsPage() {
     <div>
       <PageHeader
         title="Alerts"
-        subtitle="What needs attention in your branches"
+        subtitle="What needs attention"
         actions={
           <>
             <Button variant="secondary" icon={<SlidersHorizontal className="h-4 w-4" />} onClick={() => setRules(true)}>Alert rules</Button>

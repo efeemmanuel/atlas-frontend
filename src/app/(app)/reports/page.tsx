@@ -29,7 +29,7 @@ export default function ReportsPage() {
   const s = useSession();
   const reports = REPORTS.filter((r) => s.moduleOn(r.module));
   const [name, setName] = useState<Name>(reports[0]?.value ?? 'on-time');
-  const [group, setGroup] = useState<keyof typeof GROUPS>('branch');
+  const [group, setGroup] = useState<keyof typeof GROUPS>(s.moduleOn('branches') ? 'branch' : 'driver');
   const [period, setPeriod] = useState<Period>(() => periodFor('30'));
   const [at, setAt] = useState({ of: '', page: 1 });
   const [got, setGot] = useState<{ url: string; report?: Report; error: string }>();
@@ -50,7 +50,7 @@ export default function ReportsPage() {
 
   const now = got?.url === url ? got : undefined;
   const rows = now?.report?.rows.filter((r) => name !== 'on-time' || r.group === group);
-  const columns = now?.report?.columns.filter((c) => c !== 'group') ?? [];
+  const columns = now?.report?.columns.filter((c) => c !== 'group' && (c !== 'branch' || s.moduleOn('branches'))) ?? [];
   const view = url + group;
   const page = at.of === view ? at.page : 1;
   const save = (f: 'csv' | 'xlsx') => {
@@ -79,7 +79,7 @@ export default function ReportsPage() {
           <div className="px-4 pt-2"><Tabs value={name} onChange={setName} items={reports} /></div>
           <div className="flex flex-wrap items-center gap-3 border-b border-line p-4">
             {name !== 'stock' && <PeriodPicker value={period} onChange={setPeriod} />}
-            {name === 'on-time' && <Segmented label="Group by" value={group} onChange={setGroup} items={Object.entries(GROUPS).map(([value, label]) => ({ value: value as keyof typeof GROUPS, label }))} />}
+            {name === 'on-time' && <Segmented label="Group by" value={group} onChange={setGroup} items={Object.entries(GROUPS).filter(([k]) => k !== 'branch' || s.moduleOn('branches')).map(([value, label]) => ({ value: value as keyof typeof GROUPS, label }))} />}
             <p className="text-sm text-muted">{report.about}</p>
           </div>
           <DataTable

@@ -90,7 +90,7 @@ export function TenantPage({ id }: { id: string }) {
                     <Fact label="Plan">{t.plan ? `${t.plan}${priceOf(t) && `, ${priceOf(t)}`}` : 'No plan'}</Fact>
                   </Facts>
                   <ul aria-label="Features" className="mt-5 flex flex-wrap gap-1.5">
-                    {t.features.filter((f) => f.on).map((f) => <li key={f.key}><Badge tone={f.why === 'added' ? 'info' : 'neutral'} dot={false}>{f.name}{f.why === 'added' && ' (added)'}</Badge></li>)}
+                    {t.features.filter((f) => f.on).map((f) => <li key={f.key}><Badge dot={false}>{f.name}</Badge></li>)}
                   </ul>
                 </Panel>
               </>

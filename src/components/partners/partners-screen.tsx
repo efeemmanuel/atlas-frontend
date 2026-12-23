@@ -192,7 +192,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
                 <Fact label="Phone">{c.phone && <TextLink href={`tel:${c.phone}`}>{c.phone}</TextLink>}</Fact>
                 <Fact label="Email">{c.email && <TextLink href={`mailto:${c.email}`}>{c.email}</TextLink>}</Fact>
                 <Fact label="Tax ID">{c.taxId}</Fact>
-                <Fact label="Home branch">{s.branches.find((b) => b.id === c.branchId)?.name}</Fact>
+                <Fact label="Home branch">{s.moduleOn('branches') && s.branches.find((b) => b.id === c.branchId)?.name}</Fact>
                 <Fact label="Notes">{c.notes && <span className="whitespace-pre-line">{c.notes}</span>}</Fact>
               </Facts>
             ) : (
@@ -311,7 +311,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
           <Input label="Email" type="email" {...bind('email')} />
           <Input label="Tax ID" maxLength={50} {...bind('taxId')} />
         </div>
-        {s.branches.length > 0 && (
+        {s.moduleOn('branches') && s.branches.length > 0 && (
           <ListSelect label="Home branch" none="None" help="For filtering only. Every branch can use them." options={s.branches.filter((b) => b.status === 'active' || b.id === c?.branchId).map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />
         )}
         <Textarea label="Notes" maxLength={2000} {...bind('notes')} />

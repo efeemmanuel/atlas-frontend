@@ -1,25 +1,14 @@
 /**
- * What one business gets: its packs (any number), its plan, and changes only for it.
+ * What one business gets: its packs (any number) and its plan. The packs decide the features; to change those, edit the pack.
  * The API works out the features after every change, so what is shown here is what will be saved.
  */
 'use client';
-import { RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { FormSection, Input, Notice, Select, Skeleton, Switch } from '@/components/ui';
+import { Button, FormSection, Input, Notice, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useDebounced } from '@/lib/records';
 import { PackCard } from './pack-card';
 import { Catalog, Plan, priceOf, Resolved, Setup } from './types';
-
-const WHY: Record<Resolved['why'], string> = {
-  pack: 'From its packs',
-  added: 'Added for this business',
-  needed: 'Needed by another feature',
-  removed: 'Switched off for this business',
-  plan: 'In its packs, but not in the plan',
-  needs: 'Something it needs is switched off',
-  none: '',
-};
 
 /** The features a setup gives, kept up to date. The last answer stays while the next one loads. */
 export function usePreview(setup: Setup) {
@@ -42,6 +31,7 @@ export function usePreview(setup: Setup) {
 /** What the business will have, beside the form. */
 export function SetupSummary({ features, setup, catalog }: { features?: Resolved[]; setup: Setup; catalog: Catalog }) {
   const on = features?.filter((f) => f.on) ?? [];
+  const held = features?.filter((f) => f.why === 'plan') ?? [];
   const plan = catalog.plans.find((p) => p.id === setup.planId);
   return (
     <section className="panel p-5">
@@ -49,15 +39,15 @@ export function SetupSummary({ features, setup, catalog }: { features?: Resolved
       <p className="mt-1 text-sm text-muted">{catalog.packs.filter((p) => setup.packIds.includes(p.id)).map((p) => p.name).join(' + ') || 'No pack chosen'}{plan && ` · ${plan.name}`}</p>
       <p aria-live="polite" className="mt-4 text-2xl font-semibold tabular-nums text-fg">{on.length} <span className="text-sm font-normal text-muted">{on.length === 1 ? 'feature' : 'features'}</span></p>
       <ul className="mt-3 flex flex-wrap gap-1.5">{on.map((f) => <li key={f.key} className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-fg">{f.name}</li>)}</ul>
+      {held.length > 0 && <p className="mt-3 text-xs text-muted">In the packs, but not in this plan: {held.map((f) => f.name).join(', ')}.</p>}
     </section>
   );
 }
 
-export function SetupFields({ value, onChange, catalog, features, had }: {
+export function SetupFields({ value, onChange, catalog, had }: {
   value: Setup;
   onChange: (s: Setup) => void;
   catalog: Catalog;
-  features?: Resolved[];
   /** What it had before this form: a retired pack or plan stays in the choices only then. */
   had?: Setup;
 }) {
@@ -66,14 +56,20 @@ export function SetupFields({ value, onChange, catalog, features, had }: {
   const plans = catalog.plans.filter((p) => p.status === 'active' || had?.planId === p.id);
   const plan = plans.find((p) => p.id === value.planId);
   const toggle = (id: string) => set({ packIds: value.packIds.includes(id) ? value.packIds.filter((x) => x !== id) : [...value.packIds, id] });
-  const reset = (key: string) => set({ features: Object.fromEntries(Object.entries(value.features).filter(([k]) => k !== key)) });
+  const own = catalog.features.filter((f) => f.key in value.features);
 
   return (
     <>
-      <FormSection title="Sector packs" hint="Choose one or more. Their features are put together, and one in both counts once.">
+      <FormSection title="Sector packs" hint="Each pack brings its own features. Choose one or more. To change what a pack holds, edit it under Sector packs.">
         <div role="group" aria-label="Sector packs" className="grid gap-4 sm:grid-cols-2">
           {packs.map((p, i) => <PackCard key={p.id} pack={p} index={i} features={catalog.features} selected={value.packIds.includes(p.id)} onToggle={() => toggle(p.id)} />)}
         </div>
+        {own.length > 0 && (
+          <Notice tone="info" title="This business doesn't match its packs">
+            <p>It kept its own settings for {own.map((f) => f.name).join(', ')}, from when a pack changed for new businesses only or from before packs.</p>
+            <div className="mt-2"><Button size="sm" variant="secondary" onClick={() => set({ features: {} })}>Use its packs only</Button></div>
+          </Notice>
+        )}
       </FormSection>
 
       <FormSection title="Plan" hint="The price, the limits, and which features may be used.">
@@ -88,19 +84,6 @@ export function SetupFields({ value, onChange, catalog, features, had }: {
           <Limit label="Branches" name="maxBranches" value={value} plan={plan} onChange={onChange} />
           {plan && <Input label={`Own price (${plan.currency})`} type="number" min={0} step="0.01" inputMode="decimal" placeholder={`${plan.price}`} help="Leave empty for the plan's price." value={value.limits.price ?? ''} onChange={(e) => set({ limits: { ...value.limits, price: e.target.value === '' ? undefined : Number(e.target.value) } })} />}
         </div>
-      </FormSection>
-
-      <FormSection title="Features" hint="Change any of them for this business only. That always wins over its packs and plan.">
-        {!features ? <Skeleton className="h-64 w-full" /> : (
-          <ul className="divide-y divide-line">
-            {features.map((f) => (
-              <li key={f.key} className="py-3">
-                <Switch label={f.name} help={WHY[f.why] || undefined} checked={f.on} onChange={(on) => set({ features: { ...value.features, [f.key]: on } })} />
-                {f.key in value.features && <button type="button" onClick={() => reset(f.key)} className="mt-1 inline-flex items-center gap-1 rounded text-xs font-medium text-fg underline decoration-brand decoration-2 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand"><RotateCcw aria-hidden className="h-3 w-3" /> Undo this change<span className="sr-only"> to {f.name}</span></button>}
-              </li>
-            ))}
-          </ul>
-        )}
       </FormSection>
     </>
   );
