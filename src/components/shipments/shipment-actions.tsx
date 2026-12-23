@@ -1,0 +1,302 @@
+/** The steps a shipment can take from its current status, each with its own short form. */
+'use client';
+import { Copy } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Button, Dialog, FormDialog, Input, Notice, Option, SearchSelect, Segmented, Select, Skeleton, Textarea, useToast } from '@/components/ui';
+import { Driver, Vehicle } from '@/components/fleet/types';
+import { locationsUrl, toPlace } from '@/components/stock/pickers';
+import { api } from '@/lib/api';
+import { daysBack, when } from '@/lib/format';
+import { text, useForm, useSave } from '@/lib/records';
+import { useSession } from '@/lib/session';
+import { driverCount } from './proof';
+import { Quantities, QuantityRow, useQuantities } from './quantities';
+import { FullShipment, ShipmentReason } from './types';
+
+export const LABELS = {
+  assign: 'Assign',
+  reassign: 'Change who carries it',
+  ready: 'Mark ready',
+  dispatch: 'Dispatch',
+  'in-transit': 'Mark in transit',
+  receiverLink: 'Receiver link',
+  driverLink: 'Driver link',
+  deliver: 'Mark delivered',
+  fail: 'Delivery failed',
+  retry: 'Try again',
+  return: 'Return goods',
+  delay: 'Delay reason',
+  cancel: 'Cancel shipment',
+};
+export type Action = keyof typeof LABELS;
+
+/** The main next step, and the others for the More menu. The API has the last word on each. */
+export function actionsFor(x: FullShipment, can: { manage: boolean; links: boolean }): { main?: Action; more: Action[] } {
+  const delay: Action[] = (x.late || x.onTime === false) && can.manage ? ['delay'] : [];
+  const link: Action[] = can.links ? ['driverLink'] : [];
+  const manage = (...a: Action[]) => (can.manage ? a : []);
+  switch (x.status) {
+    case 'draft':
+      return { main: manage('assign')[0], more: manage('cancel') };
+    case 'assigned':
+      return { main: manage('dispatch')[0], more: [...link, ...manage('ready', 'reassign'), ...delay, ...manage('cancel')] };
+    case 'ready':
+      return { main: manage('dispatch')[0], more: [...link, ...manage('reassign'), ...delay, ...manage('cancel')] };
+    case 'dispatched':
+    case 'in_transit': {
+      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...manage('deliver'), ...link, ...(x.status === 'dispatched' ? manage('in-transit') : []), ...delay, ...manage('fail')];
+      return { main: all[0], more: all.slice(1) };
+    }
+    case 'delivery_failed':
+      // A transfer that comes back is received on the transfer itself.
+      return { main: manage('retry')[0], more: [...(x.orderId ? manage('return') : []), ...delay] };
+    default:
+      return { more: delay };
+  }
+}
+
+interface Props {
+  shipment: FullShipment;
+  onClose: () => void;
+  onDone: () => void;
+}
+
+export function ActionDialog({ action, rows, delayReasons, ...p }: Props & { action: Action; rows: QuantityRow[]; delayReasons: ShipmentReason[] }) {
+  switch (action) {
+    case 'assign':
+    case 'reassign':
+      return <AssignDialog {...p} />;
+    case 'driverLink':
+      return <LinkDialog role="driver" {...p} />;
+    case 'receiverLink':
+      return <LinkDialog role="receiver" {...p} />;
+    case 'dispatch':
+      return <DispatchDialog rows={rows} {...p} />;
+    case 'deliver':
+      return <DeliverDialog rows={rows} reasons={delayReasons} {...p} />;
+    case 'fail':
+      return <FailDialog {...p} />;
+    case 'return':
+      return <ReturnDialog {...p} />;
+    case 'delay':
+      return <DelayDialog reasons={delayReasons} {...p} />;
+    default:
+      return <NoteDialog action={action} {...p} />;
+  }
+}
+
+/** Posts one step, says so, and closes. */
+function useStep({ shipment, onDone }: Props) {
+  const toast = useToast();
+  const save = useSave();
+  const post = (path: string, body: object, said: string) =>
+    save.run(async () => {
+      await api(`/shipments/${shipment.id}/${path}`, { method: 'POST', body });
+      toast(`${shipment.number} ${said}.`);
+      onDone();
+    });
+  return { ...save, post };
+}
+
+const NOTES = {
+  ready: { title: 'Mark ready?', text: 'The goods are packed and waiting to leave.', said: 'is ready' },
+  'in-transit': { title: 'Mark in transit?', text: 'The goods are on the road.', said: 'is in transit' },
+  retry: { title: 'Try the delivery again?', text: 'The goods are still on the vehicle and go back on the road.', said: 'is back in transit' },
+  cancel: { title: 'Cancel this shipment?', text: "The goods haven't left. An order keeps its reserved stock and can go on another shipment. This can't be undone.", said: 'cancelled' },
+};
+
+function NoteDialog({ action, ...p }: Props & { action: keyof typeof NOTES }) {
+  const { busy, error, post } = useStep(p);
+  const [note, setNote] = useState('');
+  const n = NOTES[action];
+  return (
+    <FormDialog title={n.title} submitLabel={LABELS[action]} danger={action === 'cancel'} onClose={p.onClose} onSubmit={() => post(action, { note: text(note) }, n.said)} busy={busy} error={error}>
+      <p className="text-sm text-muted">{n.text}</p>
+      <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+    </FormDialog>
+  );
+}
+
+function AssignDialog(p: Props) {
+  const s = useSession();
+  const x = p.shipment;
+  const { busy, error, post } = useStep(p);
+  const ownPossible = s.can('drivers.view') && s.can('vehicles.view');
+  const [free, setFree] = useState<{ drivers: Driver[]; vehicles: Vehicle[] }>();
+  const [loadError, setLoadError] = useState('');
+  const { f, set, bind } = useForm({
+    provision: (ownPossible ? (x.provision ?? 'internal') : 'external') as 'internal' | 'external',
+    driverId: x.driverId ?? '',
+    vehicleId: x.vehicleId ?? '',
+    providerName: x.providerName ?? '',
+    providerContact: x.providerContact ?? '',
+    providerReference: x.providerReference ?? '',
+  });
+  // Licence and documents must be valid on the day it's delivered, or today if that has passed.
+  const today = daysBack(0);
+  const date = x.expectedDeliveryFrom && x.expectedDeliveryFrom > today ? x.expectedDeliveryFrom : today;
+  useEffect(() => {
+    if (ownPossible) Promise.all([api(`/drivers/assignable?date=${date}`), api(`/vehicles/assignable?date=${date}`)]).then(([drivers, vehicles]) => setFree({ drivers, vehicles }), (e) => setLoadError(e.message));
+  }, [ownPossible, date]);
+  const branch = (id: string) => (s.branches.length > 1 ? ` · ${s.branches.find((b) => b.id === id)?.name ?? ''}` : '');
+  // Someone assigned earlier who can't take the trip any more must be picked again.
+  const pick = (id: string, list: { id: string }[]) => (list.some((i) => i.id === id) ? id : '');
+
+  const save = () =>
+    f.provision === 'internal'
+      ? post('assign', { provision: 'internal', driverId: pick(f.driverId, free!.drivers), vehicleId: pick(f.vehicleId, free!.vehicles) }, 'assigned')
+      : post('assign', { provision: 'external', providerName: f.providerName, providerContact: text(f.providerContact), providerReference: text(f.providerReference) }, 'assigned');
+
+  return (
+    <FormDialog title={`Who carries ${x.number}?`} submitLabel="Assign" onClose={p.onClose} onSubmit={save} busy={busy} error={error || loadError}>
+      {ownPossible && <Segmented label="Carried by" value={f.provision} onChange={(provision) => set({ provision })} items={[{ value: 'internal', label: 'Our driver' }, { value: 'external', label: 'Transport company' }]} />}
+      {f.provision === 'internal' && !free && !loadError && <Skeleton className="h-24 w-full" />}
+      {f.provision === 'internal' && free && (
+        <>
+          <Select label="Driver" required {...bind('driverId')} value={pick(f.driverId, free.drivers)} help={free.drivers.length ? undefined : 'No driver is free with a valid licence'}>
+            <option value="" disabled>Choose…</option>
+            {free.drivers.map((d) => <option key={d.id} value={d.id}>{d.fullName}{branch(d.branchId)}</option>)}
+          </Select>
+          <Select label="Vehicle" required {...bind('vehicleId')} value={pick(f.vehicleId, free.vehicles)} help={free.vehicles.length ? undefined : 'No vehicle is free with all its documents valid'}>
+            <option value="" disabled>Choose…</option>
+            {free.vehicles.map((v) => <option key={v.id} value={v.id}>{v.registrationNumber}{branch(v.branchId)}</option>)}
+          </Select>
+        </>
+      )}
+      {f.provision === 'external' && (
+        <>
+          <Input label="Transport company" required maxLength={150} {...bind('providerName')} />
+          <Input label="Contact" maxLength={150} {...bind('providerContact')} />
+          <Input label="Their reference" maxLength={100} {...bind('providerReference')} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+function DispatchDialog({ rows, ...p }: Props & { rows: QuantityRow[] }) {
+  const s = useSession();
+  const { busy, error, setError, post } = useStep(p);
+  // Undefined while loading, null when the driver hasn't counted: then it starts from what was planned.
+  const [count, setCount] = useState<Record<string, number> | null>();
+  const q = useQuantities(rows, count ?? {});
+  useEffect(() => {
+    api(`/shipments/${p.shipment.id}/proof`).then((r) => setCount(driverCount(r.custody) ?? null), (e) => { setError(e.message); setCount(null); });
+  }, [p.shipment.id, setError]);
+  return (
+    <FormDialog title={`Dispatch ${p.shipment.number}?`} submitLabel="Dispatch" onClose={p.onClose} onSubmit={() => post('dispatch', { lines: q.lines() }, 'dispatched')} busy={busy || count === undefined} error={error}>
+      <p className="text-sm text-muted">Check what was loaded. {s.moduleOn('inventory') ? "The goods leave stock now. This can't be undone." : "This can't be undone."}</p>
+      {count && rows.some((r) => count[r.id] !== undefined && count[r.id] !== r.expected) && <Notice tone="warn">The driver counted a different amount from the plan. Their count is filled in below.</Notice>}
+      {count === undefined ? <Skeleton className="h-16 w-full" /> : <Quantities value={q} what="Loaded" />}
+    </FormDialog>
+  );
+}
+
+function ReasonSelect({ reasons, value, onChange }: { reasons: ShipmentReason[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <Select label="Reason" required value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="" disabled>Choose…</option>
+      {reasons.filter((r) => r.isActive).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+    </Select>
+  );
+}
+
+function DeliverDialog({ rows, reasons, ...p }: Props & { rows: QuantityRow[]; reasons: ShipmentReason[] }) {
+  const { busy, error, post } = useStep(p);
+  const q = useQuantities(rows);
+  const [reasonId, setReasonId] = useState('');
+  const [note, setNote] = useState('');
+  const late = p.shipment.late && !p.shipment.delayReasonId;
+  return (
+    <FormDialog title={`${p.shipment.number} delivered?`} submitLabel="Mark delivered" onClose={p.onClose} onSubmit={() => post('deliver', { lines: q.lines(), ...(late && { delayReasonId: reasonId, delayNote: text(note) }) }, 'delivered')} busy={busy} error={error}>
+      <p className="text-sm text-muted">Enter what the receiver accepted. This can&apos;t be undone.</p>
+      <Quantities value={q} what="Delivered" />
+      {late && (
+        <>
+          <Notice tone="warn">This delivery is late. Say why.</Notice>
+          <ReasonSelect reasons={reasons} value={reasonId} onChange={setReasonId} />
+          <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+function FailDialog(p: Props) {
+  const { busy, error, setError, post } = useStep(p);
+  const [reasons, setReasons] = useState<ShipmentReason[]>([]);
+  const [reasonId, setReasonId] = useState('');
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    api('/shipment-reasons?kind=failure').then(setReasons, (e) => setError(e.message));
+  }, [setError]);
+  return (
+    <FormDialog title="Delivery failed?" submitLabel="Record failure" danger onClose={p.onClose} onSubmit={() => post('fail', { reasonId, note: text(note) }, 'marked failed')} busy={busy} error={error}>
+      <p className="text-sm text-muted">The goods stay on the vehicle. Next you can try again{p.shipment.orderId ? ' or return them' : ''}.</p>
+      <ReasonSelect reasons={reasons} value={reasonId} onChange={setReasonId} />
+      <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+    </FormDialog>
+  );
+}
+
+function DelayDialog({ reasons, ...p }: Props & { reasons: ShipmentReason[] }) {
+  const { busy, error, post } = useStep(p);
+  const [reasonId, setReasonId] = useState(p.shipment.delayReasonId ?? '');
+  const [note, setNote] = useState(p.shipment.delayNote ?? '');
+  return (
+    <FormDialog title={`Why is ${p.shipment.number} late?`} submitLabel="Save reason" onClose={p.onClose} onSubmit={() => post('delay-reason', { reasonId, note: text(note) }, 'delay reason saved')} busy={busy} error={error}>
+      <ReasonSelect reasons={reasons} value={reasonId} onChange={setReasonId} />
+      <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+    </FormDialog>
+  );
+}
+
+function ReturnDialog(p: Props) {
+  const s = useSession();
+  const { busy, error, post } = useStep(p);
+  const canStock = s.moduleOn('inventory') && s.can('locations.view');
+  const [to, setTo] = useState<'stock' | 'off'>(canStock ? 'stock' : 'off');
+  const [location, setLocation] = useState<Option | null>(null);
+  const [note, setNote] = useState('');
+  return (
+    <FormDialog title="Return the goods?" submitLabel="Return goods" danger={to === 'off'} onClose={p.onClose} onSubmit={() => post('return', { ...(to === 'stock' ? { locationId: location?.id } : { writeOff: true }), note: text(note) }, 'returned')} busy={busy} error={error}>
+      {canStock && <Segmented label="Where to" value={to} onChange={setTo} items={[{ value: 'stock', label: 'Back into stock' }, { value: 'off', label: 'Write off' }]} />}
+      <p className="text-sm text-muted">{to === 'stock' ? "Everything that was loaded goes back into stock. This can't be undone." : "The goods are lost or spoiled; nothing goes back into stock. This can't be undone."}</p>
+      {to === 'stock' && <SearchSelect label="Location" required placeholder="Search locations" value={location} onChange={setLocation} url={locationsUrl('', true)} toOption={toPlace} />}
+      <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+    </FormDialog>
+  );
+}
+
+const LINK_TEXT = {
+  driver: 'The driver opens it on a phone, without signing in, to check the load and hand the goods over.',
+  receiver: 'The receiver opens it on a phone, without signing in, to confirm what arrived. That marks the shipment delivered.',
+};
+
+/** The API shows a link only once, when it is made. */
+function LinkDialog({ role, shipment, onClose }: Props & { role: 'driver' | 'receiver' }) {
+  const s = useSession();
+  const { busy, error, run } = useSave();
+  const [link, setLink] = useState<{ url: string; expiresAt: string }>();
+  const [copied, setCopied] = useState('');
+  const create = () => run(async () => setLink(await api(`/shipments/${shipment.id}/links`, { method: 'POST', body: { role } })));
+  const copy = () => navigator.clipboard.writeText(link!.url).then(() => setCopied('Copied'), () => setCopied('Select the link and copy it'));
+
+  if (!link)
+    return (
+      <FormDialog title={`${role === 'driver' ? 'Driver' : 'Receiver'} link for ${shipment.number}`} submitLabel="Create link" onClose={onClose} onSubmit={create} busy={busy} error={error}>
+        <p className="text-sm text-muted">{LINK_TEXT[role]}</p>
+        <p className="text-sm text-muted">A new link closes any earlier {role} link for this shipment.</p>
+      </FormDialog>
+    );
+  return (
+    <Dialog open onClose={onClose} title="Link ready" footer={<Button variant="secondary" onClick={onClose}>Done</Button>}>
+      <Notice tone="warn">Copy it now: it isn&apos;t shown again. Anyone with the link can use it, so send it only to the {role}.</Notice>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1"><Input label="Link" readOnly value={link.url} onFocus={(e) => e.target.select()} /></div>
+        <Button icon={<Copy className="h-4 w-4" />} onClick={copy}>Copy</Button>
+      </div>
+      <p role="status" className="text-xs text-muted">{copied ? `${copied}. ` : ''}Works until {when(link.expiresAt, s.branding.timezone)}.</p>
+    </Dialog>
+  );
+}

@@ -16,6 +16,16 @@ export function when(t: string, timeZone?: string) {
 export function day(d: string) {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
 }
+/** A moment as a datetime-local input shows it (YYYY-MM-DDTHH:mm), in the business's timezone. */
+export function toLocalInput(t: string, timeZone?: string) {
+  return new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone }).format(new Date(t)).replace(' ', 'T');
+}
+/** The other way: what was typed in a datetime-local input, read in the business's timezone. */
+export function fromLocalInput(v: string, timeZone?: string) {
+  const asUtc = Date.parse(`${v}:00Z`);
+  const offset = Date.parse(`${toLocalInput(new Date(asUtc).toISOString(), timeZone)}:00Z`) - asUtc;
+  return new Date(asUtc - offset).toISOString();
+}
 /** A change in stock with its sign: "+5", "-3". */
 export function signed(n: number) {
   return `${n > 0 ? '+' : ''}${num(n)}`;

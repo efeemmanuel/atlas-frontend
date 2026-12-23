@@ -1,5 +1,6 @@
 /** One order in a Drawer: customer, delivery, lines, history. Drafts can be confirmed and edited; open orders cancelled. */
 'use client';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Badge, Button, Confirm, Dialog, Drawer, Fact, Facts, Notice, Skeleton, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -12,6 +13,7 @@ type Names = Record<string, Named | null>;
 
 export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: string; canWrite: boolean; onClose: () => void; onChanged: () => void; onEdit: (o: FullOrder, products: Names, locations: Names) => void }) {
   const s = useSession();
+  const router = useRouter();
   const toast = useToast();
   const [o, setOrder] = useState<FullOrder>();
   const [loadError, setLoadError] = useState('');
@@ -50,6 +52,7 @@ export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: 
 
   const draft = o?.status === 'draft';
   const canCancel = !!o && s.can('orders.cancel') && ['draft', 'confirmed', 'processing'].includes(o.status) && o.lines.every((l) => l.quantityDelivered === 0);
+  const canShip = !!o && s.moduleOn('shipments') && s.can('shipments.manage') && ['confirmed', 'processing', 'partially_fulfilled'].includes(o.status) && o.lines.some((l) => l.quantity > l.quantityShipped);
   // Editing starts once every name is loaded, so the form can show them.
   const namesReady = !!o && o.lines.every((l) => l.productId in products && (!l.shipFromLocationId || !s.moduleOn('locations') || !s.can('locations.view') || l.shipFromLocationId in locations));
   const nameOf = (names: Names, key: string) => (key in names ? names[key]?.name : undefined);
@@ -66,6 +69,7 @@ export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: 
             <Button variant="secondary" onClick={onClose}>Close</Button>
             {draft && canWrite && <Button variant="secondary" disabled={!namesReady} onClick={() => onEdit(o, products, locations)}>Edit</Button>}
             {draft && s.can('orders.create') && <Button onClick={() => ask('confirm')}>Confirm order</Button>}
+            {canShip && <Button onClick={() => router.push(`/shipments?order=${o.id}`)}>Create shipment</Button>}
           </>
         }
       >

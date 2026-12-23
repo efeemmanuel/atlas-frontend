@@ -47,7 +47,7 @@ export interface FullOrder extends Order {
 }
 
 /** The expected delivery dates in words. */
-export function period(o: Order) {
+export function period(o: Pick<Order, 'expectedDeliveryFrom' | 'expectedDeliveryTo'>) {
   const { expectedDeliveryFrom: from, expectedDeliveryTo: to } = o;
   if (from && to) return from === to ? day(from) : `${day(from)} – ${day(to)}`;
   if (from) return `From ${day(from)}`;
