@@ -30,7 +30,7 @@ export function Notice({ tone = 'bad', title, children }: { tone?: Tone; title?:
 /** Status labels. Statuses from the API map to tones in one place. */
 const STATUS_TONE: Record<string, Tone> = {
   delivered: 'ok', fulfilled: 'ok', received: 'ok', posted: 'ok', confirmed: 'info', active: 'ok', available: 'ok', applied: 'ok',
-  in_transit: 'brand', dispatched: 'brand', on_trip: 'brand', ready: 'info', assigned: 'info', partially_fulfilled: 'warn',
+  in_transit: 'brand', dispatched: 'brand', on_trip: 'brand', ready: 'info', processing: 'brand', assigned: 'info', partially_fulfilled: 'warn',
   draft: 'neutral', pending: 'neutral', open: 'warn', recount: 'bad', awaiting_check: 'warn', in_maintenance: 'warn',
   delivery_failed: 'bad', failed: 'bad', cancelled: 'neutral', voided: 'neutral', rejected: 'bad', inactive: 'neutral', retired: 'neutral',
   critical: 'bad', warning: 'warn', info: 'info',

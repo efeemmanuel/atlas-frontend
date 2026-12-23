@@ -2,11 +2,23 @@
 export function money(n: number, currency = 'NGN') {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency, notation: Math.abs(n) >= 1e7 ? 'compact' : 'standard', maximumFractionDigits: Math.abs(n) >= 1e7 ? 1 : 0 }).format(n);
 }
+/** Money to the kobo, for prices and order totals (money() rounds, for headline figures). */
+export function exactMoney(n: number, currency = 'NGN') {
+  return new Intl.NumberFormat('en-NG', { style: 'currency', currency, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+}
 export function num(n: number) {
   return new Intl.NumberFormat('en-NG').format(n);
 }
 export function when(t: string, timeZone?: string) {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(t));
+}
+/** A plain date from the API (YYYY-MM-DD), which has no timezone. */
+export function day(d: string) {
+  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+}
+/** Today in the business's timezone, as YYYY-MM-DD. */
+export function todayIn(timeZone?: string) {
+  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date());
 }
 export function ago(t: string) {
   const s = (Date.now() - new Date(t).getTime()) / 1000;
@@ -33,4 +45,9 @@ export function previous(from: string, to: string) {
 /** today minus n days, as YYYY-MM-DD */
 export function daysBack(n: number) {
   return new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+}
+/** An address on one line: "Main shop: 14 Allen Avenue, Ikeja, Lagos". */
+export function addressLine(a: { label?: string | null; line1?: string | null; line2?: string | null; city?: string | null; state?: string | null }) {
+  const place = [a.line1, a.line2, a.city, a.state].filter(Boolean).join(', ');
+  return a.label ? `${a.label}: ${place}` : place;
 }

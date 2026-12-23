@@ -1,6 +1,8 @@
 /** Data table: one look for every list. Rows can be clicked; empty and loading states are built in. */
 'use client';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ReactNode } from 'react';
+import { Button } from './button';
 import { EmptyState, Skeleton } from './feedback';
 
 export interface Column<T> {
@@ -45,5 +47,20 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, loading, empty
       </table>
       {!loading && rows && rows.length === 0 && (empty ?? <EmptyState title="Nothing here yet" />)}
     </div>
+  );
+}
+
+/** Page controls under a table. Hidden when everything fits on one page. */
+export function Pager({ page, limit, total, onChange }: { page: number; limit: number; total: number; onChange: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / limit));
+  if (pages === 1 && page === 1) return null;
+  return (
+    <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-muted">
+      <span>Page {page} of {pages} · {total} in total</span>
+      <span className="flex gap-1">
+        <Button variant="secondary" size="icon" aria-label="Previous page" disabled={page <= 1} onClick={() => onChange(page - 1)} icon={<ChevronLeft className="h-4 w-4" />} />
+        <Button variant="secondary" size="icon" aria-label="Next page" disabled={page >= pages} onClick={() => onChange(page + 1)} icon={<ChevronRight className="h-4 w-4" />} />
+      </span>
+    </nav>
   );
 }

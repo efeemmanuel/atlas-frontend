@@ -144,7 +144,6 @@ body {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   backdrop-filter: blur(var(--blur)) saturate(1.4);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4);
 }
 
 /* Animations follow the business switch (html.no-motion) and the device's reduced-motion setting. */

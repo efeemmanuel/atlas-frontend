@@ -22,6 +22,7 @@ interface Branch {
   id: string;
   code: string;
   name: string;
+  status: 'active' | 'inactive';
 }
 interface Session {
   user: { id: string; fullName: string; email: string; isOwner: boolean };

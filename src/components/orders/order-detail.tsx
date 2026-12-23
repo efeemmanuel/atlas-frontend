@@ -1,0 +1,154 @@
+/** One order in a Drawer: customer, delivery, lines, history. Drafts can be confirmed and edited; open orders cancelled. */
+'use client';
+import { ReactNode, useEffect, useState } from 'react';
+import { Badge, Button, Confirm, Dialog, Drawer, Notice, Skeleton, Textarea, useToast } from '@/components/ui';
+import { api } from '@/lib/api';
+import { addressLine, day, exactMoney, num, when, words } from '@/lib/format';
+import { useRecords, useSave } from '@/lib/records';
+import { useSession } from '@/lib/session';
+import { FullOrder, Named, period } from './types';
+
+type Names = Record<string, Named | null>;
+
+export function OrderDetail({ id, canWrite, onClose, onChanged, onEdit }: { id: string; canWrite: boolean; onClose: () => void; onChanged: () => void; onEdit: (o: FullOrder, products: Names, locations: Names) => void }) {
+  const s = useSession();
+  const toast = useToast();
+  const [o, setOrder] = useState<FullOrder>();
+  const [loadError, setLoadError] = useState('');
+  const [stock, setStock] = useState<Record<string, { available: number | null; enough: boolean }>>({});
+  const [asking, setAsking] = useState<'confirm' | 'cancel' | null>(null);
+  const [reason, setReason] = useState('');
+  const { busy, error, setError, run } = useSave();
+
+  useEffect(() => {
+    api(`/orders/${id}`).then(setOrder, (e) => setLoadError(e.message));
+  }, [id]);
+
+  const customers = useRecords<Named>('/partners', s.can('partners.view') ? [o?.customerPartnerId] : []);
+  const products = useRecords<Named>('/products', s.can('products.view') ? (o?.lines ?? []).map((l) => l.productId) : []);
+  const locations = useRecords<Named>('/locations', s.moduleOn('locations') && s.can('locations.view') ? (o?.lines ?? []).map((l) => l.shipFromLocationId) : []);
+
+  // Before confirming, show whether each line's warehouse has enough.
+  const checkStock = o?.status === 'draft' && s.moduleOn('inventory');
+  useEffect(() => {
+    if (!checkStock) return;
+    api(`/orders/${id}/availability`).then((r) => setStock(Object.fromEntries(r.lines.map((l: any) => [l.lineId, l]))), () => null);
+  }, [checkStock, id]);
+
+  const change = (action: 'confirm' | 'cancel') =>
+    run(async () => {
+      setOrder(await api(`/orders/${id}/${action}`, { method: 'POST', body: action === 'cancel' ? { reason: reason.trim() } : undefined }));
+      toast(`${o!.number} ${action === 'cancel' ? 'cancelled' : 'confirmed'}.`);
+      setAsking(null);
+      onChanged();
+    });
+  const ask = (what: 'confirm' | 'cancel') => {
+    setError('');
+    setReason('');
+    setAsking(what);
+  };
+
+  const draft = o?.status === 'draft';
+  const canCancel = !!o && s.can('orders.cancel') && ['draft', 'confirmed', 'processing'].includes(o.status) && o.lines.every((l) => l.quantityDelivered === 0);
+  // Editing starts once every name is loaded, so the form can show them.
+  const namesReady = !!o && o.lines.every((l) => l.productId in products && (!l.shipFromLocationId || !s.moduleOn('locations') || !s.can('locations.view') || l.shipFromLocationId in locations));
+  const nameOf = (names: Names, key: string) => (key in names ? names[key]?.name : undefined);
+
+  return (
+    <>
+      <Drawer
+        open
+        onClose={onClose}
+        title={o?.number ?? 'Order'}
+        footer={
+          <>
+            {canCancel && <div className="mr-auto"><Button variant="ghost" onClick={() => ask('cancel')}>Cancel order</Button></div>}
+            <Button variant="secondary" onClick={onClose}>Close</Button>
+            {draft && canWrite && <Button variant="secondary" disabled={!namesReady} onClick={() => onEdit(o, products, locations)}>Edit</Button>}
+            {draft && s.can('orders.create') && <Button onClick={() => ask('confirm')}>Confirm order</Button>}
+          </>
+        }
+      >
+        {loadError && <Notice>{loadError}</Notice>}
+        {!o && !loadError && [1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
+        {o && (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <Badge status={o.status}>{words(o.status)}</Badge>
+              <span className="text-xl font-semibold text-fg">{exactMoney(o.total, o.currency)}</span>
+            </div>
+            {o.cancelReason && <Notice tone="neutral" title="Cancelled">{o.cancelReason}</Notice>}
+            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+              {s.can('partners.view') && <Fact label="Customer">{nameOf(customers, o.customerPartnerId) ?? '—'}</Fact>}
+              {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === o.branchId)?.name ?? '—'}</Fact>}
+              <Fact label="Order date">{day(o.orderDate)}</Fact>
+              <Fact label="Expected delivery">{period(o)}</Fact>
+              <Fact label="Deliver to">{addressLine(o.deliveryAddress)}</Fact>
+              <Fact label="Delivery contact">{[o.deliveryContactName, o.deliveryContactPhone].filter(Boolean).join(' · ') || '—'}</Fact>
+              {o.customerReference && <Fact label="Customer reference">{o.customerReference}</Fact>}
+              {o.note && <Fact label="Note">{o.note}</Fact>}
+            </dl>
+
+            <section className="border-t border-line pt-4">
+              <h3 className="mb-2 text-sm font-semibold text-fg">Products</h3>
+              <ul className="divide-y divide-line text-sm">
+                {o.lines.map((l) => {
+                  const unit = products[l.productId]?.unitCode ?? '';
+                  const from = l.shipFromLocationId && nameOf(locations, l.shipFromLocationId);
+                  const held = checkStock ? stock[l.id] : undefined;
+                  return (
+                    <li key={l.id} className="flex justify-between gap-4 py-3">
+                      <div className="min-w-0">
+                        <p className="font-medium text-fg">{nameOf(products, l.productId) ?? `Line ${l.lineNumber}`}</p>
+                        <p className="text-xs text-muted">{num(l.quantity)} {unit} × {exactMoney(l.unitPrice, o.currency)}{from && ` · from ${from}`}</p>
+                        {held?.available != null && <p className={`text-xs ${held.enough ? 'text-ok' : 'text-bad'}`}>{num(held.available)} {unit} available</p>}
+                        {l.quantityShipped > 0 && <p className="text-xs text-muted">{num(l.quantityShipped)} shipped · {num(l.quantityDelivered)} delivered</p>}
+                      </div>
+                      <span className="shrink-0 tabular-nums text-fg">{exactMoney(l.lineTotal, o.currency)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            <section className="border-t border-line pt-4">
+              <h3 className="mb-3 text-sm font-semibold text-fg">History</h3>
+              <ol className="space-y-3 text-sm">
+                {o.history.map((h) => (
+                  <li key={h.id} className="flex items-start justify-between gap-3">
+                    <div><Badge status={h.toStatus}>{words(h.toStatus)}</Badge>{h.note && <p className="mt-1 text-xs text-muted">{h.note}</p>}</div>
+                    <span className="shrink-0 text-xs text-muted">{when(h.changedAt, s.branding.timezone)}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </>
+        )}
+      </Drawer>
+
+      <Confirm open={asking === 'confirm'} onClose={() => setAsking(null)} onConfirm={() => change('confirm')} title={`Confirm ${o?.number}?`} confirmLabel="Confirm order" busy={busy}>
+        <p>{s.moduleOn('inventory') ? "This reserves the stock. The order can't be edited afterwards." : "The order can't be edited afterwards."}</p>
+        {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+      </Confirm>
+      <Dialog
+        open={asking === 'cancel'}
+        onClose={() => setAsking(null)}
+        title={`Cancel ${o?.number}?`}
+        footer={<><Button variant="secondary" onClick={() => setAsking(null)}>Keep order</Button><Button variant="danger" busy={busy} onClick={() => change('cancel')}>Cancel order</Button></>}
+      >
+        {error && <Notice>{error}</Notice>}
+        <p className="text-sm text-muted">{s.moduleOn('inventory') && !draft ? "Its reserved stock is released. This can't be undone." : "This can't be undone."}</p>
+        <Textarea label="Reason" required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </Dialog>
+    </>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="mt-0.5 break-words text-fg">{children}</dd>
+    </div>
+  );
+}

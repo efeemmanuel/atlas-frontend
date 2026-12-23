@@ -5,15 +5,28 @@
 'use client';
 import { X } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from './button';
 
+/** Open overlays, oldest first. Escape closes only the newest, so a dialog over a drawer closes alone. */
+const layers: symbol[] = [];
+
 function useEscape(open: boolean, onClose: () => void) {
+  const latest = useRef(onClose);
+  useEffect(() => {
+    latest.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const me = Symbol();
+    layers.push(me);
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && layers.at(-1) === me && latest.current();
     document.addEventListener('keydown', k);
-    return () => document.removeEventListener('keydown', k);
-  }, [open, onClose]);
+    return () => {
+      document.removeEventListener('keydown', k);
+      layers.splice(layers.indexOf(me), 1);
+    };
+  }, [open]);
 }
 
 function useFocusIn(open: boolean) {
@@ -21,7 +34,7 @@ function useFocusIn(open: boolean) {
   useEffect(() => {
     if (!open || !ref.current) return;
     const before = document.activeElement as HTMLElement | null;
-    const first = ref.current.querySelector<HTMLElement>('input,select,textarea,button:not([data-close])');
+    const first = ref.current.querySelector<HTMLElement>('input:enabled,select:enabled,textarea:enabled,button:enabled:not([data-close])');
     (first ?? ref.current).focus();
     return () => before?.focus();
   }, [open]);
@@ -32,7 +45,8 @@ export function Dialog({ open, onClose, title, children, footer, width = 'max-w-
   useEscape(open, onClose);
   const ref = useFocusIn(open);
   if (!open) return null;
-  return (
+  // Drawn on <body>: inside a frosted panel, "fixed" would be trapped in that panel.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`panel rise relative w-full ${width} !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-6 outline-none`}>
@@ -43,7 +57,8 @@ export function Dialog({ open, onClose, title, children, footer, width = 'max-w-
         <div className="space-y-4">{children}</div>
         {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
