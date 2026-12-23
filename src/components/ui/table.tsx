@@ -23,42 +23,89 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
   const open = rowHref
     ? (r: T, e: { ctrlKey: boolean; metaKey: boolean }) => (e.ctrlKey || e.metaKey ? window.open(rowHref(r), '_blank') : router.push(rowHref(r)))
     : onRowClick;
+  // On phones each row is a card: the first column is its title, a status-like last column sits top right.
+  const [first, ...rest] = columns;
+  const corner = rest.length > 1 && /status/i.test(rest[rest.length - 1].key) ? rest[rest.length - 1] : null;
+  const body = corner ? rest.slice(0, -1) : rest;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-line text-left text-xs font-medium uppercase tracking-wide text-muted">
-            {columns.map((c) => (
-              <th key={c.key} scope="col" className={`whitespace-nowrap px-4 py-3 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {loading &&
-            Array.from({ length: 5 }).map((_, i) => (
-              <tr key={i} className="border-b border-line/60">
-                {columns.map((c) => <td key={c.key} className="px-4 py-3"><Skeleton className="h-4 w-3/4" /></td>)}
-              </tr>
-            ))}
-          {!loading &&
-            rows?.map((r) => (
-              <tr
-                key={rowKey(r)}
-                onClick={open ? (e) => open(r, e) : undefined}
-                onKeyDown={onRowClick ? (e) => e.key === 'Enter' && onRowClick(r) : undefined}
-                tabIndex={onRowClick ? 0 : undefined}
-                className={`border-b border-line/60 last:border-0 ${open ? 'cursor-pointer outline-none hover:bg-surface-2 focus-visible:bg-surface-2' : ''}`}
-              >
-                {columns.map((c, i) => (
-                  <td key={c.key} className={`px-4 py-3 text-fg ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''}`}>
-                    {/* The first cell holds the real link, for the keyboard, screen readers and new tabs. */}
-                    {rowHref && i === 0 ? <Link href={rowHref(r)} onClick={(e) => e.stopPropagation()} className="block rounded-ctl outline-none focus-visible:ring-2 focus-visible:ring-brand">{c.cell(r)}</Link> : c.cell(r)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-        </tbody>
-      </table>
+    <div>
+      {/* Wide screens: a quiet table. */}
+      <div className="thin-scroll hidden overflow-x-auto md:block">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-[11px] font-medium uppercase tracking-wider text-muted">
+              {columns.map((c) => (
+                <th key={c.key} scope="col" className={`whitespace-nowrap border-b border-line bg-surface-2/50 px-3 py-2.5 first:pl-5 last:pr-5 xl:px-4 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}</th>
+              ))}
+              {open && <th aria-hidden className="w-8 border-b border-line bg-surface-2/50" />}
+            </tr>
+          </thead>
+          <tbody>
+            {loading &&
+              Array.from({ length: 6 }).map((_, i) => (
+                <tr key={i} className="border-b border-line/50">
+                  {columns.map((c) => <td key={c.key} className="px-4 py-4 first:pl-5"><Skeleton className="h-3.5 w-3/4" /></td>)}
+                  {open && <td />}
+                </tr>
+              ))}
+            {!loading &&
+              rows?.map((r) => (
+                <tr
+                  key={rowKey(r)}
+                  onClick={open ? (e) => open(r, e) : undefined}
+                  onKeyDown={onRowClick ? (e) => e.key === 'Enter' && onRowClick(r) : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  className={`group border-b border-line/50 transition-colors last:border-0 ${open ? 'cursor-pointer outline-none hover:bg-surface-2/70 focus-visible:bg-surface-2/70' : ''}`}
+                >
+                  {columns.map((c, i) => (
+                    <td key={c.key} className={`whitespace-nowrap px-3 py-3.5 first:pl-5 last:pr-5 xl:px-4 ${i === 0 ? 'font-medium text-fg' : 'text-fg/90'} ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''}`}>
+                      {/* The first cell holds the real link, for the keyboard, screen readers and new tabs. */}
+                      {rowHref && i === 0 ? <Link href={rowHref(r)} onClick={(e) => e.stopPropagation()} className="block rounded-ctl outline-none focus-visible:ring-2 focus-visible:ring-brand">{c.cell(r)}</Link> : c.cell(r)}
+                    </td>
+                  ))}
+                  {open && <td className="pr-4 text-muted"><ChevronRight className="h-4 w-4 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" /></td>}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Phones: cards, no sideways scrolling. */}
+      <ul className="divide-y divide-line/60 md:hidden">
+        {loading && Array.from({ length: 4 }).map((_, i) => <li key={i} className="space-y-2 p-4"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-3/4" /></li>)}
+        {!loading &&
+          rows?.map((r) => {
+            const inner = (
+              <>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 font-medium text-fg">{first.cell(r)}</div>
+                  {corner && <div className="shrink-0">{corner.cell(r)}</div>}
+                </div>
+                {body.length > 0 && (
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                    {body.map((c) => (
+                      <div key={c.key} className="min-w-0">
+                        <dt className="text-muted">{c.header}</dt>
+                        <dd className="truncate text-fg/90">{c.cell(r)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </>
+            );
+            return (
+              <li key={rowKey(r)}>
+                {rowHref ? (
+                  <Link href={rowHref(r)} className="block p-4 outline-none transition-colors active:bg-surface-2 focus-visible:bg-surface-2">{inner}</Link>
+                ) : onRowClick ? (
+                  <button type="button" onClick={() => onRowClick(r)} className="block w-full p-4 text-left outline-none active:bg-surface-2 focus-visible:bg-surface-2">{inner}</button>
+                ) : (
+                  <div className="p-4">{inner}</div>
+                )}
+              </li>
+            );
+          })}
+      </ul>
       {!loading && rows && rows.length === 0 && (empty ?? <EmptyState title="Nothing here yet" />)}
     </div>
   );

@@ -59,12 +59,12 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   const sidebar = (small: boolean) => (
-    <div className={`menu-dark flex h-full flex-col ${small ? 'w-[76px]' : 'w-64'} transition-[width] duration-200`}>
+    <div className={`menu-dark flex h-full flex-col ${small ? 'w-[76px]' : 'w-60'} transition-[width] duration-200`}>
       <div className={`flex h-16 items-center gap-3 ${small ? 'justify-center' : 'px-5'}`}>
         <Logo />
         {!small && <span className="truncate text-[15px] font-semibold text-fg">{s.branding.name}</span>}
       </div>
-      <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Main" className="no-scrollbar flex-1 space-y-1 overflow-y-auto px-3 pb-4">
         {home && <NavLink item={home} active={path.startsWith(home.href)} small={small} />}
         {sections.map((sec) => (
           <NavGroup key={sec.section} section={sec} path={path} small={small} />
@@ -177,7 +177,7 @@ function NavLink({ item, active, small, nested }: { item: NavItem; active: boole
       href={item.href}
       title={small ? item.label : undefined}
       aria-current={active ? 'page' : undefined}
-      className={`group flex items-center gap-3 rounded-ctl text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${small ? 'h-11 justify-center' : nested ? 'h-9 pl-10 pr-3' : 'h-10 px-3'} ${active ? 'bg-brand font-medium text-brand-fg shadow-sm' : 'text-fg/80 hover:bg-surface-2 hover:text-fg'}`}
+      className={`group relative flex items-center gap-3 rounded-ctl text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${small ? 'h-11 justify-center' : nested ? 'h-9 pl-10 pr-3' : 'h-10 px-3'} ${active ? (nested && !small ? 'bg-surface-2 font-medium text-fg before:absolute before:left-[18px] before:h-2 before:w-2 before:rounded-full before:bg-brand before:ring-4 before:ring-[var(--sidebar)]' : 'bg-brand font-medium text-brand-fg shadow-sm') : 'text-fg/70 hover:bg-surface-2 hover:text-fg'}`}
     >
       {(!nested || small) && <I className="h-[18px] w-[18px] shrink-0" />}
       {!small && <span className="truncate">{item.label}</span>}

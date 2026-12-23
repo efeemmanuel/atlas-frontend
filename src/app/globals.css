@@ -175,3 +175,11 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
   --line: #1e2128;
   color: var(--fg);
 }
+
+/* Scrollbars: thin and quiet, in the theme's colours. */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--muted) 35%, transparent) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--muted) 35%, transparent); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ReactNode } from 'react';
 
 export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="grid gap-4 text-sm sm:grid-cols-2">{children}</dl>;
+  return <dl className="grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">{children}</dl>;
 }
 
 /** Left out when there is nothing to show, so a page isn't full of dashes. */
@@ -11,8 +11,8 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
   if (children == null || children === '' || children === '—') return null;
   return (
     <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 break-words text-fg">{children}</dd>
+      <dt className="text-[11px] font-medium uppercase tracking-wider text-muted">{label}</dt>
+      <dd className="mt-1 break-words font-medium text-fg">{children}</dd>
     </div>
   );
 }

@@ -12,7 +12,7 @@ export interface Step {
 /** The stages in order. current is the index reached; finished ticks that one too, failed marks it as a problem. */
 export function Steps({ label, items, current, finished, failed }: { label: string; items: Step[]; current: number; finished?: boolean; failed?: boolean }) {
   return (
-    <ol aria-label={label} className="panel rise flex px-3 py-4 sm:px-5">
+    <ol aria-label={label} className="flex">
       {items.map((step, i) => {
         const bad = failed && i === current;
         const done = !bad && (i < current || (finished && i === current));

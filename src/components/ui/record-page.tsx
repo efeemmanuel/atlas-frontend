@@ -36,14 +36,20 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
 }) {
   return (
     <div>
-      <PageHeader back={back} title={title} badge={badge && <span className="flex flex-wrap gap-1.5">{badge}</span>} subtitle={subtitle} actions={actions} />
+      {/* Hero: where the record stands, at a glance, with its actions. */}
+      <section className="panel rise relative mb-5 overflow-hidden p-5 sm:p-6">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_220px_at_100%_0%,var(--brand-soft),transparent_70%)]" />
+        <div className="relative">
+          <PageHeader back={back} title={title} badge={badge && <span className="flex flex-wrap gap-1.5">{badge}</span>} subtitle={subtitle} actions={actions} flush />
+          {!loading && steps && <div className="mt-5 border-t border-line pt-5">{steps}</div>}
+        </div>
+      </section>
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       {loading && !error && <Panel><div className="space-y-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div></Panel>}
-      {!loading && steps && <div className="mb-4">{steps}</div>}
       {!loading && (
-        <div className={side ? 'grid items-start gap-4 lg:grid-cols-3' : ''}>
-          <div className={`min-w-0 space-y-4 ${side ? 'lg:col-span-2' : 'max-w-4xl'}`}>{children}</div>
-          {side && <div className="min-w-0 space-y-4">{side}</div>}
+        <div className={side ? 'grid items-start gap-5 lg:grid-cols-3' : ''}>
+          <div className={`min-w-0 space-y-5 ${side ? 'lg:col-span-2' : 'max-w-4xl'}`}>{children}</div>
+          {side && <div className="min-w-0 space-y-5 lg:sticky lg:top-24">{side}</div>}
         </div>
       )}
     </div>
@@ -103,17 +109,19 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
       <div className="min-w-0 space-y-4 lg:col-span-2">
         <Panel pad={false}>
           {/* Fields keep clear of the top bar and the buttons when the keyboard moves to them. */}
-          <form id={id} className="p-5 [&_:is(input,select,textarea,button)]:scroll-my-24" onSubmit={(e) => { e.preventDefault(); if (!busy) onSubmit(); }}>
+          <form id={id} className="p-5 sm:p-6 [&_:is(input,select,textarea,button)]:scroll-my-28" onSubmit={(e) => { e.preventDefault(); if (!busy) onSubmit(); }}>
             <fieldset disabled={readOnly} className="min-w-0 space-y-4">{children}</fieldset>
           </form>
-          {(actions || !readOnly) && (
-            <div className="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 rounded-b-panel border-t border-line bg-[linear-gradient(var(--surface),var(--surface)),linear-gradient(var(--bg),var(--bg))] p-4">
-              {actions && <div className="mr-auto">{actions}</div>}
-              {!readOnly && <Button variant="secondary" onClick={close}>Cancel</Button>}
-              {!readOnly && <Button type="submit" form={id} busy={busy}>{submitLabel}</Button>}
-            </div>
-          )}
         </Panel>
+        {(actions || !readOnly) && (
+          // A floating bar that stays in reach while scrolling, never over the last field.
+          <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-end gap-2 rounded-panel border border-line p-3 shadow-[var(--shadow)]" style={{ background: 'linear-gradient(var(--surface), var(--surface)), var(--bg)' }}>
+            {unsaved && <span className="mr-auto hidden items-center gap-2 pl-2 text-xs text-muted sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-warn" />Unsaved changes</span>}
+            {actions && <div className={unsaved ? '' : 'mr-auto'}>{actions}</div>}
+            {!readOnly && <Button variant="secondary" onClick={close}>Cancel</Button>}
+            {!readOnly && <Button type="submit" form={id} busy={busy}>{submitLabel}</Button>}
+          </div>
+        )}
         {after}
       </div>
       {summary && <aside aria-label="Summary" className="hidden lg:sticky lg:top-24 lg:block">{summary}</aside>}
@@ -128,10 +136,13 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
 /** A titled group of fields inside a form page. */
 export function FormSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 border-t border-line pt-5 first:border-0 first:pt-0">
-      <div>
-        <h2 className="text-sm font-semibold text-fg">{title}</h2>
-        {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+    <section className="space-y-4 border-t border-line pt-6 first:border-0 first:pt-0">
+      <div className="flex items-start gap-2.5">
+        <span aria-hidden className="mt-1 h-3.5 w-1 rounded-full bg-brand" />
+        <div>
+          <h2 className="text-[15px] font-semibold tracking-tight text-fg">{title}</h2>
+          {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+        </div>
       </div>
       {children}
     </section>

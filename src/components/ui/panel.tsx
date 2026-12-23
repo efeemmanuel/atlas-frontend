@@ -8,7 +8,7 @@ export function Panel({ title, action, children, className = '', href, pad = tru
     <section className={`panel rise ${pad ? 'p-5' : ''} ${href ? 'transition hover:-translate-y-0.5 hover:shadow-lg' : ''} ${className}`}>
       {(title || action) && (
         <header className={`mb-4 flex items-center justify-between gap-3 ${pad ? '' : 'px-5 pt-5'}`}>
-          {title && <h2 className="text-sm font-semibold text-fg">{title}</h2>}
+          {title && <h2 className="text-[15px] font-semibold tracking-tight text-fg">{title}</h2>}
           {action}
         </header>
       )}
@@ -19,13 +19,13 @@ export function Panel({ title, action, children, className = '', href, pad = tru
 }
 
 /** back: a link above the title, for pages inside a list (e.g. one order). badge: its status, beside the title. */
-export function PageHeader({ title, badge, subtitle, actions, back }: { title: string; badge?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+export function PageHeader({ title, badge, subtitle, actions, back, flush }: { title: string; badge?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; flush?: boolean }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className={`flex flex-wrap items-end justify-between gap-4 ${flush ? '' : 'mb-6 rise'}`}>
       <div>
-        {back && <Link href={back.href} className="mb-2 inline-flex items-center gap-1 rounded-ctl text-sm text-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-brand"><ChevronLeft className="h-4 w-4" />{back.label}</Link>}
+        {back && <Link href={back.href} className="mb-2 inline-flex items-center gap-1 rounded-ctl text-[13px] font-medium text-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-brand"><ChevronLeft className="h-4 w-4" />{back.label}</Link>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
+          <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-fg">{title}</h1>
           {badge}
         </div>
         {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
