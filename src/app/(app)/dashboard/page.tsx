@@ -56,7 +56,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-5">
       {/* ------------------------------------------------ top, by theme */}
-      {theme === 'command' ? (
+      {theme === 'command' && scene ? (
         <section className="panel relative h-[460px] overflow-hidden !p-0">
           {scene && <div className="absolute inset-0"><YardScene brand={brand} motion={s.motion} zoom={70} /></div>}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[color-mix(in_srgb,var(--bg)_70%,transparent)]" />
@@ -112,7 +112,7 @@ export default function DashboardPage() {
       ) : (
         <section className="panel relative overflow-hidden !p-0">
           <div className="absolute inset-0 bg-[radial-gradient(600px_300px_at_100%_0%,var(--brand-soft),transparent_70%)]" />
-          <div className="relative grid items-center md:grid-cols-[1fr_minmax(320px,46%)]">
+          <div className={`relative grid items-center ${scene ? 'md:grid-cols-[1fr_minmax(320px,46%)]' : ''}`}>
             <div className="p-6">
               <p className="text-xs font-medium uppercase tracking-wider text-brand">{branchName}</p>
               <h1 className="mt-1 text-3xl font-semibold tracking-tight text-fg">{hello}</h1>
@@ -126,7 +126,7 @@ export default function DashboardPage() {
           </div>
         </section>
       )}
-      {theme === 'command' && <div className="sm:hidden"><PeriodPicker value={period} onChange={setPeriod} /></div>}
+      {theme === 'command' && scene && <div className="sm:hidden"><PeriodPicker value={period} onChange={setPeriod} /></div>}
 
       {error && <Notice>{error}</Notice>}
       {!d && !error && <Loading />}
