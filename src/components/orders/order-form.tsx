@@ -159,7 +159,13 @@ export function OrderForm({ order: o, start, customer: startWith = null, product
       <ReadHint reading={start?.customerRead} chosen={!!f.customer} onPick={(id, label) => set({ customer: { id, label }, addressId: '' })} />
       {customer?.error && <Notice>{customer.error}</Notice>}
       {customer && !customer.error && !o && !byDefault && (
-        <Notice tone="warn">{customer.addresses.length ? `${customer.name} has no delivery address. Choose another address below.` : `${customer.name} has no address yet. Add one on the Customers screen first.`}</Notice>
+        <Notice tone="warn">
+          {customer.addresses.length ? `${customer.name} has no delivery address. Choose another address below.` : `${customer.name} has no address yet. `}
+          {!customer.addresses.length && f.customer && (s.can('partners.edit')
+            // A new tab, so this half-filled order isn't lost. Pick the customer again here once the address is saved.
+            ? <a href={`/customers/${f.customer.id}`} target="_blank" rel="noopener" className="font-medium underline decoration-2 underline-offset-4">Add an address for {customer.name}</a>
+            : 'Ask someone who manages customers to add one.')}
+        </Notice>
       )}
       {customer && (o || customer.addresses.length > 0) && (
         <Select label="Deliver to" required={!o && !byDefault} {...bind('addressId')} value={!o && f.addressId === byDefault?.id ? '' : f.addressId}>

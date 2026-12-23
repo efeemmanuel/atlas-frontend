@@ -173,9 +173,12 @@ export function YardScene({ brand, motion = true, zoom = 62 }: { brand: string; 
 }
 
 /** One model turning slowly; for cards and empty pages. */
-export function ModelScene({ kind, brand, motion = true }: { kind: ModelKind; brand: string; motion?: boolean }) {
+/** How wide each model is (world units, turning included), so it always fits its box with a margin. */
+const SPAN: Record<ModelKind, number> = { truck: 5.6, van: 4.2, warehouse: 4.8, store: 3.8, parcel: 1.3 };
+
+export function ModelScene({ kind, brand, motion = true, size = 96 }: { kind: ModelKind; brand: string; motion?: boolean; size?: number }) {
   return (
-    <Stage zoom={kind === 'parcel' ? 150 : kind === 'warehouse' ? 70 : 110} motion={motion} tilt={false}>
+    <Stage zoom={size / SPAN[kind]} motion={motion} tilt={false}>
       <Spin motion={motion}>
         <group position={[0, -0.4, 0]}>
           {kind === 'warehouse' && <WarehouseModel brand={brand} />}

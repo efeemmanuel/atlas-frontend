@@ -40,5 +40,5 @@ export function Model({ kind, show3d, motion, size = 96 }: { kind: ModelKind; sh
       </span>
     );
   }
-  return <div style={{ width: size, height: size }}><ModelScene kind={kind} brand={brand} motion={motion} /></div>;
+  return <div style={{ width: size, height: size }}><ModelScene kind={kind} brand={brand} motion={motion} size={size} /></div>;
 }

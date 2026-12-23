@@ -25,6 +25,9 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
     : onRowClick;
   // On phones each row is a card: the first column is its title, a status-like last column sits top right.
   const [first, ...rest] = columns;
+  // Many columns on a laptop: the middle text ones wait for wide screens (phones show all, as cards).
+  const minor = (c: Column<T>, i: number) => columns.length > 5 && i >= 3 && c.align !== 'right' && !/status/i.test(c.key) && i < columns.length - 1;
+  const hide = (c: Column<T>, i: number) => (minor(c, i) ? 'hidden 2xl:table-cell' : '');
   const corner = rest.length > 1 && /status/i.test(rest[rest.length - 1].key) ? rest[rest.length - 1] : null;
   const body = corner ? rest.slice(0, -1) : rest;
   return (
@@ -34,8 +37,8 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-[11px] font-medium uppercase tracking-wider text-muted">
-              {columns.map((c) => (
-                <th key={c.key} scope="col" className={`whitespace-nowrap border-b border-line bg-surface-2/50 px-3 py-2.5 first:pl-5 last:pr-5 xl:px-4 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}</th>
+              {columns.map((c, i) => (
+                <th key={c.key} scope="col" className={`${hide(c, i)} whitespace-nowrap border-b border-line bg-surface-2/50 px-3 py-2.5 first:pl-5 last:pr-5 xl:px-4 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}</th>
               ))}
               {open && <th aria-hidden className="w-8 border-b border-line bg-surface-2/50" />}
             </tr>
@@ -44,7 +47,7 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
             {loading &&
               Array.from({ length: 6 }).map((_, i) => (
                 <tr key={i} className="border-b border-line/50">
-                  {columns.map((c) => <td key={c.key} className="px-4 py-4 first:pl-5"><Skeleton className="h-3.5 w-3/4" /></td>)}
+                  {columns.map((c, i) => <td key={c.key} className={`${hide(c, i)} px-4 py-4 first:pl-5`}><Skeleton className="h-3.5 w-3/4" /></td>)}
                   {open && <td />}
                 </tr>
               ))}
@@ -58,7 +61,7 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
                   className={`group border-b border-line/50 transition-colors last:border-0 ${open ? 'cursor-pointer outline-none hover:bg-surface-2/70 focus-visible:bg-surface-2/70' : ''}`}
                 >
                   {columns.map((c, i) => (
-                    <td key={c.key} className={`whitespace-nowrap px-3 py-3.5 first:pl-5 last:pr-5 xl:px-4 ${i === 0 ? 'font-medium text-fg' : 'text-fg/90'} ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''}`}>
+                    <td key={c.key} className={`${hide(c, i)} whitespace-nowrap px-3 py-3.5 first:pl-5 last:pr-5 xl:px-4 ${i === 0 ? 'font-medium text-fg' : 'text-fg/90'} ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''}`}>
                       {/* The first cell holds the real link, for the keyboard, screen readers and new tabs. */}
                       {rowHref && i === 0 ? <Link href={rowHref(r)} onClick={(e) => e.stopPropagation()} className="block rounded-ctl outline-none focus-visible:ring-2 focus-visible:ring-brand">{c.cell(r)}</Link> : c.cell(r)}
                     </td>

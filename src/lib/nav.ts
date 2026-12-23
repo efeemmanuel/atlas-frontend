@@ -98,3 +98,8 @@ const ALL = [HOME, ...NAV.flatMap((s) => s.items)];
 export function navItemFor(path: string): NavItem | undefined {
   return ALL.filter((i) => path === i.href || path.startsWith(i.href + '/')).sort((a, b) => b.href.length - a.href.length)[0];
 }
+
+/** The menu section a screen belongs to (for its header art). */
+export function sectionFor(path: string): string | undefined {
+  return NAV.find((sec) => sec.items.some((i) => path === i.href || path.startsWith(i.href + '/')))?.section;
+}
