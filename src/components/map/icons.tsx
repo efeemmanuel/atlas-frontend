@@ -47,9 +47,13 @@ const FROM_ABOVE: Record<string, ReactNode> = {
 };
 
 /** A vehicle on the move, seen from above. The map turns it the way it is heading. */
-export function MovingPin({ type, state, selected, pulse }: { type: string; state: MapState; selected?: boolean; pulse?: boolean }) {
+const FRESH_DOT = { late: 'bg-warn', old: 'bg-muted' } as const;
+
+/** A vehicle seen from above. `fresh`: a dot in the middle (it stays put however the truck turns) once its position is getting old. */
+export function MovingPin({ type, state, selected, pulse, fresh = 'live' }: { type: string; state: MapState; selected?: boolean; pulse?: boolean; fresh?: 'live' | 'late' | 'old' }) {
   return (
-    <span className={`relative isolate flex items-center justify-center ${selected ? 'h-16 w-16' : 'h-12 w-12'}`}>
+    <span className={`relative isolate flex items-center justify-center ${selected ? 'h-16 w-16' : 'h-12 w-12'} ${fresh === 'old' ? 'opacity-60' : ''}`}>
+      {fresh !== 'live' && <span aria-hidden className={`absolute left-1/2 top-1/2 z-10 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-bg ${FRESH_DOT[fresh]}`} />}
       {(selected || pulse) && <span aria-hidden className={`absolute inset-0 -z-10 rounded-full opacity-25 ${STATES[state].look} ${pulse ? 'animate-ping' : ''}`} />}
       <svg viewBox="0 0 24 48" aria-hidden className={`h-full drop-shadow-md ${BODY[STATES[state].tone]}`} style={{ paintOrder: 'stroke' }}>
         {FROM_ABOVE[type] ?? FROM_ABOVE.truck}
