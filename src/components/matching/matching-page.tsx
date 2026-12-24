@@ -39,10 +39,10 @@ export function MatchingPage() {
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       <SumPanel sum={n?.sum} title={at ? `Where everything is, for ${at.label}` : 'Where everything is'} />
       <StatStrip>
-        <StatCard label="Products that match" value={n ? `${num(n.counts.matched)} of ${num(n.products)}` : '—'} hint="Nothing missing" icon={<Scale />} />
-        <StatCard label="Products with goods missing" value={n ? num(n.counts.short) : '—'} hint={n?.counts.short ? 'Open one to see who and where' : 'All good'} icon={<PackageSearch />} tone={n?.counts.short ? 'bad' : undefined} />
+        <StatCard label="Products that match" about="Everything that came in is accounted for: still in a warehouse, on the road, delivered, used or written down as damaged." value={n ? `${num(n.counts.matched)} of ${num(n.products)}` : '—'} hint="With nothing missing" icon={<Scale />} />
+        <StatCard label="Products with goods missing" about="Products where less was counted or delivered than there should be. It does not say who is to blame." value={n ? num(n.counts.short) : '—'} hint={n?.counts.short ? 'Open one to see who and where' : 'All good'} icon={<PackageSearch />} tone={n?.counts.short ? 'bad' : undefined} />
         <StatCard label="Products on the road" value={n ? num(n.counts.road) : '—'} hint="Between warehouses or to customers" icon={<Truck />} />
-        <StatCard label="Sealed counts" value={seal ? (seal.ok ? num(seal.records) : `${num(seal.problems.length)} changed`) : '—'} hint={!seal ? undefined : !seal.records ? 'Two-person counts and proofs are sealed here' : seal.ok ? 'None was changed afterwards' : 'Changed after they were confirmed'} icon={seal && !seal.ok ? <ShieldX /> : <ShieldCheck />} tone={seal && !seal.ok ? 'bad' : undefined} />
+        <StatCard label="Sealed counts" about="Each two-person count and proof of delivery is sealed. If somebody changes one afterwards, the seal no longer fits and it shows here." value={seal ? (seal.ok ? num(seal.records) : `${num(seal.problems.length)} changed`) : '—'} hint={!seal ? undefined : !seal.records ? 'Two-person counts and proofs are sealed here' : seal.ok ? 'None was changed afterwards' : 'Changed after they were confirmed'} icon={seal && !seal.ok ? <ShieldX /> : <ShieldCheck />} tone={seal && !seal.ok ? 'bad' : undefined} />
       </StatStrip>
       {n && <Losses data={n} />}
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
@@ -60,7 +60,7 @@ export function MatchingPage() {
           rows={list.rows} loading={list.loading} rowKey={(r) => r.productId} rowHref={(r) => `/goods-matching/products/${r.productId}${keep && `?${keep}`}`}
           columns={[
             { key: 'product', header: 'Product', cell: (r) => <>{r.name}<span className="block text-xs font-normal text-muted">{r.sku}</span></> },
-            { key: 'total', header: 'To account for', align: 'right', cell: (r) => `${num(r.total)} ${r.unitCode}` },
+            { key: 'total', header: 'To account for', about: 'What there was at the start, plus everything that came in. The columns after it say where it went.', align: 'right', cell: (r) => `${num(r.total)} ${r.unitCode}` },
             { key: 'warehouses', header: 'Warehouses', align: 'right', cell: (r) => num(r.warehouses) },
             { key: 'road', header: 'Road', align: 'right', cell: (r) => num(r.road) },
             { key: 'delivered', header: 'Delivered', align: 'right', cell: (r) => num(r.delivered) },

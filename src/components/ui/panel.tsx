@@ -2,6 +2,7 @@
 /** Surfaces: Panel (the one card style; each theme draws it), page header, stat card. */
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
+import { About } from './tooltip';
 import { useSetPageTitle } from '@/lib/page-title';
 import { ReactNode } from 'react';
 
@@ -50,15 +51,16 @@ export function PageHeader({ title, badge, subtitle, actions, back, flush }: { t
 
 /**
  * A key number with its change against the previous period.
+ * about: how it is worked out, when the label does not say it all.
  * goodWhen says whether a rise is good news (orders) or bad (costs, late deliveries).
  */
-export function StatCard({ label, value, hint, icon, change, goodWhen = 'up', href, tone }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode; change?: number | null; goodWhen?: 'up' | 'down'; href?: string; tone?: 'bad' | 'warn' }) {
+export function StatCard({ label, about, value, hint, icon, change, goodWhen = 'up', href, tone }: { label: string; about?: string; value: ReactNode; hint?: string; icon?: ReactNode; change?: number | null; goodWhen?: 'up' | 'down'; href?: string; tone?: 'bad' | 'warn' }) {
   const good = change == null || change === 0 ? null : (change > 0) === (goodWhen === 'up');
   return (
     <Panel href={href} className="stat">
       <div className="stat-main @container flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="stat-label text-xs font-medium text-muted">{label}</p>
+          <p className="stat-label text-xs font-medium text-muted">{label}{about && <>{' '}<About text={about} /></>}</p>
           <p className={`stat-value mt-2 whitespace-nowrap text-[clamp(1rem,11cqw,1.75rem)] font-semibold leading-tight tracking-tight tabular-nums ${tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-fg'}`}>{value}</p>
         </div>
         {icon && <span className="stat-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl bg-brand-soft text-brand [&>svg]:h-5 [&>svg]:w-5">{icon}</span>}

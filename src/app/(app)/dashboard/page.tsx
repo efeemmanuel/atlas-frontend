@@ -13,6 +13,7 @@
 import { AlertTriangle, ArrowRight, Boxes, CircleDollarSign, ClipboardCheck, PackageCheck, ShoppingCart, Timer, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { ReactNode, useEffect, useState } from 'react';
+import { GetStarted } from '@/components/dashboard-start';
 import { ChartPanel, OnTimeBars, RankBars, TrendArea } from '@/components/charts';
 import { Period, PeriodPicker, periodFor } from '@/components/period';
 import { Model, useBrand, YardScene } from '@/components/three/lazy';
@@ -151,18 +152,18 @@ export default function DashboardPage() {
       <>
             {d.orders && <StatCard label="Orders" value={num(d.orders.total)} icon={<ShoppingCart />} change={change(d.orders.total, prev?.orders?.total)} hint="vs previous period" href={d.orders.link} />}
             {d.shipments && <StatCard label="Delivered" value={num(d.shipments.deliveredInPeriod)} icon={<PackageCheck />} change={change(d.shipments.deliveredInPeriod, prev?.shipments?.deliveredInPeriod)} hint="vs previous period" href={d.shipments.link} />}
-            {d.onTime && <StatCard label="On-time delivery" value={d.onTime.rate == null ? '—' : `${d.onTime.rate}%`} icon={<Timer />} change={change(d.onTime.rate, prev?.onTime?.rate)} hint={`${d.onTime.late} late`} tone={d.onTime.rate != null && d.onTime.rate < 80 ? 'warn' : undefined} href="/analytics" />}
-            {d.costs && <StatCard label="Cost per delivery" value={d.costs.averagePerDelivery == null ? '—' : money(d.costs.averagePerDelivery, cur)} icon={<CircleDollarSign />} change={change(d.costs.averagePerDelivery, prev?.costs?.averagePerDelivery)} goodWhen="down" hint={`${money(d.costs.total, cur)} total`} href="/analytics" />}
+            {d.onTime && <StatCard label="On-time delivery" about="Deliveries made within the promised time, out of those that had one. Deliveries without a promised time are left out." value={d.onTime.rate == null ? '—' : `${d.onTime.rate}%`} icon={<Timer />} change={change(d.onTime.rate, prev?.onTime?.rate)} hint={`${d.onTime.late} late`} tone={d.onTime.rate != null && d.onTime.rate < 80 ? 'warn' : undefined} href="/analytics" />}
+            {d.costs && <StatCard label="Cost per delivery" about="Costs recorded in this period for delivered shipments, divided by how many shipments that were." value={d.costs.averagePerDelivery == null ? '—' : money(d.costs.averagePerDelivery, cur)} icon={<CircleDollarSign />} change={change(d.costs.averagePerDelivery, prev?.costs?.averagePerDelivery)} goodWhen="down" hint={`${money(d.costs.total, cur)} total`} href="/analytics" />}
       </>
     ),
     deliveries: trend && trend.parts.includes('deliveries') && d.shipments && (
                 <ChartPanel title="Deliveries" subtitle={`per ${trend.interval}, on time and late`} table={{ headers: ['Date', 'On time', 'Late'], rows: trend.rows.map((r: any) => [r.date, r.onTime, r.late]) }}>
-                  <OnTimeBars data={trend.rows} />
+                  {trend.rows.some((r: any) => r.onTime || r.late) ? <OnTimeBars data={trend.rows} /> : <p className="py-8 text-center text-sm text-muted">{trend.rows.some((r: any) => r.delivered) ? 'Nothing delivered had a promised time, so nothing counts as on time or late.' : 'No deliveries in this period.'}</p>}
                 </ChartPanel>
               ),
     value: trend && trend.parts.includes('sales') && s.can('private.prices') && d.orders && (
                 <ChartPanel title="Order value" subtitle={`per ${trend.interval}, cancelled left out`} table={{ headers: ['Date', 'Orders', 'Value'], rows: trend.rows.map((r: any) => [r.date, r.orders, money(r.orderValue, cur)]) }}>
-                  <TrendArea data={trend.rows} dataKey="orderValue" name="Order value" format={(n) => money(n, cur)} />
+                  {trend.rows.some((r: any) => r.orders) ? <TrendArea data={trend.rows} dataKey="orderValue" name="Order value" format={(n) => money(n, cur)} /> : <p className="py-8 text-center text-sm text-muted">No orders in this period.</p>}
                 </ChartPanel>
               ),
     drivers: d.onTime && (
@@ -198,7 +199,7 @@ export default function DashboardPage() {
               <ChartPanel title="Stock by warehouse" subtitle="units on hand" table={{ headers: ['Warehouse', 'Products', 'On hand', 'Reserved'], rows: d.stock.byLocation.map((l: any) => [l.location, l.products, l.onHand, l.reserved]) }}>
                 <div className="flex items-start gap-4">
                   <Model kind="warehouse" show3d={scene} motion={s.motion} size={88} />
-                  <div className="flex-1"><RankBars format={num} rows={d.stock.byLocation.map((l: any) => ({ name: l.location, value: l.onHand, note: `${l.products} products${l.reserved ? `, ${l.reserved} reserved` : ''}` }))} /></div>
+                  <div className="flex-1"><RankBars format={num} rows={d.stock.byLocation.map((l: any) => ({ name: l.location, value: l.onHand, note: `${l.products} product${l.products === 1 ? '' : 's'}${l.reserved ? `, ${l.reserved} reserved` : ''}` }))} /></div>
                 </div>
               </ChartPanel>
             ),
@@ -209,7 +210,7 @@ export default function DashboardPage() {
                   {d.activity.slice(0, 7).map((a: any, i: number) => (
                     <li key={i} className="relative flex gap-3 pl-6 text-sm">
                       <span className="absolute left-0 top-1 h-[15px] w-[15px] rounded-full border-[3px] border-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] bg-brand" />
-                      <span className="flex-1"><span className="font-medium text-fg">{a.actor ?? 'System'}</span> <span className="text-muted">{words(a.action).toLowerCase()}</span></span>
+                      <span className="flex-1"><span className="font-medium text-fg">{a.actor ?? 'System'}</span> <span className="text-muted">{a.did}</span></span>
                       <span className="shrink-0 text-xs text-muted">{ago(a.at)}</span>
                     </li>
                   ))}
@@ -236,7 +237,7 @@ export default function DashboardPage() {
         <div className="stats grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{parts.stats}</div>
         {noticed}
         <div className={`${row} xl:grid-cols-2`}>{parts.deliveries}{parts.value}</div>
-        <div className={`${row} lg:grid-cols-3`}>{parts.drivers}{parts.fleet}{parts.waiting}</div>
+        <div className={`${row} lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]`}>{parts.drivers}{parts.fleet}{parts.waiting}</div>
         <div className={`${row} lg:grid-cols-2`}>{parts.stock}{parts.activity}</div>
       </>
     ),
@@ -292,6 +293,7 @@ export default function DashboardPage() {
       {theme === 'command' && scene && <div className="sm:hidden">{picker}</div>}
       <FollowingBar />
       {error && <Notice>{error}</Notice>}
+      <GetStarted steps={d?.start} />
       {!d && !error && <Loading />}
       {parts && arrange[theme]()}
     </>

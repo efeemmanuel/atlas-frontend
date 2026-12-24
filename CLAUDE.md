@@ -25,6 +25,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   button (e.g. `shipments.dispatch`, not `shipments.manage`).
 - Lists get an `ExportButton`. Hidden money comes as null (`money()` says "Hidden"; better to leave the column or card out), hidden phones and numbers as dots (`isHidden`).
 - Say "warehouse" and "notification" on screen; the API and code still call them locations and alerts.
+- `useSession().branches` holds the names of the branches a person works in, for everybody (`/auth/me/branches`); `branches.view` is only for the Branches screen.
+- A new business sees `GetStarted` on its dashboard; the API says which steps are left (`start`). An empty list has the button to add the first one in it.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it.
 
 - The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in
@@ -40,6 +42,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   bg-brand / text-brand / bg-brand-soft, text-ok / warn / bad / info. Never raw colours like gray-500.
   This keeps every screen right in all five themes (glass, clean, midnight, command, tower), light and dark,
   with each business's own brand colour.
+- Tooltips come by themselves (`<Tooltips>` in the root layout): give an icon button an `aria-label`, anything else a `title`; cut-off text shows itself in full. A figure or column whose name doesn't say how it is worked out gets `about`
+  (`StatCard`, `DataTable` columns), one or two plain sentences that match what the API really counts.
 - Themes are chosen by the business admin (Appearance page); light/dark by each user.
 - A theme is a whole layout, not only colours. `components/frame.tsx` draws the menu and top (glass: side, clean: top, midnight: two-step, command: dock, tower: rail);
   the "layouts" part of `globals.css` arranges the shared parts (`.stats`, `.panel-head`, `.dt`, `.record-…`); the dashboard has an arrangement per theme. Screens themselves never ask which theme it is.

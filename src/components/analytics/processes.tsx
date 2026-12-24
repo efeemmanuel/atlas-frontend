@@ -31,9 +31,9 @@ export function ProcessesTab({ filters }: TabProps) {
     <div className="space-y-4">
       <StatStrip>
         <StatCard label="Closed" goodWhen="up" {...card(n.closed, b?.closed)} />
-        <StatCard label="Usually takes" goodWhen="down" {...card(n.days, b?.days, days)} />
-        {f.amounts && <StatCard label="Missing of what came in" goodWhen="down" {...card(n.share, b?.share, share)} />}
-        <StatCard label="Counted again" goodWhen="down" {...card(n.recounted, b?.recounted)} />
+        <StatCard label="Usually takes" about="From opening a process to closing it. Half of them took less, half took longer." goodWhen="down" {...card(n.days, b?.days, days)} />
+        {f.amounts && <StatCard label="Missing of what came in" about="Units found missing at counts and on arrival, out of all units that came in. Goods already short when they came in are left out." goodWhen="down" {...card(n.share, b?.share, share)} />}
+        <StatCard label="Counted again" about="Counts that whoever approves sent back to be counted once more." goodWhen="down" {...card(n.recounted, b?.recounted)} />
       </StatStrip>
       {n.approveHours !== null && n.approveHours >= 12 && <Notice tone="warn">A count usually waits {span(n.approveHours * 60)} before somebody approves it. Until then stock is not right.</Notice>}
       {f.amounts && !!n.short && <Notice tone="info">{num(n.short)} units were already short when goods came in. Those are not in the missing figures.</Notice>}
@@ -59,7 +59,7 @@ export function ProcessesTab({ filters }: TabProps) {
             ...(f.amounts ? [
               { key: 'came', header: 'Units in', align: 'right' as const, cell: (t: Template) => num(t.came ?? 0) },
               { key: 'missing', header: 'Units missing', align: 'right' as const, cell: (t: Template) => num(t.missing ?? 0) },
-              { key: 'share', header: 'Share missing', align: 'right' as const, cell: (t: Template) => share(t.share) },
+              { key: 'share', header: 'Share missing', about: 'Units missing out of the units that came in.', align: 'right' as const, cell: (t: Template) => share(t.share) },
             ] : []),
           ]}
         />

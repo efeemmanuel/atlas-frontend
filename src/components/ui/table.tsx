@@ -10,10 +10,13 @@ import { useRouter } from 'next/navigation';
 import { ReactNode } from 'react';
 import { useListView } from '@/lib/list-view';
 import { EmptyState, Skeleton } from './feedback';
+import { About } from './tooltip';
 
 export interface Column<T> {
   key: string;
   header: string;
+  /** How it is worked out, for a column whose name doesn't say it all. */
+  about?: string;
   cell: (row: T) => ReactNode;
   align?: 'left' | 'right';
   className?: string;
@@ -40,7 +43,7 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
           <thead>
             <tr className="text-left text-[11px] font-medium uppercase tracking-wider text-muted">
               {columns.map((c, i) => (
-                <th key={c.key} scope="col" className={`${hide(c, i)} whitespace-nowrap border-b border-line bg-surface-2/50 px-3 py-2.5 first:pl-5 last:pr-5 xl:px-4 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}</th>
+                <th key={c.key} scope="col" className={`${hide(c, i)} whitespace-nowrap border-b border-line bg-surface-2/50 px-3 py-2.5 first:pl-5 last:pr-5 xl:px-4 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}{c.about && <>{' '}<About text={c.about} /></>}</th>
               ))}
               {open && <th aria-hidden className="w-8 border-b border-line bg-surface-2/50" />}
             </tr>

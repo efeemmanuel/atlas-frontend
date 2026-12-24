@@ -91,8 +91,8 @@ function Results({ body, onMade, onChange }: { body: { day: string; time: string
         <StatStrip>
           <StatCard label="Routes" value={d.routes.length} hint={`${d.free.vehicles} vehicles and ${d.free.drivers} drivers free`} icon={<Truck />} />
           <StatCard label="Deliveries on them" value={together} hint={d.left.length ? `${d.left.length} left out` : 'Everything that is waiting'} icon={<Package />} />
-          <StatCard label="Driving saved" value={distance(d.saves.km)} hint={`${span(d.saves.minutes)} less than one by one`} icon={<Route />} />
-          {d.saves.money !== null && <StatCard label="Money saved, about" value={money(d.saves.money, cur)} hint="At what a km cost before" icon={<CircleDollarSign />} />}
+          <StatCard label="Driving saved" about="The distance on these routes, compared with driving to each delivery and back on its own." value={distance(d.saves.km)} hint={`${span(d.saves.minutes)} less than one by one`} icon={<Route />} />
+          {d.saves.money !== null && <StatCard label="Money saved, about" about="The kilometres saved, times what a kilometre has cost you so far. An estimate, not a promise." value={money(d.saves.money, cur)} hint="At what a km cost before" icon={<CircleDollarSign />} />}
         </StatStrip>
       )}
       {!d.routes.length && <Panel><EmptyState art={<Model kind="van" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={d.left.length ? 'No route to suggest' : 'Nothing is waiting'}>{d.left.length ? 'None of the waiting deliveries can go that day. The reasons are below.' : `No delivery from ${d.start.name} waits for a vehicle.`}</EmptyState></Panel>}

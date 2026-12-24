@@ -81,7 +81,7 @@ export function CountPage({ id }: { id: string }) {
       {t.matched !== undefined && t.counted > 0 && (
         <StatStrip>
           <StatCard label="Lines counted" value={`${num(t.counted)} of ${num(t.lines)}`} hint={t.counted < t.lines ? 'The rest stays as it is' : 'All of them'} />
-          <StatCard label="Match the system" value={accuracy === null ? '—' : `${num(accuracy)}%`} hint={`${num(t.matched)} lines`} />
+          <StatCard label="Match the system" about="Lines where the count was the same as what the system said, out of all lines counted." value={accuracy === null ? '—' : `${num(accuracy)}%`} hint={`${num(t.matched)} lines`} />
           <StatCard label="Short" value={num(t.short ?? 0)} hint="Less on the shelf" tone={t.short ? 'bad' : undefined} />
           <StatCard label="Over" value={num(t.over ?? 0)} hint="More on the shelf" tone={t.over ? 'warn' : undefined} />
         </StatStrip>

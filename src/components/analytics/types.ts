@@ -13,6 +13,15 @@ export const MEASURES = {
   missingValue: ['Missing, in money', 'money', 'down'], damagedValue: ['Damaged, in money', 'money', 'down'], foundValue: ['Found, in money', 'money', 'up'], extraMaterials: ['Material above the recipe', 'money', 'down'],
   unvalued: ['Units lost, cost unknown', 'quantity', 'down'], counts: ['Counts by two people', 'count', 'up'], countsDiffered: ['Counted differently', 'count', 'down'],
 } as const satisfies Record<string, readonly [string, Kind, 'up' | 'down']>;
+/** How a figure is worked out, where its name doesn't say it all. */
+const ABOUT: Partial<Record<keyof typeof MEASURES, string>> = {
+  orderValue: 'The value of orders made in this period. Drafts and cancelled orders are left out.', discounts: 'How much less was asked than the product prices.', invoiced: 'What customers were invoiced in this period, paid or not.',
+  paid: 'Payments recorded in this period, also for older invoices.', goodsCost: 'What the invoiced goods had cost you.', unknownCost: 'Invoiced goods without a cost price. The profit leaves them out.',
+  profit: 'What was invoiced for goods, less what those goods cost you. A delivery nobody invoiced yet does not count. Goods without a cost price are left out, and so are costs like transport and salaries.', late: 'Delivered after the promised time.', failed: 'The driver was there, but the goods were not handed over.',
+  missing: 'Units that counts and deliveries found less of than there should be.', damaged: 'Units written down as damaged.', found: 'Units that counts found more of than there should be.',
+  missingValue: 'Units missing, at what they cost today. Products without a cost price are left out.', damagedValue: 'Units damaged, at what they cost today. Products without a cost price are left out.', foundValue: 'Units found, at what they cost today. Products without a cost price are left out.',
+  extraMaterials: 'More material used than the recipes say, at cost. Below zero means less was used.', unvalued: 'Units lost of products without a cost price, so they are not in the money figures.', countsDiffered: 'Counts where the two people did not agree at first.',
+};
 export type Measure = keyof typeof MEASURES;
 export const NAMES = Object.keys(MEASURES) as Measure[];
 
@@ -63,7 +72,7 @@ export function useFigure() {
     card: (d: Overview, m: Measure) => {
       const c = d.comparable ? change(d.now[m], d.before[m]) : null;
       // Hardly anything before: "+15620%" says nothing.
-      return { label: MEASURES[m][0], value: say(m, d.now[m] ?? 0), change: c !== null && Math.abs(c) > 999 ? null : c, goodWhen: MEASURES[m][2] as 'up' | 'down', hint: d.comparable ? `was ${say(m, d.before[m] ?? 0)}` : undefined };
+      return { label: MEASURES[m][0], about: ABOUT[m], value: say(m, d.now[m] ?? 0), change: c !== null && Math.abs(c) > 999 ? null : c, goodWhen: MEASURES[m][2] as 'up' | 'down', hint: d.comparable ? `was ${say(m, d.before[m] ?? 0)}` : undefined };
     },
   };
 }

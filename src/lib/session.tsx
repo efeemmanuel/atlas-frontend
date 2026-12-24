@@ -93,10 +93,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [me, perms, branding] = await Promise.all([api('/auth/me'), api<{ key: string; branches: 'all' | string[] }[]>('/auth/me/permissions'), loadBranding()]);
+        const [me, perms, branding, branches] = await Promise.all([api('/auth/me'), api<{ key: string; branches: 'all' | string[] }[]>('/auth/me/permissions'), loadBranding(), api<Branch[]>('/auth/me/branches')]);
         setOpenedIn(me.platform ? me.tenant.id : 'own');
         const permMap = new Map(perms.map((p) => [p.key, p.branches]));
-        const branches = permMap.has('branches.view') ? (await api('/branches?limit=100')).data : [];
         setData({ user: me.user, tenant: me.tenant, platform: !!me.platform, branding, branches, perms: permMap, modules: new Set(branding.modules) });
         setBranchIdState(localStorage.getItem('atlas.branch') ?? '');
       } catch (e) {
@@ -130,7 +129,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const reloadBranches = useCallback(async () => {
-    const branches = (await api('/branches?limit=100')).data;
+    const branches = await api<Branch[]>('/auth/me/branches');
     setData((d) => (d ? { ...d, branches } : d));
   }, []);
 

@@ -37,11 +37,11 @@ export default function LocationsPage() {
   const filters = { q: useDebounced(q).trim(), type, status, branchId: s.branchId };
   const list = useList<Location>('/locations', filters);
   const [openError, setOpenError] = useState('');
-  useOpenFromAddress<Location>('/locations', setOpen, setOpenError);
-
+  
   const branch = s.branches.find((b) => b.id === s.branchId);
   // A new location needs a branch to belong to, so the user must be able to see one.
   const canAdd = s.can('locations.manage') && s.branches.some((b) => b.status === 'active');
+  useOpenFromAddress<Location>('/locations', setOpen, setOpenError, () => canAdd && setOpen('new'));
   const done = () => {
     setOpen(null);
     list.reload();
@@ -86,7 +86,7 @@ export default function LocationsPage() {
             q || type || status ? (
               <EmptyState title="No warehouses match">Try another search or clear the filters.</EmptyState>
             ) : (
-              <EmptyState art={<Model kind="warehouse" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={branch ? `No warehouses in ${branch.name}` : 'No warehouses yet'}>{canAdd ? 'Add a warehouse, store or factory floor to keep stock in.' : 'Warehouses appear here once someone adds them.'}</EmptyState>
+              <EmptyState art={<Model kind="warehouse" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={branch ? `No warehouses in ${branch.name}` : 'No warehouses yet'} action={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add warehouse</Button>}>{canAdd ? 'Add a warehouse, store or factory floor to keep stock in.' : 'Warehouses appear here once someone adds them.'}</EmptyState>
             )
           }
         />

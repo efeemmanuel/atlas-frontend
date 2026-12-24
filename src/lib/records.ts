@@ -80,14 +80,14 @@ export function useRecords<T extends { id: string }>(path: string, ids: (string 
 }
 
 /** For lists whose records open in a drawer: an address ending in ?open=<id> opens that record, then clears itself. */
-export function useOpenFromAddress<T>(path: string, open: (record: T) => void, failed: (message: string) => void) {
+export function useOpenFromAddress<T>(path: string, open: (record: T) => void, failed: (message: string) => void, /** For `?open=new`. */ add?: () => void) {
   const id = useSearchParams().get('open');
   const router = useRouter();
   const page = usePathname();
   useEffect(() => {
     if (!id) return;
     let current = true;
-    api<T>(`${path}/${id}`).then((r) => current && open(r), (e) => current && failed(e.message)).then(() => current && router.replace(page));
+    (id === 'new' ? Promise.resolve().then(() => current && add?.()) : api<T>(`${path}/${id}`).then((r) => current && open(r), (e) => current && failed(e.message))).then(() => current && router.replace(page));
     return () => {
       current = false;
     };

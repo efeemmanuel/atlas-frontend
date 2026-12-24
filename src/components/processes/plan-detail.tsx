@@ -73,6 +73,9 @@ export function PlanDetail({ id }: { id: string }) {
   /** The one-tap "done": no note needed. */
   const done = (step: PlanStep) => { setNote(''); setError(''); void send(`/steps/${step.id}`, step.needsCheck ? 'Done. Now somebody else checks it.' : 'Done.', { action: 'done' }); };
 
+  /** No move wanted: the step is passed by, with its reason written for them. */
+  const stay = (step: PlanStep) => { setNote(''); setError(''); void send(`/steps/${step.id}`, 'Skipped. The goods stay where they are.', { action: 'skip', note: 'The goods stay where they are' }); };
+
   if (j && editing) return <PlanForm plan={j} onClose={() => setEditing(false)} onSaved={(plan) => { setSaved({ plan, after: live.at! }); setEditing(false); }} />;
 
   const finished = j?.steps.filter((x) => x.status === 'done' || x.status === 'skipped').length ?? 0;
@@ -131,7 +134,7 @@ export function PlanDetail({ id }: { id: string }) {
             {j.status === 'cancelled' && <Notice tone="neutral" title="Cancelled">{j.history.findLast((h) => h.kind === 'cancelled')?.note}</Notice>}
             {j.status !== 'planned' && j.status !== 'cancelled' && <WatchPanel key={`${j.id}${finished}${c?.sheets.map((x) => x.status)}`} id={j.id} />}
             <Panel title="Steps">
-              <Track label="Steps" items={j.steps.map((x) => trackItem(x, j, { zone, next: next(x), canUpdate, canApprove, busy, done, ask }))} />
+              <Track label="Steps" items={j.steps.map((x) => trackItem(x, j, { zone, next: next(x), canUpdate, canApprove, busy, done, stay, ask }))} />
             </Panel>
             {c && <FlowPanel counting={c} />}
             {c && <OrdersPanel plan={j} busy={busy && !asking && !box} onRest={(orderId) => send('/rest', 'Ready to be counted.', { orderId })} />}
@@ -197,7 +200,7 @@ export function PlanDetail({ id }: { id: string }) {
 
 // ------------------------------------------------------------------ the steps
 
-function trackItem(x: PlanStep, j: Plan, o: { zone: string; next: { label: string; href: string } | null; canUpdate: boolean; canApprove: boolean; busy: boolean; done: (s: PlanStep) => void; ask: (s: PlanStep, a: Action) => void }): TrackItem {
+function trackItem(x: PlanStep, j: Plan, o: { zone: string; next: { label: string; href: string } | null; canUpdate: boolean; canApprove: boolean; busy: boolean; done: (s: PlanStep) => void; stay: (s: PlanStep) => void; ask: (s: PlanStep, a: Action) => void }): TrackItem {
   const over = x.status === 'done' || x.status === 'skipped';
   const live = j.status === 'running';
   const sheets = j.counting?.sheets.filter((k) => k.stepId === x.id) ?? [];
@@ -231,6 +234,7 @@ function trackItem(x: PlanStep, j: Plan, o: { zone: string; next: { label: strin
           <div className="flex flex-wrap items-center gap-2">
             {o.next && <NextAction {...o.next} />}
             {x.goods === 'move' && x.status === 'active' && o.canUpdate && <NextAction label="Move goods" href={`/plans/${j.id}/move`} secondary={sheets.some((k) => k.status !== 'approved')} />}
+            {x.goods === 'move' && x.status === 'active' && o.canUpdate && !sheets.length && <Button size="sm" variant="secondary" busy={o.busy} onClick={() => o.stay(x)}>Goods stay here</Button>}
             {x.status === 'active' && !x.doneWhen && o.canUpdate && (!x.goods || ((x.goods === 'move' || x.goods === 'out') && sheets.length > 0 && !sheets.some((k) => k.status !== 'approved'))) && <Button size="sm" busy={o.busy} onClick={() => o.done(x)}>{x.goods === 'move' ? 'That was all' : x.goods === 'out' ? 'Everything is out' : 'Mark as done'}</Button>}
             {x.status === 'checking' && o.canApprove && x.mayCheck && <><Button size="sm" onClick={() => o.ask(x, 'check')}>Check</Button><Button size="sm" variant="secondary" onClick={() => o.ask(x, 'send_back')}>Send back</Button></>}
             {menu.length > 0 && (

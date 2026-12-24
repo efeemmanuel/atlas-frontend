@@ -30,7 +30,7 @@ export function FleetTab({ d, filters }: TabProps) {
     <div className="space-y-4">
       <StatStrip>
         {d.now.delivered !== undefined && <><StatCard {...card(d, 'delivered')} /><StatCard {...card(d, 'late')} hint={d.now.delivered ? `${pct((d.now.late ?? 0) / d.now.delivered)} of the deliveries` : undefined} /><StatCard {...card(d, 'failed')} /></>}
-        {each !== null && <StatCard label="Cost of one delivery" value={money(each, cur)} hint={(d.before.delivered ?? 0) >= FEW ? `was ${money((d.before.deliveryCosts ?? 0) / d.before.delivered!, cur)}` : undefined} />}
+        {each !== null && <StatCard label="Cost of one delivery" about="All delivery costs of this period, divided by the deliveries made." value={money(each, cur)} hint={(d.before.delivered ?? 0) >= FEW ? `was ${money((d.before.deliveryCosts ?? 0) / d.before.delivered!, cur)}` : undefined} />}
       </StatStrip>
       {tabs.length > 0 && (
         <Panel pad={false} title="By their trips" action={<ExportButton list="analytics-trips" filters={{ ...filters, of }} count={rows?.length} />}>
@@ -45,7 +45,7 @@ export function FleetTab({ d, filters }: TabProps) {
                 { key: 'minutes', header: 'A usual trip', align: 'right', cell: (r) => (r.minutes === null ? '—' : span(r.minutes)) },
                 { key: 'km', header: 'Driven', align: 'right', cell: (r) => (r.km ? `${num(Math.round(r.km))} km` : '—') },
                 { key: 'kmh', header: 'Speed', align: 'right', cell: (r) => (r.kmh ? `${Math.round(r.kmh)} km/h` : '—') },
-                { key: 'still', header: 'Standing still', align: 'right', cell: (r) => (r.still === null ? '—' : pct(r.still)) },
+                { key: 'still', header: 'Standing still', about: 'How much of the time on trips the vehicle did not move, going by its position.', align: 'right', cell: (r) => (r.still === null ? '—' : pct(r.still)) },
                 ...(costs ? [{ key: 'cost', header: of === 'vehicles' ? 'Costs and service' : 'Costs', align: 'right' as const, cell: (r: Trip) => <>{money(spent(r), cur)}{!!r.km && r.km >= 1 && spent(r) > 0 && <span className="block text-xs text-muted">{money(spent(r) / r.km, cur)} a km</span>}</> }] : []),
                 ...(short ? [{ key: 'missing', header: 'Short on arrival', align: 'right' as const, cell: (r: Trip) => <>{num(r.missing ?? 0)}{!!r.missingValue && <span className="block text-xs text-muted">{money(r.missingValue, cur)}</span>}</> }] : []),
               ]}

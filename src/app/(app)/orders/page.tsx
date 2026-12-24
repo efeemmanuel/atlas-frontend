@@ -75,7 +75,7 @@ export default function OrdersPage() {
         <StatCard label="All orders" value={summary?.total ?? '—'} hint="Every status" icon={<ClipboardList />} />
         <StatCard label="Open" value={openCount ?? '—'} hint="Draft to part-delivered" icon={<Truck />} />
         <StatCard label="Fulfilled" value={n('fulfilled') ?? '—'} hint="Delivered in full" icon={<PackageCheck />} />
-        {seesPrices && <StatCard label="Open value" value={summary ? money(summary.openValue, cur) : '—'} hint="Still to deliver" icon={<CircleDollarSign />} />}
+        {seesPrices && <StatCard label="Open value" about="The full value of every order that is not delivered in full or cancelled, also of what was already sent." value={summary ? money(summary.openValue, cur) : '—'} hint="Still to deliver" icon={<CircleDollarSign />} />}
       </StatStrip>
 
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}

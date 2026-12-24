@@ -122,7 +122,7 @@ export function MoneyTab({ d, filters }: TabProps) {
         <StatCard {...card(d, 'invoiced')} />
         <StatCard {...card(d, 'paid')} />
         {d.now.profit !== undefined && <StatCard {...card(d, 'profit')} hint={known > 0 ? `${pct(d.now.profit / known)} of what was charged` : undefined} />}
-        <StatCard label="Charged, not yet paid" value={money(Math.max(0, owed), cur)} hint="of this period alone" tone={owed > d.now.invoiced * 0.3 ? 'warn' : undefined} />
+        <StatCard label="Charged, not yet paid" about="What was invoiced in this period, less what was paid in it. A payment for an older invoice counts too." value={money(Math.max(0, owed), cur)} hint="of this period alone" tone={owed > d.now.invoiced * 0.3 ? 'warn' : undefined} />
       </StatStrip>
       <Two>
         {d.now.goodsCost !== undefined && any ? <Leftover now={d.now} before={d.comparable ? d.before : null} /> : <OverTime d={d} of="invoiced" title="Charged to customers" />}
@@ -141,7 +141,7 @@ export function SalesTab({ d, filters }: TabProps) {
     <div className="space-y-4">
       <StatStrip>
         {has(d, 'orders', 'orderValue', 'units').map((m) => <StatCard key={m} {...card(d, m)} />)}
-        {each !== null ? <StatCard label="A usual order" value={money(each, cur)} hint={d.before.orders ? `was ${money((d.before.orderValue ?? 0) / d.before.orders, cur)}` : undefined} /> : <StatCard {...card(d, 'cancelled')} />}
+        {each !== null ? <StatCard label="A usual order" about="The value of all orders in this period, divided by how many there were." value={money(each, cur)} hint={d.before.orders ? `was ${money((d.before.orderValue ?? 0) / d.before.orders, cur)}` : undefined} /> : <StatCard {...card(d, 'cancelled')} />}
       </StatStrip>
       <Two>{has(d, 'orders', 'orderValue').map((m) => <OverTime key={m} d={d} of={m} />)}</Two>
       <SideBySide comparable={d.comparable} lists={d.lists.filter((l) => l === 'products' || l === 'customers' || l === 'branches')} first={d.now.orderValue !== undefined ? 'orderValue' : undefined} show={['orderValue', 'units', 'orders', 'discounts', 'delivered']} filters={filters} />

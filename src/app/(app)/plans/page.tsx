@@ -31,8 +31,8 @@ export default function JobsPage() {
       <PlanTabs at="plans" />
       <StatStrip>
         <StatCard label="Open" value={n?.running ?? '—'} hint={n?.planned ? `${n.planned} in draft` : 'Right now'} icon={<Workflow />} />
-        <StatCard label="Late" value={n?.late ?? '—'} hint="Behind time" icon={<Clock />} tone={n?.late ? 'warn' : undefined} />
-        <StatCard label="Problems" value={n?.problem ?? '—'} hint="Not solved yet" icon={<AlertTriangle />} tone={n?.problem ? 'bad' : undefined} />
+        <StatCard label="Late" about="Open processes past their finish day, or with a step that should have been done by now." value={n?.late ?? '—'} hint="Behind time" icon={<Clock />} tone={n?.late ? 'warn' : undefined} />
+        <StatCard label="Problems" about="Open processes where somebody reported a problem at a step." value={n?.problem ?? '—'} hint="Not solved yet" icon={<AlertTriangle />} tone={n?.problem ? 'bad' : undefined} />
         <StatCard label="Closed" value={n?.done30 ?? '—'} hint="Last 30 days" icon={<CircleCheckBig />} />
       </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
@@ -62,7 +62,7 @@ export default function JobsPage() {
             v.q || v.processId || !['open', 'all'].includes(v.show) ? (
               <EmptyState title="No processes match" action={<Button variant="secondary" onClick={() => F.reset(['view'])}>Clear filters</Button>}>Try another search or filter.</EmptyState>
             ) : (
-              <EmptyState art={<Model kind="truck" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="Nothing open">{canStart ? 'Start your first process: goods come in, are counted, and go out.' : 'Processes appear here once someone starts one.'}</EmptyState>
+              <EmptyState art={<Model kind="truck" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="Nothing open" action={canStart && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/plans/new')}>New process</Button>}>{canStart ? 'Start your first process: goods come in, are counted, and go out.' : 'Processes appear here once someone starts one.'}</EmptyState>
             )
           }
         />}
