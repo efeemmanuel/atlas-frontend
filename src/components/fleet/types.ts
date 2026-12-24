@@ -1,0 +1,76 @@
+/** What the vehicles and drivers API returns, as far as the screens use it. */
+export const VEHICLE_TYPES = ['truck', 'van', 'tanker', 'motorbike', 'car', 'bus', 'other'];
+
+export interface Vehicle {
+  id: string;
+  branchId: string;
+  code: string;
+  registrationNumber: string;
+  type: string;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  colour: string | null;
+  capacity: number | null;
+  capacityUnit: string | null;
+  ownership: 'owned' | 'leased' | 'external';
+  odometerKm: number;
+  availability: 'available' | 'on_trip' | 'unavailable';
+  status: 'active' | 'in_maintenance' | 'retired';
+}
+
+export interface VehicleDocument {
+  id: string;
+  documentTypeId: string;
+  typeName: string | null;
+  documentNumber: string | null;
+  issuedAt: string | null;
+  expiresAt: string;
+  status: 'current' | 'replaced';
+  expired: boolean;
+}
+export interface DocumentType { id: string; name: string; isRequired: boolean }
+
+export interface Schedule {
+  id: string;
+  name: string;
+  intervalDays: number | null;
+  intervalKm: number | null;
+  lastDoneAt: string;
+  lastDoneKm: number;
+  nextDueAt: string | null;
+  nextDueKm: number | null;
+}
+export interface ServiceRecord {
+  id: string;
+  servicedAt: string;
+  odometerKm: number;
+  workDone: string;
+  workshop: string | null;
+  cost: number | null;
+  currency: string;
+}
+
+export interface Driver {
+  id: string;
+  branchId: string;
+  code: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  licenceNumber: string;
+  licenceClass: string | null;
+  licenceIssuedAt: string | null;
+  licenceExpiresAt: string;
+  employmentType: 'employee' | 'contractor';
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
+  availability: 'available' | 'on_trip' | 'off_duty';
+  status: 'active' | 'suspended' | 'inactive';
+  suspensionReason: string | null;
+}
+
+export const makeAndModel = (v: Vehicle) => [v.make, v.model, v.year].filter(Boolean).join(' ');
+/** The one label that matters most: a vehicle in the workshop isn't "available". */
+export const vehicleState = (v: Vehicle) => (v.status === 'active' ? v.availability : v.status);
+export const driverState = (d: Driver) => (d.status === 'active' ? d.availability : d.status);

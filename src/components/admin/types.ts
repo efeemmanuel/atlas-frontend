@@ -1,0 +1,46 @@
+/** What the employees, roles and settings API returns, as far as the screens use it. */
+export interface Employee {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  status: 'active' | 'invited' | 'deactivated';
+  isOwner: boolean;
+  lastLoginAt: string | null;
+  mustChangePassword: boolean;
+}
+export interface Invitation {
+  id: string;
+  fullName: string;
+  email: string;
+  access: { roles?: string[]; branches?: string[] };
+  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  expiresAt: string;
+}
+export interface Role {
+  id: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  permissions: string[];
+  userCount: number;
+}
+/** A role given to someone, for every branch or only some. */
+export interface Assignment {
+  id: string;
+  roleId: string;
+  roleName: string | null;
+  scopeType: 'tenant' | 'branches';
+  branchIds: string[];
+}
+export interface Organisation {
+  tradingName: string;
+  legalName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  address: { line1?: string | null; city?: string | null; state?: string | null };
+  country: string;
+  currency: string;
+  timezone: string;
+  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; customerUpdates: boolean; customerUpdatesBy: 'email' | 'sms' | 'whatsapp'; customerUpdatesWhen: string[] };
+}

@@ -6,7 +6,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 
 ## How to work
 - Keep it simple. No new packages, libraries or abstractions without asking the owner first.
-  Approved so far: three, @react-three/fiber, @react-three/drei, recharts, lucide-react.
+  Approved so far: three, @react-three/fiber, @react-three/drei, recharts, lucide-react, maplibre-gl, qrcode.
 - Plain, short replies. Never fewer checks: run `npx tsc --noEmit`, `npx eslint src` and `npm run build`
   before saying something is done. Say honestly what was and wasn't tested.
 - Work on a branch, never push to `main`. No Claude/AI attribution in commits or PRs.
@@ -19,7 +19,15 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   the business, is hidden from the side menu AND blocked if its address is typed in ("Page not found").
   Add every new screen to `src/lib/nav.ts` with its `module` and `permission` (the shell enforces both).
   Inside a screen, hide buttons the user can't use (`useSession().can('perm')`).
+- Permissions (names, descriptions, what each covers) live in the API's `permissions.catalog.ts`. Check the exact one for each
+  button (e.g. `shipments.dispatch`, not `shipments.manage`).
+- Say "warehouse" and "notification" on screen; the API and code still call them locations and alerts.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it.
+
+- The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in
+  (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`, each screen with its platform permission; hide buttons with `usePlatform().can('perm')`) and shared parts in `src/components/platform`. Only they set a
+  business's sector packs, plan and limits; the packs decide its features (no switches per business). The business sees them read-only in Settings. A plan (or one business's own setup) also says which themes may be used. Inside a business they use the
+  ordinary screens (`useSession().platform` is true) under a bar that names it.
 
 ## Look and feel (the "UI rules")
 - Build screens ONLY from the shared parts in `src/components/ui` (Button, Input, Select, Switch, Panel,
@@ -27,16 +35,30 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   EmptyState, Skeleton, toast). Add a new shared part there rather than one-off styling in a screen.
 - Colours ONLY through theme tokens: bg-bg, bg-surface, bg-surface-2, border-line, text-fg, text-muted,
   bg-brand / text-brand / bg-brand-soft, text-ok / warn / bad / info. Never raw colours like gray-500.
-  This keeps every screen right in all four themes (glass, clean, midnight, command), light and dark,
+  This keeps every screen right in all five themes (glass, clean, midnight, command, tower), light and dark,
   with each business's own brand colour.
 - Themes are chosen by the business admin (Appearance page); light/dark by each user.
 - 3D and animation are optional per business: use `<Model>` / scenes from `src/components/three/lazy`,
   pass `show3d={s.branding.show3d}` and `motion={s.motion}`. With 3D off they show flat icons.
   3D is drawn in code; never copy other people's artwork.
 - Consistent UX: one primary button per area; destructive actions use `Confirm`; lists use `DataTable`
-  with loading and empty states; details and longer forms open in a `Drawer`; short forms in a `Dialog`;
+  with loading and empty states; records open as pages (see below);
+  pop-ups (`Dialog`, `Confirm`) stay for what fits in one: confirming, a short form, a quick choice or question;
   success messages via `toast`; API errors shown as the API wrote them (`Notice`).
+- Pages, not side panels, for records people work in: orders, shipments, goods receipts, customers, suppliers,
+  vehicles, drivers, employees, roles, and any form with product lines. Use `RecordPage` and `FormPage`, give each
+  its own address, and use `rowHref` on the list. A `Drawer` is only for short add/edit forms and quick looks.
+- A record page shows how far along it is (`Steps`), its next action, and links to related records (`RelatedList`).
+  Leave empty details out (`Fact` does this). Group form fields with `FormSection`.
+- Drop-downs over records use `SearchSelect`: a search box inside the list, the API searches as letters are typed, 30
+  results at most. Never load a whole list to fill a drop-down. Lists already in the browser (branches, roles, units) use
+  `ListSelect`, which looks the same. A plain `Select` is only for short fixed choices (status, type).
 - Side menu groups open and close; keep that structure.
+- Screens people arrange themselves (the command center) use `Board` with `src/lib/board.ts`; what each theme starts with is in
+  `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
+- Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.
+  Pages without a sign-in use `PublicMap`. `/t/<token>` is the customer's tracking page: first name of the driver only, never prices, addresses or other customers.
+- Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
 
 ## Charts

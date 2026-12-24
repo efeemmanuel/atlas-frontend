@@ -1,19 +1,24 @@
 /**
  * App shell.
  *   Side menu: groups that open and close, icons, collapse to icons (remembered), only allowed screens.
- *   Top bar: search (Ctrl+K), branch picker, light/dark, alerts bell, profile menu.
+ *   Top bar: search (Ctrl+K), branch picker, light/dark, notifications bell, profile menu.
  *   A screen the user can't open is not shown at all, even by typing its address.
  */
 'use client';
-import { Bell, ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, X } from 'lucide-react';
+import { toBranch } from '@/components/fleet/branch-field';
+import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, LifeBuoy, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/api';
+import { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
+import { PageTitleProvider, usePageTitleValue } from '@/lib/page-title';
 import { Mode } from '@/lib/appearance';
 import { HOME, NAV, NavItem, NavSection, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
-import { EmptyState, Menu, MenuItem, Toaster } from './ui';
+import { Bell, businessFeed } from './notifications/bell';
+import { AiButton } from './integrations/ai-button';
+import { InsideBar, leaveBusiness } from './platform/inside-bar';
+import { SearchBox } from './search-box';
+import { EmptyState, ListSelect, Menu, MenuItem, PageNotFound, Toaster } from './ui';
 
 export function Shell({ children }: { children: ReactNode }) {
   const s = useSession();
@@ -23,14 +28,18 @@ export function Shell({ children }: { children: ReactNode }) {
   const [mobileOpenAt, setMobileOpenAt] = useState<string | null>(null);
   const mobileOpen = mobileOpenAt === path;
   const setMobileOpen = (open: boolean) => setMobileOpenAt(open ? path : null);
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('atlas.menu') === 'small');
+  // Control Tower starts with the slim menu, to leave room for the map. Whoever opens or closes it has the last word.
+  const [menu, setMenu] = useState(() => localStorage.getItem('atlas.menu'));
+  const collapsed = menu ? menu === 'small' : s.branding.theme === 'tower';
   const [searchOpen, setSearchOpen] = useState(false);
 
   const toggleCollapsed = () => {
-    localStorage.setItem('atlas.menu', collapsed ? 'big' : 'small');
-    setCollapsed(!collapsed);
+    const next = collapsed ? 'big' : 'small';
+    localStorage.setItem('atlas.menu', next);
+    setMenu(next);
   };
 
+  const seesAlerts = s.moduleOn('alerts') && s.can('alerts.view');
   const allowed = (i?: NavItem) => !i || (s.moduleOn(i.module) && s.can(i.permission));
   const home = allowed(HOME) ? HOME : null;
   const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -56,12 +65,12 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   const sidebar = (small: boolean) => (
-    <div className={`menu-dark flex h-full flex-col ${small ? 'w-[76px]' : 'w-64'} transition-[width] duration-200`}>
+    <div className={`menu-dark flex h-full flex-col ${small ? 'w-[76px]' : 'w-60'} transition-[width] duration-200`}>
       <div className={`flex h-16 items-center gap-3 ${small ? 'justify-center' : 'px-5'}`}>
         <Logo />
         {!small && <span className="truncate text-[15px] font-semibold text-fg">{s.branding.name}</span>}
       </div>
-      <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Main" className="no-scrollbar flex-1 space-y-1 overflow-y-auto px-3 pb-4">
         {home && <NavLink item={home} active={path.startsWith(home.href)} small={small} />}
         {sections.map((sec) => (
           <NavGroup key={sec.section} section={sec} path={path} small={small} />
@@ -74,10 +83,14 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 
   return (
+    <PageTitleProvider>
     <Toaster>
-      <div className="flex min-h-screen gap-0 md:gap-3 md:p-3">
+      {/* --bar: the height the platform admin's bar takes, which everything that sticks to the top makes room for. */}
+      <div style={{ '--bar': s.platform ? '44px' : '0px' } as CSSProperties}>
+      {s.platform && <InsideBar id={s.tenant.id} name={s.tenant.name} changes={s.can('settings.manage')} />}
+      <div className="flex min-h-[calc(100vh-var(--bar))] gap-0 md:gap-3 md:p-3">
         {/* desktop menu */}
-        <aside className="panel sticky top-3 hidden h-[calc(100vh-24px)] shrink-0 overflow-hidden !bg-sidebar md:block">{sidebar(collapsed)}</aside>
+        <aside className="panel sticky top-[calc(12px+var(--bar))] hidden h-[calc(100vh-24px-var(--bar))] shrink-0 overflow-hidden !bg-sidebar md:block">{sidebar(collapsed)}</aside>
 
         {/* phone menu */}
         {mobileOpen && (
@@ -100,32 +113,29 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="panel sticky top-0 z-30 mb-3 flex h-16 items-center gap-2 rounded-none border-x-0 border-t-0 px-3 md:top-3 md:rounded-panel md:border md:px-4">
+          {/* The page scrolls under the top bar, so cover the strip above it. */}
+          <div aria-hidden className="page-bg sticky top-[var(--bar)] z-20 -mt-3 hidden h-3 shrink-0 md:block" />
+          <header className="panel sticky top-[var(--bar)] z-30 mb-3 flex min-h-16 items-center gap-2 py-2 rounded-none border-x-0 border-t-0 px-3 md:top-[calc(12px+var(--bar))] md:rounded-panel md:border md:px-4">
             <button className="rounded-ctl p-2 text-fg hover:bg-surface-2 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>
 
-            <button onClick={() => setSearchOpen(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-ctl border border-line bg-surface-2 px-3 text-sm text-muted transition hover:text-fg sm:max-w-xs">
-              <Search className="h-4 w-4 shrink-0" />
-              <span className="truncate">Search screens…</span>
-              <kbd className="ml-auto hidden rounded border border-line px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
-            </button>
+            <TopTitle />
+            <button onClick={() => setSearchOpen(true)} title="Search (Ctrl K)" aria-label="Search" className="ml-auto rounded-ctl p-2.5 text-fg hover:bg-surface-2"><Search className="h-[18px] w-[18px]" /></button>
 
             {s.branches.length > 1 && (
-              <select value={s.branchId} onChange={(e) => s.setBranchId(e.target.value)} className="hidden h-10 rounded-ctl border border-line bg-surface px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-brand-soft sm:block" aria-label="Branch">
-                <option value="">All my branches</option>
-                {s.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+              <div className="hidden w-52 sm:block"><ListSelect label="Branch" hideLabel none="All my branches" placeholder="Search branches" options={s.branches.map(toBranch)} value={s.branchId} onChange={s.setBranchId} /></div>
             )}
 
-            <div className="ml-auto flex items-center gap-1">
+            <div className="flex items-center gap-1">
+              <AiButton />
               <ModeButton mode={s.mode} setMode={s.setMode} />
-              {s.moduleOn('alerts') && s.can('alerts.view') && <AlertBell />}
+              {(seesAlerts || ((s.can('support.use') || s.can('billing.view')) && !s.platform)) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : s.can('support.use') ? '/support' : '/billing'} motion={s.motion} />}
               <Menu
                 trigger={() => (
                   <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-brand-fg">{initials(s.user.fullName)}</span>
                     <span className="hidden text-left leading-tight lg:block">
                       <span className="block text-sm font-medium text-fg">{s.user.fullName}</span>
-                      <span className="block text-xs text-muted">{s.user.isOwner ? 'Owner' : s.user.email}</span>
+                      <span className="block text-xs text-muted">{s.platform ? 'Platform admin' : s.user.isOwner ? 'Owner' : s.user.email}</span>
                     </span>
                     <ChevronDown className="hidden h-4 w-4 text-muted lg:block" />
                   </button>
@@ -136,7 +146,10 @@ export function Shell({ children }: { children: ReactNode }) {
                   <p className="text-xs text-muted">{s.user.email}</p>
                 </div>
                 <div className="my-1 h-px bg-line" />
-                <MenuItem icon={<LogOut />} onClick={s.signOut} danger>Sign out</MenuItem>
+                {s.can('support.use') && <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>}
+                {s.platform
+                  ? <MenuItem icon={<LogOut />} onClick={() => leaveBusiness(s.tenant.id)}>Exit {s.tenant.name}</MenuItem>
+                  : <MenuItem icon={<LogOut />} onClick={s.signOut} danger>Sign out</MenuItem>}
               </Menu>
             </div>
           </header>
@@ -147,13 +160,15 @@ export function Shell({ children }: { children: ReactNode }) {
             ) : canSeeHere ? (
               children
             ) : (
-              <div className="panel"><EmptyState title="Page not found">This page doesn&apos;t exist, or it isn&apos;t part of your role.</EmptyState></div>
+              <PageNotFound />
             )}
           </main>
         </div>
       </div>
-      {searchOpen && <SearchScreens sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
+      </div>
+      {searchOpen && <SearchBox sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
     </Toaster>
+    </PageTitleProvider>
   );
 }
 
@@ -168,14 +183,14 @@ function Logo() {
   );
 }
 
-function NavLink({ item, active, small, nested }: { item: NavItem; active: boolean; small: boolean; nested?: boolean }) {
+export function NavLink({ item, active, small, nested }: { item: NavItem; active: boolean; small: boolean; nested?: boolean }) {
   const I = item.icon;
   return (
     <Link
       href={item.href}
       title={small ? item.label : undefined}
       aria-current={active ? 'page' : undefined}
-      className={`group flex items-center gap-3 rounded-ctl text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${small ? 'h-11 justify-center' : nested ? 'h-9 pl-10 pr-3' : 'h-10 px-3'} ${active ? 'bg-brand font-medium text-brand-fg shadow-sm' : 'text-fg/80 hover:bg-surface-2 hover:text-fg'}`}
+      className={`group relative flex items-center gap-3 rounded-ctl text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${small ? 'h-11 justify-center' : nested ? 'h-9 pl-10 pr-3' : 'h-10 px-3'} ${active ? (nested && !small ? 'bg-surface-2 font-medium text-fg before:absolute before:left-[18px] before:h-2 before:w-2 before:rounded-full before:bg-brand before:ring-4 before:ring-[var(--sidebar)]' : 'bg-brand font-medium text-brand-fg shadow-sm') : 'text-fg/70 hover:bg-surface-2 hover:text-fg'}`}
     >
       {(!nested || small) && <I className="h-[18px] w-[18px] shrink-0" />}
       {!small && <span className="truncate">{item.label}</span>}
@@ -216,7 +231,7 @@ function NavGroup({ section, path, small }: { section: NavSection; path: string;
   );
 }
 
-function ModeButton({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
+export function ModeButton({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
   const I = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor;
   return (
     <Menu trigger={() => <button className="rounded-ctl p-2.5 text-fg hover:bg-surface-2" aria-label="Light or dark"><I className="h-[18px] w-[18px]" /></button>}>
@@ -227,73 +242,28 @@ function ModeButton({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void 
   );
 }
 
-function AlertBell() {
-  const [n, setN] = useState<number | null>(null);
-  useEffect(() => {
-    const load = () => api('/alerts?status=open&limit=1').then((r) => setN(r.total ?? 0)).catch(() => null);
-    load();
-    const t = setInterval(load, 60_000);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <Link href="/alerts" className="relative rounded-ctl p-2.5 text-fg hover:bg-surface-2" aria-label={`Alerts${n ? `: ${n} open` : ''}`}>
-      <Bell className="h-[18px] w-[18px]" />
-      {!!n && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10px] font-semibold text-white">{n > 99 ? '99+' : n}</span>}
-    </Link>
-  );
+export function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
 }
 
-/** Ctrl+K: jump to any screen this user can open. */
-function SearchScreens({ sections, home, onClose }: { sections: NavSection[]; home: NavItem | null; onClose: () => void }) {
-  const router = useRouter();
-  const [q, setQ] = useState('');
-  const [at, setAt] = useState(0);
-  const all = [...(home ? [{ ...home, group: '' }] : []), ...sections.flatMap((s) => s.items.map((i) => ({ ...i, group: s.section })))];
-  const hits = all.filter((i) => `${i.label} ${i.group}`.toLowerCase().includes(q.toLowerCase()));
-  const go = (href: string) => {
-    router.push(href);
-    onClose();
-  };
+/** Breadcrumb, page title and its one-line description, set by the screen's PageHeader. */
+export function TopTitle() {
+  const t = usePageTitleValue();
+  if (!t) return <div className="min-w-0 flex-1" />;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div role="dialog" aria-label="Search screens" className="panel rise relative w-full max-w-lg overflow-hidden !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))]">
-        <div className="flex items-center gap-3 border-b border-line px-4">
-          <Search className="h-4 w-4 text-muted" />
-          <input
-            autoFocus
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setAt(0); }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose();
-              if (e.key === 'ArrowDown') setAt((a) => Math.min(a + 1, hits.length - 1));
-              if (e.key === 'ArrowUp') setAt((a) => Math.max(a - 1, 0));
-              if (e.key === 'Enter' && hits[at]) go(hits[at].href);
-            }}
-            placeholder="Go to…"
-            className="h-14 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-muted"
-          />
-        </div>
-        <ul className="max-h-80 overflow-y-auto p-2">
-          {hits.map((i, n) => {
-            const I = i.icon;
-            return (
-              <li key={i.href}>
-                <button onMouseEnter={() => setAt(n)} onClick={() => go(i.href)} className={`flex w-full items-center gap-3 rounded-ctl px-3 py-2.5 text-left text-sm ${n === at ? 'bg-brand-soft text-fg' : 'text-fg'}`}>
-                  <I className="h-4 w-4 text-muted" />
-                  <span className="flex-1">{i.label}</span>
-                  {i.group && <span className="text-xs text-muted">{i.group}</span>}
-                </button>
-              </li>
-            );
-          })}
-          {!hits.length && <li className="px-3 py-6 text-center text-sm text-muted">No screen matches “{q}”.</li>}
-        </ul>
-      </div>
+    <div className="min-w-0 flex-1 pl-1">
+      {t.crumbs && t.crumbs.length > 1 && (
+        <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-xs text-muted sm:flex">
+          {t.crumbs.slice(0, -1).map((c) => (
+            <span key={c.label} className="flex items-center gap-1.5">
+              {c.href ? <Link href={c.href} className="hover:text-fg">{c.label}</Link> : <span>{c.label}</span>}
+              <ChevronRight className="h-3 w-3" />
+            </span>
+          ))}
+        </nav>
+      )}
+      <h1 className="truncate text-lg font-semibold leading-tight tracking-tight text-fg">{t.title}</h1>
+      {t.subtitle && !(t.crumbs && t.crumbs.length > 1) && <p className="hidden truncate text-xs text-muted sm:block">{t.subtitle}</p>}
     </div>
   );
-}
-
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
 }

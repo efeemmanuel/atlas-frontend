@@ -30,8 +30,9 @@ export function useBrand() {
 const FLAT = { warehouse: Warehouse, store: Store, truck: Truck, van: Truck, parcel: Package };
 
 /** A small model (3D on) or a flat icon tile (3D off). */
-export function Model({ kind, show3d, motion, size = 96 }: { kind: ModelKind; show3d: boolean; motion: boolean; size?: number }) {
-  const brand = useBrand();
+export function Model({ kind, show3d, motion, size = 96, color }: { kind: ModelKind; show3d: boolean; motion: boolean; size?: number; /** Instead of the brand colour. */ color?: string }) {
+  const own = useBrand();
+  const brand = color ?? own;
   if (!show3d) {
     const I = FLAT[kind];
     return (
@@ -40,5 +41,5 @@ export function Model({ kind, show3d, motion, size = 96 }: { kind: ModelKind; sh
       </span>
     );
   }
-  return <div style={{ width: size, height: size }}><ModelScene kind={kind} brand={brand} motion={motion} /></div>;
+  return <div style={{ width: size, height: size }}><ModelScene kind={kind} brand={brand} motion={motion} size={size} /></div>;
 }

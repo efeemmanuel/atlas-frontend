@@ -1,0 +1,59 @@
+/** How a delivery is proved, and how long delivery links work. */
+'use client';
+import { useState } from 'react';
+import { CHANNELS, MOMENTS } from '@/components/shipments/customer-updates';
+import { Button, Checkbox, Input, Notice, Panel, Select, Switch, useToast } from '@/components/ui';
+import { api } from '@/lib/api';
+import { useSave } from '@/lib/records';
+import { Organisation } from './types';
+
+const WHEN: Record<keyof typeof MOMENTS, string> = { on_the_way: 'It leaves, with the time it should arrive', delayed: 'It will be more than half an hour later than they were told', nearby: 'It is about 15 minutes away', delivered: 'It is delivered', failed: "It couldn't be delivered" };
+
+export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: boolean }) {
+  const toast = useToast();
+  const { busy, error, run } = useSave();
+  const start = { proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? 'email') as string, customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(MOMENTS) };
+  const [saved, setSaved] = useState(start);
+  const [f, setF] = useState(start);
+  const save = () =>
+    run(async () => {
+      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...f, deliveryLinkHours: Number(f.deliveryLinkHours) } } });
+      setSaved(f);
+      toast('Delivery settings saved.');
+    });
+  return (
+    <Panel>
+      <form onSubmit={(e) => { e.preventDefault(); if (!busy) save(); }}>
+        <fieldset disabled={readOnly} className="min-w-0 space-y-5">
+          {error && <Notice>{error}</Notice>}
+          <Switch checked={f.proofOfDeliveryRequired} onChange={(v) => setF({ ...f, proofOfDeliveryRequired: v })} label="Receiver must confirm deliveries" help="When off, your staff can also mark a shipment delivered themselves." />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select label="How they confirm" disabled={!f.proofOfDeliveryRequired} value={f.proofMethod} onChange={(e) => setF({ ...f, proofMethod: e.target.value })} help="Codes go by SMS to the receiver's phone">
+              <option value="code">Code</option>
+              <option value="signature">Name and signature</option>
+              <option value="both">Code and signature</option>
+            </Select>
+            <Input label="Delivery links work for (hours)" type="number" required min={1} max={720} value={f.deliveryLinkHours} onChange={(e) => setF({ ...f, deliveryLinkHours: e.target.value })} help="Applies to new links" />
+          </div>
+          <div className="space-y-5 border-t border-line pt-5">
+            <Switch checked={f.customerUpdates} onChange={(v) => setF({ ...f, customerUpdates: v })} label="Tell customers about their deliveries" help="Atlas sends each message by itself, once, with a link where they can follow it live." />
+            {f.customerUpdates && (
+              <>
+                <div className="sm:w-72">
+                  <Select label="Usually by" value={f.customerUpdatesBy} onChange={(e) => setF({ ...f, customerUpdatesBy: e.target.value })} help="A customer's own choice comes first. The service must be connected under Integrations.">
+                    {Object.entries(CHANNELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </Select>
+                </div>
+                <div role="group" aria-label="When to tell them" className="space-y-2.5">
+                  <p className="text-sm font-medium text-fg">When</p>
+                  {Object.entries(WHEN).map(([k, v]) => <Checkbox key={k} label={v} checked={f.customerUpdatesWhen.includes(k)} onChange={(e) => setF({ ...f, customerUpdatesWhen: Object.keys(MOMENTS).filter((m) => (m === k ? e.target.checked : f.customerUpdatesWhen.includes(m))) })} />)}
+                </div>
+              </>
+            )}
+          </div>
+          {!readOnly && <div className="flex justify-end"><Button type="submit" busy={busy} disabled={JSON.stringify(f) === JSON.stringify(saved)}>Save</Button></div>}
+        </fieldset>
+      </form>
+    </Panel>
+  );
+}

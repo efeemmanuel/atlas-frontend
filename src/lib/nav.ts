@@ -3,10 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import {
-  ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, Factory, FileBarChart, Handshake, LayoutDashboard, LucideIcon,
-  MapPin, Package, PackageCheck, Palette, Plug, Receipt, Settings, Shield, ShoppingCart, SlidersHorizontal, Truck, UserRound, Users, Warehouse,
-} from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Radar, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -23,7 +20,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-export const HOME: NavItem = { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, module: 'reports', permission: 'reports.view' };
+export const HOME: NavItem = { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, module: 'reports', permission: 'dashboard.view' };
 
 export const NAV: NavSection[] = [
   {
@@ -34,6 +31,9 @@ export const NAV: NavSection[] = [
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
       { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check'] },
+      { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.dispatch', 'shipments.deliver', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
+      { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.orders' },
+      { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.paperwork' },
       { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
     ],
   },
@@ -50,6 +50,7 @@ export const NAV: NavSection[] = [
     section: 'Fleet',
     icon: Truck,
     items: [
+      { label: 'Command center', href: '/command-center', icon: Radar, module: 'fleet', permission: 'vehicles.view' },
       { label: 'Vehicles', href: '/vehicles', icon: Truck, module: 'fleet', permission: 'vehicles.view' },
       { label: 'Drivers', href: '/drivers', icon: UserRound, module: 'fleet', permission: 'drivers.view' },
       { label: 'Delivery costs', href: '/delivery-costs', icon: Receipt, module: 'costs', permission: 'costs.view' },
@@ -60,18 +61,19 @@ export const NAV: NavSection[] = [
     icon: Package,
     items: [
       { label: 'Products', href: '/products', icon: Package, module: 'products', permission: 'products.view' },
+      { label: 'Categories & units', href: '/product-setup', icon: Tags, module: 'products', permission: 'products.view' },
       { label: 'Customers', href: '/customers', icon: Handshake, module: 'customers', permission: 'partners.view' },
       { label: 'Suppliers', href: '/suppliers', icon: Building2, module: 'suppliers', permission: 'partners.view' },
-      { label: 'Locations', href: '/locations', icon: Warehouse, module: 'locations', permission: 'locations.view' },
+      { label: 'Warehouses', href: '/warehouses', icon: Warehouse, module: 'locations', permission: 'locations.view' },
     ],
   },
   {
     section: 'Insight',
     icon: BarChart3,
     items: [
-      { label: 'Analytics', href: '/analytics', icon: BarChart3, module: 'reports', permission: 'reports.view' },
+      { label: 'Analytics', href: '/analytics', icon: BarChart3, module: 'reports', permission: 'analytics.view' },
       { label: 'Reports', href: '/reports', icon: FileBarChart, module: 'reports', permission: 'reports.view' },
-      { label: 'Alerts', href: '/alerts', icon: Bell, module: 'alerts', permission: 'alerts.view' },
+      { label: 'Notifications', href: '/notifications', icon: Bell, module: 'alerts', permission: 'alerts.view' },
     ],
   },
   {
@@ -81,16 +83,49 @@ export const NAV: NavSection[] = [
       { label: 'Employees', href: '/employees', icon: Users, permission: 'employees.view' },
       { label: 'Roles', href: '/roles', icon: Shield, permission: 'roles.view' },
       { label: 'Branches', href: '/branches', icon: MapPin, module: 'branches', permission: 'branches.view' },
-      { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'settings.manage' },
-      { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.manage' },
+      { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'appearance.manage' },
+      { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.view' },
       { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view' },
+      { label: 'Atlas bills', href: '/billing', icon: Wallet, permission: 'billing.view' },
+      { label: 'Support', href: '/support', icon: LifeBuoy, permission: 'support.use' },
     ],
   },
 ];
+
+/** The menu of the people who run Atlas (src/app/platform), each with its platform permission. The API checks the same on every call. */
+export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
+  { label: 'Overview', href: '/platform', icon: LayoutDashboard, permission: 'businesses.view' },
+  { label: 'Businesses', href: '/platform/tenants', icon: Building2, permission: 'businesses.view' },
+  { label: 'Billing', href: '/platform/billing', icon: Wallet, permission: 'billing.view' },
+  { label: 'Support', href: '/platform/support', icon: LifeBuoy, permission: 'support.view' },
+  { label: 'Sector packs', href: '/platform/packs', icon: Boxes, permission: 'packs.view' },
+  { label: 'Plans', href: '/platform/plans', icon: Tags, permission: 'plans.view' },
+  { label: 'Team', href: '/platform/team', icon: Users, permission: 'team.view' },
+  { label: 'Roles', href: '/platform/roles', icon: Shield, permission: 'team.view' },
+  { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck, permission: 'activity.view' },
+];
+/** Pages under those screens that need more than seeing the list. */
+const PLATFORM_PAGES: [RegExp, string][] = [
+  [/^\/platform\/tenants\/new$/, 'businesses.create'],
+  [/^\/platform\/tenants\/[^/]+\/setup$/, 'businesses.setup'],
+  [/^\/platform\/tenants\/[^/]+\/billing$/, 'billing.manage'],
+  [/^\/platform\/billing\/(new|[^/]+\/edit)$/, 'billing.manage'],
+  [/^\/platform\/packs\/.+/, 'packs.manage'],
+  [/^\/platform\/plans\/.+/, 'plans.manage'],
+  [/^\/platform\/roles\/new$/, 'team.roles'],
+];
+/** The platform permission an address needs. */
+export const platformPageNeeds = (path: string) =>
+  PLATFORM_PAGES.find(([at]) => at.test(path))?.[1] ?? PLATFORM_NAV.filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.permission;
 
 const ALL = [HOME, ...NAV.flatMap((s) => s.items)];
 
 /** The menu item a path belongs to (longest match), or undefined for paths not in the menu. */
 export function navItemFor(path: string): NavItem | undefined {
   return ALL.filter((i) => path === i.href || path.startsWith(i.href + '/')).sort((a, b) => b.href.length - a.href.length)[0];
+}
+
+/** The menu section a screen belongs to (for its header art). */
+export function sectionFor(path: string): string | undefined {
+  return NAV.find((sec) => sec.items.some((i) => path === i.href || path.startsWith(i.href + '/')))?.section;
 }

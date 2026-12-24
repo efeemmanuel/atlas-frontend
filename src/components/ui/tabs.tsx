@@ -1,21 +1,22 @@
-/** Tabs (underline style, as in the calendar design) and a segmented switch (pill style). */
+/** Tabs (quiet pill chips) and a segmented switch (pill style). */
 'use client';
 import { ReactNode } from 'react';
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: string; icon?: ReactNode; count?: number }[] }) {
   return (
-    <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
+    <div role="tablist" className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
       {items.map((i) => (
         <button
+          type="button"
           key={i.value}
           role="tab"
           aria-selected={value === i.value}
           onClick={() => onChange(i.value)}
-          className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium outline-none transition focus-visible:text-brand [&>svg]:h-4 [&>svg]:w-4 ${value === i.value ? 'border-brand text-fg' : 'border-transparent text-muted hover:text-fg'}`}
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand [&>svg]:h-4 [&>svg]:w-4 ${value === i.value ? 'bg-fg text-bg shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-fg'}`}
         >
           {i.icon}
           {i.label}
-          {i.count != null && <span className="rounded-full bg-surface-2 px-1.5 text-xs text-muted">{i.count}</span>}
+          {i.count != null && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${value === i.value ? 'bg-bg/20' : 'bg-surface-2'}`}>{i.count}</span>}
         </button>
       ))}
     </div>
@@ -27,6 +28,7 @@ export function Segmented<T extends string>({ value, onChange, items, label }: {
     <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-line bg-surface-2 p-1">
       {items.map((i) => (
         <button
+          type="button"
           key={i.value}
           role="radio"
           aria-checked={value === i.value}

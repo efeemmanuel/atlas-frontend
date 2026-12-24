@@ -1,0 +1,174 @@
+/**
+ * What a delivery link opens, made for a phone. The link's token is the only key; there is no session here.
+ *   driver    checks the load, then hands over: the receiver confirms on the driver's phone
+ *   receiver  confirms what arrived, with a code and/or signature as the business requires
+ */
+'use client';
+import { useParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { Badge, Button, Confirm, EmptyState, Fact, Facts, Input, Notice, Panel, Segmented, SignaturePad, Skeleton, Switch, Textarea } from '@/components/ui';
+import { period } from '@/components/orders/types';
+import { api } from '@/lib/api';
+import { addressLine, words } from '@/lib/format';
+import { text, useSave } from '@/lib/records';
+import { Quantities, QuantityRow, useQuantities } from './quantities';
+import { SharePosition } from './share-position';
+
+interface Opened {
+  role: 'driver' | 'receiver';
+  shipment: {
+    number: string;
+    status: string;
+    destinationAddress: Parameters<typeof addressLine>[0] | null;
+    receiverName: string | null;
+    expectedDeliveryFrom: string | null;
+    expectedDeliveryTo: string | null;
+  };
+  lines: { lineId: string; lineNumber: number; product?: string; unit?: string; planned: number; loaded: number | null }[];
+  proof: { required: boolean; method: 'code' | 'signature' | 'both' };
+}
+
+export function DeliveryLink() {
+  const { token } = useParams<{ token: string }>();
+  const path = `/delivery-links/${token}`;
+  const [got, setGot] = useState<Opened>();
+  const [error, setError] = useState('');
+  const [step, setStep] = useState<'load' | 'handover'>('load');
+  const [done, setDone] = useState<{ title: string; text: string } | null>(null);
+  const load = useCallback(() => api<Opened>(path).then(setGot, (e) => setError(e.message)), [path]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (error) return <Panel><EmptyState title="Can't open this delivery" action={<Button variant="secondary" onClick={() => { setError(''); load(); }}>Try again</Button>}>{error}</EmptyState></Panel>;
+  if (done) return <Panel><EmptyState title={done.title}>{done.text}</EmptyState></Panel>;
+  if (!got) return <Panel><Skeleton className="h-40 w-full" /></Panel>;
+
+  const { shipment: x, role } = got;
+  const rows: QuantityRow[] = got.lines.map((l) => ({ id: l.lineId, label: l.product ?? `Line ${l.lineNumber}`, unit: l.unit ?? '', expected: l.loaded ?? l.planned }));
+  const canLoad = role === 'driver' && ['assigned', 'ready', 'dispatched'].includes(x.status);
+  const canReceive = ['dispatched', 'in_transit'].includes(x.status);
+  const now = canLoad && canReceive ? step : canLoad ? 'load' : canReceive ? 'handover' : null;
+
+  return (
+    <div className="space-y-4">
+      <Panel>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h1 className="text-xl font-semibold text-fg">Delivery {x.number}</h1>
+          <Badge status={x.status}>{words(x.status)}</Badge>
+        </div>
+        <Facts>
+          {x.destinationAddress && <Fact label="Going to">{addressLine(x.destinationAddress)}</Fact>}
+          <Fact label="Receiver">{x.receiverName ?? '—'}</Fact>
+          <Fact label="Expected">{period(x)}</Fact>
+        </Facts>
+      </Panel>
+      {role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} />}
+      {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the load' }, { value: 'handover', label: 'Hand over' }]} />}
+      {now === 'load' && <ConfirmLoad path={path} rows={rows} onDone={() => (canReceive ? setStep('handover') : setDone({ title: 'Load confirmed', text: 'Open this same link again when you reach the receiver.' }))} />}
+      {now === 'handover' && <Receive path={path} rows={rows} proof={got.proof} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
+      {!now && <Panel><EmptyState title="Nothing to do right now">This shipment is {words(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
+    </div>
+  );
+}
+
+/** Adds the phone's position, only if the person turns it on. */
+function usePlace() {
+  const [place, setPlace] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [problem, setProblem] = useState('');
+  const toggle = (on: boolean) => {
+    setProblem('');
+    if (!on) return setPlace(null);
+    if (!navigator.geolocation) return setProblem("This phone can't share its location.");
+    navigator.geolocation.getCurrentPosition(
+      (p) => setPlace({ latitude: Number(p.coords.latitude.toFixed(6)), longitude: Number(p.coords.longitude.toFixed(6)) }),
+      () => setProblem("Couldn't get your location. You can carry on without it."),
+      { timeout: 10_000 },
+    );
+  };
+  return { place, field: <Switch checked={!!place} onChange={toggle} label="Add my location" help={problem || 'Optional. Records where this was confirmed.'} /> };
+}
+
+function ConfirmLoad({ path, rows, onDone }: { path: string; rows: QuantityRow[]; onDone: () => void }) {
+  const q = useQuantities(rows);
+  const [note, setNote] = useState('');
+  const { place, field } = usePlace();
+  const { busy, error, run } = useSave();
+  const save = () =>
+    run(async () => {
+      await api(`${path}/confirm-loading`, { method: 'POST', body: { lines: q.linesWithReasons(), note: text(note), ...place } });
+      onDone();
+    });
+  return (
+    <Panel title="Count what is on your vehicle">
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <Quantities value={q} what="On the vehicle" capped={false} reasons />
+        <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        {field}
+        {error && <Notice>{error}</Notice>}
+        <Button type="submit" size="lg" className="w-full" busy={busy}>Confirm load</Button>
+      </form>
+    </Panel>
+  );
+}
+
+function Receive({ path, rows, proof, byDriver, onDone }: { path: string; rows: QuantityRow[]; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean) => void }) {
+  const q = useQuantities(rows);
+  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [signature, setSignature] = useState('');
+  const [note, setNote] = useState('');
+  const [asking, setAsking] = useState(false);
+  const { place, field } = usePlace();
+  const { busy, error, setError, run } = useSave();
+  const needsCode = proof.required && proof.method !== 'signature';
+  const needsSignature = proof.required && proof.method !== 'code';
+
+  const save = () => {
+    setAsking(false);
+    run(async () => {
+      const r = await api(`${path}/receive`, { method: 'POST', body: { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(needsCode && { code }), ...(needsSignature && { signature }), ...place } });
+      onDone(r.shortages > 0);
+    });
+  };
+  const check = () => {
+    if (needsSignature && !signature) return setError('Please sign in the box.');
+    setError('');
+    setAsking(true);
+  };
+
+  return (
+    <Panel title={byDriver ? 'Hand this phone to the receiver' : 'Count what arrived'}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!busy) check(); }}>
+        <Quantities value={q} what="Received" reasons />
+        <Input label="Your name" required={needsSignature} maxLength={150} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+        {needsCode && <CodeField path={path} code={code} setCode={setCode} />}
+        {needsSignature && <SignaturePad label="Your signature" onChange={(png) => { setSignature(png); setError(''); }} />}
+        <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        {field}
+        {error && <Notice>{error}</Notice>}
+        <Button type="submit" size="lg" className="w-full" busy={busy}>Confirm delivery</Button>
+      </form>
+      <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title="Confirm this delivery?" confirmLabel="Yes, I received these">
+        Check the quantities first. You can&apos;t change them afterwards.
+      </Confirm>
+    </Panel>
+  );
+}
+
+/** The 6-digit code goes to the receiver's phone number on the shipment, never to this page. */
+function CodeField({ path, code, setCode }: { path: string; code: string; setCode: (v: string) => void }) {
+  const { busy, error, run } = useSave();
+  const [sent, setSent] = useState<{ sent: boolean; to: string; expiresInMinutes: number }>();
+  const send = () => run(async () => setSent(await api(`${path}/send-code`, { method: 'POST' })));
+  return (
+    <div className="space-y-3">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1"><Input label="Delivery code" required inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" title="6 digits" maxLength={6} placeholder="6 digits" value={code} onChange={(e) => setCode(e.target.value.trim())} /></div>
+        <Button variant="secondary" busy={busy} onClick={send}>{sent ? 'Send again' : 'Send code'}</Button>
+      </div>
+      {error && <Notice>{error}</Notice>}
+      {sent && !error && (sent.sent ? <Notice tone="ok">Code sent to {sent.to}. It works for {sent.expiresInMinutes} minutes.</Notice> : <Notice tone="warn">The code couldn&apos;t be sent to {sent.to}. Ask the dispatcher for help.</Notice>)}
+    </div>
+  );
+}

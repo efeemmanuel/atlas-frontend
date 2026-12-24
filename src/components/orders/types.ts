@@ -1,0 +1,55 @@
+/** What the orders API returns (GET /orders and /orders/:id), as far as the screens use it. */
+import { day } from '@/lib/format';
+
+export const STATUSES = ['draft', 'confirmed', 'processing', 'partially_fulfilled', 'fulfilled', 'cancelled'] as const;
+
+/** A customer, product or location, for showing its name. Only products have a unit. */
+export interface Named {
+  id: string;
+  name: string;
+  unitCode?: string;
+}
+
+export interface Order {
+  id: string;
+  number: string;
+  branchId: string;
+  customerPartnerId: string;
+  deliveryAddress: { label: string | null; line1: string; line2: string | null; city: string | null; state: string | null };
+  deliveryContactName: string | null;
+  deliveryContactPhone: string | null;
+  orderDate: string;
+  expectedDeliveryFrom: string | null;
+  expectedDeliveryTo: string | null;
+  currency: string;
+  total: number;
+  status: (typeof STATUSES)[number];
+  customerReference: string | null;
+  note: string | null;
+  cancelReason: string | null;
+}
+
+export interface OrderLine {
+  id: string;
+  lineNumber: number;
+  productId: string;
+  shipFromLocationId: string | null;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  quantityShipped: number;
+  quantityDelivered: number;
+}
+
+export interface FullOrder extends Order {
+  lines: OrderLine[];
+  history: { id: string; toStatus: string; note: string | null; changedAt: string }[];
+}
+
+/** The expected delivery dates in words. */
+export function period(o: Pick<Order, 'expectedDeliveryFrom' | 'expectedDeliveryTo'>) {
+  const { expectedDeliveryFrom: from, expectedDeliveryTo: to } = o;
+  if (from && to) return from === to ? day(from) : `${day(from)} – ${day(to)}`;
+  if (from) return `From ${day(from)}`;
+  return to ? `By ${day(to)}` : '—';
+}

@@ -15,7 +15,7 @@ function AcceptForm() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (token) api(`/employees/accept/${encodeURIComponent(token)}`).then(setInvite).catch((e) => setError(e.message));
+    if (token) api(`/invitations/accept/${encodeURIComponent(token)}`).then(setInvite).catch((e) => setError(e.message));
   }, [token]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -25,7 +25,7 @@ function AcceptForm() {
     setBusy(true);
     setError('');
     try {
-      await api('/employees/accept', { method: 'POST', body: { token, password: f.get('password') } });
+      await api('/invitations/accept', { method: 'POST', body: { token, password: f.get('password') } });
       setDone(true);
     } catch (err) {
       setError((err as Error).message);

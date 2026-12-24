@@ -2,7 +2,7 @@
  * Appearance: theme (business), light/dark (each user), 3D and animations (business), brand colour.
  * The last values are kept in localStorage so the next page paints right before anything loads.
  */
-export type Theme = 'glass' | 'clean' | 'midnight' | 'command';
+export type Theme = 'glass' | 'clean' | 'midnight' | 'command' | 'tower';
 export type Mode = 'light' | 'dark' | 'system';
 
 export const THEMES: { key: Theme; name: string; about: string }[] = [
@@ -10,9 +10,12 @@ export const THEMES: { key: Theme; name: string; about: string }[] = [
   { key: 'clean', name: 'Clean', about: 'White cards, crisp lines, no effects' },
   { key: 'midnight', name: 'Midnight', about: 'Dark menu, high contrast, glowing charts' },
   { key: 'command', name: 'Command', about: 'A full 3D stage with floating panels' },
+  { key: 'tower', name: 'Control Tower', about: 'A dark control room: a slim menu, a full map and panels over it' },
 ];
 
 export const DEFAULT_BRAND = '#0f766e';
+/** Colours offered first when choosing one. */
+export const SWATCHES = ['#0f766e', '#2563eb', '#7c3aed', '#db2777', '#ea580c', '#ca8a04', '#16a34a', '#0f172a'];
 
 export function prefersDark() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;

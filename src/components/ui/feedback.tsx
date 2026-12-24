@@ -30,11 +30,17 @@ export function Notice({ tone = 'bad', title, children }: { tone?: Tone; title?:
 /** Status labels. Statuses from the API map to tones in one place. */
 const STATUS_TONE: Record<string, Tone> = {
   delivered: 'ok', fulfilled: 'ok', received: 'ok', posted: 'ok', confirmed: 'info', active: 'ok', available: 'ok', applied: 'ok',
-  in_transit: 'brand', dispatched: 'brand', on_trip: 'brand', ready: 'info', assigned: 'info', partially_fulfilled: 'warn',
-  draft: 'neutral', pending: 'neutral', open: 'warn', recount: 'bad', awaiting_check: 'warn', in_maintenance: 'warn',
+  in_transit: 'brand', dispatched: 'brand', on_trip: 'brand', ready: 'info', processing: 'brand', assigned: 'info', partially_fulfilled: 'warn',
+  draft: 'neutral', pending: 'neutral', open: 'warn', recount: 'bad', recalled: 'bad', expired: 'bad', low: 'warn', late: 'warn', overdue: 'bad', suspended: 'bad', unavailable: 'warn', returned: 'warn', accepted: 'ok', revoked: 'neutral', deactivated: 'neutral', awaiting_check: 'warn', in_maintenance: 'warn',
   delivery_failed: 'bad', failed: 'bad', cancelled: 'neutral', voided: 'neutral', rejected: 'bad', inactive: 'neutral', retired: 'neutral',
   critical: 'bad', warning: 'warn', info: 'info',
+  acknowledged: 'info', closed: 'neutral', opened: 'warn', resolved: 'ok',
+  review: 'warn', saved: 'ok', unreadable: 'bad', discarded: 'neutral',
+  valid: 'info', invalid: 'bad', done: 'ok', skipped: 'neutral',
 };
+
+/** The text colour of a status, for dots and lines that match its Badge. */
+export const statusColour = (status: string) => TONE[STATUS_TONE[status] ?? 'neutral'].split(' ')[1];
 
 export function Badge({ tone, status, children, dot = true }: { tone?: Tone; status?: string; children?: ReactNode; dot?: boolean }) {
   const t = tone ?? (status ? STATUS_TONE[status] : undefined) ?? 'neutral';
@@ -77,13 +83,15 @@ export function Toaster({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Toast[]>([]);
   const show = useCallback((text: string, tone: Tone = 'ok') => {
     const id = Date.now() + Math.random();
-    setItems((t) => [...t, { id, tone, text }]);
+    // A new success replaces the last one, so quick work doesn't pile messages up. Problems stay.
+    setItems((t) => [...t.filter((x) => x.tone !== 'ok'), { id, tone, text }]);
     setTimeout(() => setItems((t) => t.filter((x) => x.id !== id)), 4500);
   }, []);
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-80 flex-col gap-2">
+      {/* On the left, and higher on small screens, so it never covers the buttons at the bottom of a drawer. */}
+      <div aria-live="polite" className="pointer-events-none fixed bottom-24 left-4 lg:bottom-4 z-[60] flex w-80 flex-col gap-2">
         {items.map((t) => {
           const I = ICON[t.tone];
           return (

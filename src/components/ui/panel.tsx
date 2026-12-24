@@ -1,6 +1,8 @@
+'use client';
 /** Surfaces: Panel (the one card style; each theme draws it), page header, stat card. */
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
+import { useSetPageTitle } from '@/lib/page-title';
 import { ReactNode } from 'react';
 
 export function Panel({ title, action, children, className = '', href, pad = true }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; href?: string; pad?: boolean }) {
@@ -8,7 +10,7 @@ export function Panel({ title, action, children, className = '', href, pad = tru
     <section className={`panel rise ${pad ? 'p-5' : ''} ${href ? 'transition hover:-translate-y-0.5 hover:shadow-lg' : ''} ${className}`}>
       {(title || action) && (
         <header className={`mb-4 flex items-center justify-between gap-3 ${pad ? '' : 'px-5 pt-5'}`}>
-          {title && <h2 className="text-sm font-semibold text-fg">{title}</h2>}
+          {title && <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-fg"><span aria-hidden className="h-4 w-1 rounded-full bg-brand" />{title}</h2>}
           {action}
         </header>
       )}
@@ -18,12 +20,28 @@ export function Panel({ title, action, children, className = '', href, pad = tru
   return href ? <Link href={href} className="block rounded-panel outline-none focus-visible:ring-2 focus-visible:ring-brand">{body}</Link> : body;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+/**
+ * back: a link above the title, for pages inside a list (e.g. one order). badge: its status, beside the title.
+ * The title, description and trail go to the top bar. A list screen keeps only its action buttons here;
+ * a record or form page (back, or flush inside its header card) also shows its title and status in the page.
+ */
+export function PageHeader({ title, badge, subtitle, actions, back, flush }: { title: string; badge?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; flush?: boolean }) {
+  const inShell = useSetPageTitle({
+    title,
+    subtitle: back ? undefined : subtitle,
+    crumbs: back ? [{ label: back.label, href: back.href }, { label: title }] : undefined,
+  });
+  if (!back && !flush && inShell) {
+    return actions ? <div className="mb-4 flex flex-wrap items-center justify-end gap-2">{actions}</div> : null;
+  }
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    <div className={`flex flex-wrap items-start justify-between gap-4 ${flush ? '' : 'mb-5'}`}>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <h1 className="text-xl font-semibold leading-tight tracking-tight text-fg">{title}</h1>
+          {badge}
+        </div>
+        {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -38,10 +56,10 @@ export function StatCard({ label, value, hint, icon, change, goodWhen = 'up', hr
   const good = change == null || change === 0 ? null : (change > 0) === (goodWhen === 'up');
   return (
     <Panel href={href}>
-      <div className="flex items-start justify-between gap-3">
+      <div className="@container flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-muted">{label}</p>
-          <p className={`mt-2 text-3xl font-semibold tracking-tight ${tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-fg'}`}>{value}</p>
+          <p className={`mt-2 whitespace-nowrap text-[clamp(1rem,11cqw,1.75rem)] font-semibold leading-tight tracking-tight tabular-nums ${tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-fg'}`}>{value}</p>
         </div>
         {icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl bg-brand-soft text-brand [&>svg]:h-5 [&>svg]:w-5">{icon}</span>}
       </div>

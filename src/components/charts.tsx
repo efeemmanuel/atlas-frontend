@@ -21,7 +21,7 @@ const grid = <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharra
 function Tip({ active, payload, label, format }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="panel !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] px-3 py-2 text-xs shadow-lg">
+    <div className="panel solid px-3 py-2 text-xs shadow-lg">
       <p className="mb-1 font-medium text-fg">{/^\d{4}-\d{2}-\d{2}$/.test(String(label)) ? shortDate(String(label)) : label}</p>
       {payload.map((p: any) => (
         <p key={p.dataKey} className="flex items-center gap-2 text-muted">
@@ -104,6 +104,21 @@ export function OnTimeBars({ data, height = 220 }: { data: any[]; height?: numbe
         <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, color: 'var(--muted)' }} />
         <Bar dataKey="onTime" name="On time" stackId="d" fill={STATUS.good} stroke="var(--surface)" strokeWidth={1} maxBarSize={22} />
         <Bar dataKey="late" name="Late" stackId="d" fill={STATUS.serious} stroke="var(--surface)" strokeWidth={1} radius={[4, 4, 0, 0]} maxBarSize={22} />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** One count per period (e.g. a month), as bars in the brand colour. */
+export function CountBars({ data, dataKey, name, label, height = 220, format }: { data: any[]; dataKey: string; name: string; /** The field with the period's name. */ label: string; height?: number; format?: (n: number) => string }) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barCategoryGap="28%">
+        {grid}
+        <XAxis dataKey={label} {...axis} />
+        <YAxis {...axis} allowDecimals={false} width={56} tickFormatter={format && ((n) => short(format(n)))} />
+        <Tooltip content={<Tip format={format} />} cursor={{ fill: 'var(--surface-2)' }} />
+        <Bar dataKey={dataKey} name={name} fill="var(--brand)" radius={[4, 4, 0, 0]} maxBarSize={32} />
       </BarChart>
     </ResponsiveContainer>
   );
