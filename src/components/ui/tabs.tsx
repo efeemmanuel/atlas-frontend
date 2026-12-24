@@ -4,7 +4,7 @@ import { ReactNode } from 'react';
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: string; icon?: ReactNode; count?: number }[] }) {
   return (
-    <div role="tablist" className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
+    <div role="tablist" className="tabs no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
       {items.map((i) => (
         <button
           type="button"
@@ -12,7 +12,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
           role="tab"
           aria-selected={value === i.value}
           onClick={() => onChange(i.value)}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand [&>svg]:h-4 [&>svg]:w-4 ${value === i.value ? 'bg-fg text-bg shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-fg'}`}
+          className={`tab flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand [&>svg]:h-4 [&>svg]:w-4 ${value === i.value ? 'bg-fg text-bg shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-fg'}`}
         >
           {i.icon}
           {i.label}

@@ -7,10 +7,10 @@ import { ReactNode } from 'react';
 
 export function Panel({ title, action, children, className = '', href, pad = true }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; href?: string; pad?: boolean }) {
   const body = (
-    <section className={`panel rise ${pad ? 'p-5' : ''} ${href ? 'transition hover:-translate-y-0.5 hover:shadow-lg' : ''} ${className}`}>
+    <section className={`panel rise ${pad ? 'panel-pad p-5' : 'panel-flush'} ${href ? 'transition hover:-translate-y-0.5 hover:shadow-lg' : ''} ${className}`}>
       {(title || action) && (
-        <header className={`mb-4 flex items-center justify-between gap-3 ${pad ? '' : 'px-5 pt-5'}`}>
-          {title && <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-fg"><span aria-hidden className="h-4 w-1 rounded-full bg-brand" />{title}</h2>}
+        <header className={`panel-head mb-4 flex items-center justify-between gap-3 ${pad ? '' : 'px-5 pt-5'}`}>
+          {title && <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-fg"><span aria-hidden className="panel-mark h-4 w-1 rounded-full bg-brand" />{title}</h2>}
           {action}
         </header>
       )}
@@ -32,7 +32,7 @@ export function PageHeader({ title, badge, subtitle, actions, back, flush }: { t
     crumbs: back ? [{ label: back.label, href: back.href }, { label: title }] : undefined,
   });
   if (!back && !flush && inShell) {
-    return actions ? <div className="mb-4 flex flex-wrap items-center justify-end gap-2">{actions}</div> : null;
+    return actions ? <div className="page-actions mb-4 flex flex-wrap items-center justify-end gap-2">{actions}</div> : null;
   }
   return (
     <div className={`flex flex-wrap items-start justify-between gap-4 ${flush ? '' : 'mb-5'}`}>
@@ -55,15 +55,15 @@ export function PageHeader({ title, badge, subtitle, actions, back, flush }: { t
 export function StatCard({ label, value, hint, icon, change, goodWhen = 'up', href, tone }: { label: string; value: ReactNode; hint?: string; icon?: ReactNode; change?: number | null; goodWhen?: 'up' | 'down'; href?: string; tone?: 'bad' | 'warn' }) {
   const good = change == null || change === 0 ? null : (change > 0) === (goodWhen === 'up');
   return (
-    <Panel href={href}>
-      <div className="@container flex items-start justify-between gap-3">
+    <Panel href={href} className="stat">
+      <div className="stat-main @container flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-muted">{label}</p>
-          <p className={`mt-2 whitespace-nowrap text-[clamp(1rem,11cqw,1.75rem)] font-semibold leading-tight tracking-tight tabular-nums ${tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-fg'}`}>{value}</p>
+          <p className="stat-label text-xs font-medium text-muted">{label}</p>
+          <p className={`stat-value mt-2 whitespace-nowrap text-[clamp(1rem,11cqw,1.75rem)] font-semibold leading-tight tracking-tight tabular-nums ${tone === 'bad' ? 'text-bad' : tone === 'warn' ? 'text-warn' : 'text-fg'}`}>{value}</p>
         </div>
-        {icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl bg-brand-soft text-brand [&>svg]:h-5 [&>svg]:w-5">{icon}</span>}
+        {icon && <span className="stat-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl bg-brand-soft text-brand [&>svg]:h-5 [&>svg]:w-5">{icon}</span>}
       </div>
-      <div className="mt-3 flex items-center gap-2 text-xs">
+      <div className="stat-foot mt-3 flex items-center gap-2 text-xs">
         {change != null && (
           <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-medium ${good === null ? 'bg-surface-2 text-muted' : good ? 'bg-ok/12 text-ok' : 'bg-bad/12 text-bad'}`}>
             {change > 0 ? <ArrowUpRight className="h-3 w-3" /> : change < 0 ? <ArrowDownRight className="h-3 w-3" /> : null}

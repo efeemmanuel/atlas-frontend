@@ -24,8 +24,9 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
   const { busy, error, setError, run } = useSave();
   const { f, set, bind, dirty } = useForm({ name: '', country: 'NG', setup: { packIds: [], planId: null, features: {}, limits: {} } as Setup, theme: 'glass' as Theme, color: DEFAULT_BRAND, fullName: '', email: '', phone: '' });
   const preview = usePreview(f.setup);
-  const { themes: own } = f.setup.limits;
-  const allowed = (own !== undefined ? own : catalog.plans.find((p) => p.id === f.setup.planId)?.themes) ?? THEMES.map((t) => t.key);
+  const { themes: own, extras = [] } = f.setup.limits;
+  const listed = own !== undefined ? own : catalog.plans.find((p) => p.id === f.setup.planId)?.themes;
+  const allowed = THEMES.map((t) => t.key as string).filter((k) => !listed || listed.includes(k) || extras.includes(`theme:${k}`));
 
   const go = (to: number) => {
     setError('');

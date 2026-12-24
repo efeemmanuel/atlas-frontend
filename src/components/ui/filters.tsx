@@ -8,9 +8,10 @@
  *   SavedViews     name a filter set, make it the default, pick it later (kept per person, on this device)
  */
 'use client';
-import { ArrowUpDown, Bookmark, Check, RotateCcw, Search, SlidersHorizontal, Star, Trash2, X } from 'lucide-react';
+import { ArrowUpDown, Bookmark, Check, LayoutGrid, RotateCcw, Rows3, Search, SlidersHorizontal, Star, Trash2, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { setListView, useListView } from '@/lib/list-view';
 import { useDebounced } from '@/lib/records';
 import { useUserId } from '@/lib/session';
 import { Button } from './button';
@@ -82,12 +83,20 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
   );
 }
 
-/** Search on the left; actions (Filters, sort, views, export) on the right. */
-export function Toolbar({ search, children }: { search?: ReactNode; children?: ReactNode }) {
+/** Search on the left; actions (Filters, sort, views, export) on the right, and the switch between a table and tiles (tiles={false} for what isn't a DataTable). */
+export function Toolbar({ search, children, tiles = true }: { search?: ReactNode; children?: ReactNode; tiles?: boolean }) {
+  const view = useListView();
   return (
-    <div className="flex flex-wrap items-center gap-2 p-4 pb-3">
+    <div className="toolbar flex flex-wrap items-center gap-2 p-4 pb-3">
       {search}
-      <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        {children}
+        {tiles && (
+          <button type="button" onClick={() => setListView(view === 'tiles' ? 'table' : 'tiles')} title={view === 'tiles' ? 'Show as a table' : 'Show as tiles'} aria-label={view === 'tiles' ? 'Show as a table' : 'Show as tiles'} className="hidden h-10 w-10 items-center justify-center rounded-ctl border border-line bg-surface text-fg transition hover:bg-surface-2 md:inline-flex">
+            {view === 'tiles' ? <Rows3 className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -292,7 +301,7 @@ export function SavedViews({ list, values, onPick }: { list: string; values: Val
 
 /** A row of stat cards above a list. */
 export function StatStrip({ children }: { children: ReactNode }) {
-  return <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
+  return <div className="stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
 }
 
 /** Initials in a soft circle, for people and companies in lists. */

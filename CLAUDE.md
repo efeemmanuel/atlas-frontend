@@ -38,9 +38,14 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   This keeps every screen right in all five themes (glass, clean, midnight, command, tower), light and dark,
   with each business's own brand colour.
 - Themes are chosen by the business admin (Appearance page); light/dark by each user.
+- A theme is a whole layout, not only colours. `components/frame.tsx` draws the menu and top (glass: side, clean: top, midnight: two-step, command: dock, tower: rail);
+  the "layouts" part of `globals.css` arranges the shared parts (`.stats`, `.panel-head`, `.dt`, `.record-…`); the dashboard has an arrangement per theme. Screens themselves never ask which theme it is.
+  Anything sticky sits under `top-[var(--top)]`; a bar at the bottom sits above `var(--foot)`. Lists show as a table or as tiles (`lib/list-view.ts`).
 - 3D and animation are optional per business: use `<Model>` / scenes from `src/components/three/lazy`,
   pass `show3d={s.branding.show3d}` and `motion={s.motion}`. With 3D off they show flat icons.
   3D is drawn in code; never copy other people's artwork.
+- A business picks a 3D pack (`SCENE_PACKS`; drawn in `components/three/packs.tsx`, City yard in `scenes.tsx`). `<Model>` and `<YardScene>` follow it by themselves. A new pack or theme is also added to the API's `settings/extras.ts`.
+- Plans decide features, themes and 3D packs, and price what they leave out (`addOns`). A business's `limits.extras` go on its invoices by themselves.
 - Consistent UX: one primary button per area; destructive actions use `Confirm`; lists use `DataTable`
   with loading and empty states; records open as pages (see below);
   pop-ups (`Dialog`, `Confirm`) stay for what fits in one: confirming, a short form, a quick choice or question;

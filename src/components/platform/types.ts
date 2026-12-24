@@ -13,6 +13,10 @@ export interface Plan {
   features: string[] | null;
   /** null = every theme */
   themes: string[] | null;
+  /** null = every 3D pack */
+  scenePacks: string[] | null;
+  /** What it asks for things it doesn't include: 'theme:tower', 'scene:night', 'feature:costs'. */
+  addOns: Record<string, number>;
   /** null = no limit */
   maxUsers: number | null; maxBranches: number | null;
   status: 'active' | 'retired'; tenants: number;
@@ -29,12 +33,14 @@ export interface Setup {
   /** Left over from when a pack changed for new businesses only: what this one keeps. Not set by hand. */
   features: Record<string, boolean>;
   /** What is here wins over the plan; null = no limit. */
-  limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number; themes?: string[] | null };
+  limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number; themes?: string[] | null; scenePacks?: string[] | null; /** On top of the plan, at its price. */ extras?: string[] };
 }
 export interface Resolved { key: string; name: string; on: boolean; why: 'pack' | 'added' | 'needed' | 'removed' | 'plan' | 'needs' | 'none' }
 export interface TenantDetail extends Tenant {
   owner: { fullName: string; email: string; phone: string | null } | null;
   setup: Setup;
+  /** Extras whose price here is not the plan's any more. */
+  extraPrices: Record<string, number>;
   features: Resolved[];
   use: { maxUsers: number | null; maxBranches: number | null; users: number; branches: number };
   month: { orders: number; shipments: number };

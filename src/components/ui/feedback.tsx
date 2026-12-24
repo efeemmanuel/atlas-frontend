@@ -91,7 +91,7 @@ export function Toaster({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       {/* On the left, and higher on small screens, so it never covers the buttons at the bottom of a drawer. */}
-      <div aria-live="polite" className="pointer-events-none fixed bottom-24 left-4 lg:bottom-4 z-[60] flex w-80 flex-col gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-[calc(6rem+var(--foot,0px))] left-4 lg:bottom-[calc(1rem+var(--foot,0px))] z-[60] flex w-80 flex-col gap-2">
         {items.map((t) => {
           const I = ICON[t.tone];
           return (

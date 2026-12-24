@@ -21,7 +21,7 @@ export interface Back {
 
 /** The header card of a record or form page: title, status, actions and progress. Flat and calm. Above what follows, so its menus open over it. */
 function Hero({ children }: { children: ReactNode }) {
-  return <section className="panel rise relative z-10 mb-5 p-5 sm:p-6">{children}</section>;
+  return <section className="record-hero panel rise relative z-10 mb-5 p-5 sm:p-6">{children}</section>;
 }
 
 export function RecordPage({ back, title, badge, subtitle, actions, error, loading, steps, side, children }: {
@@ -49,9 +49,9 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       {loading && !error && <Panel><div className="space-y-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div></Panel>}
       {!loading && (
-        <div className={side ? 'grid items-start gap-5 lg:grid-cols-3' : ''}>
-          <div className={`min-w-0 space-y-5 ${side ? 'lg:col-span-2' : 'max-w-4xl'}`}>{children}</div>
-          {side && <div className="min-w-0 space-y-5 lg:sticky lg:top-[calc(6rem+var(--bar,0px))]">{side}</div>}
+        <div className={side ? 'record-cols grid items-start gap-5 lg:grid-cols-3' : ''}>
+          <div className={`min-w-0 space-y-5 ${side ? 'record-main lg:col-span-2' : 'max-w-4xl'}`}>{children}</div>
+          {side && <div className="record-side min-w-0 space-y-5 lg:sticky lg:top-[var(--top)]">{side}</div>}
         </div>
       )}
     </div>
@@ -117,7 +117,7 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
         </Panel>
         {(actions || !readOnly) && (
           // A floating bar that stays in reach while scrolling, never over the last field.
-          <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-end gap-2 rounded-panel border border-line p-3 shadow-[var(--shadow)]" style={{ background: 'linear-gradient(var(--surface), var(--surface)), var(--bg)' }}>
+          <div className="sticky bottom-[calc(1rem+var(--foot,0px))] z-20 flex flex-wrap items-center justify-end gap-2 rounded-panel border border-line p-3 shadow-[var(--shadow)]" style={{ background: 'linear-gradient(var(--surface), var(--surface)), var(--bg)' }}>
             {unsaved && <span className="mr-auto hidden items-center gap-2 pl-2 text-xs text-muted sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-warn" />Unsaved changes</span>}
             {actions && <div className={unsaved ? '' : 'mr-auto'}>{actions}</div>}
             {!readOnly && <Button variant="secondary" onClick={close}>Cancel</Button>}
@@ -126,7 +126,7 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
         )}
         {after}
       </div>
-      {summary && <aside aria-label="Summary" className="hidden lg:sticky lg:top-[calc(6rem+var(--bar,0px))] lg:block">{summary}</aside>}
+      {summary && <aside aria-label="Summary" className="hidden lg:sticky lg:top-[var(--top)] lg:block">{summary}</aside>}
       </div>
       <Confirm open={!!leaving} onClose={() => setLeaving(null)} onConfirm={leave} title="Discard changes?" confirmLabel="Discard" danger>
         What you typed hasn&apos;t been saved.
