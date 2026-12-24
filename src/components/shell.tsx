@@ -6,13 +6,14 @@
  */
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
-import { ChevronDown, CircleUserRound, LifeBuoy, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronDown, CircleUserRound, LifeBuoy, Loader2, LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageTitleProvider } from '@/lib/page-title';
 import { Mode } from '@/lib/appearance';
 import { closest, HOME, NAV, NavItem, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
+import { callsInFlight, watchCalls } from '@/lib/api';
 import { Frame } from './frame';
 import { AwayButton } from './staff/away-button';
 import { WorkplaceProvider } from './staff/workplace';
@@ -58,11 +59,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const at = closest([...(home ? [home] : []), ...sections.flatMap((x) => x.items)], path)?.href;
   const active = (href: string) => href === at;
   const branchList = s.branches.length > 1;
+  const [switching, switchBranch] = useBranchSwitch(s.setBranchId);
 
   return (
     <WorkplaceProvider value={{ api: '/staff', home: '', atlas: false, me: s.user.id, can: s.can, timezone: s.branding.timezone, branches: s.branches, branchId: s.branchId, show3d: s.branding.show3d, motion: s.motion }}>
     <PageTitleProvider>
     <Toaster>
+      {switching && <SwitchBar place={s.branches.find((b) => b.id === s.branchId)?.name ?? 'All my branches'} />}
       <Frame
         name={s.branding.name}
         logo={<Logo />}
@@ -72,9 +75,9 @@ export function Shell({ children }: { children: ReactNode }) {
         path={path}
         bar={s.platform && <InsideBar id={s.tenant.id} name={s.tenant.name} changes={s.can('settings.manage')} />}
         onSearch={() => setSearchOpen(true)}
-        picker={branchList && <ListSelect label="Branch" hideLabel none="All my branches" placeholder="Search branches" options={s.branches.map(toBranch)} value={s.branchId} onChange={s.setBranchId} />}
+        picker={branchList && <div className="relative" aria-busy={switching}><ListSelect label="Branch" hideLabel none="All my branches" placeholder="Search branches" options={s.branches.map(toBranch)} value={s.branchId} onChange={switchBranch} />{switching && <Loader2 className="pointer-events-none absolute right-9 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-brand" aria-label="Loading the branch" />}</div>}
         phonePicker={branchList && (
-          <select value={s.branchId} onChange={(e) => s.setBranchId(e.target.value)} className="h-10 w-full rounded-ctl border border-line bg-surface px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-brand-soft" aria-label="Branch">
+          <select value={s.branchId} disabled={switching} onChange={(e) => switchBranch(e.target.value)} className="h-10 w-full rounded-ctl border border-line bg-surface px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-brand-soft" aria-label="Branch">
             <option value="">All my branches</option>
             {s.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
@@ -161,4 +164,32 @@ export const PhoneMode = (p: ModeProps) => <div className="sm:hidden"><ModeItems
 
 export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
+}
+
+/** A branch change reloads every screen's data: busy from the change until those calls are back (at least a moment, at most 10 s). */
+function useBranchSwitch(set: (id: string) => void): [boolean, (id: string) => void] {
+  const [since, setSince] = useState<number | null>(null);
+  useEffect(() => {
+    if (since === null) return;
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    const check = (n: number) => {
+      clearTimeout(quiet);
+      if (n === 0) quiet = setTimeout(() => setSince(null), Math.max(150, 450 - (Date.now() - since)));
+    };
+    const stop = watchCalls(check);
+    const first = setTimeout(() => check(callsInFlight()), 60); // give screens a moment to start their calls
+    const cap = setTimeout(() => setSince(null), 10_000);
+    return () => { stop(); clearTimeout(quiet); clearTimeout(first); clearTimeout(cap); };
+  }, [since]);
+  return [since !== null, (id: string) => { setSince(Date.now()); set(id); }];
+}
+
+/** A thin moving bar at the very top, and a quiet note for screen readers. */
+function SwitchBar({ place }: { place: string }) {
+  return (
+    <div className="fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden bg-brand-soft" role="status" aria-live="polite">
+      <span className="sr-only">Loading {place}…</span>
+      <div className="h-full w-1/3 animate-[atlas-switch_1s_ease-in-out_infinite] bg-brand" />
+    </div>
+  );
 }

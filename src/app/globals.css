@@ -190,6 +190,8 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
 @keyframes ring-bell { 0%, 100% { transform: rotate(0); } 10%, 50% { transform: rotate(16deg); } 30%, 70% { transform: rotate(-14deg); } 85% { transform: rotate(6deg); } }
 .ring-bell { animation: ring-bell 0.8s ease-in-out 2; transform-origin: 50% 10%; }
 @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+@keyframes atlas-switch { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) { [class*="atlas-switch"] { animation: none !important; width: 100% !important; opacity: .6; } }
 .skeleton {
   background: linear-gradient(90deg, var(--surface-2) 0%, color-mix(in srgb, var(--fg) 6%, var(--surface-2)) 50%, var(--surface-2) 100%);
   background-size: 800px 100%;

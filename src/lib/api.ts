@@ -30,8 +30,30 @@ function readJson(text: string) {
   }
 }
 
+/** How many calls are on their way, so a page can show it is loading (e.g. after a branch change). */
+let inFlight = 0;
+const watchers = new Set<(n: number) => void>();
+const tell = (d: number) => {
+  inFlight += d;
+  watchers.forEach((w) => w(inFlight));
+};
+export const callsInFlight = () => inFlight;
+export function watchCalls(fn: (n: number) => void) {
+  watchers.add(fn);
+  return () => void watchers.delete(fn);
+}
+
 /** A body is sent as JSON, except FormData (file uploads), which goes as it is. */
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  tell(1);
+  try {
+    return await call<T>(path, init);
+  } finally {
+    tell(-1);
+  }
+}
+
+async function call<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
   const form = init.body instanceof FormData ? init.body : undefined;
   const res = await fetch(`/api${path}`, {
     method: init.method ?? 'GET',
