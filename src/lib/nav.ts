@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Network, Package, PackageCheck, Palette, Plug, Radar, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Network, Package, PackageCheck, Palette, Plug, Radar, Receipt, Scale, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -47,6 +47,7 @@ export const NAV: NavSection[] = [
     icon: Boxes,
     items: [
       { label: 'Stock levels', href: '/stock', icon: Boxes, module: 'inventory', permission: 'inventory.view' },
+      { label: 'Goods matching', href: '/goods-matching', icon: Scale, module: 'inventory', permission: 'chain.view' },
       { label: 'Goods receipts', href: '/goods-receipts', icon: PackageCheck, module: 'inventory', permission: 'inventory.view' },
       { label: 'Stock counts', href: '/stock-counts', icon: ClipboardList, module: 'counts', permission: ['counts.view', 'counts.fill', 'counts.approve'] },
       { label: 'Adjustments', href: '/stock-adjustments', icon: SlidersHorizontal, module: 'inventory', permission: 'inventory.view' },

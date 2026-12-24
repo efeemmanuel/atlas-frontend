@@ -72,6 +72,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   After something changes who is in or out, call `staffChanged()`. The bell shows personal notices (`kind: 'notice'`), which go away once read.
 - Stock counts (`src/components/counts`, module `counts`): `CountSheet` is the Excel-like grid (keys, paste, sums, scanner), `useSheetSaver` saves it by itself and keeps unsaved cells on the device.
   `/stock-counts/sheets/<id>` needs no permission: the API decides who may see it, and leaves out the system's figures for whoever counts blind.
+- Goods matching (`src/components/matching`, permission `chain.view`): what came in = in warehouses + on the road + delivered + damaged + missing, per product and per batch, each number opening its records.
+  `OrderJourney` and `BatchJourney` show every pair of hands. Never call anyone a thief: show what happened, where and who recorded it.
 - `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
   One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Badge, Button, Confirm, Dialog, Fact, Facts, Notice, Panel, RecordPage, Steps, Textarea, TextLink, Timeline, useToast } from '@/components/ui';
+import { OrderJourney } from '@/components/matching/journey';
 import { RelatedJobs } from '@/components/processes/job-parts';
 import { RelatedShipments } from '@/components/related-list';
 import { api } from '@/lib/api';
@@ -122,6 +123,7 @@ export function OrderDetail({ id }: { id: string }) {
               </ul>
               {o.total != null && <p className="flex justify-between border-t border-line pt-4 text-sm text-muted">Total <span className="text-xl font-semibold tabular-nums text-fg">{exactMoney(o.total, o.currency)}</span></p>}
             </Panel>
+            {o.lines.some((l) => l.quantityShipped > 0) && <OrderJourney orderId={o.id} product={(p) => products[p]} />}
             <RelatedJobs type="order" id={o.id} label={o.number} ended={['fulfilled', 'cancelled'].includes(o.status)} />
             {o.status !== 'draft' && <RelatedShipments title="Shipments" filters={{ orderId: o.id }} empty={canShip ? 'Nothing sent yet. Create a shipment to deliver this order.' : 'No shipments for this order.'} />}
           </>
