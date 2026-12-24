@@ -145,7 +145,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     window.location.href = '/login';
   }, []);
 
-  if (error) return <div className="p-8 text-sm text-bad">Could not load your account: {error}</div>;
+  if (error)
+    return (
+      <div className="page-bg flex min-h-screen items-center justify-center p-6">
+        <div role="alert" className="panel solid max-w-sm p-6 text-center">
+          <p className="font-semibold text-fg">We couldn’t open your workspace</p>
+          <p className="mt-1 text-sm text-muted">{error}</p>
+          <div className="mt-5 flex justify-center gap-2">
+            <button type="button" onClick={() => window.location.reload()} className="rounded-ctl bg-brand px-4 py-2 text-sm font-medium text-brand-fg hover:opacity-90">Try again</button>
+            <button type="button" onClick={() => (window.location.href = "/login")} className="rounded-ctl border border-line px-4 py-2 text-sm text-fg hover:bg-surface-2">Sign in again</button>
+          </div>
+        </div>
+      </div>
+    );
   if (!data) return <BootScreen />;
 
   const can = (p?: string | string[]) => !p || (Array.isArray(p) ? p.some((k) => data.perms.has(k)) : data.perms.has(p));
