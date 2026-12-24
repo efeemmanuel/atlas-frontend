@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, Banknote, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, HandCoins, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Scale, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, Banknote, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, HandCoins, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -33,6 +33,7 @@ export const NAV: NavSection[] = [
       { label: 'Jobs', href: '/jobs', icon: Workflow, permission: 'processes.view' },
       { label: 'Orders', href: '/orders', icon: ShoppingCart, module: 'orders', permission: 'orders.view' },
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
+      { label: 'Routes', href: '/routes', icon: Route, module: 'shipments', permission: 'shipments.view' },
       { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
       { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check', 'handovers.decide'] },
       { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.dispatch', 'shipments.deliver', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
@@ -124,6 +125,7 @@ const PAGES: NavItem[] = [
   { label: 'Stock counts', href: '/stock-counts/new', icon: ClipboardList, module: 'counts', permission: 'counts.start' },
   { label: 'Damage & losses', href: '/losses/new', icon: PackageX, module: 'inventory', permission: 'inventory.adjust' },
   { label: 'Recipes', href: '/recipes/new', icon: FlaskConical, module: 'production', permission: 'recipes.manage' },
+  { label: 'Routes', href: '/routes/new', icon: Route, module: 'shipments', permission: 'shipments.assign' },
   { label: 'Invoices', href: '/invoices/new', icon: ReceiptText, module: 'invoices', permission: 'invoices.manage' },
   { label: 'Prices', href: '/products/prices', icon: Tags, module: 'products', permission: ['products.prices'] },
   { label: 'Staff', href: '/staff/people', icon: Network, module: 'staff' },

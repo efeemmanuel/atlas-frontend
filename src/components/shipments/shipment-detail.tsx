@@ -41,6 +41,8 @@ export function ShipmentDetail({ id }: { id: string }) {
   const locations = useRecords<Named>('/locations', seesPlaces ? [x?.originLocationId, x?.destinationLocationId] : []);
   const drivers = useRecords<{ id: string; fullName: string; phone: string }>('/drivers', s.can('drivers.view') ? [x?.driverId] : []);
   const vehicles = useRecords<{ id: string; registrationNumber: string }>('/vehicles', s.can('vehicles.view') ? [x?.vehicleId] : []);
+  const routes = useRecords<{ id: string; number: string }>('/routes', [x?.routeId]);
+  const route = x?.routeId ? routes[x.routeId] : null;
   const driver = x?.driverId ? drivers[x.driverId] : null;
   const customers = useRecords<Named>('/partners', s.moduleOn('customers') && s.can('partners.view') ? [x?.customerPartnerId] : []);
   const customer = x?.customerPartnerId ? customers[x.customerPartnerId] : null;
@@ -108,6 +110,7 @@ export function ShipmentDetail({ id }: { id: string }) {
                     <Fact label="Vehicle">{!x.vehicleId ? 'Not assigned' : vehicles[x.vehicleId] ? <TextLink href={`/vehicles/${x.vehicleId}`}>{vehicles[x.vehicleId]!.registrationNumber}</TextLink> : 'Assigned'}</Fact>
                   </>
                 )}
+                {route && <Fact label="Route"><TextLink href={`/routes/${route.id}`}>{route.number}</TextLink></Fact>}
                 {x.plannedDispatchAt && <Fact label="Planned to leave">{when(x.plannedDispatchAt, s.branding.timezone)}</Fact>}
                 {x.note && <Fact label="Note">{x.note}</Fact>}
               </Facts>

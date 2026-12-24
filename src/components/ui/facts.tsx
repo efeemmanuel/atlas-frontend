@@ -9,7 +9,7 @@ export function Facts({ children }: { children: ReactNode }) {
 
 /** Left out when there is nothing to show, so a page isn't full of dashes. */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
-  if (children == null || children === '' || children === '—') return null;
+  if (children == null || children === false || children === '' || children === '—') return null;
   return (
     <div>
       <dt className="text-[11px] font-medium uppercase tracking-wider text-muted">{label}</dt>
