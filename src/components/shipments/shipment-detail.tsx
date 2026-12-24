@@ -41,7 +41,7 @@ export function ShipmentDetail({ id }: { id: string }) {
   const driver = x?.driverId ? drivers[x.driverId] : null;
   const nameOf = (productId: string, lineNumber: number) => products[productId]?.name ?? `Line ${lineNumber}`;
 
-  const can = { manage: s.can('shipments.manage'), links: s.can('pod.record') };
+  const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record') };
   // Where two people must count the load, dispatching becomes a handover, which has its own permission.
   const counts = s.branding.checks.shipmentLoading;
   const countsLoad = counts && !!x && ['assigned', 'ready'].includes(x.status) && s.canAt('handovers.make', x.branchId);
@@ -67,7 +67,7 @@ export function ShipmentDetail({ id }: { id: string }) {
                 {more.map((a) => <MenuItem key={a} danger={a === 'cancel' || a === 'fail'} onClick={() => setAction(a)}>{LABELS[a]}</MenuItem>)}
               </Menu>
             )}
-            {x?.status === 'draft' && can.manage && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
+            {x?.status === 'draft' && s.can('shipments.manage') && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
             {countsLoad && <Button onClick={() => setAction('dispatch')}>Count the load</Button>}
             {main && <Button onClick={() => setAction(main)}>{LABELS[main]}</Button>}
           </>
@@ -115,7 +115,7 @@ export function ShipmentDetail({ id }: { id: string }) {
               </ul>
             </Panel>
             {counts && x.status !== 'draft' && <RelatedHandovers sourceId={x.id} />}
-            {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={can.links} />}
+            {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={s.can('pod.correct')} />}
             {s.moduleOn('costs') && s.can('costs.view') && <ShipmentCosts shipmentId={x.id} branchId={x.branchId} cancelled={x.status === 'cancelled'} />}
           </>
         )}

@@ -44,7 +44,7 @@ export function ReceiptDetail({ id }: { id: string }) {
     setReason('');
     setAsking(what);
   };
-  const may = s.can('inventory.receive');
+  const may = { post: s.can('inventory.receive'), void: s.can('inventory.void') };
 
   if (r && editing)
     return (
@@ -67,9 +67,9 @@ export function ReceiptDetail({ id }: { id: string }) {
         loading={!r}
         actions={
           <>
-            {may && r && r.status !== 'voided' && <Button variant="ghost" onClick={() => ask('void')}>Void</Button>}
+            {may.void && r && r.status !== 'voided' && <Button variant="ghost" onClick={() => ask('void')}>Void</Button>}
             {canWrite && r?.status === 'draft' && <Button variant="secondary" disabled={!ready} onClick={() => setEditing(true)}>Edit</Button>}
-            {may && r?.status === 'draft' && <Button onClick={() => ask('post')}>Post receipt</Button>}
+            {may.post && r?.status === 'draft' && <Button onClick={() => ask('post')}>Post receipt</Button>}
           </>
         }
       >

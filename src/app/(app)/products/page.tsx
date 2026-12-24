@@ -193,7 +193,7 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
       error={error}
       dirty={dirty}
       readOnly={readOnly}
-      actions={p && !readOnly && <StatusAction path={`/products/${p.id}`} name={p.name} active={p.status === 'active'} explain="It stays on past records but can't go on new orders. You can activate it again later." onDone={onDone} />}
+      actions={p && s.can('products.deactivate') && <StatusAction path={`/products/${p.id}`} name={p.name} active={p.status === 'active'} explain="It stays on past records but can't go on new orders. You can activate it again later." onDone={onDone} />}
     >
       <Input label="Name" required maxLength={200} {...bind('name')} />
       <div className="grid gap-4 sm:grid-cols-2">

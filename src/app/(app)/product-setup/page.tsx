@@ -47,7 +47,7 @@ export default function ProductSetupPage() {
       <PageHeader
         title="Categories & units"
         subtitle="How your products are sorted and counted"
-        actions={s.can('products.create') && <Button disabled={!ready} icon={<Plus className="h-4 w-4" />} onClick={() => (tab === 'units' ? setUnit('new') : setCategory('new'))}>{tab === 'units' ? 'Add unit' : 'Add category'}</Button>}
+        actions={s.can('products.setup') && <Button disabled={!ready} icon={<Plus className="h-4 w-4" />} onClick={() => (tab === 'units' ? setUnit('new') : setCategory('new'))}>{tab === 'units' ? 'Add unit' : 'Add category'}</Button>}
       />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       <Panel pad={false}>

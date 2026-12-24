@@ -30,26 +30,33 @@ export const LABELS = {
 };
 export type Action = keyof typeof LABELS;
 
+export interface ShipmentRights { assign: boolean; dispatch: boolean; deliver: boolean; cancel: boolean; links: boolean }
+const NEEDS: Record<Action, keyof ShipmentRights> = {
+  assign: 'assign', reassign: 'assign', ready: 'dispatch', dispatch: 'dispatch', 'in-transit': 'dispatch', receiverLink: 'links', driverLink: 'links',
+  deliver: 'deliver', fail: 'deliver', retry: 'deliver', return: 'deliver', delay: 'deliver', cancel: 'cancel',
+};
+
 /** The main next step, and the others for the More menu. The API has the last word on each. */
-export function actionsFor(x: FullShipment, can: { manage: boolean; links: boolean }): { main?: Action; more: Action[] } {
-  const delay: Action[] = (x.late || x.onTime === false) && can.manage ? ['delay'] : [];
+export function actionsFor(x: FullShipment, can: ShipmentRights): { main?: Action; more: Action[] } {
+  const delay: Action[] = (x.late || x.onTime === false) && can.deliver ? ['delay'] : [];
   const link: Action[] = can.links ? ['driverLink'] : [];
-  const manage = (...a: Action[]) => (can.manage ? a : []);
+  /** Of these, the ones this person may do. */
+  const may = (...a: Action[]) => a.filter((x) => can[NEEDS[x]]);
   switch (x.status) {
     case 'draft':
-      return { main: manage('assign')[0], more: manage('cancel') };
+      return { main: may('assign')[0], more: may('cancel') };
     case 'assigned':
-      return { main: manage('dispatch')[0], more: [...link, ...manage('ready', 'reassign'), ...delay, ...manage('cancel')] };
+      return { main: may('dispatch')[0], more: [...link, ...may('ready', 'reassign'), ...delay, ...may('cancel')] };
     case 'ready':
-      return { main: manage('dispatch')[0], more: [...link, ...manage('reassign'), ...delay, ...manage('cancel')] };
+      return { main: may('dispatch')[0], more: [...link, ...may('reassign'), ...delay, ...may('cancel')] };
     case 'dispatched':
     case 'in_transit': {
-      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...manage('deliver'), ...link, ...(x.status === 'dispatched' ? manage('in-transit') : []), ...delay, ...manage('fail')];
+      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...may('deliver'), ...link, ...(x.status === 'dispatched' ? may('in-transit') : []), ...delay, ...may('fail')];
       return { main: all[0], more: all.slice(1) };
     }
     case 'delivery_failed':
       // A transfer that comes back is received on the transfer itself.
-      return { main: manage('retry')[0], more: [...(x.orderId ? manage('return') : []), ...delay] };
+      return { main: may('retry')[0], more: [...(x.orderId ? may('return') : []), ...delay] };
     default:
       return { more: delay };
   }

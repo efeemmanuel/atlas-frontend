@@ -31,7 +31,7 @@ export function VehicleDetail({ id }: { id: string }) {
       toast(`${v!.registrationNumber} ${said}.`);
       setRetiring(false);
     });
-  const canManage = s.can('vehicles.manage') && !!v && v.status !== 'retired';
+  const may = (what: string) => s.can(`vehicles.${what}`) && !!v && v.status !== 'retired';
   const onTrip = v?.availability === 'on_trip';
 
   return (
@@ -44,18 +44,18 @@ export function VehicleDetail({ id }: { id: string }) {
         loading={!v}
         actions={
           <>
-              {canManage && !onTrip && (
+              {v && !onTrip && (may('manage') || may('maintenance') || may('retire')) && (
                 <Menu trigger={() => <Button variant="secondary" busy={busy} icon={<MoreHorizontal className="h-4 w-4" />}>Change status</Button>}>
-                  {v.status === 'active' && (v.availability === 'available'
+                  {may('manage') && v.status === 'active' && (v.availability === 'available'
                     ? <MenuItem onClick={() => act('availability', 'marked unavailable', { availability: 'unavailable' })}>Mark unavailable</MenuItem>
                     : <MenuItem onClick={() => act('availability', 'is available', { availability: 'available' })}>Mark available</MenuItem>)}
-                  {v.status === 'active'
+                  {may('maintenance') && (v.status === 'active'
                     ? <MenuItem onClick={() => act('maintenance/start', 'is in maintenance')}>Start maintenance</MenuItem>
-                    : <MenuItem onClick={() => act('maintenance/end', 'is back from maintenance')}>End maintenance</MenuItem>}
-                  <MenuItem danger onClick={() => { setError(''); setRetiring(true); }}>Retire vehicle</MenuItem>
+                    : <MenuItem onClick={() => act('maintenance/end', 'is back from maintenance')}>End maintenance</MenuItem>)}
+                  {may('retire') && <MenuItem danger onClick={() => { setError(''); setRetiring(true); }}>Retire vehicle</MenuItem>}
                 </Menu>
               )}
-            {canManage && <Button onClick={() => setEditing(true)}>Edit</Button>}
+            {may('manage') && <Button onClick={() => setEditing(true)}>Edit</Button>}
           </>
         }
         side={v && (
@@ -76,8 +76,8 @@ export function VehicleDetail({ id }: { id: string }) {
         {error && !retiring && <Notice>{error}</Notice>}
         {v && (
           <>
-            <VehicleDocuments vehicle={v} canManage={canManage} />
-            <VehicleServicing vehicle={v} canManage={canManage} onChanged={load} />
+            <VehicleDocuments vehicle={v} canManage={may('documents')} />
+            <VehicleServicing vehicle={v} canManage={may('maintenance')} onChanged={load} />
           </>
         )}
       </RecordPage>

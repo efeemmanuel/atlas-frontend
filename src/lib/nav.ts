@@ -23,7 +23,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-export const HOME: NavItem = { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, module: 'reports', permission: 'reports.view' };
+export const HOME: NavItem = { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, module: 'reports', permission: 'dashboard.view' };
 
 export const NAV: NavSection[] = [
   {
@@ -34,9 +34,9 @@ export const NAV: NavSection[] = [
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
       { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check'] },
-      { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.manage', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
-      { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.use' },
-      { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.use' },
+      { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.dispatch', 'shipments.deliver', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
+      { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.orders' },
+      { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.paperwork' },
       { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
     ],
   },
@@ -73,7 +73,7 @@ export const NAV: NavSection[] = [
     section: 'Insight',
     icon: BarChart3,
     items: [
-      { label: 'Analytics', href: '/analytics', icon: BarChart3, module: 'reports', permission: 'reports.view' },
+      { label: 'Analytics', href: '/analytics', icon: BarChart3, module: 'reports', permission: 'analytics.view' },
       { label: 'Reports', href: '/reports', icon: FileBarChart, module: 'reports', permission: 'reports.view' },
       { label: 'Alerts', href: '/alerts', icon: Bell, module: 'alerts', permission: 'alerts.view' },
     ],
@@ -85,8 +85,8 @@ export const NAV: NavSection[] = [
       { label: 'Employees', href: '/employees', icon: Users, permission: 'employees.view' },
       { label: 'Roles', href: '/roles', icon: Shield, permission: 'roles.view' },
       { label: 'Branches', href: '/branches', icon: MapPin, module: 'branches', permission: 'branches.view' },
-      { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'settings.manage' },
-      { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.manage' },
+      { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'appearance.manage' },
+      { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.view' },
       { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view' },
     ],
   },

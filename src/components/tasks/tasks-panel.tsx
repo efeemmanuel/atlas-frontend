@@ -385,7 +385,7 @@ function TaskDrawer({ task, manage, canMove, onClose, onSaved }: { task: Task | 
         error={error}
         dirty={JSON.stringify(f) !== JSON.stringify(start)}
         readOnly={readOnly}
-        actions={task && manage && <Button variant="ghost" icon={<Trash2 className="h-4 w-4" />} onClick={() => setDeleting(true)}>Delete</Button>}
+        actions={task && s.can('tasks.delete') && <Button variant="ghost" icon={<Trash2 className="h-4 w-4" />} onClick={() => setDeleting(true)}>Delete</Button>}
       >
         <Input label="Title" required minLength={2} maxLength={200} value={f.title} disabled={!manage} onChange={(e) => put({ title: e.target.value })} placeholder="Call Bisi about the short delivery" />
         <Textarea label="Details" maxLength={2000} rows={3} value={f.description} disabled={!manage} onChange={(e) => put({ description: e.target.value })} />

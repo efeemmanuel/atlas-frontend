@@ -20,7 +20,7 @@ export function AddEmployee({ onClose, onInvited, onCreated }: { onClose: () => 
   const [made, setMade] = useState<{ employee: Employee; temporaryPassword: string }>();
   const { f, set, bind, dirty } = useForm({ how: 'invite' as 'invite' | 'password', fullName: '', email: '', phone: '', role: '', branchIds: null as string[] | null });
   // Someone who may not hand out roles can still add people; an administrator gives the role later.
-  const canGiveRoles = s.can('roles.manage') && s.can('roles.view');
+  const canGiveRoles = s.can('roles.assign') && s.can('roles.view');
   useEffect(() => {
     if (canGiveRoles) api('/roles').then(setRoles, (e) => setRolesError(e.message));
   }, [canGiveRoles]);

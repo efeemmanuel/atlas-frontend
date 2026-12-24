@@ -13,12 +13,12 @@ export function CategoriesTab({ categories, onOpen }: { categories: TreeCategory
       rows={categories}
       loading={!categories}
       rowKey={(c) => c.id}
-      onRowClick={s.can('products.edit') ? onOpen : undefined}
+      onRowClick={s.can('products.setup') ? onOpen : undefined}
       columns={[
         { key: 'name', header: 'Category', cell: (c) => <span className={c.depth ? 'block' : 'block font-medium'} style={{ paddingLeft: Math.min(c.depth, 5) * 20 }}>{c.depth > 0 && <span aria-hidden className="mr-2 text-muted">└</span>}{c.name}{c.depth > 0 && <span className="sr-only">, in {c.path}</span>}</span> },
         { key: 'status', header: 'Status', cell: (c) => <Badge status={c.isActive ? 'active' : 'inactive'} /> },
       ]}
-      empty={<EmptyState title="No categories yet">{s.can('products.create') ? 'Add one, such as Drinks or Noodles, to group your products.' : 'Categories appear here once someone adds them.'}</EmptyState>}
+      empty={<EmptyState title="No categories yet">{s.can('products.setup') ? 'Add one, such as Drinks or Noodles, to group your products.' : 'Categories appear here once someone adds them.'}</EmptyState>}
     />
   );
 }

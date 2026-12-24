@@ -37,7 +37,7 @@ export default function DeliveryCostsPage() {
 
   return (
     <div>
-      <PageHeader title="Delivery costs" subtitle="What deliveries cost. Add costs on each shipment's page." actions={<><PeriodPicker value={period} onChange={setPeriod} />{s.can('costs.record') && <Button variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Cost type</Button>}</>} />
+      <PageHeader title="Delivery costs" subtitle="What deliveries cost. Add costs on each shipment's page." actions={<><PeriodPicker value={period} onChange={setPeriod} />{s.can('costs.types') && <Button variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Cost type</Button>}</>} />
       {now?.error && <div className="mb-4"><Notice>{now.error}</Notice></div>}
       <div className="mb-4"><Tabs value={by} onChange={setBy} items={Object.entries(GROUPS).map(([value, label]) => ({ value: value as Group, label }))} /></div>
       {!now && <Skeleton className="h-64 w-full" />}

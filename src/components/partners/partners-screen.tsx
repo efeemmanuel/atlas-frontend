@@ -176,7 +176,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
       loading={!c}
       actions={c && (
         <>
-          {canEdit && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be used on new records. You can activate them again later." onDone={load} />}
+          {s.can('partners.deactivate') && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be used on new records. You can activate them again later." onDone={load} />}
           {canEdit && <Button variant={next ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>Edit</Button>}
           {next && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(next.href)}>{next.label}</Button>}
         </>

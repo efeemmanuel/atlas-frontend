@@ -116,7 +116,7 @@ function BranchForm({ branch: b, onClose, onDone }: { branch: Branch | null; onC
       error={error}
       dirty={dirty}
       readOnly={readOnly}
-      actions={b && !readOnly && !b.isDefault && <StatusAction path={`/branches/${b.id}`} name={b.name} active={b.status === 'active'} explain="Nothing new can be added to it while inactive. Its past records stay, and you can activate it again later." onDone={onDone} />}
+      actions={b && s.can('branches.deactivate') && !b.isDefault && <StatusAction path={`/branches/${b.id}`} name={b.name} active={b.status === 'active'} explain="Nothing new can be added to it while inactive. Its past records stay, and you can activate it again later." onDone={onDone} />}
     >
       <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
         <Input label="Name" required maxLength={150} {...bind('name')} />

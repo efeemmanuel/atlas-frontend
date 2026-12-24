@@ -152,7 +152,7 @@ function LocationForm({ location: l, onClose, onDone }: { location: Location | n
       error={error}
       dirty={dirty}
       readOnly={readOnly}
-      actions={l && !readOnly && <StatusAction path={`/locations/${l.id}`} name={l.name} active={l.status === 'active'} explain="It can't receive or send stock while inactive. You can activate it again later." onDone={onDone} />}
+      actions={l && s.can('locations.deactivate') && <StatusAction path={`/locations/${l.id}`} name={l.name} active={l.status === 'active'} explain="It can't receive or send stock while inactive. You can activate it again later." onDone={onDone} />}
     >
       <Input label="Name" required maxLength={150} {...bind('name')} />
       <div className="grid gap-4 sm:grid-cols-2">

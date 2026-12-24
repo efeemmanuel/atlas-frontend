@@ -43,7 +43,7 @@ export function DriverDetail({ id }: { id: string }) {
     setReason('');
     setAsking(what);
   };
-  const canManage = s.can('drivers.manage');
+  const may = { manage: s.can('drivers.manage'), suspend: s.can('drivers.suspend'), deactivate: s.can('drivers.deactivate') };
   const onTrip = d?.availability === 'on_trip';
 
   return (
@@ -56,16 +56,16 @@ export function DriverDetail({ id }: { id: string }) {
         loading={!d}
         actions={
           <>
-              {canManage && d && (
+              {d && (may.manage || may.suspend || may.deactivate) && (
                 <Menu trigger={() => <Button variant="secondary" busy={busy} icon={<MoreHorizontal className="h-4 w-4" />}>Change status</Button>}>
-                  {d.status === 'active' && !onTrip && (d.availability === 'available'
+                  {may.manage && d.status === 'active' && !onTrip && (d.availability === 'available'
                     ? <MenuItem onClick={() => act('availability', 'is off duty', { availability: 'off_duty' })}>Off duty</MenuItem>
                     : <MenuItem onClick={() => act('availability', 'is available', { availability: 'available' })}>Back on duty</MenuItem>)}
-                  {d.status === 'active' ? <MenuItem danger onClick={() => ask('suspend')}>Suspend</MenuItem> : <MenuItem onClick={() => act('reinstate', 'reinstated')}>Reinstate</MenuItem>}
-                  {d.status !== 'inactive' && !onTrip && <MenuItem danger onClick={() => ask('deactivate')}>Deactivate</MenuItem>}
+                  {may.suspend && (d.status === 'active' ? <MenuItem danger onClick={() => ask('suspend')}>Suspend</MenuItem> : <MenuItem onClick={() => act('reinstate', 'reinstated')}>Reinstate</MenuItem>)}
+                  {may.deactivate && d.status !== 'inactive' && !onTrip && <MenuItem danger onClick={() => ask('deactivate')}>Deactivate</MenuItem>}
                 </Menu>
               )}
-            {canManage && d && <Button onClick={() => setEditing(true)}>Edit</Button>}
+            {may.manage && d && <Button onClick={() => setEditing(true)}>Edit</Button>}
           </>
         }
       >

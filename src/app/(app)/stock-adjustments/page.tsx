@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AdjustmentDetail } from '@/components/stock/adjustment-detail';
 import { Adjustment, Reason, TYPES } from '@/components/stock/adjustment-types';
-import { locationsUrl, startAt, toPlace, useCanAdjust } from '@/components/stock/pickers';
+import { locationsUrl, startAt, toPlace, useCanAdjust, useCanOpenStock } from '@/components/stock/pickers';
 import { Model } from '@/components/three/lazy';
 import { Badge, Button, DataTable, EmptyState, Notice, Option, PageHeader, Pager, Panel, SearchSelect, Select } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -30,6 +30,7 @@ function Adjustments() {
   const seesLocations = s.can('locations.view');
   const locations = useRecords<{ id: string; name: string }>('/locations', seesLocations ? (list.rows ?? []).map((a) => a.locationId) : []);
   const canWrite = useCanAdjust();
+  const canOpen = useCanOpenStock();
   useEffect(() => {
     api('/adjustment-reasons').then(setReasons, (e) => setReasonError(e.message));
   }, []);
@@ -40,7 +41,7 @@ function Adjustments() {
       <PageHeader
         title="Stock adjustments"
         subtitle="Counts, damage, losses and finds, newest first"
-        actions={canWrite && <><Button variant="secondary" onClick={() => router.push(`/stock-adjustments/opening${startAt(location)}`)}>Opening stock</Button><Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/stock-adjustments/new${startAt(location)}`)}>Adjust stock</Button></>}
+        actions={<>{canOpen && <Button variant="secondary" onClick={() => router.push(`/stock-adjustments/opening${startAt(location)}`)}>Opening stock</Button>}{canWrite && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/stock-adjustments/new${startAt(location)}`)}>Adjust stock</Button>}</>}
       />
       {(list.error || reasonError) && <div className="mb-4"><Notice>{list.error || reasonError}</Notice></div>}
       <Panel pad={false}>

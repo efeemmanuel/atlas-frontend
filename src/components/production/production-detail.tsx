@@ -29,7 +29,7 @@ export function ProductionDetail({ id }: { id: string }) {
         subtitle={r && product && `${num(r.quantity)} ${product.unitCode} of ${product.name}`}
         error={loadError}
         loading={!r}
-        actions={r?.status === 'posted' && s.canAt('production.record', r.branchId) && <Button variant="ghost" onClick={() => setVoiding(true)}>Void</Button>}
+        actions={r?.status === 'posted' && s.canAt('production.void', r.branchId) && <Button variant="ghost" onClick={() => setVoiding(true)}>Void</Button>}
       >
         {r && (
           <>

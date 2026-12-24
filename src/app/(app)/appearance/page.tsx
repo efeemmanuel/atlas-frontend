@@ -1,5 +1,5 @@
 /**
- * Appearance (admins, settings.manage): the look everyone in the business sees.
+ * Appearance (admins, appearance.manage): the look everyone in the business sees.
  * Theme, brand colour, logo, 3D and animations. Changes preview at once and apply to
  * everyone after Save. Each person still picks light or dark for themselves.
  */
@@ -41,7 +41,7 @@ export default function AppearancePage() {
     setBusy(true);
     setError('');
     try {
-      await api('/settings/organisation', { method: 'PATCH', body: { theme, brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null, show3d, animations } });
+      await api('/settings/appearance', { method: 'PATCH', body: { theme, brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null, show3d, animations } });
       await s.reloadBranding();
       toast('Appearance saved. Everyone in your business will see it.');
     } catch (e) {

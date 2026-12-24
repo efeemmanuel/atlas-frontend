@@ -36,6 +36,8 @@ export function TransferDetail({ id }: { id: string }) {
   const { checks } = s.branding;
   // The sending side plans and dispatches; only the receiving side can receive.
   const plans = !!t && s.canAt('transfers.create', t.sourceBranchId);
+  const confirms = !!t && s.canAt('transfers.confirm', t.sourceBranchId);
+  const cancels = !!t && s.canAt('transfers.cancel', t.sourceBranchId);
   const dispatches = !!t && !t.shipmentId && s.canAt(checks.transferDispatch ? 'handovers.make' : 'transfers.dispatch', t.sourceBranchId);
   const receives = !!t && s.canAt(checks.transferReceive ? 'handovers.make' : 'transfers.receive', t.destinationBranchId);
   const ships = !!t && !t.shipmentId && s.moduleOn('shipments') && s.canAt('shipments.manage', t.sourceBranchId);
@@ -43,11 +45,11 @@ export function TransferDetail({ id }: { id: string }) {
   const rows = (t?.lines ?? []).map((l) => ({ id: l.id, label: `${products[l.productId]?.name ?? `Line ${l.lineNumber}`}${l.batchNumber ? ` (${l.batchNumber})` : ''}`, unit: products[l.productId]?.unitCode ?? '', expected: l.quantityDispatched ?? l.quantityRequested }));
 
   const main: [Action, string] | undefined =
-    t?.status === 'draft' && plans ? ['confirm', 'Confirm transfer']
+    t?.status === 'draft' && confirms ? ['confirm', 'Confirm transfer']
     : t?.status === 'confirmed' && dispatches ? ['dispatch', checks.transferDispatch ? 'Count and dispatch' : 'Dispatch']
     : t?.status === 'dispatched' && receives ? ['receive', checks.transferReceive ? 'Count and receive' : 'Receive']
     : undefined;
-  const canCancel = plans && (t.status === 'draft' || t.status === 'confirmed');
+  const canCancel = cancels && (t.status === 'draft' || t.status === 'confirmed');
   const canShip = ships && t.status === 'confirmed';
 
   if (t && editing)

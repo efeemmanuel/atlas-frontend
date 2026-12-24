@@ -64,7 +64,7 @@ export default function ReportsPage() {
       <PageHeader
         title="Reports"
         subtitle="Read them here, or download them for Excel"
-        actions={report && (
+        actions={report && s.can('reports.export') && (
           <>
             <Button variant="secondary" disabled={busy || !rows} busy={busy && format === 'csv'} icon={<Download className="h-4 w-4" />} onClick={() => save('csv')}>CSV</Button>
             <Button disabled={busy || !rows} busy={busy && format === 'xlsx'} icon={<Download className="h-4 w-4" />} onClick={() => save('xlsx')}>Excel</Button>

@@ -19,6 +19,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   the business, is hidden from the side menu AND blocked if its address is typed in ("Page not found").
   Add every new screen to `src/lib/nav.ts` with its `module` and `permission` (the shell enforces both).
   Inside a screen, hide buttons the user can't use (`useSession().can('perm')`).
+- Permissions (names, descriptions, what each covers) live in the API's `permissions.catalog.ts`. Check the exact one for each
+  button (e.g. `shipments.dispatch`, not `shipments.manage`).
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it.
 
 - The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in

@@ -16,6 +16,7 @@ import { Mode } from '@/lib/appearance';
 import { HOME, NAV, NavItem, NavSection, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { onAlertsChanged } from './alerts/types';
+import { AiButton } from './integrations/ai-button';
 import { InsideBar, leaveBusiness } from './platform/inside-bar';
 import { SearchBox } from './search-box';
 import { EmptyState, ListSelect, Menu, MenuItem, PageNotFound, Toaster } from './ui';
@@ -122,6 +123,7 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
 
             <div className="flex items-center gap-1">
+              <AiButton />
               <ModeButton mode={s.mode} setMode={s.setMode} />
               {s.moduleOn('alerts') && s.can('alerts.view') && <AlertBell />}
               <Menu

@@ -99,7 +99,7 @@ export function BatchDrawer({ id, onClose, onRecalled }: { id: string; onClose: 
         title={t ? `Batch ${t.batch.batchNumber}` : 'Batch'}
         footer={
           <>
-            {t?.batch.status === 'active' && s.canEverywhere('inventory.adjust') && <div className="mr-auto"><Button variant="ghost" onClick={() => { setError(''); setReason(''); setAsking(true); }}>Recall batch</Button></div>}
+            {t?.batch.status === 'active' && s.canEverywhere('inventory.recall') && <div className="mr-auto"><Button variant="ghost" onClick={() => { setError(''); setReason(''); setAsking(true); }}>Recall batch</Button></div>}
             <Button variant="secondary" onClick={onClose}>Close</Button>
           </>
         }

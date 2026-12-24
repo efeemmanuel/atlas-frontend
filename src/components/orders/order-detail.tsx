@@ -16,7 +16,7 @@ type Names = Record<string, Named | null>;
 
 export function OrderDetail({ id }: { id: string }) {
   const s = useSession();
-  const canWrite = useCanWriteOrders();
+  const canWrite = useCanWriteOrders('orders.edit');
   const router = useRouter();
   const toast = useToast();
   const [o, setOrder] = useState<FullOrder>();
@@ -74,7 +74,7 @@ export function OrderDetail({ id }: { id: string }) {
           <>
             {canCancel && <Button variant="ghost" onClick={() => ask('cancel')}>Cancel order</Button>}
             {draft && canWrite && <Button variant="secondary" disabled={!namesReady} onClick={() => setEditing(true)}>Edit</Button>}
-            {draft && s.can('orders.create') && <Button onClick={() => ask('confirm')}>Confirm order</Button>}
+            {draft && s.can('orders.confirm') && <Button onClick={() => ask('confirm')}>Confirm order</Button>}
             {canShip && <Button onClick={() => router.push(`/shipments/new?order=${o.id}`)}>Create shipment</Button>}
           </>
         }

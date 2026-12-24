@@ -98,7 +98,7 @@ function Roles({ employee }: { employee: Employee }) {
   useEffect(() => {
     load();
   }, [load]);
-  const canManage = s.can('roles.manage');
+  const canManage = s.can('roles.assign');
   const done = () => {
     setOpen(null);
     setRemoving(null);

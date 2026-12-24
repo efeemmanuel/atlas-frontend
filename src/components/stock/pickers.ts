@@ -34,3 +34,4 @@ const useCanWrite = (permission: string) => {
 };
 export const useCanWriteReceipts = () => useCanWrite('inventory.receive');
 export const useCanAdjust = () => useCanWrite('inventory.adjust');
+export const useCanOpenStock = () => useCanWrite('inventory.opening');

@@ -13,7 +13,7 @@ export function UnitsTab({ units, onOpen, onChanged }: { units: Unit[] | undefin
   const toast = useToast();
   const { busy, error, setError, run } = useSave();
   const [removing, setRemoving] = useState<Unit | null>(null);
-  const canEdit = s.can('products.edit');
+  const canEdit = s.can('products.setup');
   const remove = () =>
     run(async () => {
       await api(`/units/${removing!.code}`, { method: 'DELETE' });

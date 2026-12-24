@@ -37,7 +37,7 @@ export default function DashboardPage() {
     Promise.all([
       api(`/dashboard?${q(period.from, period.to)}`),
       api(`/dashboard?${q(p.from, p.to)}`),
-      api(`/analytics/trends?${q(period.from, period.to, { interval: days > 45 ? 'week' : 'day' })}`),
+      s.can('analytics.view') && api(`/analytics/trends?${q(period.from, period.to, { interval: days > 45 ? 'week' : 'day' })}`),
     ])
       .then(([now, before, t]) => {
         setD(now);
@@ -46,7 +46,7 @@ export default function DashboardPage() {
         setError('');
       })
       .catch((e) => setError(e.message));
-  }, [s.branchId, period]);
+  }, [s, period]);
 
   const cur = s.branding.currency;
   const theme = s.branding.theme;
@@ -166,7 +166,7 @@ export default function DashboardPage() {
 
           <div className="grid gap-4 lg:grid-cols-3">
             {d.onTime && (
-              <Panel title="On time by driver" action={<Link href="/analytics" className="text-xs font-medium text-brand hover:underline">Analytics</Link>}>
+              <Panel title="On time by driver" action={s.can('analytics.view') && <Link href="/analytics" className="text-xs font-medium text-brand hover:underline">Analytics</Link>}>
                 <RankBars max={100} format={(n) => `${n}%`} rows={d.onTime.perDriver.slice(0, 5).map((r: any) => ({ name: r.name, value: r.rate ?? 0, note: `${r.delivered} delivered, ${r.late} late` }))} />
               </Panel>
             )}
