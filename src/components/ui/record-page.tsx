@@ -24,7 +24,7 @@ function Hero({ children }: { children: ReactNode }) {
   return <section className="record-hero panel rise relative z-10 mb-5 p-5 sm:p-6">{children}</section>;
 }
 
-export function RecordPage({ back, title, badge, subtitle, actions, error, loading, steps, side, children }: {
+export function RecordPage({ back, title, badge, subtitle, actions, error, loading, steps, side, wide, children }: {
   back: Back;
   title: string;
   /** Status badges, beside the title. */
@@ -37,6 +37,8 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
   steps?: ReactNode;
   /** Panels for the narrower right-hand column (below the others on small screens). */
   side?: ReactNode;
+  /** Without a side column: use the whole width, for tables. */
+  wide?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -50,7 +52,7 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
       {loading && !error && <Panel><div className="space-y-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div></Panel>}
       {!loading && (
         <div className={side ? 'record-cols grid items-start gap-5 lg:grid-cols-3' : ''}>
-          <div className={`min-w-0 space-y-5 ${side ? 'record-main lg:col-span-2' : 'max-w-4xl'}`}>{children}</div>
+          <div className={`min-w-0 space-y-5 ${side ? 'record-main lg:col-span-2' : wide ? '' : 'max-w-4xl'}`}>{children}</div>
           {side && <div className="record-side min-w-0 space-y-5 lg:sticky lg:top-[var(--top)]">{side}</div>}
         </div>
       )}

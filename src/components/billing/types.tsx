@@ -19,7 +19,7 @@ export interface Account {
   tenantId: string; tenant: string; tenantStatus: string; logoUrl: string | null; plan: string | null; period: 'monthly' | 'yearly' | null; currency: string; price: number;
   nextInvoiceOn: string | null; extras: BillLine[]; email: string | null; neverSuspend: boolean; ownerEmail: string | null; owing: Owing[];
 }
-export interface AccountDetail extends Account { next: Sums; suggestedOn: string; daysToPay: number }
+export interface AccountDetail extends Account { next: Sums; /** All it has ever paid, by currency. */ received: { currency: string; amount: number; last: string }[]; suggestedOn: string; daysToPay: number }
 export interface Sums { lines: BillLine[]; subtotal: number; tax: number; total: number; taxName: string; taxRate: number; currency: string }
 
 export const METHODS: Record<string, string> = { transfer: 'Bank transfer', cash: 'Cash', card: 'Card', cheque: 'Cheque', other: 'Other' };

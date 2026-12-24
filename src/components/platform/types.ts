@@ -46,6 +46,23 @@ export interface TenantDetail extends Tenant {
   month: { orders: number; shipments: number };
 }
 
+/** How one business is doing in a period, against the same length of time before it. */
+export interface Insights {
+  period: { from: string; to: string }; interval: 'day' | 'week'; currency: string;
+  now: Figures; before: Figures;
+  trend: (Figures & { date: string })[];
+  people: { joined: number; invited: number; activeWeek: number; active: number; activeBefore: number };
+  busiest: { id: string; fullName: string; actions: number; last: string }[];
+  branches: { id: string; name: string; orders: number; value: number; delivered: number; onTime: number; late: number }[];
+  orderStatus: { status: string; count: number }[];
+  shipmentStatus: { status: string; count: number }[];
+  fleet: { vehicles: number; drivers: number; onTheRoad: number };
+  /** total null = it only shows things, so its use can't be counted. */
+  features: { key: string; name: string; total: number | null; added: number | null; last: string | null }[];
+  health: { score: number | null; checks: { key: string; name: string; mark: 'good' | 'watch' | 'bad'; text: string }[] };
+}
+export interface Figures { orders: number; orderValue: number; delivered: number; onTime: number; late: number; costs: number }
+
 export const priceOf = (p: { price: number | null; currency: string | null; period: string | null }) =>
   p.price === null || !p.currency ? '' : p.price === 0 ? 'Free' : `${exactMoney(p.price, p.currency)} a ${p.period === 'yearly' ? 'year' : 'month'}`;
 export const businesses = (n: number) => `${n} ${n === 1 ? 'business' : 'businesses'}`;
