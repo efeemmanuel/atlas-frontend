@@ -1,4 +1,4 @@
-/** The actions on one pack or plan card, and the question before deleting. */
+/** The actions on one plan card, and the question before deleting. */
 'use client';
 import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Copy, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -8,7 +8,7 @@ import { catalogAction } from './who-gets-it';
 
 interface Row { id: string; name: string; status: 'active' | 'retired'; tenants: number }
 
-export function CatalogMenu({ kind, row, shown, rows, onRows, reload }: { kind: 'packs' | 'plans'; row: Row; /** The ones on screen, between which it moves. */ shown: Row[]; rows: Row[]; onRows: (rows: any[]) => void; reload: () => void }) {
+export function CatalogMenu({ kind, row, shown, rows, onRows, reload }: { kind: 'plans'; row: Row; /** The ones on screen, between which it moves. */ shown: Row[]; rows: Row[]; onRows: (rows: any[]) => void; reload: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const act = catalogAction(kind);

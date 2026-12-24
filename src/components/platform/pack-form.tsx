@@ -12,22 +12,21 @@ import { useWhoGetsIt } from './who-gets-it';
 const ART: { value: Art; label: string }[] = [{ value: 'truck', label: 'Truck' }, { value: 'van', label: 'Van' }, { value: 'warehouse', label: 'Warehouse' }, { value: 'store', label: 'Shop' }, { value: 'parcel', label: 'Parcel' }];
 const BACK = { href: '/platform/packs', label: 'Sector packs' };
 
-/** pack: the one being changed. from: the one a new pack is copied from. */
-export function PackForm({ pack, from, features }: { pack?: Pack; from?: Pack; features: Feature[] }) {
+/** Changing one of the three packs. */
+export function PackForm({ pack, features }: { pack: Pack; features: Feature[] }) {
   const router = useRouter();
   const toast = useToast();
-  const base = pack ?? from;
-  const { f, set, bind, dirty } = useForm({ name: pack?.name ?? (from ? `${from.name} copy` : ''), description: base?.description ?? '', art: base?.art ?? ('parcel' as Art), color: base?.color ?? '#0f766e', features: base?.features ?? [] });
-  const { save, busy, error, dialog } = useWhoGetsIt(`packId=${pack?.id}`, pack?.name ?? '');
+  const { f, set, bind, dirty } = useForm({ name: pack.name, description: pack.description, art: pack.art, color: pack.color, features: pack.features });
+  const { save, busy, error, dialog } = useWhoGetsIt(`packId=${pack.id}`, pack.name);
   const submit = () =>
-    save((applyTo) => (pack ? api(`/platform/packs/${pack.id}`, { method: 'PATCH', body: { ...f, applyTo } }) : api('/platform/packs', { method: 'POST', body: f })), () => {
+    save((applyTo) => api(`/platform/packs/${pack.id}`, { method: 'PATCH', body: { ...f, applyTo } }), () => {
       toast(`${f.name} saved.`);
       router.replace(BACK.href);
     });
   return (
-    <FormPage back={BACK} title={pack ? `Edit ${pack.name}` : 'New sector pack'} onClose={() => router.push(BACK.href)} onSubmit={submit} submitLabel="Save pack" busy={busy} error={error} dirty={dirty || (!pack && !!from)} after={dialog} summary={<PackCard pack={f} features={features} usedBy={false} />}>
+    <FormPage back={BACK} title={`Edit ${pack.name}`} onClose={() => router.push(BACK.href)} onSubmit={submit} submitLabel="Save pack" busy={busy} error={error} dirty={dirty} after={dialog} summary={<PackCard pack={f} features={features} usedBy={false} />}>
       <FormSection title="The card">
-        <Input label="Name" required minLength={2} maxLength={80} {...bind('name')} placeholder="e.g. Cold chain" />
+        <Input label="Name" required minLength={2} maxLength={80} {...bind('name')} />
         <Textarea label="One line about it" rows={2} maxLength={200} {...bind('description')} />
         <div className="space-y-2">
           <p className="text-sm font-medium text-fg">Picture</p>

@@ -61,7 +61,7 @@ function Ask({ filter, name, busy, error, onClose, onPick }: { filter: string; n
 }
 
 /** Reorder, retire and delete, shared by packs and plans. */
-export const catalogAction = (kind: 'packs' | 'plans') => ({
+export const catalogAction = (kind: 'plans') => ({
   order: (rows: { id: string }[]) => api(`/platform/${kind}/order`, { method: 'PUT', body: { ids: rows.map((r) => r.id) } }),
   status: (id: string, status: 'active' | 'retired') => api(`/platform/${kind}/${id}`, { method: 'PATCH', body: { status } }),
   remove: (id: string) => api(`/platform/${kind}/${id}`, { method: 'DELETE' }),
