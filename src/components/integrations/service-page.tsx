@@ -129,7 +129,7 @@ export function ServicePage({ provider }: { provider: string }) {
               </Facts>
             </Panel>
             <Panel title="Health" action={may && x.canCheck && <Button size="sm" variant="secondary" busy={busy} onClick={() => look('check')}>Check now</Button>}>
-              <p className="mb-4 text-sm text-muted">{!x.canCheck ? `${x.label} can only be checked by sending a test.` : c.live ? 'Atlas checks this every half hour. Checks send nothing.' : 'Atlas checks this every half hour once it is in use.'}</p>
+              <p className="mb-4 text-sm text-muted">{!x.canCheck ? `${x.label} can only be checked by sending a test.` : c.live ? `Atlas checks this every half hour. ${x.kind === 'ai' ? 'Each check asks a tiny question (a few tokens).' : 'Checks send nothing.'}` : 'Atlas checks this every half hour once it is in use.'}</p>
               {!x.checks.length ? <p className="text-sm text-muted">Nothing yet.</p> : (
                 <ul className="divide-y divide-line">
                   {checks!.map((h) => (
