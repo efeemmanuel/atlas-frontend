@@ -57,8 +57,8 @@ export function TransferDetail({ id }: { id: string }) {
       <TransferForm
         transfer={t}
         products={Object.fromEntries(t.lines.map((l) => [l.productId, toProduct(products[l.productId])]))}
-        from={{ id: t.sourceLocationId, label: place(t.sourceLocationId) ?? 'Current location' }}
-        to={{ id: t.destinationLocationId, label: place(t.destinationLocationId) ?? 'Current location' }}
+        from={{ id: t.sourceLocationId, label: place(t.sourceLocationId) ?? 'Current warehouse' }}
+        to={{ id: t.destinationLocationId, label: place(t.destinationLocationId) ?? 'Current warehouse' }}
         onClose={() => setEditing(false)}
         onSaved={(saved) => { setTransfer(saved); setEditing(false); }}
       />

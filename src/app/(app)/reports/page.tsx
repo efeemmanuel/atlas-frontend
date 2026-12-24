@@ -16,12 +16,12 @@ interface Report { columns: string[]; rows: Row[] }
 const REPORTS: { value: Name; label: string; module: string; about: string }[] = [
   { value: 'on-time', label: 'On-time delivery', module: 'shipments', about: 'Delivered shipments that had a promised date.' },
   { value: 'deliveries', label: 'Deliveries by day', module: 'shipments', about: 'Delivered and failed deliveries, by branch and day.' },
-  { value: 'stock', label: 'Stock now', module: 'inventory', about: 'What is in each location at this moment.' },
+  { value: 'stock', label: 'Stock now', module: 'inventory', about: 'What is in each warehouse at this moment.' },
 ];
 const GROUPS = { branch: 'Branch', driver: 'Driver', provider: 'Transport company' };
 const HEADERS: Record<string, string> = {
   name: 'Name', delivered: 'Delivered', on_time: 'On time', late: 'Late', rate_percent: 'On time %', day: 'Day', branch: 'Branch', failed: 'Failed',
-  location: 'Location', sku: 'SKU', product: 'Product', unit: 'Unit', on_hand: 'On hand', reserved: 'Set aside', available: 'Available', reorder_level: 'Reorder level',
+  location: 'Warehouse', sku: 'SKU', product: 'Product', unit: 'Unit', on_hand: 'On hand', reserved: 'Set aside', available: 'Available', reorder_level: 'Reorder level',
 };
 const PAGE = 50;
 
@@ -90,7 +90,7 @@ export default function ReportsPage() {
               const number = rows?.some((r) => typeof r[c] === 'number');
               return { key: c, header: c === 'name' ? GROUPS[group] : (HEADERS[c] ?? c), align: number ? ('right' as const) : undefined, cell: (r: Row) => (i ? show(c, r[c]) : <span className="font-medium">{show(c, r[c])}</span>) };
             })}
-            empty={<EmptyState title="Nothing to report">{name === 'stock' ? 'There is no stock in your locations.' : 'No deliveries in this period. Try a longer one.'}</EmptyState>}
+            empty={<EmptyState title="Nothing to report">{name === 'stock' ? 'There is no stock in your warehouses.' : 'No deliveries in this period. Try a longer one.'}</EmptyState>}
           />
           <Pager page={page} limit={PAGE} total={rows?.length ?? 0} onChange={(p) => setAt({ of: view, page: p })} />
         </Panel>

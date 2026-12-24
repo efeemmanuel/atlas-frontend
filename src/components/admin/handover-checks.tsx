@@ -9,7 +9,7 @@ import { Branding, useSession } from '@/lib/session';
 type Check = keyof Branding['checks'];
 const CHECKS: { key: Check; setting: string; module: string; label: string; help: string }[] = [
   { key: 'production', setting: 'checkProduction', module: 'production', label: 'Recording production', help: 'Finished goods go into stock once two people count the same.' },
-  { key: 'transferDispatch', setting: 'checkTransferDispatch', module: 'transfers', label: 'Transfers leaving', help: 'Goods leave a location once two people count the same.' },
+  { key: 'transferDispatch', setting: 'checkTransferDispatch', module: 'transfers', label: 'Transfers leaving', help: 'Goods leave a warehouse once two people count the same.' },
   { key: 'transferReceive', setting: 'checkTransferReceive', module: 'transfers', label: 'Transfers arriving', help: 'Goods go into stock at the other end once two people count the same.' },
   { key: 'shipmentLoading', setting: 'checkShipmentLoading', module: 'shipments', label: 'Loading shipments', help: 'A shipment is dispatched once two people count the same load.' },
 ];

@@ -27,14 +27,14 @@ export default function TransfersPage() {
 
   return (
     <div>
-      <PageHeader title="Transfers" subtitle="Stock moving between your own locations" actions={canWrite && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/transfers/new${startAt(from)}`)}>New transfer</Button>} />
+      <PageHeader title="Transfers" subtitle="Stock moving between your own warehouses" actions={canWrite && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/transfers/new${startAt(from)}`)}>New transfer</Button>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <div className="px-4 pt-2"><Tabs value={status} onChange={setStatus} items={[{ value: '', label: 'All' }, ...STATUSES.map((k) => ({ value: k as string, label: words(k) }))]} /></div>
         {(seesLocations || limited) && (
           <div className="flex flex-wrap gap-3 border-b border-line p-4">
-            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="From" hideLabel none="From any location" placeholder="Search locations" value={from} onChange={setFrom} url={locationsUrl('')} toOption={toPlace} /></div>}
-            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="To" hideLabel none="To any location" placeholder="Search locations" value={to} onChange={setTo} url={locationsUrl('')} toOption={toPlace} /></div>}
+            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="From" hideLabel none="From any warehouse" placeholder="Search warehouses" value={from} onChange={setFrom} url={locationsUrl('')} toOption={toPlace} /></div>}
+            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="To" hideLabel none="To any warehouse" placeholder="Search warehouses" value={to} onChange={setTo} url={locationsUrl('')} toOption={toPlace} /></div>}
             {limited && (
               <div className="w-44">
                 <Select aria-label="Direction" value={direction} onChange={(e) => setDirection(e.target.value)}>
@@ -66,7 +66,7 @@ export default function TransfersPage() {
             status || from || to || direction ? (
               <EmptyState title="No transfers match">Try other filters.</EmptyState>
             ) : (
-              <EmptyState art={<Model kind="truck" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No transfers yet">{canWrite ? 'Move stock from one of your locations to another.' : 'Transfers appear here once someone plans one.'}</EmptyState>
+              <EmptyState art={<Model kind="truck" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No transfers yet">{canWrite ? 'Move stock from one of your warehouses to another.' : 'Transfers appear here once someone plans one.'}</EmptyState>
             )
           }
         />

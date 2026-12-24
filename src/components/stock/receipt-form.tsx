@@ -58,7 +58,7 @@ export function ReceiptForm({ receipt: r, start, products = {}, location, suppli
     <FormPage back={start ? { href: '/ai-paperwork', label: 'AI paperwork' } : { href: '/goods-receipts', label: 'Goods receipts' }} title={r ? `Edit ${r.number}` : start ? 'Check this delivery' : 'Receive goods'} actions={start?.actions} submitLabel={r ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
       {start?.source}
       <FormSection title="Delivery" hint="This saves a draft. The stock goes in when you post it on the next page.">
-      <SearchSelect label="Location" required placeholder="Where the goods arrived" value={f.location} onChange={(l) => set({ location: l })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
+      <SearchSelect label="Warehouse" required placeholder="Where the goods arrived" value={f.location} onChange={(l) => set({ location: l })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
       {seesSuppliers && <SearchSelect label="Supplier" none="No supplier" placeholder="Search suppliers" value={f.supplier} onChange={(p) => set({ supplier: p })} url={activeSuppliersUrl} toOption={toPlace} />}
       {seesSuppliers && <ReadHint reading={start?.supplierRead} chosen={!!f.supplier} onPick={(id, label) => set({ supplier: { id, label } })} />}
       <div className="grid gap-4 sm:grid-cols-2">

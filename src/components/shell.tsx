@@ -1,21 +1,20 @@
 /**
  * App shell.
  *   Side menu: groups that open and close, icons, collapse to icons (remembered), only allowed screens.
- *   Top bar: search (Ctrl+K), branch picker, light/dark, alerts bell, profile menu.
+ *   Top bar: search (Ctrl+K), branch picker, light/dark, notifications bell, profile menu.
  *   A screen the user can't open is not shown at all, even by typing its address.
  */
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
-import { Bell, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, LifeBuoy, LogOut, Menu as MenuIcon, Monitor, Moon, Search, Sun, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageTitleProvider, usePageTitleValue } from '@/lib/page-title';
-import { api } from '@/lib/api';
 import { Mode } from '@/lib/appearance';
 import { HOME, NAV, NavItem, NavSection, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
-import { onAlertsChanged } from './alerts/types';
+import { Bell, businessFeed } from './notifications/bell';
 import { AiButton } from './integrations/ai-button';
 import { InsideBar, leaveBusiness } from './platform/inside-bar';
 import { SearchBox } from './search-box';
@@ -37,6 +36,7 @@ export function Shell({ children }: { children: ReactNode }) {
     setCollapsed(!collapsed);
   };
 
+  const seesAlerts = s.moduleOn('alerts') && s.can('alerts.view');
   const allowed = (i?: NavItem) => !i || (s.moduleOn(i.module) && s.can(i.permission));
   const home = allowed(HOME) ? HOME : null;
   const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -125,7 +125,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-1">
               <AiButton />
               <ModeButton mode={s.mode} setMode={s.setMode} />
-              {s.moduleOn('alerts') && s.can('alerts.view') && <AlertBell />}
+              {(seesAlerts || (s.can('support.use') && !s.platform)) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : '/support'} motion={s.motion} />}
               <Menu
                 trigger={() => (
                   <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">
@@ -143,6 +143,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   <p className="text-xs text-muted">{s.user.email}</p>
                 </div>
                 <div className="my-1 h-px bg-line" />
+                {s.can('support.use') && <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>}
                 {s.platform
                   ? <MenuItem icon={<LogOut />} onClick={() => leaveBusiness(s.tenant.id)}>Exit {s.tenant.name}</MenuItem>
                   : <MenuItem icon={<LogOut />} onClick={s.signOut} danger>Sign out</MenuItem>}
@@ -235,26 +236,6 @@ export function ModeButton({ mode, setMode }: { mode: Mode; setMode: (m: Mode) =
       <MenuItem icon={<Moon />} onClick={() => setMode('dark')}>Dark{mode === 'dark' && ' ✓'}</MenuItem>
       <MenuItem icon={<Monitor />} onClick={() => setMode('system')}>Same as device{mode === 'system' && ' ✓'}</MenuItem>
     </Menu>
-  );
-}
-
-function AlertBell() {
-  const [n, setN] = useState<number | null>(null);
-  useEffect(() => {
-    const load = () => api('/alerts?status=open&limit=1').then((r) => setN(r.total ?? 0)).catch(() => null);
-    load();
-    const t = setInterval(load, 60_000);
-    const off = onAlertsChanged(load);
-    return () => {
-      clearInterval(t);
-      off();
-    };
-  }, []);
-  return (
-    <Link href="/alerts" className="relative rounded-ctl p-2.5 text-fg hover:bg-surface-2" aria-label={`Alerts${n ? `: ${n} open` : ''}`}>
-      <Bell className="h-[18px] w-[18px]" />
-      {!!n && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10px] font-semibold text-white">{n > 99 ? '99+' : n}</span>}
-    </Link>
   );
 }
 

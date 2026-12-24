@@ -55,7 +55,7 @@ export function UpdateDrawer({ update: u, onClose, onDone }: { update: OfflineUp
           {again && <p><TextLink href={again.href}>{again.label}</TextLink></p>}
           <Facts>
             <Fact label="Done by">{SENT_BY[u.sentBy]}</Fact>
-            <Fact label="Location">{u.location}</Fact>
+            <Fact label="Warehouse">{u.location}</Fact>
             <Fact label="Happened">{when(u.happenedAt, s.branding.timezone)}</Fact>
             <Fact label="Reached Atlas">{when(u.receivedAt, s.branding.timezone)}</Fact>
             <Fact label="Received by">{u.receiverName}</Fact>

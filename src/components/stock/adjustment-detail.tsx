@@ -26,7 +26,7 @@ export function AdjustmentDetail({ adjustment: a, reason, location, onClose }: {
       <Facts>
         <Fact label="Type">{TYPES[a.type]}</Fact>
         <Fact label="When">{when(a.createdAt, s.branding.timezone)}</Fact>
-        <Fact label="Location">{location ?? '—'}</Fact>
+        <Fact label="Warehouse">{location ?? '—'}</Fact>
         <Fact label="Reason">{reason ?? '—'}</Fact>
         {a.note && <Fact label="Note">{a.note}</Fact>}
       </Facts>

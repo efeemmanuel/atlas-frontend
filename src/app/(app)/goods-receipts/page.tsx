@@ -40,7 +40,7 @@ function GoodsReceipts() {
         <div className="px-4 pt-2"><Tabs value={status} onChange={setStatus} items={[{ value: '', label: 'All' }, ...['draft', 'posted', 'voided'].map((k) => ({ value: k, label: words(k) }))]} /></div>
         {(seesLocations || seesSuppliers) && (
           <div className="flex flex-wrap gap-3 border-b border-line p-4">
-            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="Location" hideLabel none="All locations" placeholder="All locations" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
+            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="Warehouse" hideLabel none="All warehouses" placeholder="All warehouses" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
             {seesSuppliers && <div className="min-w-52 flex-1"><SearchSelect label="Supplier" hideLabel none="All suppliers" placeholder="All suppliers" value={supplier} onChange={setSupplier} url={suppliersUrl} toOption={toPlace} /></div>}
           </div>
         )}
@@ -51,7 +51,7 @@ function GoodsReceipts() {
           rowHref={(r) => `/goods-receipts/${r.id}`}
           columns={[
             { key: 'number', header: 'Receipt', cell: (r) => <><span className="font-medium">{r.number}</span>{r.reference && <span className="block text-xs text-muted">{r.reference}</span>}</> },
-            ...(seesLocations ? [{ key: 'location', header: 'Location', cell: (r: Receipt) => locations[r.locationId]?.name ?? '—' }] : []),
+            ...(seesLocations ? [{ key: 'location', header: 'Warehouse', cell: (r: Receipt) => locations[r.locationId]?.name ?? '—' }] : []),
             ...(seesSuppliers ? [{ key: 'supplier', header: 'Supplier', cell: (r: Receipt) => (r.supplierPartnerId && suppliers[r.supplierPartnerId]?.name) || '—' }] : []),
             { key: 'date', header: 'Received', className: 'whitespace-nowrap', cell: (r) => day(r.receivedAt) },
             { key: 'status', header: 'Status', cell: (r) => <Badge status={r.status}>{words(r.status)}</Badge> },

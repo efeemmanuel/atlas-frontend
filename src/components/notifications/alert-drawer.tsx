@@ -39,10 +39,10 @@ export function AlertDrawer({ id, onClose, onChanged }: { id: string; onClose: (
       <Drawer
         open
         onClose={onClose}
-        title={a ? RULES[a.rule] : 'Alert'}
+        title={a ? RULES[a.rule] : 'Notification'}
         footer={
           <>
-            {canAct && <Button variant="secondary" onClick={() => setClosing(true)}>Close alert</Button>}
+            {canAct && <Button variant="secondary" onClick={() => setClosing(true)}>Close notification</Button>}
             {canAct && a.status === 'open' ? <Button busy={busy} onClick={acknowledge}>I&apos;m on it</Button> : !canAct && <Button variant="secondary" onClick={onClose}>Close</Button>}
           </>
         }
@@ -77,12 +77,12 @@ function CloseDialog({ alert: a, onClose, onDone }: { alert: FullAlert; onClose:
   const save = () =>
     run(async () => {
       const next = await api<FullAlert>(`/alerts/${a.id}/close`, { method: 'POST', body: { note } });
-      toast('Alert closed.');
+      toast('Notification closed.');
       onDone(next);
     });
   return (
-    <FormDialog title="Close this alert?" submitLabel="Close alert" onClose={onClose} onSubmit={save} busy={busy} error={error}>
-      <p className="text-sm text-muted">If the problem is still there at the next check, a new alert opens.</p>
+    <FormDialog title="Close this notification?" submitLabel="Close notification" onClose={onClose} onSubmit={save} busy={busy} error={error}>
+      <p className="text-sm text-muted">If the problem is still there at the next check, a new one opens.</p>
       <Textarea label="What was done" required maxLength={500} placeholder="Reordered 100 cartons" value={note} onChange={(e) => setNote(e.target.value)} />
     </FormDialog>
   );

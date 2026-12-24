@@ -1,4 +1,4 @@
-/** Which things raise an alert, and how early. Rules of modules that are off are left out. */
+/** Which things raise a notification, and how early. Rules of modules that are off are left out. */
 'use client';
 import { useEffect, useState } from 'react';
 import { FormDrawer, Input, Notice, Skeleton, Switch, useToast } from '@/components/ui';
@@ -33,14 +33,14 @@ export function RulesForm({ onClose }: { onClose: () => void }) {
   const save = () =>
     run(async () => {
       await api('/alert-rules', { method: 'PATCH', body: Object.fromEntries(shown.map((r) => [r.key, Object.fromEntries(Object.entries(rules![r.key]).map(([k, v]) => [k, k === 'enabled' ? v : Number(v)]))])) });
-      toast('Alert rules saved.');
+      toast('Rules saved.');
       onClose();
     });
   return (
-    <FormDrawer title="Alert rules" onClose={onClose} onSubmit={save} busy={busy} error={error} readOnly={readOnly || !rules} dirty={JSON.stringify(rules) !== JSON.stringify(saved)}>
+    <FormDrawer title="Notification rules" onClose={onClose} onSubmit={save} busy={busy} error={error} readOnly={readOnly || !rules} dirty={JSON.stringify(rules) !== JSON.stringify(saved)}>
       <p className="text-sm text-muted">Atlas checks every hour, and stock as soon as it moves.</p>
       {!rules && !error && <Skeleton className="h-40 w-full" />}
-      {!shown.length && <Notice tone="info">Switch on Inventory, Shipments or Fleet to get alerts.</Notice>}
+      {!shown.length && <Notice tone="info">Switch on Inventory, Shipments or Fleet to get notifications.</Notice>}
       {rules && shown.map((r) => (
         <section key={r.key} className="space-y-3 border-t border-line pt-4">
           <Switch label={r.label} help={r.help} disabled={readOnly} checked={!!rules[r.key].enabled} onChange={(enabled) => set(r.key, { enabled })} />

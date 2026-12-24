@@ -18,7 +18,7 @@ const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string
   customer: { label: 'Customer', icon: Handshake, href: (id) => `/customers/${id}` },
   supplier: { label: 'Supplier', icon: Building2, href: (id) => `/suppliers/${id}` },
   product: { label: 'Product', icon: Package, href: (id) => `/products?open=${id}` },
-  location: { label: 'Location', icon: Warehouse, href: (id) => `/locations?open=${id}` },
+  location: { label: 'Warehouse', icon: Warehouse, href: (id) => `/warehouses?open=${id}` },
   vehicle: { label: 'Vehicle', icon: Truck, href: (id) => `/vehicles/${id}` },
   driver: { label: 'Driver', icon: UserRound, href: (id) => `/drivers/${id}` },
   goods_receipt: { label: 'Goods receipt', icon: PackageCheck, href: (id) => `/goods-receipts/${id}` },
@@ -68,7 +68,7 @@ export function SearchBox({ sections, home, onClose }: { sections: NavSection[];
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div role="dialog" aria-label="Search" className="panel rise relative w-full max-w-lg overflow-hidden !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))]">
+      <div role="dialog" aria-label="Search" className="panel rise relative w-full max-w-lg overflow-hidden solid">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search className="h-4 w-4 text-muted" />
           <input

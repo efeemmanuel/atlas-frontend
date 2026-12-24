@@ -78,7 +78,7 @@ export default function DashboardPage() {
                 {[
                   d.orders && { label: 'Orders', sub: 'in period', value: num(d.orders.total), icon: <ShoppingCart /> },
                   d.shipments && { label: 'On the road', sub: 'right now', value: num(d.shipments.onTheRoad), icon: <Truck /> },
-                  d.stock && { label: 'Locations', sub: 'holding stock', value: num(d.stock.byLocation.filter((l: any) => l.onHand > 0).length), icon: <Boxes /> },
+                  d.stock && { label: 'Warehouses', sub: 'holding stock', value: num(d.stock.byLocation.filter((l: any) => l.onHand > 0).length), icon: <Boxes /> },
                 ].filter(Boolean).map((r: any) => (
                   <div key={r.label} className="flex items-center gap-3 rounded-ctl bg-surface-2 px-3 py-2.5">
                     <span className="text-muted [&>svg]:h-4 [&>svg]:w-4">{r.icon}</span>
@@ -96,9 +96,9 @@ export default function DashboardPage() {
                 </FloatPanel>
               )}
               {d.alerts && (
-                <FloatPanel className="bottom-5 right-5 hidden w-72 md:block" title="Alerts" action={<Badge tone={d.alerts.open ? 'bad' : 'ok'}>{d.alerts.open} open</Badge>}>
+                <FloatPanel className="bottom-5 right-5 hidden w-72 md:block" title="Notifications" action={<Badge tone={d.alerts.open ? 'bad' : 'ok'}>{d.alerts.open} open</Badge>}>
                   {Object.entries(d.alerts.byRule).slice(0, 3).map(([k, v]) => (
-                    <Link key={k} href="/alerts" className="flex items-center gap-3 rounded-ctl bg-surface-2 px-3 py-2 text-sm hover:brightness-105">
+                    <Link key={k} href="/notifications" className="flex items-center gap-3 rounded-ctl bg-surface-2 px-3 py-2 text-sm hover:brightness-105">
                       <AlertTriangle className="h-4 w-4 text-warn" /><span className="flex-1 text-fg">{words(k)}</span><span className="font-medium tabular-nums text-fg">{v as number}</span>
                     </Link>
                   ))}
@@ -125,7 +125,7 @@ export default function DashboardPage() {
               <h1 className="mt-1 text-3xl font-semibold tracking-tight text-fg">{hello}</h1>
               <p className="mt-2 max-w-md text-sm text-muted">
                 {d?.shipments ? `${d.shipments.onTheRoad} on the road, ${d.shipments.pending} waiting to go` : 'Here is how things stand'}
-                {d?.alerts?.open ? ` and ${d.alerts.open} alert${d.alerts.open > 1 ? 's' : ''} to look at.` : '.'}
+                {d?.alerts?.open ? ` and ${d.alerts.open} notification${d.alerts.open > 1 ? 's' : ''} to look at.` : '.'}
               </p>
               <div className="mt-5"><PeriodPicker value={period} onChange={setPeriod} /></div>
             </div>
@@ -200,7 +200,7 @@ export default function DashboardPage() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             {d.stock && (
-              <ChartPanel title="Stock by location" subtitle="units on hand" table={{ headers: ['Location', 'Products', 'On hand', 'Reserved'], rows: d.stock.byLocation.map((l: any) => [l.location, l.products, l.onHand, l.reserved]) }}>
+              <ChartPanel title="Stock by warehouse" subtitle="units on hand" table={{ headers: ['Warehouse', 'Products', 'On hand', 'Reserved'], rows: d.stock.byLocation.map((l: any) => [l.location, l.products, l.onHand, l.reserved]) }}>
                 <div className="flex items-start gap-4">
                   <Model kind="warehouse" show3d={scene} motion={s.motion} size={88} />
                   <div className="flex-1"><RankBars format={num} rows={d.stock.byLocation.map((l: any) => ({ name: l.location, value: l.onHand, note: `${l.products} products${l.reserved ? `, ${l.reserved} reserved` : ''}` }))} /></div>
@@ -288,16 +288,16 @@ function AlertsBanner({ alerts }: { alerts: { open: number; link: string; byRule
     <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-bad/30 px-4 py-3" style={{ background: 'linear-gradient(color-mix(in srgb, var(--bad) 10%, var(--surface)), color-mix(in srgb, var(--bad) 10%, var(--surface)))' }}>
       <span className="flex items-center gap-2 text-sm font-semibold text-fg">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-bad/15 text-bad"><AlertTriangle className="h-4 w-4" /></span>
-        {alerts.open} alert{alerts.open > 1 ? 's' : ''} need{alerts.open > 1 ? '' : 's'} attention
+        {alerts.open} thing{alerts.open > 1 ? 's' : ''} need{alerts.open > 1 ? '' : 's'} attention
       </span>
       <span className="flex flex-wrap gap-2">
         {Object.entries(alerts.byRule).map(([k, v]) => (
-          <Link key={k} href={`/alerts?rule=${k}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-fg hover:bg-surface-2">
+          <Link key={k} href={`/notifications?rule=${k}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-fg hover:bg-surface-2">
             {words(k)} <span className="tabular-nums text-bad">{v}</span>
           </Link>
         ))}
       </span>
-      <Link href={alerts.link} className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">View alerts <ArrowRight className="h-4 w-4" /></Link>
+      <Link href={alerts.link} className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">View all <ArrowRight className="h-4 w-4" /></Link>
     </div>
   );
 }

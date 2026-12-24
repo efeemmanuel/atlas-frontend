@@ -81,6 +81,7 @@ export function TenantPage({ id }: { id: string }) {
                     <Fact label="Owner's email">{t.owner && <TextLink href={`mailto:${t.owner.email}`}>{t.owner.email}</TextLink>}</Fact>
                     <Fact label="Owner's phone">{t.owner?.phone && <TextLink href={`tel:${t.owner.phone}`}>{t.owner.phone}</TextLink>}</Fact>
                     <Fact label="Country">{new Intl.DisplayNames('en', { type: 'region' }).of(t.country)}</Fact>
+                    <Fact label="Support"><TextLink href={`/platform/support?tenantId=${id}`}>See its requests</TextLink></Fact>
                     <Fact label="Last active">{t.lastActive ? ago(t.lastActive) : 'Never'}</Fact>
                   </Facts>
                 </Panel>

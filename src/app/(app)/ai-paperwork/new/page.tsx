@@ -49,7 +49,7 @@ function ReadDocument({ kinds }: { kinds: DocumentKind[] }) {
         {kinds.map((k) => <option key={k} value={k}>{DOCUMENTS[k]}</option>)}
       </Select>
       {kind === 'receipt' ? (
-        <SearchSelect key="location" label="Location" required placeholder="Where the goods arrived" value={target} onChange={setTarget} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
+        <SearchSelect key="location" label="Warehouse" required placeholder="Where the goods arrived" value={target} onChange={setTarget} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
       ) : (
         <SearchSelect key="shipment" label="Shipment" required placeholder="Search number or receiver" value={target} onChange={setTarget} url={(q) => `/shipments?q=${q}${s.branchId ? `&branchId=${s.branchId}` : ''}`} toOption={(x) => ({ id: x.id, label: x.number, note: [x.receiverName, words(x.status)].filter(Boolean).join(' · ') })} />
       )}

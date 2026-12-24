@@ -66,7 +66,7 @@ export function OrderForm({ order: o, start, customer: startWith = null, product
     lines: (o?.lines.map((l) => ({
       key: l.lineNumber,
       product: { id: l.productId, label: products[l.productId]?.name ?? 'Current product' },
-      from: l.shipFromLocationId ? { id: l.shipFromLocationId, label: locations[l.shipFromLocationId]?.name ?? 'Current location' } : null,
+      from: l.shipFromLocationId ? { id: l.shipFromLocationId, label: locations[l.shipFromLocationId]?.name ?? 'Current warehouse' } : null,
       quantity: String(l.quantity),
       unitPrice: String(l.unitPrice),
     })) ?? start?.lines ?? [{ key: 1, product: null, from: null, quantity: '', unitPrice: '' }]) as Line[],

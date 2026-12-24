@@ -64,7 +64,7 @@ export function Dialog({ open, onClose, title, children, footer, width = 'max-w-
   return createPortal(
     <div ref={layer} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`panel rise relative w-full ${width} !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-6 outline-none`}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`panel rise relative w-full ${width} solid p-6 outline-none`}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-fg">{title}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" data-close icon={<X className="h-4 w-4" />} />
@@ -95,7 +95,7 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
   return createPortal(
     <div ref={layer} className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="panel absolute inset-y-2 right-2 flex w-[min(480px,calc(100vw-16px))] flex-col !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] outline-none">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="panel absolute inset-y-2 right-2 flex w-[min(480px,calc(100vw-16px))] flex-col solid outline-none">
         <div className="flex items-center justify-between border-b border-line p-5">
           <h2 className="text-lg font-semibold text-fg">{title}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" data-close icon={<X className="h-4 w-4" />} />
@@ -108,7 +108,8 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
   );
 }
 
-export function Menu({ trigger, children, align = 'right' }: { trigger: (open: boolean) => ReactNode; children: ReactNode; align?: 'left' | 'right' }) {
+/** wide: on a phone it spans the screen under the top bar, for more than a few short choices. */
+export function Menu({ trigger, children, align = 'right', wide }: { trigger: (open: boolean) => ReactNode; children: ReactNode; align?: 'left' | 'right'; wide?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEscape(open, () => setOpen(false));
@@ -122,7 +123,7 @@ export function Menu({ trigger, children, align = 'right' }: { trigger: (open: b
     <div ref={ref} className="relative">
       <div onClick={() => setOpen((o) => !o)}>{trigger(open)}</div>
       {open && (
-        <div role="menu" onClick={() => setOpen(false)} className={`panel rise absolute z-40 mt-2 min-w-52 !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}>
+        <div role="menu" onClick={() => setOpen(false)} className={`panel solid rise absolute z-40 mt-2 min-w-52 p-1.5 ${align === 'right' ? 'right-0' : 'left-0'} ${wide ? 'max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(4rem+var(--bar,0px))]' : ''}`}>
           {children}
         </div>
       )}

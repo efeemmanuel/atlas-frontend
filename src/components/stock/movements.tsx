@@ -46,7 +46,7 @@ export function MovementsTab(filters: StockFilters) {
           { key: 'when', header: 'When', className: 'whitespace-nowrap', cell: (m) => when(m.occurredAt, s.branding.timezone) },
           { key: 'type', header: 'Type', cell: (m) => words(m.type) },
           { key: 'product', header: 'Product', cell: (m) => products[m.productId]?.name ?? '—' },
-          { key: 'location', header: 'Location', cell: (m) => locations[m.locationId]?.name ?? '—' },
+          { key: 'location', header: 'Warehouse', cell: (m) => locations[m.locationId]?.name ?? '—' },
           { key: 'why', header: 'Reason', cell: (m) => [m.reasonCode, m.note].filter(Boolean).join(' · ') || '—' },
           { key: 'quantity', header: 'Change', align: 'right', cell: (m) => <span className={`font-medium ${m.quantity < 0 ? 'text-bad' : 'text-ok'}`}>{signed(m.quantity)} {products[m.productId]?.unitCode}</span> },
         ]}

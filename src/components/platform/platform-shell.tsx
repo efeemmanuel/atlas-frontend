@@ -4,6 +4,7 @@ import { Check, ChevronDown, LogOut, Menu as MenuIcon, Palette, X } from 'lucide
 import { usePathname } from 'next/navigation';
 import { ReactNode, useState } from 'react';
 import { initials, ModeButton, NavLink, TopTitle } from '@/components/shell';
+import { Bell, platformFeed } from '@/components/notifications/bell';
 import { Menu, MenuItem, Toaster } from '@/components/ui';
 import { THEMES } from '@/lib/appearance';
 import { PLATFORM_NAV } from '@/lib/nav';
@@ -53,6 +54,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
               <button className="rounded-ctl p-2 text-fg hover:bg-surface-2 md:hidden" onClick={() => setOpenAt(path)} aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>
               <TopTitle />
               <div className="ml-auto hidden w-60 sm:block"><BusinessSwitcher /></div>
+              <Bell load={platformFeed} allHref="/platform/support" motion={p.motion} />
               <ModeButton mode={p.mode} setMode={p.setMode} />
               <Menu
                 trigger={() => (

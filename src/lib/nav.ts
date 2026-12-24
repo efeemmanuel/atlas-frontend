@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import {
+import { LifeBuoy,
   ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LucideIcon,
   MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Warehouse,
 } from 'lucide-react';
@@ -66,7 +66,7 @@ export const NAV: NavSection[] = [
       { label: 'Categories & units', href: '/product-setup', icon: Tags, module: 'products', permission: 'products.view' },
       { label: 'Customers', href: '/customers', icon: Handshake, module: 'customers', permission: 'partners.view' },
       { label: 'Suppliers', href: '/suppliers', icon: Building2, module: 'suppliers', permission: 'partners.view' },
-      { label: 'Locations', href: '/locations', icon: Warehouse, module: 'locations', permission: 'locations.view' },
+      { label: 'Warehouses', href: '/warehouses', icon: Warehouse, module: 'locations', permission: 'locations.view' },
     ],
   },
   {
@@ -75,7 +75,7 @@ export const NAV: NavSection[] = [
     items: [
       { label: 'Analytics', href: '/analytics', icon: BarChart3, module: 'reports', permission: 'analytics.view' },
       { label: 'Reports', href: '/reports', icon: FileBarChart, module: 'reports', permission: 'reports.view' },
-      { label: 'Alerts', href: '/alerts', icon: Bell, module: 'alerts', permission: 'alerts.view' },
+      { label: 'Notifications', href: '/notifications', icon: Bell, module: 'alerts', permission: 'alerts.view' },
     ],
   },
   {
@@ -88,6 +88,7 @@ export const NAV: NavSection[] = [
       { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'appearance.manage' },
       { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.view' },
       { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view' },
+      { label: 'Support', href: '/support', icon: LifeBuoy, permission: 'support.use' },
     ],
   },
 ];
@@ -96,6 +97,7 @@ export const NAV: NavSection[] = [
 export const PLATFORM_NAV: NavItem[] = [
   { label: 'Overview', href: '/platform', icon: LayoutDashboard },
   { label: 'Businesses', href: '/platform/tenants', icon: Building2 },
+  { label: 'Support', href: '/platform/support', icon: LifeBuoy },
   { label: 'Sector packs', href: '/platform/packs', icon: Boxes },
   { label: 'Plans', href: '/platform/plans', icon: Tags },
   { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck },

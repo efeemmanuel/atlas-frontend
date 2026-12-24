@@ -137,7 +137,7 @@ export default function AppearancePage() {
 
       {/* save bar */}
       <div className={`fixed inset-x-3 bottom-3 z-30 transition md:left-auto md:right-6 md:w-[480px] ${dirty ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}>
-        <div className="panel flex items-center justify-between gap-3 !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] p-3 pl-4 shadow-xl">
+        <div className="panel flex items-center justify-between gap-3 solid p-3 pl-4 shadow-xl">
           <span className="text-sm text-fg">You have unsaved changes.</span>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => { setTheme(b.theme); setColor(b.brandColor ?? DEFAULT_BRAND); setLogoUrl(b.logoUrl ?? ''); setShow3d(b.show3d); setAnimations(b.animations); }}>Discard</Button>

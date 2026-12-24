@@ -56,7 +56,7 @@ export function AdjustmentForm({ location, onClose, onDone }: { location: Option
           <Segmented label="Type" value={f.type} onChange={(type) => set({ type, lines: f.lines.map((l) => ({ ...l, batchId: '' })) })} items={[{ value: 'count', label: 'Count' }, { value: 'damage', label: 'Damage' }, { value: 'loss', label: 'Loss' }, { value: 'found', label: 'Found' }]} />
           <p className="text-xs text-muted">{HELP[f.type]}</p>
         </div>
-        <SearchSelect label="Location" required placeholder="Search locations" value={f.location} onChange={(l) => set({ location: l, lines: f.lines.map((x) => ({ ...x, batchId: '' })) })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
+        <SearchSelect label="Warehouse" required placeholder="Search warehouses" value={f.location} onChange={(l) => set({ location: l, lines: f.lines.map((x) => ({ ...x, batchId: '' })) })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
         <Select label="Reason" required {...bind('reasonId')}>
           <option value="" disabled>Choose…</option>
           {reasons.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -95,7 +95,7 @@ function OnHand({ product, locationId, anyBatch, batchId, onBatch }: { product: 
   const rows = here.rows ?? [];
   if (!product.isBatchTracked) return <p className="text-xs text-muted">{num(rows[0]?.onHand ?? 0)} {product.unitCode} on hand now</p>;
   if (anyBatch) return <AnyBatch product={product} here={rows} batchId={batchId} onBatch={onBatch} />;
-  if (!rows.length) return <Notice tone="warn">No batch of this product has been at this location. Use Found, or receive it with a goods receipt.</Notice>;
+  if (!rows.length) return <Notice tone="warn">No batch of this product has been at this warehouse. Use Found, or receive it with a goods receipt.</Notice>;
   return <BatchSelect batches={rows.map((r) => ({ id: r.batchId!, batchNumber: r.batchNumber!, expiresAt: r.expiresAt }))} here={rows} unit={product.unitCode} batchId={batchId} onBatch={onBatch} />;
 }
 
@@ -131,8 +131,8 @@ export function OpeningForm({ location, onClose, onDone }: { location: Option | 
   return (
     <>
       <FormPage back={BACK} title="Opening stock" submitLabel="Save opening stock" onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error} dirty={dirty}>
-        <Notice tone="info">What a location already holds when you start using Atlas. It can be entered once per location, so list every product.</Notice>
-        <SearchSelect label="Location" required placeholder="Search locations" value={f.location} onChange={(l) => set({ location: l })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
+        <Notice tone="info">What a warehouse already holds when you start using Atlas. It can be entered once per warehouse, so list every product.</Notice>
+        <SearchSelect label="Warehouse" required placeholder="Search warehouses" value={f.location} onChange={(l) => set({ location: l })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
         <IncomingLines lines={f.lines} onChange={(lines) => set({ lines })} />
         <Textarea label="Note" maxLength={1000} {...bind('note')} />
       </FormPage>

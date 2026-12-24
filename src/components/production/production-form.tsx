@@ -46,7 +46,7 @@ export function ProductionForm({ location, onClose, onSaved }: { location: Optio
           <IncomingFields line={f.line} onChange={(c) => set({ line: { ...f.line, ...c } })} />
         </FormSection>
         <FormSection title="Where and when">
-          <SearchSelect label="Location" required placeholder="Where the goods are kept" value={f.location} onChange={(l) => set({ location: l })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
+          <SearchSelect label="Warehouse" required placeholder="Where the goods are kept" value={f.location} onChange={(l) => set({ location: l })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
           <div className="grid gap-4 sm:grid-cols-3">
             <Input label="Produced on" type="date" required max={latest} {...bind('producedAt')} />
             <Input label="Shift" maxLength={50} placeholder="Night" {...bind('shift')} />

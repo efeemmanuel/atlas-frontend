@@ -51,7 +51,7 @@ export function ReceiptDetail({ id }: { id: string }) {
       <ReceiptForm
         receipt={r}
         products={Object.fromEntries(r.lines.map((l) => [l.productId, toProduct(products[l.productId])]))}
-        location={{ id: r.locationId, label: locations[r.locationId]?.name ?? 'Current location' }}
+        location={{ id: r.locationId, label: locations[r.locationId]?.name ?? 'Current warehouse' }}
         supplier={r.supplierPartnerId ? { id: r.supplierPartnerId, label: suppliers[r.supplierPartnerId]?.name ?? 'Current supplier' } : null}
         onClose={() => setEditing(false)}
         onSaved={(saved) => { setReceipt(saved); setEditing(false); }}
@@ -79,7 +79,7 @@ export function ReceiptDetail({ id }: { id: string }) {
             {r.voidReason && <Notice tone="neutral" title="Voided">{r.voidReason}</Notice>}
             <Panel title="Details">
               <Facts>
-                <Fact label="Location">{locations[r.locationId]?.name ?? '—'}</Fact>
+                <Fact label="Warehouse">{locations[r.locationId]?.name ?? '—'}</Fact>
                 <Fact label="Received">{day(r.receivedAt)}</Fact>
                 {seesSuppliers && <Fact label="Supplier">{(r.supplierPartnerId && suppliers[r.supplierPartnerId]?.name) || '—'}</Fact>}
                 <Fact label="Reference">{r.reference ?? '—'}</Fact>
@@ -103,7 +103,7 @@ export function ReceiptDetail({ id }: { id: string }) {
         )}
       </RecordPage>
       <Confirm open={asking === 'post'} onClose={() => setAsking(null)} onConfirm={() => change('post')} title={`Post ${r?.number}?`} confirmLabel="Post receipt" busy={busy}>
-        <p>This adds the stock at {(r && locations[r.locationId]?.name) ?? 'the location'}. The receipt can&apos;t be edited afterwards.</p>
+        <p>This adds the stock at {(r && locations[r.locationId]?.name) ?? 'the warehouse'}. The receipt can&apos;t be edited afterwards.</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       </Confirm>
       <Dialog open={asking === 'void'} onClose={() => setAsking(null)} title={`Void ${r?.number}?`} footer={<><Button variant="secondary" onClick={() => setAsking(null)}>Keep receipt</Button><Button variant="danger" busy={busy} onClick={() => change('void')}>Void receipt</Button></>}>

@@ -38,7 +38,7 @@ function ProductionList() {
         {(seesLocations || seesProducts) && (
           <div className="flex flex-wrap gap-3 border-b border-line p-4">
             {seesProducts && <div className="min-w-52 flex-1"><SearchSelect label="Product" hideLabel none="All products" placeholder="Search name, SKU or barcode" value={product} onChange={setProduct} url={productsUrl} toOption={toProduct} /></div>}
-            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="Location" hideLabel none="All locations" placeholder="Search locations" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
+            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="Warehouse" hideLabel none="All warehouses" placeholder="Search warehouses" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
           </div>
         )}
         <DataTable
@@ -49,7 +49,7 @@ function ProductionList() {
           columns={[
             { key: 'number', header: 'Record', cell: (r) => <><span className="font-medium">{r.number}</span><span className="block whitespace-nowrap text-xs text-muted">{day(r.producedAt)}</span></> },
             { key: 'product', header: 'Product', cell: (r) => <>{products[r.productId]?.name ?? '—'}{r.batchNumber && <span className="block text-xs text-muted">Batch {r.batchNumber}</span>}</> },
-            ...(seesLocations ? [{ key: 'location', header: 'Location', cell: (r: Production) => locations[r.locationId]?.name ?? '—' }] : []),
+            ...(seesLocations ? [{ key: 'location', header: 'Warehouse', cell: (r: Production) => locations[r.locationId]?.name ?? '—' }] : []),
             { key: 'quantity', header: 'Quantity', align: 'right' as const, cell: (r) => <span className="whitespace-nowrap">{num(r.quantity)} {products[r.productId]?.unitCode}</span> },
             { key: 'status', header: 'Status', cell: (r) => <Badge status={r.status}>{words(r.status)}</Badge> },
           ]}

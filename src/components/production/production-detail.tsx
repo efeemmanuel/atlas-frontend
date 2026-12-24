@@ -38,7 +38,7 @@ export function ProductionDetail({ id }: { id: string }) {
               <Facts>
                 <Fact label="Product">{product?.name}</Fact>
                 <Fact label="Quantity">{num(r.quantity)} {product?.unitCode}</Fact>
-                <Fact label="Location">{locations[r.locationId]?.name}</Fact>
+                <Fact label="Warehouse">{locations[r.locationId]?.name}</Fact>
                 <Fact label="Produced on">{day(r.producedAt)}</Fact>
                 <Fact label="Batch">{r.batchNumber}</Fact>
                 <Fact label="Made on">{r.manufacturedAt && day(r.manufacturedAt)}</Fact>

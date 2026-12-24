@@ -40,7 +40,7 @@ export function PlaceFilters({ product, setProduct, location, setLocation }: Sto
   return (
     <>
       {s.can('products.view') && <div className="min-w-52 flex-1"><SearchSelect label="Product" hideLabel none="All products" placeholder="All products" value={product} onChange={setProduct} url={productsUrl} toOption={toProduct} /></div>}
-      {s.can('locations.view') && <div className="min-w-52 flex-1"><SearchSelect label="Location" hideLabel none="All locations" placeholder="All locations" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
+      {s.can('locations.view') && <div className="min-w-52 flex-1"><SearchSelect label="Warehouse" hideLabel none="All warehouses" placeholder="All warehouses" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
     </>
   );
 }
@@ -70,7 +70,7 @@ export function LevelsTab({ onBatch, onMovements, overview, ...filters }: StockF
   const list = useList<Row>('/stock', { q, productId: product?.id ?? '', locationId: location?.id ?? '', lowStock: show === 'low' ? 'true' : '', includeEmpty: show === 'low' || show === 'all' ? 'true' : '', flag, sort }, limit);
   const tags = [
     ...(product ? [{ key: 'p', label: `Product: ${product.label}`, onRemove: () => setProduct(null) }] : []),
-    ...(location ? [{ key: 'l', label: `Location: ${location.label}`, onRemove: () => setLocation(null) }] : []),
+    ...(location ? [{ key: 'l', label: `Warehouse: ${location.label}`, onRemove: () => setLocation(null) }] : []),
   ];
 
   return (
@@ -97,7 +97,7 @@ export function LevelsTab({ onBatch, onMovements, overview, ...filters }: StockF
         onRowClick={setOpen}
         columns={[
           { key: 'product', header: 'Product', cell: (r) => <><span className="font-medium">{r.productName}</span><span className="block text-xs text-muted">{r.sku}</span></> },
-          { key: 'location', header: 'Location', cell: (r) => r.locationName },
+          { key: 'location', header: 'Warehouse', cell: (r) => r.locationName },
           { key: 'batch', header: 'Batch', cell: (r) => (r.batchNumber ? <>{r.batchNumber}{r.expiresAt && <span className="block text-xs text-muted">Expires {day(r.expiresAt)}</span>}</> : '—') },
           { key: 'onHand', header: 'On hand', align: 'right', cell: (r) => <span className="tabular-nums">{num(r.onHand)} {r.unitCode}</span> },
           { key: 'reserved', header: 'Reserved', align: 'right', cell: (r) => <span className="tabular-nums">{num(r.reserved)}</span> },
@@ -115,7 +115,7 @@ export function LevelsTab({ onBatch, onMovements, overview, ...filters }: StockF
       <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} onLimit={setLimit} />
       <FilterDrawer open={panel} onClose={() => setPanel(false)} eyebrow="Stock" values={{}} defaults={{}} onApply={() => {}}>
         {() => (
-          <FilterSection title="Product and location" hint="Changes apply straight away.">
+          <FilterSection title="Product and warehouse" hint="Changes apply straight away.">
             <div className="space-y-3 sm:col-span-2"><PlaceFilters {...filters} /></div>
           </FilterSection>
         )}
@@ -154,7 +154,7 @@ function ProductStock({ row, onClose, onBatch, onMovements }: { row: Row; onClos
             <Fact label="Reorder level">{sum.reorderLevel == null ? 'Not set' : amount(sum.reorderLevel)}</Fact>
           </Facts>
           <section className="border-t border-line pt-4">
-            <h3 className="mb-2 text-sm font-semibold text-fg">By location</h3>
+            <h3 className="mb-2 text-sm font-semibold text-fg">By warehouse</h3>
             <ul className="divide-y divide-line text-sm">
               {sum.locations.map((l) => (
                 <li key={l.locationId} className="flex items-center justify-between gap-3 py-3">

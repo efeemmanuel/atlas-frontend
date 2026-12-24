@@ -24,7 +24,7 @@ export const startAt = (l: Option | null) => (l ? `?${new URLSearchParams({ loca
 export function useStartAt(): Option | null {
   const params = useSearchParams();
   const id = params.get('location');
-  return id ? { id, label: params.get('name') ?? 'Chosen location' } : null;
+  return id ? { id, label: params.get('name') ?? 'Chosen warehouse' } : null;
 }
 
 /** Receipts and adjustments need a location and products, so the user must be able to see both. */

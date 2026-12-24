@@ -112,7 +112,7 @@ function ShipDialog({ transfer: t, onClose }: Props) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Arrives from" type="date" {...bind('from')} />
         <Input label="Arrives by" type="date" min={f.from || undefined} {...bind('to')} />
-        <Input label="Receiver" maxLength={150} help="Blank uses the location's contact" {...bind('receiverName')} />
+        <Input label="Receiver" maxLength={150} help="Blank uses the warehouse's contact" {...bind('receiverName')} />
         <Input label="Receiver's phone" type="tel" maxLength={20} {...bind('receiverPhone')} />
       </div>
     </FormDialog>

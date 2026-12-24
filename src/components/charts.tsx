@@ -21,7 +21,7 @@ const grid = <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharra
 function Tip({ active, payload, label, format }: any) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="panel !bg-[color-mix(in_srgb,var(--surface)_100%,var(--bg))] px-3 py-2 text-xs shadow-lg">
+    <div className="panel solid px-3 py-2 text-xs shadow-lg">
       <p className="mb-1 font-medium text-fg">{/^\d{4}-\d{2}-\d{2}$/.test(String(label)) ? shortDate(String(label)) : label}</p>
       {payload.map((p: any) => (
         <p key={p.dataKey} className="flex items-center gap-2 text-muted">

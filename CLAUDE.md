@@ -6,7 +6,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 
 ## How to work
 - Keep it simple. No new packages, libraries or abstractions without asking the owner first.
-  Approved so far: three, @react-three/fiber, @react-three/drei, recharts, lucide-react.
+  Approved so far: three, @react-three/fiber, @react-three/drei, recharts, lucide-react, maplibre-gl, qrcode.
 - Plain, short replies. Never fewer checks: run `npx tsc --noEmit`, `npx eslint src` and `npm run build`
   before saying something is done. Say honestly what was and wasn't tested.
 - Work on a branch, never push to `main`. No Claude/AI attribution in commits or PRs.
@@ -21,6 +21,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   Inside a screen, hide buttons the user can't use (`useSession().can('perm')`).
 - Permissions (names, descriptions, what each covers) live in the API's `permissions.catalog.ts`. Check the exact one for each
   button (e.g. `shipments.dispatch`, not `shipments.manage`).
+- Say "warehouse" and "notification" on screen; the API and code still call them locations and alerts.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it.
 
 - The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in

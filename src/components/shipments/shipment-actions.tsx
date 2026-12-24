@@ -261,7 +261,7 @@ function ReturnDialog(p: Props) {
     <FormDialog title="Return the goods?" submitLabel="Return goods" danger={to === 'off'} onClose={p.onClose} onSubmit={() => post('return', { ...(to === 'stock' ? { locationId: location?.id } : { writeOff: true }), note: text(note) }, 'returned')} busy={busy} error={error}>
       {canStock && <Segmented label="Where to" value={to} onChange={setTo} items={[{ value: 'stock', label: 'Back into stock' }, { value: 'off', label: 'Write off' }]} />}
       <p className="text-sm text-muted">{to === 'stock' ? "Everything that was loaded goes back into stock. This can't be undone." : "The goods are lost or spoiled; nothing goes back into stock. This can't be undone."}</p>
-      {to === 'stock' && <SearchSelect label="Location" required placeholder="Search locations" value={location} onChange={setLocation} url={locationsUrl('', true)} toOption={toPlace} />}
+      {to === 'stock' && <SearchSelect label="Warehouse" required placeholder="Search warehouses" value={location} onChange={setLocation} url={locationsUrl('', true)} toOption={toPlace} />}
       <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
     </FormDialog>
   );

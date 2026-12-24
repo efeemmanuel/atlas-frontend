@@ -37,9 +37,9 @@ function Stock({ startProduct, startBatch }: { startProduct: Option | null; star
 
   return (
     <div>
-      <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every location you can see. Pick one to narrow it down.'} />
+      <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every warehouse you can see. Pick one to narrow it down.'} />
       <StatStrip>
-        <StatCard label="Products in stock" value={overview ? overview.products : '—'} hint="Across your locations" icon={<Package />} />
+        <StatCard label="Products in stock" value={overview ? overview.products : '—'} hint="Across your warehouses" icon={<Package />} />
         <StatCard label="Units on hand" value={overview ? num(overview.units) : '—'} hint="All products together" icon={<Boxes />} />
         <StatCard label="Low or run out" value={overview ? overview.low : '—'} hint="At or under reorder level" icon={<AlertTriangle />} tone={overview?.low ? 'warn' : undefined} />
         <StatCard label="Expiring in 30 days" value={overview ? overview.expiring : '—'} hint={overview ? `${overview.expired} already expired` : undefined} icon={<CalendarClock />} tone={overview?.expired ? 'bad' : overview?.expiring ? 'warn' : undefined} />

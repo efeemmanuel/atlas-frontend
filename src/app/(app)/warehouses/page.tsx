@@ -47,12 +47,12 @@ export default function LocationsPage() {
 
   return (
     <div>
-      <PageHeader title="Locations" subtitle={branch ? `Where ${branch.name} keeps stock` : 'Where your business keeps stock'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add location</Button>} />
+      <PageHeader title="Warehouses" subtitle={branch ? `Where ${branch.name} keeps stock` : 'Where your business keeps stock'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add warehouse</Button>} />
       {(list.error || openError) && <div className="mb-4"><Notice>{list.error || openError}</Notice></div>}
 
       <Panel pad={false}>
         <div className="flex flex-wrap gap-3 border-b border-line p-4">
-          <div className="min-w-56 flex-1"><Input type="search" aria-label="Search locations" placeholder="Search name or code" maxLength={100} icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <div className="min-w-56 flex-1"><Input type="search" aria-label="Search warehouses" placeholder="Search name or code" maxLength={100} icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <div className="w-52">
             <Select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
               <option value="">All types</option>
@@ -73,7 +73,7 @@ export default function LocationsPage() {
           rowKey={(l) => l.id}
           onRowClick={setOpen}
           columns={[
-            { key: 'name', header: 'Location', cell: (l) => <><span className="font-medium">{l.name}</span><span className="block text-xs text-muted">{l.code}</span></> },
+            { key: 'name', header: 'Warehouse', cell: (l) => <><span className="font-medium">{l.name}</span><span className="block text-xs text-muted">{l.code}</span></> },
             { key: 'type', header: 'Type', cell: (l) => TYPES[l.type] },
             ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (l: Location) => s.branches.find((b) => b.id === l.branchId)?.name ?? '—' }] : []),
             { key: 'city', header: 'City', cell: (l) => l.address.city || '—' },
@@ -82,9 +82,9 @@ export default function LocationsPage() {
           ]}
           empty={
             q || type || status ? (
-              <EmptyState title="No locations match">Try another search or clear the filters.</EmptyState>
+              <EmptyState title="No warehouses match">Try another search or clear the filters.</EmptyState>
             ) : (
-              <EmptyState art={<Model kind="warehouse" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={branch ? `No locations in ${branch.name}` : 'No locations yet'}>{canAdd ? 'Add a warehouse, store or factory floor to keep stock in.' : 'Locations appear here once someone adds them.'}</EmptyState>
+              <EmptyState art={<Model kind="warehouse" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={branch ? `No warehouses in ${branch.name}` : 'No warehouses yet'}>{canAdd ? 'Add a warehouse, store or factory floor to keep stock in.' : 'Warehouses appear here once someone adds them.'}</EmptyState>
             )
           }
         />
@@ -144,8 +144,8 @@ function LocationForm({ location: l, onClose, onDone }: { location: Location | n
 
   return (
     <FormDrawer
-      title={l ? l.name : 'Add location'}
-      submitLabel={l ? 'Save' : 'Add location'}
+      title={l ? l.name : 'Add warehouse'}
+      submitLabel={l ? 'Save' : 'Add warehouse'}
       onClose={onClose}
       onSubmit={save}
       busy={busy}

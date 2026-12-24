@@ -27,7 +27,7 @@ export function TransferForm({ transfer: t, products = {}, from, to = null, onCl
   const change = (key: number, c: Partial<Line>) => set({ lines: f.lines.map((l) => (l.key === key ? { ...l, ...c } : l)) });
 
   const save = () => {
-    if (f.from?.id === f.to?.id) return setError('Choose two different locations.');
+    if (f.from?.id === f.to?.id) return setError('Choose two different warehouses.');
     run(async () => {
       const body = {
         sourceLocationId: f.from?.id,
@@ -46,8 +46,8 @@ export function TransferForm({ transfer: t, products = {}, from, to = null, onCl
     <FormPage back={{ href: '/transfers', label: 'Transfers' }} title={t ? `Edit ${t.number}` : 'New transfer'} submitLabel={t ? 'Save' : 'Save draft'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
       <FormSection title="Where" hint="This saves a draft. Confirming it on the next page sets the stock aside.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <SearchSelect label="From" required placeholder="Search locations" value={f.from} onChange={(l) => set({ from: l, lines: f.lines.map((x) => ({ ...x, batchId: '', reason: '' })) })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
-          <SearchSelect label="To" required placeholder="Search locations" value={f.to} onChange={(l) => set({ to: l })} url={locationsUrl('', true)} toOption={toPlace} />
+          <SearchSelect label="From" required placeholder="Search warehouses" value={f.from} onChange={(l) => set({ from: l, lines: f.lines.map((x) => ({ ...x, batchId: '', reason: '' })) })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
+          <SearchSelect label="To" required placeholder="Search warehouses" value={f.to} onChange={(l) => set({ to: l })} url={locationsUrl('', true)} toOption={toPlace} />
           <Input label="Expected to arrive" type="date" {...bind('arrives')} />
         </div>
       </FormSection>
@@ -86,7 +86,7 @@ function Available({ line: l, product, locationId, onChange }: { line: Line; pro
   if (!sees) return product.isBatchTracked ? <Notice tone="warn">Choosing a batch needs permission to view stock. Someone who has it can add the batch before this is confirmed.</Notice> : null;
   if (error) return <Notice>{error}</Notice>;
   if (!got) return <p className="text-xs text-muted">Checking stock…</p>;
-  if (!got.total) return <Notice tone="warn">None available at this location.</Notice>;
+  if (!got.total) return <Notice tone="warn">None available at this warehouse.</Notice>;
   const unit = product.unitCode;
   if (!product.isBatchTracked) return <p className={`text-xs ${Number(l.quantity) > got.total ? 'text-warn' : 'text-muted'}`}>{num(got.total)} {unit} available there now</p>;
 
