@@ -60,10 +60,12 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
   );
 }
 
-export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, summary, children }: FormShell & {
+export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, summary, even, children }: FormShell & {
   back: Back;
   /** What has been filled in so far, beside the form on wide screens. Keep anything essential in the form too. */
   summary?: ReactNode;
+  /** The summary is as wide as the form, and comes below it on small screens: for a preview. */
+  even?: boolean;
 }) {
   const id = useId();
   const router = useRouter();
@@ -109,8 +111,8 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
     <div className={summary ? '' : 'max-w-4xl'}>
       <Hero><PageHeader back={back} title={title} subtitle={readOnly ? undefined : 'Fill in the details below, then save.'} flush /></Hero>
       {error && <div ref={errorAt} className="mb-4"><Notice>{error}</Notice></div>}
-      <div className={summary ? 'grid items-start gap-4 lg:grid-cols-3' : ''}>
-      <div className="min-w-0 space-y-4 lg:col-span-2">
+      <div className={summary ? `grid items-start gap-4 ${even ? 'xl:grid-cols-2' : 'lg:grid-cols-3'}` : ''}>
+      <div className={`min-w-0 space-y-4 ${even ? '' : 'lg:col-span-2'}`}>
         <Panel pad={false}>
           {/* Fields keep clear of the top bar and the buttons when the keyboard moves to them. */}
           <form id={id} className="p-5 sm:p-6 [&_:is(input,select,textarea,button)]:scroll-my-28" onSubmit={(e) => { e.preventDefault(); if (!busy) onSubmit(); }}>
@@ -128,7 +130,7 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
         )}
         {after}
       </div>
-      {summary && <aside aria-label="Summary" className="hidden lg:sticky lg:top-[var(--top)] lg:block">{summary}</aside>}
+      {summary && <aside aria-label={even ? 'Preview' : 'Summary'} className={even ? 'min-w-0 xl:sticky xl:top-[var(--top)]' : 'hidden lg:sticky lg:top-[var(--top)] lg:block'}>{summary}</aside>}
       </div>
       <Confirm open={!!leaving} onClose={() => setLeaving(null)} onConfirm={leave} title="Discard changes?" confirmLabel="Discard" danger>
         What you typed hasn&apos;t been saved.
