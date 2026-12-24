@@ -23,6 +23,7 @@ import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, For
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
 import { PlaceField } from '@/components/map/place-field';
+import { AddressSearch } from '@/components/map/address-search';
 import { CHANNELS } from '@/components/shipments/customer-updates';
 import { api, ApiError } from '@/lib/api';
 import { addressLine, day, exactMoney, words } from '@/lib/format';
@@ -342,6 +343,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
         {(s.moduleOn(KINDS[other].many) || f.alsoOther) && <Switch label={`Also a ${other}`} help={other === 'supplier' ? 'You buy from them too.' : 'You sell to them too.'} checked={f.alsoOther} onChange={(on) => set({ alsoOther: on })} />}
         {!c && (
           <>
+            <AddressSearch near={f.place} onPick={(x) => set({ line1: x.line1, city: x.city, state: x.state, place: x.place })} />
             <Input label={kind === 'customer' ? 'Delivery address' : 'Address'} maxLength={200} help={`${kind === 'customer' ? 'Orders need one. ' : ''}You can add more after saving.`} {...bind('line1')} />
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="City" maxLength={100} disabled={!f.line1.trim()} {...bind('city')} />
@@ -465,15 +467,18 @@ function AddressForm({ partnerId, address: a, onClose, onDone }: { partnerId: st
           </Select>
           <Input label="Label" maxLength={100} placeholder="e.g. Main shop" {...bind('label')} />
         </div>
+        <AddressSearch near={f.place} onPick={(x) => set({ line1: x.line1, city: x.city, state: x.state, place: x.place })} />
         <Input label="Address" required maxLength={200} {...bind('line1')} />
         <Input label="Address line 2" maxLength={200} {...bind('line2')} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="City" maxLength={100} {...bind('city')} />
           <Input label="State" maxLength={100} {...bind('state')} />
-          <Input label="Contact name" maxLength={150} {...bind('contactName')} />
-          <Input label="Contact phone" type="tel" maxLength={25} {...bind('contactPhone')} />
         </div>
         <PlaceField value={f.place} onChange={(place) => set({ place })} pin={<GoalPin />} />
+        <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+          <Input label="Contact name" maxLength={150} help="Who receives deliveries here" {...bind('contactName')} />
+          <Input label="Contact phone" type="tel" maxLength={25} {...bind('contactPhone')} />
+        </div>
         <Switch label="Default address" help={a?.isDefault ? 'To change it, make another address the default.' : 'Used unless another is chosen.'} disabled={a?.isDefault} checked={f.isDefault} onChange={(on) => set({ isDefault: on })} />
       </form>
     </Dialog>

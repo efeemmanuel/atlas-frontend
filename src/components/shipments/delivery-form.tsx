@@ -7,6 +7,7 @@ import { Driver, Vehicle } from '@/components/fleet/types';
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
 import { PlaceField } from '@/components/map/place-field';
+import { AddressSearch } from '@/components/map/address-search';
 import { useGet } from '@/components/platform/types';
 import { ProcessRow } from '@/components/processes/types';
 import { Button, Fact, Facts, FormPage, FormSection, Input, ListSelect, Option, Panel, SearchSelect, Textarea, useToast } from '@/components/ui';
@@ -156,6 +157,7 @@ function SpotFields({ label, value: v, onChange, customerId, required, map }: { 
   return (
     <div className="space-y-3">
       {customerId && !v.line1.trim() && <SavedAddresses key={customerId} label={label} customerId={customerId} onPick={(a) => onChange({ ...spot(a), saved: true })} />}
+      {map && <AddressSearch near={v.pin} onPick={(f) => onChange({ line1: f.line1, city: f.city, state: f.state, pin: f.place, saved: false })} />}
       <Input label={label} required={required} maxLength={200} placeholder="14 Allen Avenue" value={v.line1} onChange={(e) => type({ line1: e.target.value })} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="City" maxLength={100} disabled={needed} value={v.city} onChange={(e) => type({ city: e.target.value })} />

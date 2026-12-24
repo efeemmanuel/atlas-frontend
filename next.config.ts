@@ -15,7 +15,7 @@ const policy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' data: blob: ${maps}`,
+  `connect-src 'self' data: blob: ${maps} https://photon.komoot.io`, // photon: address search
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
