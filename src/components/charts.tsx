@@ -124,6 +124,32 @@ export function CountBars({ data, dataKey, name, label, height = 220, format }: 
   );
 }
 
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const HOURS = [...Array(24).keys()];
+/** How busy each hour of the week is: the darker, the busier. `day` is 1 (Monday) to 7. */
+export function WeekHours({ data, name }: { data: { day: number; hour: number; count: number }[]; name: string }) {
+  const at = new Map(data.map((d) => [`${d.day}-${d.hour}`, d.count]));
+  const top = Math.max(1, ...data.map((d) => d.count));
+  const [on, setOn] = useState<{ day: number; hour: number } | null>(null);
+  const clock = (h: number) => `${String(h).padStart(2, '0')}:00`;
+  return (
+    <div onMouseLeave={() => setOn(null)}>
+      <div className="grid gap-[3px]" style={{ gridTemplateColumns: '2rem repeat(24, minmax(0, 1fr))' }}>
+        {DAYS.map((d, i) => [
+          <span key={d} className="self-center text-[11px] text-muted">{d}</span>,
+          ...HOURS.map((h) => {
+            const n = at.get(`${i + 1}-${h}`) ?? 0;
+            return <span key={`${d}${h}`} onMouseEnter={() => setOn({ day: i + 1, hour: h })} className="h-5 rounded-[3px]" style={{ background: n ? `color-mix(in srgb, var(--brand) ${Math.round(20 + (n / top) * 80)}%, transparent)` : 'color-mix(in srgb, var(--muted) 12%, transparent)' }} />;
+          }),
+        ])}
+        <span />
+        {HOURS.map((h) => <span key={h} className="overflow-visible whitespace-nowrap text-[10px] text-muted">{h % 6 === 0 ? h : ''}</span>)}
+      </div>
+      <p className="mt-2 text-xs text-muted" aria-live="off">{on ? <><b className="font-medium text-fg">{DAYS[on.day - 1]}, {clock(on.hour)}</b>: {at.get(`${on.day}-${on.hour}`) ?? 0} {name}</> : 'Darker is busier. Point at an hour to see its count.'}</p>
+    </div>
+  );
+}
+
 /** A ranked list as thin horizontal bars with the value written at the end (e.g. on-time % per driver). */
 export function RankBars({ rows, format = (n) => `${n}`, max }: { rows: { name: string; value: number; note?: string }[]; format?: (n: number) => string; max?: number }) {
   const top = max ?? Math.max(1, ...rows.map((r) => r.value));
