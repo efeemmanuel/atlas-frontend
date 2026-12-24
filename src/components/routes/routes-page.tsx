@@ -1,6 +1,6 @@
 /** Routes: what goes out, who drives and how far along they are. */
 'use client';
-import { CalendarClock, CircleCheckBig, Plus, Route, Truck } from 'lucide-react';
+import { CalendarClock, CircleCheckBig, Plus, Route, Sparkles, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { span } from '@/components/command/data';
@@ -44,6 +44,7 @@ export function RoutesPage() {
     <div>
       <PageHeader title="Routes" subtitle="Who goes where, in the best order" actions={<>
         <ExportButton list="routes" filters={filters} count={list.total} />
+        {canPlan && <Button variant="secondary" icon={<Sparkles className="h-4 w-4" />} onClick={() => router.push('/routes/suggest')}>Suggest routes</Button>}
         {canPlan && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
       </>} />
       <StatStrip>
