@@ -43,7 +43,6 @@ export interface TenantDetail extends Tenant {
   extraPrices: Record<string, number>;
   features: Resolved[];
   use: { maxUsers: number | null; maxBranches: number | null; users: number; branches: number };
-  month: { orders: number; shipments: number };
 }
 
 /** How one business is doing in a period, against the same length of time before it. */
@@ -67,11 +66,12 @@ export const priceOf = (p: { price: number | null; currency: string | null; peri
   p.price === null || !p.currency ? '' : p.price === 0 ? 'Free' : `${exactMoney(p.price, p.currency)} a ${p.period === 'yearly' ? 'year' : 'month'}`;
 export const businesses = (n: number) => `${n} ${n === 1 ? 'business' : 'businesses'}`;
 
-/** Loads one address, and again on reload(). */
-export function useGet<T>(path: string) {
+/** Loads one address, and again on reload(). null: nothing to load. */
+export function useGet<T>(path: string | null) {
   const [got, setGot] = useState<{ path: string; data?: T; error: string }>();
   const [n, setN] = useState(0);
   useEffect(() => {
+    if (path === null) return;
     let current = true;
     api<T>(path).then((data) => current && setGot({ path, data, error: '' }), (e) => current && setGot({ path, error: e.message }));
     return () => {
@@ -79,7 +79,7 @@ export function useGet<T>(path: string) {
     };
   }, [path, n]);
   const mine = got?.path === path ? got : undefined;
-  return { data: mine?.data, error: mine?.error ?? '', loading: !mine, reload: useCallback(() => setN((x) => x + 1), []), set: (data: T) => setGot({ path, data, error: '' }) };
+  return { data: mine?.data, error: mine?.error ?? '', loading: !mine, reload: useCallback(() => setN((x) => x + 1), []), set: (data: T) => path !== null && setGot({ path, data, error: '' }) };
 }
 
 /** Packs, plans and features together, for the forms that choose between them. */

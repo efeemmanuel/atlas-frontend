@@ -36,7 +36,7 @@ export function TenantOverview({ tenant: t, insights: i, busy }: { tenant: Tenan
         {shipments && <StatCard label="Delivered" value={num(i.now.delivered)} icon={<PackageCheck />} change={change(i.now.delivered, i.before.delivered)} hint={`was ${num(i.before.delivered)}`} />}
         {shipments && <StatCard label="On time" value={onTime === null ? '—' : `${onTime}%`} icon={<Timer />} tone={onTime !== null && onTime < 70 ? 'bad' : undefined} hint={wasOnTime === null ? many(i.now.late, 'late delivery', 'late deliveries') : `was ${wasOnTime}%`} />}
         <StatCard label="People active" value={num(i.people.active)} icon={<Users />} hint={`${num(i.people.joined)} joined${invited}${room(t.use.maxUsers)}`} tone={t.use.maxUsers !== null && t.use.users >= t.use.maxUsers ? 'warn' : undefined} />
-        <StatCard label="Branches" value={num(t.use.branches)} icon={<MapPin />} hint={t.use.maxBranches === null ? 'No limit' : `Of ${num(t.use.maxBranches)} allowed`} tone={t.use.maxBranches !== null && t.use.branches >= t.use.maxBranches ? 'warn' : undefined} />
+        <BranchCard tenant={t} />
         {fleet && <StatCard label="Fleet" value={num(i.fleet.vehicles)} icon={<Truck />} hint={`${many(i.fleet.drivers, 'driver')}, ${num(i.fleet.onTheRoad)} on the road`} />}
         {costs && <StatCard label="Delivery costs" value={cash(i.now.costs)} icon={<Wallet />} change={change(i.now.costs, i.before.costs)} goodWhen="down" hint={`was ${cash(i.before.costs)}`} />}
       </div>
@@ -107,6 +107,21 @@ export function TenantOverview({ tenant: t, insights: i, busy }: { tenant: Tenan
           empty={<EmptyState title="No features yet">Give it a sector pack under Packs & plan.</EmptyState>}
         />
       </Panel>
+    </div>
+  );
+}
+
+function BranchCard({ tenant: { use } }: { tenant: TenantDetail }) {
+  return <StatCard label="Branches" value={num(use.branches)} icon={<MapPin />} hint={use.maxBranches === null ? 'No limit' : `Of ${num(use.maxBranches)} allowed`} tone={use.maxBranches !== null && use.branches >= use.maxBranches ? 'warn' : undefined} />;
+}
+
+/** For someone who may see the business but not its analytics: how much of its limits it uses. */
+export function TenantRoom({ tenant: t }: { tenant: TenantDetail }) {
+  const invited = t.use.users - t.people;
+  return (
+    <div className="stats grid grid-cols-2 gap-3">
+      <StatCard label="People" value={num(t.people)} icon={<Users />} hint={`${invited > 0 ? `${num(invited)} invited. ` : ''}${t.use.maxUsers === null ? 'No limit' : `${num(t.use.maxUsers)} allowed`}`} tone={t.use.maxUsers !== null && t.use.users >= t.use.maxUsers ? 'warn' : undefined} />
+      <BranchCard tenant={t} />
     </div>
   );
 }

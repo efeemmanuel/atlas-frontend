@@ -13,7 +13,7 @@ import { enterBusiness } from './inside-bar';
 import { usePlatform } from './session';
 import { StateBadge, TenantMark } from './tenant-bits';
 import { TenantBilling } from './tenant-billing';
-import { TenantOverview, TenantSide } from './tenant-overview';
+import { TenantOverview, TenantRoom, TenantSide } from './tenant-overview';
 import { TenantPeople } from './tenant-people';
 import { Insights, TenantDetail, useGet } from './types';
 
@@ -28,8 +28,9 @@ export function TenantPage({ id }: { id: string }) {
   const F = useUrlFilters({ tab: 'overview' });
   const tab = (F.values.tab === 'billing' && !can('billing.view') ? 'overview' : F.values.tab) as Tab;
   const setTab = (t: Tab) => F.set({ tab: t });
+  const analytics = can('businesses.analytics');
   const [period, setPeriod] = useState(() => periodFor('30'));
-  const insights = useGet<Insights>(`/platform/tenants/${id}/insights?from=${period.from}&to=${period.to}`);
+  const insights = useGet<Insights>(analytics ? `/platform/tenants/${id}/insights?from=${period.from}&to=${period.to}` : null);
   // The last figures stay while the next period loads.
   const [shown, setShown] = useState<Insights>();
   if (insights.data && insights.data !== shown) setShown(insights.data);
@@ -80,9 +81,10 @@ export function TenantPage({ id }: { id: string }) {
             {t.state === 'suspended' && <Notice tone="warn" title={`Suspended${t.suspendedAt ? ` ${ago(t.suspendedAt)}` : ''}`}>{t.suspendedReason && <p>“{t.suspendedReason}”</p>}<p>Nobody there can sign in.{can('businesses.enter') && ' You can still go in.'}</p></Notice>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Tabs value={tab} onChange={setTab} items={[{ value: 'overview', label: 'Overview' }, { value: 'people', label: 'People', count: t.people }, ...(can('billing.view') ? [{ value: 'billing' as const, label: 'Billing' }] : []), ...(can('activity.view') ? [{ value: 'activity' as const, label: 'Platform activity' }] : [])]} />
-              {tab === 'overview' && <PeriodPicker value={period} onChange={setPeriod} />}
+              {tab === 'overview' && analytics && <PeriodPicker value={period} onChange={setPeriod} />}
             </div>
-            {tab === 'overview' && (insights.error ? <Notice>{insights.error}</Notice> : <TenantOverview tenant={t} insights={shown} busy={insights.loading} />)}
+            {tab === 'overview' && !analytics && <TenantRoom tenant={t} />}
+            {tab === 'overview' && analytics && (insights.error ? <Notice>{insights.error}</Notice> : <TenantOverview tenant={t} insights={shown} busy={insights.loading} />)}
             {tab === 'people' && <TenantPeople tenant={t} onChanged={reload} />}
             {tab === 'billing' && <TenantBilling id={id} />}
             {tab === 'activity' && <ActivityList tenantId={id} />}
