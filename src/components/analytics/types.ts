@@ -1,0 +1,69 @@
+/** Analytics as the API returns it. A figure somebody may not see is simply not there. */
+'use client';
+import { change, money, num } from '@/lib/format';
+import { useSession } from '@/lib/session';
+
+type Kind = 'money' | 'count' | 'quantity';
+/** Every figure: its name on screen, what it is, and whether a rise is good news. */
+export const MEASURES = {
+  orders: ['Orders', 'count', 'up'], cancelled: ['Cancelled orders', 'count', 'down'], units: ['Units sold', 'quantity', 'up'], orderValue: ['Order value', 'money', 'up'], discounts: ['Discounts', 'money', 'down'],
+  invoiced: ['Charged', 'money', 'up'], paid: ['Paid', 'money', 'up'], goodsCost: ['Cost of goods', 'money', 'down'], unknownCost: ['Charged, cost unknown', 'money', 'down'], profit: ['Profit on goods', 'money', 'up'],
+  delivered: ['Deliveries', 'count', 'up'], late: ['Late deliveries', 'count', 'down'], failed: ['Failed deliveries', 'count', 'down'], deliveryCosts: ['Delivery costs', 'money', 'down'], service: ['Vehicle service', 'money', 'down'],
+  made: ['Units made', 'quantity', 'up'], bought: ['Units received', 'quantity', 'up'], missing: ['Units missing', 'quantity', 'down'], damaged: ['Units damaged', 'quantity', 'down'], found: ['Units found', 'quantity', 'up'],
+  missingValue: ['Missing, in money', 'money', 'down'], damagedValue: ['Damaged, in money', 'money', 'down'], foundValue: ['Found, in money', 'money', 'up'], extraMaterials: ['Material above the recipe', 'money', 'down'],
+  unvalued: ['Units lost, cost unknown', 'quantity', 'down'], counts: ['Counts by two people', 'count', 'up'], countsDiffered: ['Counted differently', 'count', 'down'],
+} as const satisfies Record<string, readonly [string, Kind, 'up' | 'down']>;
+export type Measure = keyof typeof MEASURES;
+export const NAMES = Object.keys(MEASURES) as Measure[];
+
+export type Figures = Partial<Record<Measure, number>>;
+export type Row = { date: string } & Figures;
+export type Unit = 'day' | 'week' | 'month' | 'quarter';
+export type ListOf = 'products' | 'customers' | 'branches' | 'warehouses' | 'reasons';
+export type TabKey = 'overview' | 'money' | 'sales' | 'stock' | 'fleet' | 'roads' | 'ahead';
+export interface Insight { key: string; tone: 'good' | 'warn' | 'bad' | 'info'; text: string; why: string; tab: TabKey }
+export interface Overview {
+  /** The first day with any record. comparable: the period before lies wholly after it. */
+  since: string | null; comparable: boolean;
+  period: { from: string; to: string }; against: { from: string; to: string }; by: Unit; parts: ('sales' | 'deliveries' | 'costs' | 'stock')[];
+  now: Figures; before: Figures; rows: Row[]; was: Row[]; lists: ListOf[]; insights: Insight[];
+}
+export type RankRow = { id: string; name: string; before: number } & Figures;
+export interface Rank { of: ListOf; by: Measure | null; columns: Measure[]; total: number; data: RankRow[] }
+export interface Trip {
+  id: string; name: string; trips: number; delivered: number; failed: number; onTime: number; late: number; minutes: number | null; km: number | null; kmh: number | null; still: number | null;
+  bestHour: number | null; bestMinutes: number | null; worstHour: number | null; worstMinutes: number | null; deliveryCosts?: number; service?: number; missing?: number; missingValue?: number;
+}
+export interface RoadPlace { lat: number; lng: number; latitude: number; longitude: number; passes: number; kmh: number; best: number; slow: number | null; slowHour: number; slowKmh: number; lost: number; area: string | null }
+export interface Roads { areas: Trip[]; hours: { day: number; hour: number; kmh: number; passes: number }[]; places: RoadPlace[]; passes: number }
+export interface Ahead {
+  of?: Measure; history?: { date: string; value: number }[];
+  forecast?: { enough: false; weeks: number; needed: number } | { enough: true; way: 'recent' | 'direction' | 'year'; offBy: number; triedOn: number; next: { date: string; value: number; low: number; high: number }[] };
+  seasons: { wholeYear: boolean; months: { date: string; value: number }[]; weekdays: { day: number; value: number }[] } | null;
+  runsOut: { id: string; name: string; unit: string; free: number; perWeek: number; days: number; runsOutOn: string | null }[] | null;
+}
+
+/** What every tab gets: the figures, and the filters as they go to the API. */
+export interface TabProps { d: Overview; filters: Record<string, string>; open: (tab: TabKey) => void }
+
+export const pct = (n: number) => `${Math.round(n * 100)}%`;
+export const hourText = (h: number) => `${String(h).padStart(2, '0')}:00`;
+/** Goods are sold by invoice where the business makes them; others are measured by their orders. */
+export const salesOf = (d: Overview): Measure | null => (d.now.invoiced || d.before.invoiced ? 'invoiced' : d.now.orderValue !== undefined ? 'orderValue' : d.now.orders !== undefined ? 'orders' : null);
+
+/** Losses in money, or in units while some lost goods have no cost price: money would then say too little. */
+export const lossOf = (d: Overview): Measure => (d.now.missingValue !== undefined && !d.now.unvalued && !d.before.unvalued ? 'missingValue' : 'missing');
+
+export function useFigure() {
+  const cur = useSession().branding.currency;
+  const say = (m: Measure, n: number) => (MEASURES[m][1] === 'money' ? money(n, cur) : num(Math.round(n * 100) / 100));
+  return {
+    say,
+    /** Everything a StatCard needs for one figure. */
+    card: (d: Overview, m: Measure) => {
+      const c = d.comparable ? change(d.now[m], d.before[m]) : null;
+      // Hardly anything before: "+15620%" says nothing.
+      return { label: MEASURES[m][0], value: say(m, d.now[m] ?? 0), change: c !== null && Math.abs(c) > 999 ? null : c, goodWhen: MEASURES[m][2] as 'up' | 'down', hint: d.comparable ? `was ${say(m, d.before[m] ?? 0)}` : undefined };
+    },
+  };
+}

@@ -91,6 +91,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
+- Analytics (`/analytics`, `src/components/analytics`): every figure has its name, kind and good direction in `types.ts` (the API's `measures.ts` says who may see it; a hidden one is simply not in the answer).
+  Never work a figure out in the screen that the API can give. Compare only when `comparable`; say "Not enough data yet" instead of guessing; losses are shown in units while a lost product has no cost price (`lossOf`).
 
 ## Charts
 - One measure per chart, never two y-axes. A single series uses the brand colour and has no legend.

@@ -1,117 +1,55 @@
-/**
- * Analytics: figures over time and per branch, driver and provider, with downloads.
- * Uses GET /analytics/trends (per day or week) and GET /dashboard (breakdowns),
- * and GET /reports/:name?format=csv|xlsx for downloads.
- */
+/** Analytics: everything the business did, compared, side by side and ahead. Which tabs and figures show depends on the person's rights. */
 'use client';
-import { useEffect, useState } from 'react';
+import { AheadTab } from '@/components/analytics/ahead';
+import { MoneyTab, OverviewTab, SalesTab, StockTab } from '@/components/analytics/tabs';
+import { FleetTab, RoadsTab } from '@/components/analytics/trips';
+import { Overview, TabKey } from '@/components/analytics/types';
+import { withQuery } from '@/components/command/data';
 import { ExportButton } from '@/components/exports/export-button';
-import { ChartPanel, OnTimeBars, RankBars, TrendArea } from '@/components/charts';
-import { Period, PeriodPicker, periodFor } from '@/components/period';
-import { EmptyState, Notice, PageHeader, Panel, Segmented, Skeleton, StatCard, Tabs } from '@/components/ui';
-import { api } from '@/lib/api';
-import { change, money, num, previous } from '@/lib/format';
+import { PeriodPicker, periodFor, Preset } from '@/components/period';
+import { useGet } from '@/components/platform/types';
+import { EmptyState, ListSelect, Notice, PageHeader, Panel, Segmented, Skeleton, Tabs, useUrlFilters } from '@/components/ui';
+import { day } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
-type Breakdown = 'perBranch' | 'perDriver' | 'perProvider';
+const TABS: { value: TabKey; label: string; show: (d: Overview) => boolean; body: typeof OverviewTab }[] = [
+  { value: 'overview', label: 'Overview', show: () => true, body: OverviewTab },
+  { value: 'money', label: 'Money', show: (d) => d.now.invoiced !== undefined, body: MoneyTab },
+  { value: 'sales', label: 'Sales', show: (d) => d.parts.includes('sales'), body: SalesTab },
+  { value: 'stock', label: 'Stock and losses', show: (d) => d.parts.includes('stock'), body: StockTab },
+  { value: 'fleet', label: 'Drivers and vehicles', show: (d) => d.parts.includes('deliveries') || d.parts.includes('costs'), body: FleetTab },
+  { value: 'roads', label: 'Roads', show: (d) => d.parts.includes('deliveries'), body: RoadsTab },
+  { value: 'ahead', label: 'What is ahead', show: (d) => d.parts.length > 0, body: AheadTab },
+];
 
 export default function AnalyticsPage() {
   const s = useSession();
-  const cur = s.branding.currency;
-  const [period, setPeriod] = useState<Period>(() => periodFor('30'));
-  const [interval, setInterval] = useState<'day' | 'week'>('day');
-  const [by, setBy] = useState<Breakdown>('perBranch');
-  const [t, setT] = useState<any>(null);
-  const [d, setD] = useState<any>(null);
-  const [pt, setPt] = useState<any>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const q = (from: string, to: string, extra = {}) => new URLSearchParams({ ...(s.branchId && { branchId: s.branchId }), from, to, ...extra }).toString();
-    const p = previous(period.from, period.to);
-    Promise.all([api(`/analytics/trends?${q(period.from, period.to, { interval })}`), api(`/dashboard?${q(period.from, period.to)}`), api(`/analytics/trends?${q(p.from, p.to, { interval })}`)])
-      .then(([trend, dash, before]) => {
-        setT(trend);
-        setD(dash);
-        setPt(before);
-        setError('');
-      })
-      .catch((e) => setError(e.message));
-  }, [s.branchId, period, interval]);
-
-  const sum = (rows: any[] | undefined, k: string) => (rows ?? []).reduce((n, r) => n + r[k], 0);
-  const totals = t && {
-    orders: sum(t.rows, 'orders'),
-    value: sum(t.rows, 'orderValue'),
-    delivered: sum(t.rows, 'delivered'),
-    onTime: sum(t.rows, 'onTime'),
-    costs: sum(t.rows, 'costs'),
-  };
-  const before = pt && { orders: sum(pt.rows, 'orders'), value: sum(pt.rows, 'orderValue'), delivered: sum(pt.rows, 'delivered'), onTime: sum(pt.rows, 'onTime'), costs: sum(pt.rows, 'costs') };
-  const rate = (x: any) => (x && x.delivered ? Math.round((x.onTime / x.delivered) * 100) : null);
-
-  const sales = !!t?.parts.includes('sales');
-  const deliveries = !!t?.parts.includes('deliveries');
-  const costs = !!t?.parts.includes('costs');
-  const prices = sales && s.can('private.prices');
-
+  const F = useUrlFilters({ tab: 'overview', preset: '30', from: '', to: '', by: '', against: 'before' });
+  const v = F.values;
+  const preset = v.preset as Preset;
+  const period = preset === 'custom' && v.from && v.to ? { preset, from: v.from, to: v.to } : periodFor(preset === 'custom' ? '30' : preset, s.branding.timezone);
+  const filters = { branchId: s.branchId, from: period.from, to: period.to, by: v.by, against: v.against };
+  const { data: d, error } = useGet<Overview>(withQuery('/analytics', filters));
+  const tabs = d ? TABS.filter((t) => t.show(d)) : [];
+  const tab = tabs.find((t) => t.value === v.tab) ?? tabs[0];
+  const Body = tab?.body;
   return (
     <div>
-      <PageHeader
-        title="Analytics"
-        subtitle={`${period.from} to ${period.to}`}
-        actions={
-          <>
-            <PeriodPicker value={period} onChange={setPeriod} />
-            <Segmented label="Group by" value={interval} onChange={setInterval} items={[{ value: 'day', label: 'Daily' }, { value: 'week', label: 'Weekly' }]} />
-            <ExportButton list="analytics" filters={{ branchId: s.branchId, from: period.from, to: period.to, interval }} />
-          </>
-        }
-      />
-
+      <PageHeader title="Analytics" subtitle={`${day(period.from)} to ${day(period.to)}`} actions={<ExportButton list="analytics" filters={filters} />} />
+      <div className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
+        <PeriodPicker long value={{ ...period, preset }} onChange={(p) => F.set({ preset: p.preset, from: p.preset === 'custom' ? p.from : '', to: p.preset === 'custom' ? p.to : '' })} />
+        <Segmented label="Compare with" value={v.against as 'before' | 'year'} onChange={(against) => F.set({ against })} items={[{ value: 'before', label: 'Against the period before' }, { value: 'year', label: 'Last year' }]} />
+        <div className="w-36"><ListSelect label="Add up per" options={[{ id: 'auto', label: d && !v.by ? `Best fit (${d.by})` : 'Best fit' }, { id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }, { id: 'quarter', label: 'Quarter' }]} value={v.by || 'auto'} onChange={(by) => F.set({ by: by === 'auto' ? '' : by })} /></div>
+      </div>
       {error && <Notice>{error}</Notice>}
-      {!t && !error && <div className="grid gap-4 md:grid-cols-2">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="panel p-5"><Skeleton className="h-52 w-full" /></div>)}</div>}
-
-      {t && !t.parts.length && <Panel><EmptyState title="No figures to show">Your role opens this screen but none of its parts. Ask whoever looks after roles to tick orders, deliveries or costs in analytics.</EmptyState></Panel>}
-      {t && (
-        <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {sales && <StatCard label="Orders" value={num(totals.orders)} change={change(totals.orders, before?.orders)} hint="vs previous period" />}
-            {prices && <StatCard label="Order value" value={money(totals.value, cur)} change={change(totals.value, before?.value)} hint="vs previous period" />}
-            {deliveries && <StatCard label="On-time delivery" value={rate(totals) == null ? '—' : `${rate(totals)}%`} change={change(rate(totals), rate(before))} hint={`${num(totals.delivered)} delivered`} />}
-            {costs && <StatCard label="Delivery costs" value={money(totals.costs, cur)} change={change(totals.costs, before?.costs)} goodWhen="down" hint="vs previous period" />}
-          </div>
-
-          <div className="grid gap-4 xl:grid-cols-2">
-            {sales && <ChartPanel title="Orders" subtitle={`per ${t.interval}`} table={{ headers: ['Date', 'Orders'], rows: t.rows.map((r: any) => [r.date, r.orders]) }}>
-              <TrendArea data={t.rows} dataKey="orders" name="Orders" />
-            </ChartPanel>}
-            {prices && <ChartPanel title="Order value" subtitle={`per ${t.interval}`} table={{ headers: ['Date', 'Value'], rows: t.rows.map((r: any) => [r.date, money(r.orderValue, cur)]) }}>
-              <TrendArea data={t.rows} dataKey="orderValue" name="Order value" format={(n) => money(n, cur)} />
-            </ChartPanel>}
-            {deliveries && <ChartPanel title="Deliveries" subtitle={`per ${t.interval}, on time and late`} table={{ headers: ['Date', 'On time', 'Late'], rows: t.rows.map((r: any) => [r.date, r.onTime, r.late]) }}>
-              <OnTimeBars data={t.rows} />
-            </ChartPanel>}
-            {costs && <ChartPanel title="Delivery costs" subtitle={`per ${t.interval}`} table={{ headers: ['Date', 'Costs'], rows: t.rows.map((r: any) => [r.date, money(r.costs, cur)]) }}>
-              <TrendArea data={t.rows} dataKey="costs" name="Costs" format={(n) => money(n, cur)} />
-            </ChartPanel>}
-          </div>
-
-          {deliveries && d?.onTime && (
-            <Panel title="On-time delivery by…">
-              <div className="mb-5">
-                <Tabs value={by} onChange={setBy} items={[{ value: 'perBranch', label: 'Branch', count: d.onTime.perBranch.length }, { value: 'perDriver', label: 'Driver', count: d.onTime.perDriver.length }, { value: 'perProvider', label: 'Delivery partner', count: d.onTime.perProvider.length }]} />
-              </div>
-              <RankBars max={100} format={(n) => `${n}%`} rows={d.onTime[by].map((r: any) => ({ name: r.name, value: r.rate ?? 0, note: `${r.delivered} delivered · ${r.onTime} on time · ${r.late} late` }))} />
-            </Panel>
-          )}
-
-          {prices && d?.orders && d.orders.perBranch.length > 0 && (
-            <ChartPanel title="Orders by branch" subtitle="value in period" table={{ headers: ['Branch', 'Orders', 'Value'], rows: d.orders.perBranch.map((b: any) => [b.branch, b.orders, money(b.value, cur)]) }}>
-              <RankBars format={(n) => money(n, cur)} rows={d.orders.perBranch.map((b: any) => ({ name: b.branch, value: b.value, note: `${b.orders} orders` }))} />
-            </ChartPanel>
-          )}
-        </div>
+      {!d && !error && <div className="grid gap-4 md:grid-cols-2">{Array.from({ length: 4 }).map((_, i) => <Panel key={i}><Skeleton className="h-52 w-full" /></Panel>)}</div>}
+      {d && !d.parts.length && <Panel><EmptyState title="No figures to show">Your role opens this screen but none of its parts. Ask whoever looks after roles to tick orders, deliveries, costs or stock in analytics.</EmptyState></Panel>}
+      {d && d.parts.length > 0 && Body && (
+        <>
+          <div className="mb-4"><Tabs value={tab.value} onChange={(t) => F.set({ tab: t })} items={tabs} /></div>
+          {!d.comparable && d.since && <div className="mb-4"><Notice tone="info">Your records begin on {day(d.since)}, so there is no whole period to compare this one with yet.</Notice></div>}
+          <Body key={tab.value} d={d} filters={filters} open={(t) => F.set({ tab: t })} />
+        </>
       )}
     </div>
   );
