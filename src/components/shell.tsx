@@ -11,7 +11,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageTitleProvider } from '@/lib/page-title';
 import { Mode } from '@/lib/appearance';
-import { HOME, NAV, NavItem, navItemFor } from '@/lib/nav';
+import { closest, HOME, NAV, NavItem, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { Frame } from './frame';
 import { AwayButton } from './staff/away-button';
@@ -55,8 +55,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('keydown', k);
   }, []);
 
-  // The closest one only: /invoices/payments is Payments, not Invoices too.
-  const at = [...(home ? [home] : []), ...sections.flatMap((x) => x.items)].filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const at = closest([...(home ? [home] : []), ...sections.flatMap((x) => x.items)], path)?.href;
   const active = (href: string) => href === at;
   const branchList = s.branches.length > 1;
 
@@ -87,7 +86,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <AiButton />
             {staff && <AwayButton />}
             <ModeButton mode={s.mode} setMode={s.setMode} />
-            {(seesAlerts || seesJobs || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : !s.platform && s.can('support.use') ? '/support' : !s.platform && s.can('billing.view') ? '/billing' : seesJobs ? '/jobs' : staff ? '/my-space' : undefined} motion={s.motion} />}
+            {(seesAlerts || seesJobs || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : !s.platform && s.can('support.use') ? '/support' : !s.platform && s.can('billing.view') ? '/billing' : seesJobs ? '/plans' : staff ? '/my-space' : undefined} motion={s.motion} />}
             <Menu
               trigger={() => (
                 <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">

@@ -1,11 +1,10 @@
 /** Routes: one vehicle, one day, many stops. The API works out the order, the times and the load. */
 'use client';
-import { useEffect, useState } from 'react';
 import { span } from '@/components/command/data';
 import type { Pin } from '@/components/map/map-view';
 import { Badge } from '@/components/ui';
-import { api } from '@/lib/api';
 import { num } from '@/lib/format';
+import { useWorkedOut } from '@/lib/records';
 
 export type RouteStatus = 'planned' | 'on_road' | 'done' | 'cancelled';
 export interface Load { unit: string; load: number; capacity: number | null; over: boolean; unknown: number }
@@ -69,18 +68,4 @@ export const totalTime = (w: { leavesAt: string; backAt: string | null; stops: S
   return end ? span((Date.parse(end) - Date.parse(w.leavesAt)) / 60_000) : '—';
 };
 
-/** Asks the API to work the route out again a moment after something changed. The last answer stays while a new one is on its way. */
-export function usePreview(body: object | null) {
-  const key = body && JSON.stringify(body);
-  const [got, setGot] = useState<{ key: string; data?: Preview; error: string }>();
-  useEffect(() => {
-    if (!key) return;
-    let current = true;
-    const t = setTimeout(() => api<Preview>('/routes/preview', { method: 'POST', body: JSON.parse(key) }).then(
-      (data) => current && setGot({ key, data, error: '' }),
-      (e) => current && setGot({ key, error: e.message }),
-    ), 350);
-    return () => { current = false; clearTimeout(t); };
-  }, [key]);
-  return { data: key ? got?.data : undefined, error: key ? (got?.error ?? '') : '', busy: !!key && got?.key !== key };
-}
+export const usePreview = (body: object | null) => useWorkedOut<Preview>('/routes/preview', body);

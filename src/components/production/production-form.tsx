@@ -12,7 +12,7 @@ import { useSession } from '@/lib/session';
 import { Materials, materialsBody, Typed, useNeeds } from './materials';
 import { Production } from './types';
 
-export function ProductionForm({ location, onClose, onSaved }: { location: Option | null; onClose: () => void; onSaved: (page: string) => void }) {
+export function ProductionForm({ location, start, onClose, onSaved }: { location: Option | null; start?: IncomingLine; onClose: () => void; onSaved: (page: string, made: { type: 'production' | 'handover'; id: string }) => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
@@ -20,7 +20,7 @@ export function ProductionForm({ location, onClose, onSaved }: { location: Optio
   const checked = s.branding.checks.production;
   // The API refuses dates after today in UTC, which can be a day behind the business's own date.
   const latest = [todayIn(s.branding.timezone), daysBack(0)].sort()[0];
-  const { f, set, bind, dirty } = useForm({ from: null as Option | null, typed: {} as Typed, location, line: blankLine() as IncomingLine, producedAt: latest, shift: '', productionLine: '', note: '' });
+  const { f, set, bind, dirty } = useForm({ from: null as Option | null, typed: {} as Typed, location, line: start ?? blankLine(), producedAt: latest, shift: '', productionLine: '', note: '' });
   const source = f.from ?? f.location;
   const { needs, error: needsError, fresh } = useNeeds(f.line.product?.id, f.line.quantity, source?.id);
   const takes = needs?.recipe ? needs : undefined;
@@ -32,12 +32,12 @@ export function ProductionForm({ location, onClose, onSaved }: { location: Optio
       if (checked) {
         const h = await api<FullHandover>('/handovers', { method: 'POST', body: { stage: 'production', production, lines: [{ key: 'main', quantity: production.quantity }] } });
         toast(`${h.number} started. ${s.branding.counting.pick ? 'Atlas has picked somebody to check it.' : 'Now someone else must count.'}`);
-        onSaved(`/handovers/${h.id}`);
+        onSaved(`/handovers/${h.id}`, { type: 'handover', id: h.id });
         return;
       }
       const r = await api<Production>('/production-receipts', { method: 'POST', body: production });
       toast(`${r.number} recorded. The goods are in stock.`);
-      onSaved(`/production/${r.id}`);
+      onSaved(`/production/${r.id}`, { type: 'production', id: r.id });
     });
   };
 

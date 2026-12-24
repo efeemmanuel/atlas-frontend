@@ -102,7 +102,7 @@ export function Bell({ load, allHref, motion, platform }: { platform?: boolean; 
 /** A business's own feed. */
 export const businessFeed = async (): Promise<Feed> => {
   const r = await api<{ count: number; items: { id: string; kind: BellItem['kind']; title: string; detail: string; severity: string; at: string; href?: string }[] }>('/notifications');
-  return { count: r.count, items: r.items.map((i) => ({ ...i, urgent: i.severity === 'critical', href: i.kind === 'notice' ? i.href! : { support: `/support/${i.id}`, bill: `/billing/${i.id}`, alert: `/notifications?open=${i.id}`, process: `/processes/${i.id}`, job: `/jobs/${i.id}` }[i.kind] })) };
+  return { count: r.count, items: r.items.map((i) => ({ ...i, urgent: i.severity === 'critical', href: i.kind === 'notice' ? i.href! : { support: `/support/${i.id}`, bill: `/billing/${i.id}`, alert: `/notifications?open=${i.id}`, process: `/processes/${i.id}`, job: `/plans/${i.id}` }[i.kind] })) };
 };
 
 /** For the people who run Atlas: requests waiting for an answer, and businesses that say they paid. Only what they may see. */

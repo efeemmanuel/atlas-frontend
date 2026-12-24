@@ -44,6 +44,7 @@ const nextConfig: NextConfig = {
   // Old addresses, from before these screens were renamed.
   redirects: async () => [
     { source: '/alerts', destination: '/notifications', permanent: false },
+    { source: '/jobs/:path*', destination: '/plans/:path*', permanent: false },
     { source: '/locations', destination: '/warehouses', permanent: false },
   ],
   partialPrefetching: true,

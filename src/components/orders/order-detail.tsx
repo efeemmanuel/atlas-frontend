@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Badge, Button, Confirm, Dialog, Fact, Facts, Notice, Panel, RecordPage, Steps, Textarea, TextLink, Timeline, useToast } from '@/components/ui';
 import { OrderInvoices } from '@/components/invoices/panels';
 import { OrderJourney } from '@/components/matching/journey';
-import { RelatedJobs } from '@/components/processes/job-parts';
+import { RelatedPlans } from '@/components/processes/plan-parts';
 import { RelatedShipments } from '@/components/related-list';
 import { api } from '@/lib/api';
 import { addressLine, day, exactMoney, num, when, words } from '@/lib/format';
@@ -131,7 +131,7 @@ export function OrderDetail({ id }: { id: string }) {
             </Panel>
             {o.lines.some((l) => l.quantityShipped > 0) && <OrderJourney orderId={o.id} product={(p) => products[p]} />}
             {o.status !== 'cancelled' && <OrderInvoices orderId={o.id} ready={o.status !== 'draft'} />}
-            <RelatedJobs type="order" id={o.id} label={o.number} ended={['fulfilled', 'cancelled'].includes(o.status)} />
+            <RelatedPlans type="order" id={o.id} label={o.number} ended={['fulfilled', 'cancelled'].includes(o.status)} />
             {o.status !== 'draft' && <RelatedShipments title="Shipments" filters={{ orderId: o.id }} empty={canShip ? 'Nothing sent yet. Create a shipment to deliver this order.' : 'No shipments for this order.'} />}
           </>
         )}

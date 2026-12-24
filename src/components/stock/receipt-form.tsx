@@ -23,7 +23,7 @@ export interface ReceiptStart {
   lines: IncomingLine[];
 }
 
-export function ReceiptForm({ receipt: r, start, products = {}, location, supplier = null, onClose, onSaved }: { receipt?: FullReceipt; start?: ReceiptStart; products?: Record<string, ProductOption>; location: Option | null; supplier?: Option | null; onClose: () => void; onSaved: (receipt: FullReceipt) => void }) {
+export function ReceiptForm({ receipt: r, start, products = {}, location, supplier = null, lines, onClose, onSaved }: { receipt?: FullReceipt; start?: ReceiptStart; products?: Record<string, ProductOption>; location: Option | null; supplier?: Option | null; lines?: IncomingLine[]; onClose: () => void; onSaved: (receipt: FullReceipt) => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
@@ -36,7 +36,7 @@ export function ReceiptForm({ receipt: r, start, products = {}, location, suppli
     receivedAt: r?.receivedAt ?? (start?.receivedAt || latest),
     reference: r?.reference ?? start?.reference ?? '',
     note: r?.note ?? '',
-    lines: r?.lines.map((l) => ({ key: l.lineNumber, product: products[l.productId] ?? null, quantity: String(l.quantity), ...(l.unitCost !== null && { unitCost: String(l.unitCost) }), batchNumber: l.batchNumber ?? '', manufacturedAt: l.manufacturedAt ?? '', expiresAt: l.expiresAt ?? '' })) ?? start?.lines ?? [blankLine()],
+    lines: r?.lines.map((l) => ({ key: l.lineNumber, product: products[l.productId] ?? null, quantity: String(l.quantity), ...(l.unitCost !== null && { unitCost: String(l.unitCost) }), batchNumber: l.batchNumber ?? '', manufacturedAt: l.manufacturedAt ?? '', expiresAt: l.expiresAt ?? '' })) ?? start?.lines ?? lines ?? [blankLine()],
   });
 
   const save = () =>

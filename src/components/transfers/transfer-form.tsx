@@ -13,7 +13,7 @@ import { FullTransfer } from './types';
 interface Line { key: number; product: ProductOption | null; batchId: string; reason: string; quantity: string }
 const blank = (key: number): Line => ({ key, product: null, batchId: '', reason: '', quantity: '' });
 
-export function TransferForm({ transfer: t, products = {}, from, to = null, onClose, onSaved }: { transfer?: FullTransfer; products?: Record<string, ProductOption>; from: Option | null; to?: Option | null; onClose: () => void; onSaved: (t: FullTransfer) => void }) {
+export function TransferForm({ transfer: t, products = {}, from, to = null, lines, onClose, onSaved }: { transfer?: FullTransfer; products?: Record<string, ProductOption>; from: Option | null; to?: Option | null; lines?: { key: number; product: ProductOption; quantity: string }[]; onClose: () => void; onSaved: (t: FullTransfer) => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, setError, run } = useSave();
@@ -22,7 +22,7 @@ export function TransferForm({ transfer: t, products = {}, from, to = null, onCl
     to,
     arrives: t?.expectedArrivalAt ?? '',
     note: t?.note ?? '',
-    lines: t?.lines.map((l): Line => ({ key: l.lineNumber, product: products[l.productId] ?? null, batchId: l.batchId ?? '', reason: l.batchOverrideReason ?? '', quantity: String(l.quantityRequested) })) ?? [blank(1)],
+    lines: t?.lines.map((l): Line => ({ key: l.lineNumber, product: products[l.productId] ?? null, batchId: l.batchId ?? '', reason: l.batchOverrideReason ?? '', quantity: String(l.quantityRequested) })) ?? lines?.map((l): Line => ({ ...blank(l.key), ...l })) ?? [blank(1)],
   });
   const change = (key: number, c: Partial<Line>) => set({ lines: f.lines.map((l) => (l.key === key ? { ...l, ...c } : l)) });
 

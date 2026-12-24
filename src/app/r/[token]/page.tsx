@@ -1,4 +1,4 @@
-/** /r/<token>: a customer follows a job the business shared, without signing in. */
+/** /r/<token>: a customer follows a plan the business shared, without signing in. */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { FollowPage } from '@/components/processes/follow-page';
