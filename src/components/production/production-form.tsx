@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { daysBack, num, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { Materials, materialsBody, Typed, useNeeds } from './materials';
 import { Production } from './types';
 
 export function ProductionForm({ location, onClose, onSaved }: { location: Option | null; onClose: () => void; onSaved: (page: string) => void }) {
@@ -19,12 +20,15 @@ export function ProductionForm({ location, onClose, onSaved }: { location: Optio
   const checked = s.branding.checks.production;
   // The API refuses dates after today in UTC, which can be a day behind the business's own date.
   const latest = [todayIn(s.branding.timezone), daysBack(0)].sort()[0];
-  const { f, set, bind, dirty } = useForm({ location, line: blankLine() as IncomingLine, producedAt: latest, shift: '', productionLine: '', note: '' });
+  const { f, set, bind, dirty } = useForm({ from: null as Option | null, typed: {} as Typed, location, line: blankLine() as IncomingLine, producedAt: latest, shift: '', productionLine: '', note: '' });
+  const source = f.from ?? f.location;
+  const { needs, error: needsError, fresh } = useNeeds(f.line.product?.id, f.line.quantity, source?.id);
+  const takes = needs?.recipe ? needs : undefined;
 
   const save = () => {
     setAsking(false);
     run(async () => {
-      const production = { ...incomingBody([f.line])[0], locationId: f.location?.id, producedAt: f.producedAt, shift: text(f.shift), productionLine: text(f.productionLine), note: text(f.note) };
+      const production = { ...incomingBody([f.line])[0], locationId: f.location?.id, producedAt: f.producedAt, shift: text(f.shift), productionLine: text(f.productionLine), note: text(f.note), ...(takes && { materials: materialsBody(takes, f.typed), materialsLocationId: source?.id }) };
       if (checked) {
         const h = await api<FullHandover>('/handovers', { method: 'POST', body: { stage: 'production', production, lines: [{ key: 'main', quantity: production.quantity }] } });
         toast(`${h.number} started. ${s.branding.counting.pick ? 'Atlas has picked somebody to check it.' : 'Now someone else must count.'}`);
@@ -39,10 +43,10 @@ export function ProductionForm({ location, onClose, onSaved }: { location: Optio
 
   return (
     <>
-      <FormPage back={{ href: '/production', label: 'Production' }} title="Record production" submitLabel={checked ? 'Save my count' : 'Record production'} onClose={onClose} onSubmit={() => (checked ? save() : setAsking(true))} busy={busy} error={error} dirty={dirty}>
+      <FormPage back={{ href: '/production', label: 'Production' }} title="Record production" submitLabel={checked ? 'Save my count' : 'Record production'} onClose={onClose} onSubmit={() => { if (fresh) { if (checked) save(); else setAsking(true); } }} busy={busy} error={error} dirty={dirty}>
         {checked && <Notice tone="info">This needs two people. Your quantity is the first count; the goods go into stock when someone else counts the same.</Notice>}
         <FormSection title="What was made">
-          <SearchSelect label="Product" required placeholder="Search name, SKU or barcode" value={f.line.product} onChange={(product) => set({ line: { ...f.line, product } })} url={activeProductsUrl} toOption={toProduct} />
+          <SearchSelect label="Product" required placeholder="Search name, SKU or barcode" value={f.line.product} onChange={(product) => set({ line: { ...f.line, product }, typed: {} })} url={activeProductsUrl} toOption={toProduct} />
           <IncomingFields line={f.line} onChange={(c) => set({ line: { ...f.line, ...c } })} />
         </FormSection>
         <FormSection title="Where and when">
@@ -53,10 +57,12 @@ export function ProductionForm({ location, onClose, onSaved }: { location: Optio
             <Input label="Production line" maxLength={50} placeholder="Line 2" {...bind('productionLine')} />
           </div>
         </FormSection>
+        {f.line.product && <Materials needs={needs} error={needsError} made={Number(f.line.quantity) > 0} typed={f.typed} onChange={(typed) => set({ typed })} />}
+        {takes && <SearchSelect label="Materials taken from" none="The same warehouse" placeholder="Search warehouses" value={f.from} onChange={(from) => set({ from })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />}
         <Textarea label="Note" maxLength={1000} {...bind('note')} />
       </FormPage>
       <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title={`Add ${num(Number(f.line.quantity))} ${f.line.product?.unitCode} of ${f.line.product?.label} to stock?`} confirmLabel="Record production">
-        It goes into stock at {f.location?.label} straight away and can&apos;t be edited. To correct a mistake, void it and record it again.
+        It goes into stock at {f.location?.label} straight away{takes && `, and its materials leave ${source?.label}`}. It can&apos;t be edited. To correct a mistake, void it and record it again.
       </Confirm>
     </>
   );

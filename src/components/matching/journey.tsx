@@ -12,7 +12,7 @@ interface ChainStep {
   checked?: { handover: string; makerId: string; checkerId: string | null; rounds: number } | null;
   doc?: { type: string; id: string };
 }
-const SAID: Record<string, string> = { produced: 'Made', sent: 'Sent to another warehouse', loaded: 'Loaded for a customer', delivered: 'Delivered', 'taken off': 'Taken off the stock', found: 'Found' };
+const SAID: Record<string, string> = { produced: 'Made', sent: 'Sent to another warehouse', loaded: 'Loaded for a customer', delivered: 'Delivered', 'taken off': 'Taken off the stock', found: 'Found', 'used to make something': 'Used to make something else' };
 const title = (s: string) => SAID[s] ?? words(s);
 
 function Step({ x, unit, nameOf }: { x: ChainStep; unit: string; nameOf: (id: string) => string }) {

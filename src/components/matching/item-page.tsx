@@ -59,6 +59,7 @@ export function ProductMatchPage({ id }: { id: string }) {
                   { key: 'warehouses', header: 'Warehouses', align: 'right', cell: (b) => num(b.warehouses) },
                   { key: 'road', header: 'Road', align: 'right', cell: (b) => num(b.road) },
                   { key: 'delivered', header: 'Delivered', align: 'right', cell: (b) => num(b.delivered) },
+                  ...(data.sum.used ? [{ key: 'used', header: 'Used', align: 'right' as const, cell: (b: BatchRow) => num(b.used) }] : []),
                   { key: 'missing', header: 'Missing', align: 'right', cell: (b) => <span className={b.missing ? 'font-semibold text-bad' : 'text-muted'}>{num(b.missing)}</span> },
                   { key: 'status', header: 'Status', cell: (b) => <MatchBadge r={b} /> },
                 ]}

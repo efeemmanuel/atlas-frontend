@@ -79,6 +79,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - Theft protection (rules under Settings, `branding.protection` says which are on): with `losses`, damage and losses go through `src/components/losses` (report with photos, a second person looks, somebody outside the
   branch decides) instead of an adjustment or a write-off; the API says what this user can do. With `prices`, an order below a product's price shows `DiscountNotice` and can't be confirmed.
   With `code`, "Mark delivered" gives way to "Deliver without the code" (not for transfers). Prices are set at `/products/prices` (`useCanSetPrices()`).
+- Recipes (`src/components/recipes`, permissions `recipes.view/manage/approve`): a change is a new version that somebody else approves. The production form shows `Materials`: amounts nobody touched aren't sent, so the API
+  follows the recipe. Products are goods or raw materials (`kind`); raw materials need no price.
 - `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
   One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.

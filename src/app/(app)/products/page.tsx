@@ -31,24 +31,26 @@ interface Product {
   volumeM3: number | null;
   /** Null: not set, or not theirs to see. */
   price: number | null;
+  kind: 'goods' | 'material';
   status: 'active' | 'inactive';
 }
 interface Unit { code: string; name: string }
 
 type Summary = { total: number; active: number; inactive: number; batch: number; expiry: number; no_reorder: number; no_price: number };
+const KINDS = [{ value: '', label: 'Any' }, { value: 'goods', label: 'Goods' }, { value: 'material', label: 'Raw materials' }];
 const TRAITS = [{ value: '', label: 'Any' }, { value: 'batch', label: 'Batch-tracked' }, { value: 'expiry', label: 'Has expiry dates' }, { value: 'no_reorder', label: 'No reorder level' }, { value: 'no_price', label: 'No price' }];
 
 export default function ProductsPage() {
   const s = useSession();
   const router = useRouter();
-  const F = useUrlFilters({ q: '', status: '', categoryId: '', unitCode: '', trait: '', sort: 'name', limit: '20' }, 'products');
+  const F = useUrlFilters({ q: '', status: '', categoryId: '', unitCode: '', kind: '', trait: '', sort: 'name', limit: '20' }, 'products');
   const v = F.values;
   const [panel, setPanel] = useState(false);
   const [open, setOpen] = useState<Product | 'new' | null>(null);
   const [categories, setCategories] = useState<TreeCategory[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [setupError, setSetupError] = useState('');
-  const filters = { search: v.q, categoryId: v.categoryId, status: v.status, unitCode: v.unitCode, trait: v.trait, sort: v.sort };
+  const filters = { search: v.q, categoryId: v.categoryId, status: v.status, unitCode: v.unitCode, kind: v.kind, trait: v.trait, sort: v.sort };
   const list = useList<Product>('/products', filters, Number(v.limit) || 20);
   const summary = useSummary<Summary>('/products/summary', '', list.rows);
   const [openError, setOpenError] = useState('');
@@ -73,6 +75,7 @@ export default function ProductsPage() {
   const tags = [
     ...(v.categoryId ? [{ key: 'cat', label: `Category: ${categories.find((c) => c.id === v.categoryId)?.path ?? '…'}`, onRemove: () => F.set({ categoryId: '' }) }] : []),
     ...(v.unitCode ? [{ key: 'unit', label: `Unit: ${units.find((u) => u.code === v.unitCode)?.name ?? v.unitCode}`, onRemove: () => F.set({ unitCode: '' }) }] : []),
+    ...(v.kind ? [{ key: 'kind', label: KINDS.find((k) => k.value === v.kind)?.label ?? '', onRemove: () => F.set({ kind: '' }) }] : []),
     ...(v.trait ? [{ key: 'trait', label: TRAITS.find((t) => t.value === v.trait)?.label ?? '', onRemove: () => F.set({ trait: '' }) }] : []),
   ];
   const filtered = !!(v.q || v.status || tags.length);
@@ -143,6 +146,7 @@ export default function ProductsPage() {
               </Select>
             </FilterSection>
             <FilterSection title="Tracking" hint="How stock of the product is kept.">
+              <ChoiceChips label="Kind" value={d.kind} onChange={(kind) => set({ kind })} items={KINDS} />
               <ChoiceChips label="Tracking" value={d.trait} onChange={(trait) => set({ trait })} items={seesPrices ? TRAITS : TRAITS.filter((t) => t.value !== 'no_price')} />
             </FilterSection>
           </>
@@ -172,6 +176,7 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
     weightKg: p?.weightKg?.toString() ?? '',
     volumeM3: p?.volumeM3?.toString() ?? '',
     price: p?.price?.toString() ?? '',
+    kind: p?.kind ?? 'goods',
   });
   // A price has its own permission, and is saved on its own.
   const setsPrices = useCanSetPrices();
@@ -185,6 +190,7 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
         categoryId: text(f.categoryId),
         barcode: text(f.barcode),
         description: text(f.description),
+        kind: f.kind,
         isBatchTracked: f.isBatchTracked,
         hasExpiry: f.hasExpiry,
         reorderLevel: number(f.reorderLevel),
@@ -219,7 +225,8 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
         )}
         <Input label="Barcode" maxLength={50} {...bind('barcode')} />
       </div>
-      {setsPrices ? <Input label={`Price (${s.branding.currency})`} type="number" min={0} step="0.01" help="What one unit sells for" {...bind('price')} /> : s.can('private.prices') && p?.price != null && <p className="text-sm text-muted">Sells for <span className="font-medium tabular-nums text-fg">{exactMoney(p.price, s.branding.currency)}</span></p>}
+      <Select label="What it is" help="Raw materials include packaging and labels" {...bind('kind')}><option value="goods">Goods for sale</option><option value="material">Raw material</option></Select>
+      {f.kind === 'material' ? null : setsPrices ? <Input label={`Price (${s.branding.currency})`} type="number" min={0} step="0.01" help="What one unit sells for" {...bind('price')} /> : s.can('private.prices') && p?.price != null && <p className="text-sm text-muted">Sells for <span className="font-medium tabular-nums text-fg">{exactMoney(p.price, s.branding.currency)}</span></p>}
       <Textarea label="Description" maxLength={1000} {...bind('description')} />
       <Switch label="Track batches" help="Record a batch number each time stock comes in." disabled={readOnly} checked={f.isBatchTracked} onChange={(on) => set({ isBatchTracked: on, ...(!on && { hasExpiry: false }) })} />
       <Switch label="Has expiry dates" help={f.isBatchTracked ? 'The oldest expiry ships first.' : 'Turn on batch tracking first.'} disabled={readOnly || !f.isBatchTracked} checked={f.hasExpiry} onChange={(on) => set({ hasExpiry: on })} />
