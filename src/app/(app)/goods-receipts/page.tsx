@@ -3,6 +3,7 @@
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ExportButton } from '@/components/exports/export-button';
 import { Receipt } from '@/components/stock/receipt-types';
 import { locationsUrl, startAt, suppliersUrl, toPlace, useCanWriteReceipts } from '@/components/stock/pickers';
 import { Model } from '@/components/three/lazy';
@@ -24,7 +25,8 @@ function GoodsReceipts() {
   const [status, setStatus] = useState('');
   const [location, setLocation] = useState<Option | null>(null);
   const [supplier, setSupplier] = useState<Option | null>(null);
-  const list = useList<Receipt>('/goods-receipts', { status, locationId: location?.id ?? '', supplierPartnerId: supplier?.id ?? '' });
+  const filters = { status, locationId: location?.id ?? '', supplierPartnerId: supplier?.id ?? '' };
+  const list = useList<Receipt>('/goods-receipts', filters);
   const seesLocations = s.can('locations.view');
   const seesSuppliers = s.moduleOn('suppliers') && s.can('partners.view');
   const locations = useRecords<Named>('/locations', seesLocations ? (list.rows ?? []).map((r) => r.locationId) : []);
@@ -34,7 +36,7 @@ function GoodsReceipts() {
 
   return (
     <div>
-      <PageHeader title="Goods receipts" subtitle="Stock coming in, newest first" actions={canWrite && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/goods-receipts/new${startAt(location)}`)}>Receive goods</Button>} />
+      <PageHeader title="Goods receipts" subtitle="Stock coming in, newest first" actions={<><ExportButton list="goods-receipts" filters={filters} count={list.total} />{canWrite && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/goods-receipts/new${startAt(location)}`)}>Receive goods</Button>}</>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <div className="px-4 pt-2"><Tabs value={status} onChange={setStatus} items={[{ value: '', label: 'All' }, ...['draft', 'posted', 'voided'].map((k) => ({ value: k, label: words(k) }))]} /></div>

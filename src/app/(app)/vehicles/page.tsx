@@ -3,6 +3,7 @@
 import { CircleCheck, Plus, Route, Truck, Wrench } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ExportButton } from '@/components/exports/export-button';
 import { DueTab } from '@/components/fleet/due';
 import { makeAndModel, Vehicle, VEHICLE_TYPES, vehicleState } from '@/components/fleet/types';
 import { VehicleForm } from '@/components/fleet/vehicle-form';
@@ -29,7 +30,8 @@ export default function VehiclesPage() {
   const state = v.chip && v.chip !== 'due' ? v.chip : v.state;
   // "In maintenance" and "Retired" are statuses; the others only mean something for active vehicles.
   const isStatus = state === 'in_maintenance' || state === 'retired';
-  const list = useList<Vehicle>('/vehicles', { q: v.q, type: v.type, status: isStatus ? state : state && 'active', availability: isStatus ? '' : state, sort: v.sort, branchId: s.branchId }, Number(v.limit) || 20);
+  const filters = { q: v.q, type: v.type, status: isStatus ? state : state && 'active', availability: isStatus ? '' : state, sort: v.sort, branchId: s.branchId };
+  const list = useList<Vehicle>('/vehicles', filters, Number(v.limit) || 20);
   const summary = useSummary<Summary>('/vehicles/summary', s.branchId, list.rows);
   const a = (k: string) => summary?.byAvailability[k] ?? 0;
   const st = (k: string) => summary?.byStatus[k] ?? 0;
@@ -43,7 +45,7 @@ export default function VehiclesPage() {
 
   return (
     <div>
-      <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Your trucks, vans and bikes'} actions={<><ImportButton kind="vehicles" />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add vehicle</Button>}</>} />
+      <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Your trucks, vans and bikes'} actions={<><ImportButton kind="vehicles" /><ExportButton list="vehicles" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add vehicle</Button>}</>} />
       <StatStrip>
         <StatCard label="In the fleet" value={summary ? summary.total - st('retired') : '—'} hint="Not retired" icon={<Truck />} />
         <StatCard label="Available" value={summary ? a('available') : '—'} hint="Ready for a trip" icon={<CircleCheck />} />

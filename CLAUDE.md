@@ -21,6 +21,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   Inside a screen, hide buttons the user can't use (`useSession().can('perm')`).
 - Permissions (names, descriptions, what each covers) live in the API's `permissions.catalog.ts`. Check the exact one for each
   button (e.g. `shipments.dispatch`, not `shipments.manage`).
+- Lists get an `ExportButton`. Hidden money comes as null (`money()` says "Hidden"; better to leave the column or card out), hidden phones and numbers as dots (`isHidden`).
 - Say "warehouse" and "notification" on screen; the API and code still call them locations and alerts.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it.
 

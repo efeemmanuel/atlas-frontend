@@ -3,6 +3,7 @@
 import { AlarmClock, CheckCircle2, Plus, Route, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ExportButton } from '@/components/exports/export-button';
 import { period } from '@/components/orders/types';
 import { useCanCreateShipments } from '@/components/shipments/access';
 import { isLate, Shipment, STATUSES } from '@/components/shipments/types';
@@ -36,7 +37,8 @@ export default function ShipmentsPage() {
   const [panel, setPanel] = useState(false);
   const statuses = v.chip === 'open' ? OPEN : v.chip && v.chip !== 'late' ? v.chip : v.statuses;
 
-  const list = useList<Shipment>('/shipments', { q: v.q, statuses, late: v.chip === 'late' ? 'true' : '', driverId: v.driverId, vehicleId: v.vehicleId, carrier: v.carrier, from: dates.from, to: dates.to, sort: v.sort, branchId: s.branchId }, Number(v.limit) || 20);
+  const filters = { q: v.q, statuses, late: v.chip === 'late' ? 'true' : '', driverId: v.driverId, vehicleId: v.vehicleId, carrier: v.carrier, from: dates.from, to: dates.to, sort: v.sort, branchId: s.branchId };
+  const list = useList<Shipment>('/shipments', filters, Number(v.limit) || 20);
   const summary = useSummary<Summary>('/shipments/summary', s.branchId, list.rows);
 
   const seesDrivers = s.can('drivers.view');
@@ -62,7 +64,7 @@ export default function ShipmentsPage() {
 
   return (
     <div>
-      <PageHeader title="Shipments" subtitle={branch ? `Goods leaving ${branch.name}` : 'Goods on their way out'} actions={canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/shipments/new')}>New shipment</Button>} />
+      <PageHeader title="Shipments" subtitle={branch ? `Goods leaving ${branch.name}` : 'Goods on their way out'} actions={<><ExportButton list="shipments" filters={filters} count={list.total} />{canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/shipments/new')}>New shipment</Button>}</>} />
 
       <StatStrip>
         <StatCard label="Open" value={open ?? '—'} hint="Not delivered yet" icon={<Route />} />

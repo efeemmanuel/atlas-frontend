@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useGet } from '@/components/platform/types';
 import { Badge, Button, Dialog, Input, Notice, Panel, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { when } from '@/lib/format';
+import { isHidden, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
@@ -71,7 +71,7 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
           <div className="min-w-0 flex-1"><Input label="Link" readOnly value={url} onFocus={(e) => e.target.select()} /></div>
           <Button variant="secondary" icon={copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => null)}>{copied ? 'Copied' : 'Copy'}</Button>
         </div>
-        <div className="mt-4"><Button icon={<MessageCircle className="h-4 w-4" />} onClick={() => window.open(`https://wa.me/${(log.phone ?? '').replace(/\D/g, '')}?text=${encodeURIComponent(words)}`, '_blank', 'noopener')}>Send from my WhatsApp</Button></div>
+        <div className="mt-4"><Button icon={<MessageCircle className="h-4 w-4" />} onClick={() => window.open(`https://wa.me/${(isHidden(log.phone) ? '' : (log.phone ?? '')).replace(/\D/g, '')}?text=${encodeURIComponent(words)}`, '_blank', 'noopener')}>Send from my WhatsApp</Button></div>
       </Dialog>
     </Panel>
   );

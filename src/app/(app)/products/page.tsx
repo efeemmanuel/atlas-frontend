@@ -6,6 +6,7 @@ import { StatusAction } from '@/components/status-action';
 import { inTreeOrder, TreeCategory } from '@/components/products/categories';
 import { Model } from '@/components/three/lazy';
 import { ImportButton } from '@/components/imports/import-button';
+import { ExportButton } from '@/components/exports/export-button';
 import { ActiveFilters, ChoiceChips, FilterButton, FilterDrawer, FilterSection, QuickFilters, SavedViews, SearchBox, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
 import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, ListSelect, Notice, PageHeader, Pager, Panel, Select, Switch, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -42,7 +43,8 @@ export default function ProductsPage() {
   const [categories, setCategories] = useState<TreeCategory[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [setupError, setSetupError] = useState('');
-  const list = useList<Product>('/products', { search: v.q, categoryId: v.categoryId, status: v.status, unitCode: v.unitCode, trait: v.trait, sort: v.sort }, Number(v.limit) || 20);
+  const filters = { search: v.q, categoryId: v.categoryId, status: v.status, unitCode: v.unitCode, trait: v.trait, sort: v.sort };
+  const list = useList<Product>('/products', filters, Number(v.limit) || 20);
   const summary = useSummary<Summary>('/products/summary', '', list.rows);
   const [openError, setOpenError] = useState('');
   useOpenFromAddress<Product>('/products', setOpen, setOpenError);
@@ -70,7 +72,7 @@ export default function ProductsPage() {
 
   return (
     <div>
-      <PageHeader title="Products" subtitle="Everything your business stocks and sells" actions={<><ImportButton kind="products" />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add product</Button>}</>} />
+      <PageHeader title="Products" subtitle="Everything your business stocks and sells" actions={<><ImportButton kind="products" /><ExportButton list="products" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add product</Button>}</>} />
       <StatStrip>
         <StatCard label="Active products" value={summary?.active ?? '—'} hint={summary ? `${summary.total} in total` : undefined} icon={<Package />} />
         <StatCard label="Batch-tracked" value={summary?.batch ?? '—'} hint="Stock kept by batch" icon={<Layers />} />

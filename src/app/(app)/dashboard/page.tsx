@@ -153,12 +153,12 @@ export default function DashboardPage() {
             {d.costs && <StatCard label="Cost per delivery" value={d.costs.averagePerDelivery == null ? '—' : money(d.costs.averagePerDelivery, cur)} icon={<CircleDollarSign />} change={change(d.costs.averagePerDelivery, prev?.costs?.averagePerDelivery)} goodWhen="down" hint={`${money(d.costs.total, cur)} total`} href="/analytics" />}
       </>
     ),
-    deliveries: trend && d.shipments && (
+    deliveries: trend && trend.parts.includes('deliveries') && d.shipments && (
                 <ChartPanel title="Deliveries" subtitle={`per ${trend.interval}, on time and late`} table={{ headers: ['Date', 'On time', 'Late'], rows: trend.rows.map((r: any) => [r.date, r.onTime, r.late]) }}>
                   <OnTimeBars data={trend.rows} />
                 </ChartPanel>
               ),
-    value: trend && d.orders && (
+    value: trend && trend.parts.includes('sales') && s.can('private.prices') && d.orders && (
                 <ChartPanel title="Order value" subtitle={`per ${trend.interval}, cancelled left out`} table={{ headers: ['Date', 'Orders', 'Value'], rows: trend.rows.map((r: any) => [r.date, r.orders, money(r.orderValue, cur)]) }}>
                   <TrendArea data={trend.rows} dataKey="orderValue" name="Order value" format={(n) => money(n, cur)} />
                 </ChartPanel>

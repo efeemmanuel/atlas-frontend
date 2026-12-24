@@ -3,6 +3,7 @@
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ExportButton } from '@/components/exports/export-button';
 import { locationsUrl, startAt, toPlace } from '@/components/stock/pickers';
 import { STATUSES, Transfer, useCanWriteTransfers } from '@/components/transfers/types';
 import { Model } from '@/components/three/lazy';
@@ -18,7 +19,8 @@ export default function TransfersPage() {
   const [from, setFrom] = useState<Option | null>(null);
   const [to, setTo] = useState<Option | null>(null);
   const [direction, setDirection] = useState('');
-  const list = useList<Transfer>('/transfers', { status, sourceLocationId: from?.id ?? '', destinationLocationId: to?.id ?? '', direction });
+  const filters = { status, sourceLocationId: from?.id ?? '', destinationLocationId: to?.id ?? '', direction };
+  const list = useList<Transfer>('/transfers', filters);
   const seesLocations = s.can('locations.view');
   const locations = useRecords<{ id: string; name: string }>('/locations', seesLocations ? (list.rows ?? []).flatMap((t) => [t.sourceLocationId, t.destinationLocationId]) : []);
   const canWrite = useCanWriteTransfers();
@@ -27,7 +29,7 @@ export default function TransfersPage() {
 
   return (
     <div>
-      <PageHeader title="Transfers" subtitle="Stock moving between your own warehouses" actions={canWrite && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/transfers/new${startAt(from)}`)}>New transfer</Button>} />
+      <PageHeader title="Transfers" subtitle="Stock moving between your own warehouses" actions={<><ExportButton list="transfers" filters={filters} count={list.total} />{canWrite && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/transfers/new${startAt(from)}`)}>New transfer</Button>}</>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <div className="px-4 pt-2"><Tabs value={status} onChange={setStatus} items={[{ value: '', label: 'All' }, ...STATUSES.map((k) => ({ value: k as string, label: words(k) }))]} /></div>

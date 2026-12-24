@@ -1,5 +1,6 @@
 /** Locations: warehouses, stores, factory floors and third-party warehouses, each in one branch. */
 'use client';
+import { ExportButton } from '@/components/exports/export-button';
 import { toBranch } from '@/components/fleet/branch-field';
 import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
@@ -33,7 +34,8 @@ export default function LocationsPage() {
   const [type, setType] = useState('');
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState<Location | 'new' | null>(null);
-  const list = useList<Location>('/locations', { q: useDebounced(q).trim(), type, status, branchId: s.branchId });
+  const filters = { q: useDebounced(q).trim(), type, status, branchId: s.branchId };
+  const list = useList<Location>('/locations', filters);
   const [openError, setOpenError] = useState('');
   useOpenFromAddress<Location>('/locations', setOpen, setOpenError);
 
@@ -47,7 +49,7 @@ export default function LocationsPage() {
 
   return (
     <div>
-      <PageHeader title="Warehouses" subtitle={branch ? `Where ${branch.name} keeps stock` : 'Where your business keeps stock'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add warehouse</Button>} />
+      <PageHeader title="Warehouses" subtitle={branch ? `Where ${branch.name} keeps stock` : 'Where your business keeps stock'} actions={<><ExportButton list="locations" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add warehouse</Button>}</>} />
       {(list.error || openError) && <div className="mb-4"><Notice>{list.error || openError}</Notice></div>}
 
       <Panel pad={false}>

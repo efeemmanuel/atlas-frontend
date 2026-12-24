@@ -1,9 +1,16 @@
 /** Number, money, date and change formatting in the business's currency and timezone. */
-export function money(n: number, currency = 'NGN') {
+
+/** Money the API holds back from people who may not see it comes as null; phones and numbers come as dots. */
+const HIDDEN = 'Hidden';
+export const isHidden = (v: unknown) => typeof v === 'string' && v.includes('•');
+
+export function money(n: number | null, currency = 'NGN') {
+  if (n == null) return HIDDEN;
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency, notation: Math.abs(n) >= 1e7 ? 'compact' : 'standard', maximumFractionDigits: Math.abs(n) >= 1e7 ? 1 : 0 }).format(n);
 }
 /** Money to the kobo, for prices and order totals (money() rounds, for headline figures). */
-export function exactMoney(n: number, currency = 'NGN') {
+export function exactMoney(n: number | null, currency = 'NGN') {
+  if (n == null) return HIDDEN;
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 }
 export function num(n: number) {

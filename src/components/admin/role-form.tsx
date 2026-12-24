@@ -3,14 +3,24 @@
  * For a business's roles, and (with `at`) for the roles of the people who run Atlas.
  */
 'use client';
+import { Copy, Eye, FileDown, LockKeyhole, Pencil, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { Button, Checkbox, Confirm, FormPage, Input, Notice, RecordPage, SearchBox, Skeleton, useToast } from '@/components/ui';
+import { ReactNode, useEffect, useState } from 'react';
+import { Button, Checkbox, Confirm, FormPage, Input, Menu, MenuItem, Notice, RecordPage, SearchBox, Segmented, Skeleton, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useForm, useSave } from '@/lib/records';
 import { Role } from './types';
 
-interface Area { area: string; permissions: { key: string; name: string; description: string }[] }
+type Level = 'see' | 'change' | 'approve' | 'file';
+interface Permission { key: string; name: string; description: string; level: Level; needs?: string[] }
+interface Area { area: string; permissions: Permission[] }
+const LEVELS: { level: Level; title: string; icon: ReactNode }[] = [
+  { level: 'see', title: 'See', icon: <Eye /> },
+  { level: 'change', title: 'Add and change', icon: <Pencil /> },
+  { level: 'approve', title: 'Approve and check', icon: <ShieldCheck /> },
+  { level: 'file', title: 'Files in and out', icon: <FileDown /> },
+];
+const PRIVATE = 'Private details';
 /** Whose roles: where they live, and what the person looking may do with them. */
 export interface RolesAt {
   /** The page of the list; also the address on the API. */
@@ -23,6 +33,8 @@ export interface RolesAt {
   example: string;
   /** Set when a person can only tick what they have themselves. */
   mine?: string[];
+  /** Set for single permissions a person can't hand out because they don't have them. */
+  cantGive?: (key: string) => boolean;
 }
 
 /** Loads the role first, so the form starts from what is saved. */
@@ -46,6 +58,7 @@ export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at:
   const [deleting, setDeleting] = useState(false);
   const [find, setFind] = useState('');
   const [areas, setAreas] = useState<Area[]>();
+  const [others, setOthers] = useState<Role[]>([]);
   const [loadError, setLoadError] = useState('');
   const { f, set, bind, dirty } = useForm({ name: role?.name ?? '', description: role?.description ?? '', permissions: role?.permissions ?? [] });
   const outOfReach = (key: string) => !!at.mine && !at.mine.includes(key);
@@ -53,21 +66,42 @@ export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at:
   useEffect(() => {
     api(at.permissions).then(setAreas, (e) => setLoadError(e.message));
   }, [at.permissions]);
+  useEffect(() => {
+    // To start a new role from one that is nearly right.
+    if (!role) api<Role[]>(at.path).then((r) => setOthers(r.filter((x) => !x.isSystem)), () => null);
+  }, [role, at.path]);
 
   const shown = areas?.flatMap((a) => a.permissions.map((p) => p.key)) ?? [];
   // Search looks at the area, the names and the descriptions; a matching area shows whole.
   const word = find.trim().toLowerCase();
   const matching = (areas ?? [])
     .map((a) => (a.area.toLowerCase().includes(word) ? a : { ...a, permissions: a.permissions.filter((p) => `${p.name} ${p.description}`.toLowerCase().includes(word)) }))
-    .filter((a) => a.permissions.length);
+    .filter((a) => a.permissions.length)
+    .sort((a, b) => Number(b.area === PRIVATE) - Number(a.area === PRIVATE)); // what a role may see at all comes first
   const hidden = areas ? f.permissions.filter((k) => !shown.includes(k)).length : 0;
   /** Doing something on a screen needs seeing it, so "view" goes on with the others, and they go off with it. */
-  const toggle = (key: string, on: boolean) => {
-    const view = viewOf(key);
-    if (on) set({ permissions: [...new Set([...f.permissions, key, ...(shown.includes(view) ? [view] : [])])] });
-    else set({ permissions: f.permissions.filter((k) => k !== key && !(key === view && viewOf(k) === view)) });
+  const everything = areas?.flatMap((a) => a.permissions) ?? [];
+  const needsOf = (key: string) => [viewOf(key), ...(everything.find((p) => p.key === key)?.needs ?? [])].filter((k) => k !== key && shown.includes(k));
+  const locked = (key: string) => outOfReach(key) || (!!at.cantGive?.(key) && !f.permissions.includes(key));
+  const add = (keys: string[]) => {
+    const all = new Set([...f.permissions, ...keys.filter((k) => !needsOf(k).some(locked))]);
+    for (const k of all) needsOf(k).forEach((n) => all.add(n)); // also what the added ones need
+    set({ permissions: [...all] });
   };
-  const toggleArea = (keys: string[], on: boolean) => set({ permissions: on ? [...new Set([...f.permissions, ...keys])] : f.permissions.filter((k) => !keys.includes(k)) });
+  const drop = (keys: string[]) => {
+    const gone = new Set(keys);
+    for (let n = -1; n !== gone.size; ) {
+      n = gone.size;
+      f.permissions.forEach((k) => needsOf(k).some((x) => gone.has(x)) && gone.add(k));
+    }
+    set({ permissions: f.permissions.filter((k) => !gone.has(k)) });
+  };
+  const toggle = (key: string, on: boolean) => (on ? add([key]) : drop([key]));
+  const pick = (keys: string[], see: string[], choice: string) => {
+    if (choice === 'none') drop(keys);
+    else if (choice === 'all') add(keys);
+    else set({ permissions: [...new Set([...f.permissions.filter((k) => !keys.includes(k)), ...see])] });
+  };
 
   const save = () =>
     run(async () => {
@@ -82,6 +116,8 @@ export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at:
       toast(`${role!.name} deleted.`);
       onDone();
     });
+
+  const tick = (p: Permission) => <Checkbox key={p.key} disabled={locked(p.key)} label={p.name} help={locked(p.key) && !readOnly ? `${p.description} You can't give this, because you don't have it.` : p.description} checked={f.permissions.includes(p.key)} onChange={(e) => toggle(p.key, e.target.checked)} />;
 
   return (
     <>
@@ -107,23 +143,52 @@ export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at:
               <h2 className="text-sm font-semibold text-fg">What this role can do</h2>
               <p className="text-xs text-muted" role="status">{shown.filter((k) => f.permissions.includes(k)).length} of {shown.length} ticked</p>
             </div>
-            <div className="w-full sm:w-72"><SearchBox value={find} onChange={setFind} placeholder="Find a permission" /></div>
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              {others.length > 0 && (
+                <Menu align="left" trigger={() => <Button variant="secondary" icon={<Copy className="h-4 w-4" />}>Copy from a role</Button>}>
+                  {others.map((r) => <MenuItem key={r.id} onClick={() => set({ permissions: r.permissions.filter((k) => !locked(k)) })}>{r.name}</MenuItem>)}
+                </Menu>
+              )}
+              <div className="min-w-0 flex-1 sm:w-72"><SearchBox value={find} onChange={setFind} placeholder="Find a permission" /></div>
+            </div>
           </div>
         )}
         {areas && !matching.length && <p className="text-sm text-muted">No permission matches “{find}”.</p>}
         {!areas && !loadError && <Skeleton className="h-40 w-full" />}
-        <div className="grid items-start gap-4 md:grid-cols-2">
+        <div className="gap-4 md:columns-2">
           {matching.map(({ area, permissions }) => {
-            const keys = permissions.map((p) => p.key).filter((k) => !outOfReach(k));
-            const all = keys.length > 0 && keys.every((k) => f.permissions.includes(k));
+            const keys = permissions.map((p) => p.key).filter((k) => !locked(k));
+            const see = permissions.filter((p) => p.level === 'see').map((p) => p.key).filter((k) => !locked(k));
+            const on = permissions.filter((p) => f.permissions.includes(p.key)).length;
+            const has = (list: string[]) => list.length > 0 && list.every((k) => f.permissions.includes(k));
+            const now = on === 0 ? 'none' : has(keys) ? 'all' : on === see.length && has(see) ? 'see' : 'some';
+            const secret = area === PRIVATE;
             return (
-              <section key={area} aria-label={area} className="rounded-ctl border border-line p-3">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-semibold text-fg">{area}</h3>
-                  {!readOnly && keys.length > 1 && <Button size="sm" variant="ghost" aria-label={`${all ? 'Clear' : 'Tick all'}: ${area}`} onClick={() => toggleArea(keys, !all)}>{all ? 'Clear' : 'Tick all'}</Button>}
+              <section key={area} aria-label={area} className={`mb-4 break-inside-avoid rounded-ctl border p-4 ${secret ? 'border-brand bg-brand-soft [column-span:all]' : 'border-line'}`}>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-fg">{secret && <LockKeyhole className="h-4 w-4" />}{area}<span className="text-xs font-normal text-muted">{on} of {permissions.length}</span></h3>
+                  {!readOnly && !word && keys.length > 1 && (
+                    <Segmented
+                      label={`${area}: how much`}
+                      value={now as string}
+                      onChange={(c) => pick(keys, see, c)}
+                      items={[{ value: 'none', label: 'None' }, ...(see.length && see.length < keys.length ? [{ value: 'see', label: 'Look only' }] : []), { value: 'all', label: 'All' }]}
+                    />
+                  )}
                 </div>
-                <div className="space-y-2.5">
-                  {permissions.map((p) => <Checkbox key={p.key} disabled={outOfReach(p.key)} label={p.name} help={p.description} checked={f.permissions.includes(p.key)} onChange={(e) => toggle(p.key, e.target.checked)} />)}
+                {secret && <p className="mb-3 text-xs text-muted">Leave one unticked and it shows as dots for this role, on every screen and in every file.</p>}
+                <div className={secret ? 'grid gap-3 md:grid-cols-2' : 'space-y-4'}>
+                  {secret
+                    ? permissions.map(tick)
+                    : LEVELS.map(({ level, title, icon }) => {
+                        const some = permissions.filter((p) => p.level === level);
+                        return some.length > 0 && (
+                          <div key={level}>
+                            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted [&>svg]:h-3.5 [&>svg]:w-3.5">{icon}{title}</p>
+                            <div className="space-y-2.5">{some.map(tick)}</div>
+                          </div>
+                        );
+                      })}
                 </div>
               </section>
             );
