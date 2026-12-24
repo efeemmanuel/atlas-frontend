@@ -71,7 +71,7 @@ export function ServicePage({ provider }: { provider: string }) {
     : !c ? { label: `Connect ${x.label}`, go: () => show('form') }
     : !c.live && c.lastTestOk ? { label: `Use ${x.label}`, go: () => act('use', 'is now in use') }
     : { label: TEST[x.kind], go: test };
-  const noAi = x?.kind === 'ai' && !s.moduleOn('ai_orders') && !s.moduleOn('ai_paperwork');
+  const noAi = x?.kind === 'ai' && !s.moduleOn('ai_orders') && !s.moduleOn('ai_paperwork') && !s.moduleOn('assistant');
   const checks = allChecks ? x?.checks : x?.checks.slice(0, 8);
 
   return (

@@ -18,13 +18,16 @@ interface Waiting { id: string; number: string; receiver: string; address: strin
 type Order = { shipmentId: string; kind: 'pickup' | 'drop' }[];
 
 /** Eight in the morning, or a quarter of an hour that is still to come; in the evening, tomorrow. */
-function nextStart(zone?: string) {
+export function nextStart(zone?: string) {
   const at = toLocalInput(new Date(Date.now() + 29 * 60_000).toISOString(), zone), hour = Number(at.slice(11, 13));
   if (hour >= 19) return { day: toLocalInput(new Date(Date.now() + 86_400_000).toISOString(), zone).slice(0, 10), time: '08:00' };
   return { day: at.slice(0, 10), time: hour < 8 ? '08:00' : `${at.slice(11, 14)}${String(Math.floor(Number(at.slice(14, 16)) / 15) * 15).padStart(2, '0')}` };
 }
 
-export function RouteForm({ route, chosen = [], onClose, onSaved }: { route?: FullRoute; chosen?: string[]; onClose: () => void; onSaved: (id: string) => void }) {
+/** What a new route starts with when it comes from another screen. */
+export interface RouteStart { day?: string; time?: string; startId?: string; stopMinutes?: string; driver?: Option | null; vehicle?: Option | null }
+
+export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { route?: FullRoute; chosen?: string[]; from?: RouteStart; onClose: () => void; onSaved: (id: string) => void }) {
   const s = useSession();
   const toast = useToast();
   const zone = s.branding.timezone, today = todayIn(zone);
@@ -32,13 +35,13 @@ export function RouteForm({ route, chosen = [], onClose, onSaved }: { route?: Fu
   const waiting = useGet<{ data: Waiting[]; most: number; starts: { id: string; name: string; onMap: boolean }[] }>(`/routes/waiting?${new URLSearchParams({ ...(s.branchId && { branchId: s.branchId }), ...(route && { routeId: route.id }) })}`);
   const [search, setSearch] = useState('');
   const { f, set, bind, dirty } = useForm({
-    ...(route ? { day: route.day, time: clock(route.leavesAt, zone).slice(0, 5) } : nextStart(zone)),
-    startId: route?.startLocationId ?? '',
-    comesBack: route?.comesBack ?? true, stopMinutes: String(route?.stopMinutes ?? 15), note: route?.note ?? '',
+    ...(route ? { day: route.day, time: clock(route.leavesAt, zone).slice(0, 5) } : { ...nextStart(zone), ...(from?.day && from.day >= today && { day: from.day }), ...(from?.time && { time: from.time }) }),
+    startId: route?.startLocationId ?? from?.startId ?? '',
+    comesBack: route?.comesBack ?? true, stopMinutes: String(route?.stopMinutes ?? from?.stopMinutes ?? 15), note: route?.note ?? '',
     ids: route ? [...new Set(route.stops.map((x) => x.shipmentId))] : chosen,
     order: (route?.ownOrder ? route.stops.map(({ shipmentId, kind }) => ({ shipmentId, kind })) : null) as Order | null,
-    driver: (route?.driverId ? { id: route.driverId, label: route.driver ?? 'Assigned' } : null) as Option | null,
-    vehicle: (route?.vehicleId ? { id: route.vehicleId, label: route.vehicle ?? 'Assigned' } : null) as Option | null,
+    driver: (route?.driverId ? { id: route.driverId, label: route.driver ?? 'Assigned' } : from?.driver ?? null) as Option | null,
+    vehicle: (route?.vehicleId ? { id: route.vehicleId, label: route.vehicle ?? 'Assigned' } : from?.vehicle ?? null) as Option | null,
   });
   const starts = waiting.data?.starts ?? [];
   // What was chosen from another page may have left in the meantime.

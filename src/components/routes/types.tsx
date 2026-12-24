@@ -19,11 +19,20 @@ export interface RouteRow extends Way {
   shipments: number; delivered: number; failed: number; finished: number; leftAt: string | null; status: RouteStatus;
 }
 export interface FullRoute extends RouteRow {
-  startLocationId: string; startLat: number | null; startLng: number | null; comesBack: boolean; stopMinutes: number; ownOrder: boolean; stops: Stop[]; path: [number, number][] | null; note: string | null; plannedBy: string | null; createdAt: string; lastAt: string | null;
+  startLocationId: string; startLat: number | null; startLng: number | null; comesBack: boolean; stopMinutes: number; ownOrder: boolean; suggested: boolean; stops: Stop[]; path: [number, number][] | null; note: string | null; plannedBy: string | null; createdAt: string; lastAt: string | null;
   load: Load; actual: { km: number | null; minutes: number | null }; costs: RouteCosts | null; position: { lat: number; lng: number; heading: number | null; seenAt: string } | null;
 }
 export interface Preview extends Way {
   stops: Stop[]; ownOrder: boolean; path: [number, number][] | null; difference: { km: number; minutes: number }; start: { name: string; lat: number; lng: number }; load: Load; otherRoutes: string[]; late: { number: string; dueBy: string }[]; costs: RouteCosts | null;
+}
+
+/** One route Atlas suggests. Nothing is saved until somebody accepts it. */
+export interface Suggested {
+  shipmentIds: string[]; driverId: string | null; driver: string | null; vehicleId: string | null; vehicle: string | null; vehicleType: string | null; stops: Stop[]; leavesAt: string; backAt: string | null; km: number; minutes: number; source: Way['source'];
+  load: Load; why: string[]; saves: { km: number; minutes: number; money: number | null };
+}
+export interface Suggestions {
+  start: { name: string; lat: number; lng: number }; routes: Suggested[]; left: { id: string; number: string; receiver: string; dueBy: string | null; why: string }[]; free: { vehicles: number; drivers: number }; saves: Suggested['saves'];
 }
 
 export const ROUTE_STATUS: Record<RouteStatus, { label: string; tone: 'neutral' | 'info' | 'ok' }> = {

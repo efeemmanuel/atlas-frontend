@@ -64,7 +64,7 @@ export function RouteDetail({ id }: { id: string }) {
                 <Fact label="Driver">{r.driverId ? <TextLink href={`/drivers/${r.driverId}`}>{r.driver}</TextLink> : null}</Fact>
                 <Fact label="Vehicle">{r.vehicleId ? <TextLink href={`/vehicles/${r.vehicleId}`}>{r.vehicle}</TextLink> : null}</Fact>
                 <Fact label="Last seen">{r.position && ago(r.position.seenAt)}</Fact>
-                <Fact label="Planned by">{r.plannedBy}</Fact>
+                <Fact label="Planned by">{r.plannedBy && (r.suggested ? `${r.plannedBy}, as Atlas suggested` : r.plannedBy)}</Fact>
               </Facts>
               {!r.driverId && !r.vehicleId && <p className="text-sm text-muted">Assigned.</p>}
             </Panel>
