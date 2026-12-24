@@ -24,6 +24,8 @@ export interface Branding {
   modules: string[];
   /** Steps that need two people's counts (a handover) instead of one click. */
   checks: { production: boolean; transferDispatch: boolean; transferReceive: boolean; shipmentLoading: boolean };
+  /** How those counts are done: nobody at two stages, a checker picked by Atlas, a supervisor for differences. */
+  counting: { apart: boolean; pick: boolean; supervisor: boolean };
   theme: Theme;
   /** Themes its plan allows. */
   themes: string[];

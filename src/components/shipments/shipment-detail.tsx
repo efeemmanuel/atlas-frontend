@@ -50,7 +50,8 @@ export function ShipmentDetail({ id }: { id: string }) {
 
   const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record') };
   // Where two people must count the load, dispatching becomes a handover, which has its own permission.
-  const counts = s.branding.checks.shipmentLoading;
+  // A transfer on a truck leaves with it, so the rule for transfers leaving counts here too.
+  const counts = s.branding.checks.shipmentLoading || (!!x?.transferId && s.branding.checks.transferDispatch);
   const countsLoad = counts && !!x && ['assigned', 'ready'].includes(x.status) && s.canAt('handovers.make', x.branchId);
   const steps = x ? actionsFor(x, can) : { main: undefined, more: [] };
   const main = counts && steps.main === 'dispatch' ? undefined : steps.main;

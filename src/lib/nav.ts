@@ -34,7 +34,7 @@ export const NAV: NavSection[] = [
       { label: 'Orders', href: '/orders', icon: ShoppingCart, module: 'orders', permission: 'orders.view' },
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
-      { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check'] },
+      { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check', 'handovers.decide'] },
       { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.dispatch', 'shipments.deliver', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
       { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.orders' },
       { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.paperwork' },

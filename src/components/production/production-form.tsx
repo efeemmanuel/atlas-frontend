@@ -27,7 +27,7 @@ export function ProductionForm({ location, onClose, onSaved }: { location: Optio
       const production = { ...incomingBody([f.line])[0], locationId: f.location?.id, producedAt: f.producedAt, shift: text(f.shift), productionLine: text(f.productionLine), note: text(f.note) };
       if (checked) {
         const h = await api<FullHandover>('/handovers', { method: 'POST', body: { stage: 'production', production, lines: [{ key: 'main', quantity: production.quantity }] } });
-        toast(`${h.number} started. Now someone else must count.`);
+        toast(`${h.number} started. ${s.branding.counting.pick ? 'Atlas has picked somebody to check it.' : 'Now someone else must count.'}`);
         onSaved(`/handovers/${h.id}`);
         return;
       }

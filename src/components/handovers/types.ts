@@ -8,7 +8,7 @@ export const STAGES = {
   shipment_loading: 'Shipment loading',
 };
 export type Stage = keyof typeof STAGES;
-export const STATUSES = ['awaiting_check', 'recount', 'confirmed', 'cancelled'] as const;
+export const STATUSES = ['awaiting_check', 'recount', 'needs_supervisor', 'confirmed', 'cancelled'] as const;
 
 export interface Handover {
   id: string;
@@ -24,12 +24,25 @@ export interface Handover {
   payload: Partial<CreateProduction> | null;
   makerId: string;
   checkerId: string | null;
+  /** Atlas picked who checks. The one who counted first isn't told who (pickedId stays empty) until it is done. */
+  picked: boolean;
+  pickedId: string | null;
+  makerName: string | null;
+  supervisorId: string | null;
+  supervisorNote: string | null;
   mismatchedLines: number[];
   createdAt: string;
   confirmedAt: string | null;
   cancelReason: string | null;
 }
 export interface CountedLine { key: string; quantity: number; reason?: string | null }
+export type CountRole = 'maker' | 'checker' | 'supervisor';
 export interface FullHandover extends Handover {
-  counts: { round: number; role: 'maker' | 'checker'; userId: string; countedAt: string; lines?: CountedLine[] }[];
+  counts: { round: number; role: CountRole; userId: string | null; countedAt: string; lines?: CountedLine[] }[];
+  /** Everyone Atlas picked, and why it moved on. For whoever settles counts, and for everyone once it is done. */
+  picks: { userId: string; at: string; why?: 'late' | 'asked' | null; note?: string | null; by?: string | null }[];
+  /** Names of everyone above. */
+  people: Record<string, string>;
+  /** What this user can do now. `why`: the rule that keeps them from counting. */
+  you: { count: CountRole | null; why: string | null; swap: boolean; cancel: boolean };
 }
