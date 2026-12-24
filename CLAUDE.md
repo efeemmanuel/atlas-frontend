@@ -25,6 +25,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   button (e.g. `shipments.dispatch`, not `shipments.manage`).
 - Lists get an `ExportButton`. Hidden money comes as null (`money()` says "Hidden"; better to leave the column or card out), hidden phones and numbers as dots (`isHidden`).
 - Say "warehouse" and "notification" on screen; the API and code still call them locations and alerts.
+- `useSession().branches` holds the names of the branches a person works in, for everybody (`/auth/me/branches`); `branches.view` is only for the Branches screen.
+- A new business sees `GetStarted` on its dashboard; the API says which steps are left (`start`). An empty list has the button to add the first one in it.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it.
 
 - The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in

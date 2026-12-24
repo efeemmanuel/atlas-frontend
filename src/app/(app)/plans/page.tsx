@@ -62,7 +62,7 @@ export default function JobsPage() {
             v.q || v.processId || !['open', 'all'].includes(v.show) ? (
               <EmptyState title="No processes match" action={<Button variant="secondary" onClick={() => F.reset(['view'])}>Clear filters</Button>}>Try another search or filter.</EmptyState>
             ) : (
-              <EmptyState art={<Model kind="truck" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="Nothing open">{canStart ? 'Start your first process: goods come in, are counted, and go out.' : 'Processes appear here once someone starts one.'}</EmptyState>
+              <EmptyState art={<Model kind="truck" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="Nothing open" action={canStart && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/plans/new')}>New process</Button>}>{canStart ? 'Start your first process: goods come in, are counted, and go out.' : 'Processes appear here once someone starts one.'}</EmptyState>
             )
           }
         />}

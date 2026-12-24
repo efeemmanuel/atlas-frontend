@@ -62,7 +62,7 @@ export function SumPanel({ sum, unit = 'units', title = 'Where everything is', p
 /** The answer in one line. */
 function Verdict({ sum, unit }: { sum: Sum; unit: string }) {
   const [tone, icon, words] = sum.unexplained !== 0 ? ['bg-bad/12 text-bad', <CircleHelp key="i" />, 'The records do not agree']
-    : sum.missing > 0 ? ['bg-bad/12 text-bad', <AlertTriangle key="i" />, `${num(sum.missing)} ${unit} missing, ${percent(sum.rate)}`]
+    : sum.missing > 0 ? ['bg-bad/12 text-bad', <AlertTriangle key="i" />, `${num(sum.missing)} ${sum.missing === 1 && unit === 'units' ? 'unit' : unit} missing, ${percent(sum.rate)}`]
       : ['bg-ok/12 text-ok', <CheckCircle2 key="i" />, sum.total ? 'Everything is accounted for' : 'Nothing has moved yet'];
   return <p className={`flex items-center gap-2 rounded-ctl px-3.5 py-2.5 text-sm font-semibold [&>svg]:h-5 [&>svg]:w-5 ${tone}`}>{icon}{words}</p>;
 }

@@ -56,7 +56,6 @@ export default function ProductsPage() {
   const list = useList<Product>('/products', filters, Number(v.limit) || 20);
   const summary = useSummary<Summary>('/products/summary', '', list.rows);
   const [openError, setOpenError] = useState('');
-  useOpenFromAddress<Product>('/products', setOpen, setOpenError);
 
   useEffect(() => {
     Promise.all([api('/product-categories'), api('/units')])
@@ -68,6 +67,7 @@ export default function ProductsPage() {
   }, []);
 
   const canAdd = s.can('products.create');
+  useOpenFromAddress<Product>('/products', setOpen, setOpenError, () => canAdd && setOpen('new'));
   const seesPrices = s.can('private.prices');
   const setsPrices = useCanSetPrices();
   const setsCosts = useCanSetCosts();
@@ -128,7 +128,7 @@ export default function ProductsPage() {
             filtered ? (
               <EmptyState title="No products match" action={<Button variant="secondary" onClick={() => F.reset(['sort', 'limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
             ) : (
-              <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No products yet">{canAdd ? 'Add your first product to start taking orders.' : 'Products appear here once someone adds them.'}</EmptyState>
+              <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No products yet" action={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add product</Button>}>{canAdd ? 'Add your first product to start taking orders.' : 'Products appear here once someone adds them.'}</EmptyState>
             )
           }
         />

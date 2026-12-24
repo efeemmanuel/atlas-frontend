@@ -28,7 +28,7 @@ export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: 
           {error && <Notice>{error}</Notice>}
           <Switch checked={f.proofOfDeliveryRequired} onChange={(v) => setF({ ...f, proofOfDeliveryRequired: v })} label="Receiver must confirm deliveries" help="When off, your staff can also mark a shipment delivered themselves." />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Select label="How they confirm" disabled={!f.proofOfDeliveryRequired} value={f.proofMethod} onChange={(e) => setF({ ...f, proofMethod: e.target.value })} help="Codes go by SMS to the receiver's phone">
+            <Select label="How they confirm" disabled={!f.proofOfDeliveryRequired} value={f.proofMethod} onChange={(e) => setF({ ...f, proofMethod: e.target.value })} help="A signature works at once. Codes go by SMS to the receiver's phone, so connect an SMS service under Integrations first.">
               <option value="code">Code</option>
               <option value="signature">Name and signature</option>
               <option value="both">Code and signature</option>
