@@ -2,7 +2,7 @@
 'use client';
 import { History, MessageSquarePlus, Plug, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useGet } from '@/components/platform/types';
 import { Model } from '@/components/three/lazy';
 import { Button, Confirm, Notice, PageHeader, Panel, Skeleton, useToast } from '@/components/ui';
@@ -11,7 +11,7 @@ import { ago } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { AnswerCard, Question, Thinking } from './answer';
 import { AskBar } from './ask-bar';
-import { Answer, Start, takeQuestion, useAssistantRights } from './types';
+import { Answer, onQuestion, Start, takeQuestion, useAssistantRights } from './types';
 
 export function AskPage() {
   const s = useSession();
@@ -39,11 +39,15 @@ export function AskPage() {
     }
     setAsking('');
   };
-  // Typed on another screen.
+  // Typed on another screen, or in the search box above this one.
+  const heard = useEffectEvent(() => {
+    const q = asking ? '' : takeQuestion();
+    if (q) ask({ question: q }, q);
+  });
   useEffect(() => {
-    const q = takeQuestion();
-    if (q) ask({ question: q }, q); // eslint-disable-line react-hooks/set-state-in-effect
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    heard(); // eslint-disable-line react-hooks/set-state-in-effect
+    return onQuestion(() => heard());
+  }, []);
   useEffect(() => {
     if (chat.length || asking) end.current?.scrollIntoView({ behavior: s.motion ? 'smooth' : 'auto', block: 'nearest' });
   }, [chat.length, asking, s.motion]);

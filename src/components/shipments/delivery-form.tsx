@@ -58,7 +58,7 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
   });
   const seesCustomers = s.moduleOn('customers') && s.can('partners.view');
   const mayAssign = !x && !!f.branchId && s.canAt('shipments.assign', f.branchId) && s.can('drivers.view') && s.can('vehicles.view');
-  const mayStart = !x && !!f.branchId && s.canAt('processes.start', f.branchId) && s.can('processes.view');
+  const mayStart = !x && s.moduleOn('plans') && !!f.branchId && s.canAt('processes.start', f.branchId) && s.can('processes.view');
   const driver = mayAssign ? f.driver : null;
   const vehicle = mayAssign ? f.vehicle : null;
   const change = (key: number, c: Partial<Item>) => set({ items: f.items.map((i) => (i.key === key ? { ...i, ...c } : i)) });

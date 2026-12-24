@@ -16,7 +16,7 @@ export function useFromPlan(done: 'made' | 'received' | 'left') {
   const s = useSession();
   const toast = useToast();
   const asked = useSearchParams().get('plan');
-  const id = asked && s.can('processes.view') && s.can('processes.update') ? asked : null;
+  const id = asked && s.moduleOn('plans') && s.can('processes.view') && s.can('processes.update') ? asked : null;
   const { data: plan, error } = useGet<Plan>(id ? `/process-runs/${id}` : null);
   const goods = (plan?.goods ?? []).filter((g): g is Goods & { productId: string } => !!g.productId && g.planned > g[done]);
   const products = useRecords<{ id: string; price?: number | null }>('/products', goods.map((g) => g.productId));

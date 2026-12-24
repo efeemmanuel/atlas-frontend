@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, Banknote, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, HandCoins, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, HandCoins, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -26,31 +26,37 @@ export interface NavSection {
 
 export const HOME: NavItem = { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, module: 'reports', permission: 'dashboard.view' };
 
+/** Logistics, Supply chain (with its stock) and Insight follow the three sector packs; a section without a single screen isn't shown. */
 export const NAV: NavSection[] = [
   {
-    section: 'Operations',
+    section: 'Logistics',
     icon: Truck,
     items: [
+      { label: 'Command center', href: '/command-center', icon: Radar, module: 'fleet', permission: 'vehicles.view' },
       { label: 'Today', href: '/today', icon: CalendarCheck, module: 'shipments', permission: 'shipments.view' },
-      { label: 'Plans', href: '/plans', also: '/processes', icon: Workflow, permission: 'processes.view' },
-      { label: 'Orders', href: '/orders', icon: ShoppingCart, module: 'orders', permission: 'orders.view' },
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Routes', href: '/routes', icon: Route, module: 'shipments', permission: 'shipments.view' },
-      { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
-      { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check', 'handovers.decide'] },
-      { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.dispatch', 'shipments.deliver', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
-      { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.orders' },
-      { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.paperwork' },
-      { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
-      { label: 'Recipes', href: '/recipes', icon: FlaskConical, module: 'production', permission: 'recipes.view' },
+      { label: 'Vehicles', href: '/vehicles', icon: Truck, module: 'fleet', permission: 'vehicles.view' },
+      { label: 'Drivers', href: '/drivers', icon: UserRound, module: 'fleet', permission: 'drivers.view' },
+      { label: 'Delivery costs', href: '/delivery-costs', icon: Receipt, module: 'costs', permission: 'costs.view' },
     ],
   },
   {
-    section: 'Money',
-    icon: Banknote,
+    section: 'Supply chain',
+    icon: Workflow,
     items: [
-      { label: 'Invoices', href: '/invoices', icon: ReceiptText, module: 'invoices', permission: 'invoices.view' },
-      { label: 'Payments', href: '/invoices/payments', icon: HandCoins, module: 'invoices', permission: 'invoices.view' },
+      { label: 'Plans', href: '/plans', also: '/processes', icon: Workflow, module: 'plans', permission: 'processes.view' },
+      { label: 'Orders', href: '/orders', icon: ShoppingCart, module: 'orders', permission: 'orders.view' },
+      { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
+      { label: 'Goods receipts', href: '/goods-receipts', icon: PackageCheck, module: 'inventory', permission: 'inventory.view' },
+      { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
+      { label: 'Recipes', href: '/recipes', icon: FlaskConical, module: 'production', permission: 'recipes.view' },
+      { label: 'Products', href: '/products', icon: Package, module: 'products', permission: 'products.view' },
+      { label: 'Categories & units', href: '/product-setup', icon: Tags, module: 'products', permission: 'products.view' },
+      { label: 'Warehouses', href: '/warehouses', icon: Warehouse, module: 'locations', permission: 'locations.view' },
+      { label: 'Suppliers', href: '/suppliers', icon: Building2, module: 'suppliers', permission: 'partners.view' },
+      { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.orders' },
+      { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.paperwork' },
     ],
   },
   {
@@ -59,31 +65,19 @@ export const NAV: NavSection[] = [
     items: [
       { label: 'Stock levels', href: '/stock', icon: Boxes, module: 'inventory', permission: 'inventory.view' },
       { label: 'Goods matching', href: '/goods-matching', icon: Scale, module: 'inventory', permission: 'chain.view' },
-      { label: 'Goods receipts', href: '/goods-receipts', icon: PackageCheck, module: 'inventory', permission: 'inventory.view' },
       { label: 'Stock counts', href: '/stock-counts', icon: ClipboardList, module: 'counts', permission: ['counts.view', 'counts.fill', 'counts.approve'] },
+      { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check', 'handovers.decide'] },
       { label: 'Damage & losses', href: '/losses', icon: PackageX, module: 'inventory', permission: ['inventory.view', 'inventory.adjust', 'losses.confirm', 'losses.approve'] },
       { label: 'Adjustments', href: '/stock-adjustments', icon: SlidersHorizontal, module: 'inventory', permission: 'inventory.view' },
     ],
   },
   {
-    section: 'Fleet',
-    icon: Truck,
+    section: 'Customers',
+    icon: Handshake,
     items: [
-      { label: 'Command center', href: '/command-center', icon: Radar, module: 'fleet', permission: 'vehicles.view' },
-      { label: 'Vehicles', href: '/vehicles', icon: Truck, module: 'fleet', permission: 'vehicles.view' },
-      { label: 'Drivers', href: '/drivers', icon: UserRound, module: 'fleet', permission: 'drivers.view' },
-      { label: 'Delivery costs', href: '/delivery-costs', icon: Receipt, module: 'costs', permission: 'costs.view' },
-    ],
-  },
-  {
-    section: 'Records',
-    icon: Package,
-    items: [
-      { label: 'Products', href: '/products', icon: Package, module: 'products', permission: 'products.view' },
-      { label: 'Categories & units', href: '/product-setup', icon: Tags, module: 'products', permission: 'products.view' },
       { label: 'Customers', href: '/customers', icon: Handshake, module: 'customers', permission: 'partners.view' },
-      { label: 'Suppliers', href: '/suppliers', icon: Building2, module: 'suppliers', permission: 'partners.view' },
-      { label: 'Warehouses', href: '/warehouses', icon: Warehouse, module: 'locations', permission: 'locations.view' },
+      { label: 'Invoices', href: '/invoices', icon: ReceiptText, module: 'invoices', permission: 'invoices.view' },
+      { label: 'Payments', href: '/invoices/payments', icon: HandCoins, module: 'invoices', permission: 'invoices.view' },
     ],
   },
   {
@@ -91,8 +85,8 @@ export const NAV: NavSection[] = [
     icon: BarChart3,
     items: [
       { label: 'Ask Atlas', href: '/ask', icon: MessageCircleQuestion, module: 'assistant', permission: 'ai.ask' },
-      { label: 'Early warnings', href: '/warnings', icon: ShieldAlert, module: 'assistant', permission: 'warnings.view' },
-      { label: 'Analytics', href: '/analytics', icon: BarChart3, module: 'reports', permission: 'analytics.view' },
+      { label: 'Early warnings', href: '/warnings', icon: ShieldAlert, module: 'warnings', permission: 'warnings.view' },
+      { label: 'Analytics', href: '/analytics', icon: BarChart3, module: 'analytics', permission: 'analytics.view' },
       { label: 'Reports', href: '/reports', icon: FileBarChart, module: 'reports', permission: 'reports.view' },
       { label: 'Notifications', href: '/notifications', icon: Bell, module: 'alerts', permission: 'alerts.view' },
     ],
@@ -116,6 +110,7 @@ export const NAV: NavSection[] = [
       { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'appearance.manage' },
       { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.view' },
       { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view' },
+      { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.dispatch', 'shipments.deliver', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
       { label: 'Atlas bills', href: '/billing', icon: Wallet, permission: 'billing.view' },
       { label: 'Support', href: '/support', icon: LifeBuoy, permission: 'support.use' },
     ],
@@ -124,8 +119,8 @@ export const NAV: NavSection[] = [
 
 /** Pages under a screen that need something else than the screen itself. The API decides whose record it may be. */
 const PAGES: NavItem[] = [
-  { label: 'Plans', href: '/plans/new', icon: Workflow, permission: 'processes.start' },
-  { label: 'Plans', href: '/processes/new', icon: Workflow, permission: 'processes.manage' },
+  { label: 'Plans', href: '/plans/new', icon: Workflow, module: 'plans', permission: 'processes.start' },
+  { label: 'Plans', href: '/processes/new', icon: Workflow, module: 'plans', permission: 'processes.manage' },
   { label: 'Stock counts', href: '/stock-counts/sheets', icon: ClipboardList, module: 'counts' },
   { label: 'Stock counts', href: '/stock-counts/new', icon: ClipboardList, module: 'counts', permission: 'counts.start' },
   { label: 'Damage & losses', href: '/losses/new', icon: PackageX, module: 'inventory', permission: 'inventory.adjust' },
@@ -182,9 +177,4 @@ export const closest = (items: NavItem[], path: string): NavItem | undefined => 
 /** The menu item a path belongs to (longest match), or undefined for paths not in the menu. */
 export function navItemFor(path: string): NavItem | undefined {
   return closest([...ALL, ...PAGES], path);
-}
-
-/** The menu section a screen belongs to (for its header art). */
-export function sectionFor(path: string): string | undefined {
-  return NAV.find((sec) => sec.items.some((i) => covers(i, path)))?.section;
 }

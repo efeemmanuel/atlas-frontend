@@ -22,7 +22,7 @@ export function PlanBadges({ plan: j }: { plan: Pick<PlanRow, 'status' | 'late' 
 export function RelatedPlans({ type, id, label, ended }: { type: RecordType; id: string; label: string; ended?: boolean }) {
   const s = useSession();
   const router = useRouter();
-  if (!s.can('processes.view')) return null;
+  if (!s.moduleOn('plans') || !s.can('processes.view')) return null;
   const canStart = s.can('processes.start') && !ended;
   return (
     <RelatedList<PlanRow>

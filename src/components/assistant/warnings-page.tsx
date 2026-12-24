@@ -11,16 +11,20 @@ import { api } from '@/lib/api';
 import { ago, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { useAssistantRights, Warning, Warnings } from './types';
+import { Area, AREAS, useAssistantRights, Warning, Warnings } from './types';
 
 export function WarningsPage() {
   const s = useSession();
   const rights = useAssistantRights();
   const toast = useToast();
-  const F = useUrlFilters({ show: 'open' });
+  const F = useUrlFilters({ show: 'open', area: '' });
   const show = F.values.show === 'closed' ? 'closed' : 'open';
   const { data: d, error, reload } = useGet<Warnings>(withQuery('/warnings', { status: show, branchId: s.branchId }));
   const look = useSave();
+  // Each pack watches its own part; the switch shows only when there is more than one.
+  const areas = (Object.keys(AREAS) as Area[]).filter((a) => a === 'logistics' ? s.moduleOn('shipments') : a === 'supply_chain' ? s.moduleOn('inventory') : s.moduleOn('analytics') || s.moduleOn('invoices'));
+  const area = areas.find((a) => a === F.values.area);
+  const rows = d?.data.filter((w) => !area || w.area === area) ?? [];
   const [closing, setClosing] = useState<Warning>();
   return (
     <div>
@@ -31,11 +35,13 @@ export function WarningsPage() {
         <StatCard label="Serious" value={d?.counts.bad ?? '—'} icon={<OctagonAlert />} tone={d?.counts.bad ? 'bad' : undefined} hint="Of those" />
         <StatCard label="Closed by people" value={d?.counts.handled ?? '—'} icon={<CircleCheckBig />} hint="In the last 30 days" />
       </StatStrip>
-      <div className="mb-4"><Segmented label="Which warnings" value={show} onChange={(x) => F.set({ show: x })} items={[{ value: 'open', label: 'To look at' }, { value: 'closed', label: 'Closed' }]} /></div>
+      <div className="mb-4 flex flex-wrap gap-3"><Segmented label="Which warnings" value={show} onChange={(x) => F.set({ show: x })} items={[{ value: 'open', label: 'To look at' }, { value: 'closed', label: 'Closed' }]} />
+        {areas.length > 1 && <Segmented label="Part of the business" value={area ?? ''} onChange={(x) => F.set({ area: x })} items={[{ value: '', label: 'All' }, ...areas.map((a) => ({ value: a, label: AREAS[a] }))]} />}
+      </div>
       {(error || look.error) && <div className="mb-4"><Notice>{error || look.error}</Notice></div>}
       {!d && !error && <div className="space-y-3">{[0, 1, 2].map((i) => <Panel key={i}><Skeleton className="h-20 w-full" /></Panel>)}</div>}
-      {d && !d.data.length && <Panel><EmptyState art={<Model kind="warehouse" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={show === 'open' ? 'Nothing to worry about' : 'Nothing closed yet'}>{show === 'open' ? 'Atlas warns you when goods keep going missing, costs rise, stock runs out or money was never asked for.' : 'Warnings somebody closed, or that ended by themselves, come here.'}</EmptyState></Panel>}
-      <ul className="space-y-3">{d?.data.map((w) => <li key={w.id}><WarningCard w={w} zone={s.branding.timezone} onClose={rights.close ? () => setClosing(w) : undefined} /></li>)}</ul>
+      {d && !rows.length && <Panel><EmptyState art={<Model kind="warehouse" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={show === 'open' ? 'Nothing to worry about' : 'Nothing closed yet'}>{show === 'open' ? 'Atlas warns you when goods keep going missing, costs rise, stock runs out or money was never asked for.' : 'Warnings somebody closed, or that ended by themselves, come here.'}</EmptyState></Panel>}
+      <ul className="space-y-3">{rows.map((w) => <li key={w.id}><WarningCard w={w} zone={s.branding.timezone} onClose={rights.close ? () => setClosing(w) : undefined} /></li>)}</ul>
       {closing && <CloseIt w={closing} onClose={() => setClosing(undefined)} onDone={() => { setClosing(undefined); reload(); toast('Warning closed.'); }} />}
     </div>
   );
@@ -51,6 +57,7 @@ function WarningCard({ w, zone, onClose }: { w: Warning; zone?: string; onClose?
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-semibold text-fg">{w.title}</h2>
             <Badge tone={!open ? 'neutral' : w.tone}>{!open ? (w.status === 'gone' ? 'Ended by itself' : 'Closed') : w.tone === 'bad' ? 'Serious' : 'Watch'}</Badge>
+            <Badge dot={false}>{AREAS[w.area]}</Badge>
             {w.branch && <Badge dot={false}>{w.branch}</Badge>}
           </div>
           <p className="text-sm text-muted">{w.why}</p>

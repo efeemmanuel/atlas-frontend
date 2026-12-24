@@ -48,6 +48,9 @@ export function SetupSummary({ features, setup, catalog }: { features?: Resolved
   );
 }
 
+/** Analytics is an add-on: alone it has nothing to look at. The API refuses it too. */
+export const onlyAnalytics = (catalog: Catalog, setup: Setup) => setup.packIds.length > 0 && setup.packIds.every((id) => catalog.packs.find((p) => p.id === id)?.key === 'analytics');
+
 export function SetupFields({ value, onChange, catalog, had, prices }: {
   value: Setup;
   onChange: (s: Setup) => void;
@@ -73,7 +76,7 @@ export function SetupFields({ value, onChange, catalog, had, prices }: {
 
   return (
     <>
-      <FormSection title="Sector packs" hint="Each pack brings its own features. Choose one or more. To change what a pack holds, edit it under Sector packs.">
+      <FormSection title="Sector packs" hint="Logistics, Supply chain, or both. Analytics goes on top of either. To change what a pack holds, edit it under Sector packs.">
         <div role="group" aria-label="Sector packs" className="grid gap-4 sm:grid-cols-2">
           {packs.map((p, i) => <PackCard key={p.id} pack={p} index={i} features={catalog.features} selected={value.packIds.includes(p.id)} onToggle={() => toggle(p.id)} />)}
         </div>
