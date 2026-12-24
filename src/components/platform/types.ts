@@ -6,7 +6,7 @@ import { exactMoney } from '@/lib/format';
 
 export interface Feature { key: string; name: string; requires: string[] }
 export type Art = 'truck' | 'van' | 'warehouse' | 'store' | 'parcel';
-export interface Pack { id: string; name: string; description: string; art: Art; color: string; features: string[]; status: 'active' | 'retired'; tenants: number }
+export interface Pack { id: string; key?: 'logistics' | 'supply_chain' | 'analytics' | null; name: string; description: string; art: Art; color: string; features: string[]; status: 'active' | 'retired'; tenants: number }
 export interface Plan {
   id: string; name: string; description: string; price: number; currency: string; period: 'monthly' | 'yearly';
   /** null = every feature */

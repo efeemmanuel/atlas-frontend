@@ -13,10 +13,13 @@ const WAITING = ['draft', 'assigned', 'ready'];
 
 export function useNextAction(plan: Plan | undefined) {
   const s = useSession();
-  const may = { production: useCanRecordProduction() && s.moduleOn('production'), orders: useCanWriteOrders() && s.moduleOn('orders'), receipts: useCanWriteReceipts() && s.moduleOn('inventory'), transfers: useCanWriteTransfers() && s.moduleOn('transfers') };
+  const may = { production: useCanRecordProduction() && s.moduleOn('production'), orders: useCanWriteOrders() && s.moduleOn('orders'), receipts: useCanWriteReceipts() && s.moduleOn('stock_records'), transfers: useCanWriteTransfers() && s.moduleOn('transfers') };
   return (x: PlanStep): { label: string; href: string } | null => {
-    if (plan?.status !== 'running' || x.status !== 'active' || !x.doneWhen) return null;
+    if (plan?.status !== 'running' || x.status !== 'active') return null;
     const joins = s.canAt('processes.update', plan.branchId);
+    // More orders can come while goods are going out.
+    if (x.goods === 'out' && may.orders && joins) return { label: 'Add an order', href: `/orders/new?plan=${plan.id}` };
+    if (!x.doneWhen) return null;
     const make = (ok: boolean, label: string, path: string) => (ok && joins ? { label, href: `${path}/new?plan=${plan.id}` } : null);
     const open = (type: RecordType) => {
       const l = plan.links.findLast((k) => k.recordType === type);
@@ -27,7 +30,7 @@ export function useNextAction(plan: Plan | undefined) {
     switch (x.doneWhen) {
       case 'goods_made': return make(may.production, 'Record production', '/production');
       case 'order_confirmed': return has('order') ? open('order') : make(may.orders, 'Make the order', '/orders');
-      case 'goods_received': return has('goods_receipt') && !plan.goods.some((g) => g.planned > g.received) ? open('goods_receipt') : make(may.receipts, 'Receive the goods', '/goods-receipts');
+      case 'goods_received': return has('goods_receipt') && !plan.goods.some((g) => (g.planned ?? 0) > (g.received ?? 0)) ? open('goods_receipt') : make(may.receipts, 'Receive the goods', '/goods-receipts');
       case 'transfer_sent':
       case 'transfer_received': return has('transfer') ? open('transfer') : make(may.transfers, 'Make the transfer', '/transfers');
       case 'driver_assigned':
@@ -44,7 +47,7 @@ export function useNextAction(plan: Plan | undefined) {
   };
 }
 
-export function NextAction({ label, href }: { label: string; href: string }) {
+export function NextAction({ label, href, secondary }: { label: string; href: string; secondary?: boolean }) {
   const router = useRouter();
-  return <Button size="sm" onClick={() => router.push(href)}>{label}</Button>;
+  return <Button size="sm" variant={secondary ? 'secondary' : undefined} onClick={() => router.push(href)}>{label}</Button>;
 }

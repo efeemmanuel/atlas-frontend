@@ -9,16 +9,16 @@ import { useSession } from '@/lib/session';
 /** Each list the API can save, and the area whose "save to a file" permission it needs. */
 const AREAS = {
   products: 'products', customers: 'partners', suppliers: 'partners', locations: 'locations', orders: 'orders', shipments: 'shipments', transfers: 'transfers',
-  stock: 'inventory', 'goods-receipts': 'inventory', drivers: 'drivers', vehicles: 'vehicles', employees: 'employees', 'delivery-costs': 'costs', invoices: 'invoices', routes: 'shipments', plans: 'processes', analytics: 'analytics', 'analytics-list': 'analytics', 'analytics-trips': 'analytics',
+  stock: 'inventory', 'goods-receipts': 'inventory', drivers: 'drivers', vehicles: 'vehicles', employees: 'employees', 'delivery-costs': 'costs', invoices: 'invoices', routes: 'shipments', plans: 'processes', 'process-counts': 'processes', analytics: 'analytics', 'analytics-list': 'analytics', 'analytics-trips': 'analytics',
 };
 
-export function ExportButton({ list, filters, count }: { list: keyof typeof AREAS; filters?: Record<string, string | undefined>; count?: number }) {
+export function ExportButton({ list, filters, count, label }: { list: keyof typeof AREAS; label?: string; filters?: Record<string, string | undefined>; count?: number }) {
   const s = useSession();
-  return s.can(`${AREAS[list]}.export`) ? <ExportMenu path={`/exports/${list}`} filters={filters} count={count} /> : null;
+  return s.can(`${AREAS[list]}.export`) ? <ExportMenu path={`/exports/${list}`} filters={filters} count={count} label={label} /> : null;
 }
 
 /** The menu itself, for screens that decide by themselves who may use it. */
-export function ExportMenu({ path, filters = {}, count }: { path: string; filters?: Record<string, string | undefined>; count?: number }) {
+export function ExportMenu({ path, filters = {}, count, label = 'Export' }: { path: string; label?: string; filters?: Record<string, string | undefined>; count?: number }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const save = async (format: 'xlsx' | 'csv') => {
@@ -34,7 +34,7 @@ export function ExportMenu({ path, filters = {}, count }: { path: string; filter
   };
   const lines = count == null ? '' : `, ${count === 1 ? '1 line' : `${count.toLocaleString('en-NG')} lines`}`;
   return (
-    <Menu trigger={() => <Button variant="secondary" busy={busy} icon={<Download className="h-4 w-4" />}>Export <ChevronDown className="h-4 w-4" /></Button>}>
+    <Menu trigger={() => <Button variant="secondary" busy={busy} icon={<Download className="h-4 w-4" />}>{label} <ChevronDown className="h-4 w-4" /></Button>}>
       <MenuItem icon={<FileSpreadsheet />} onClick={() => save('xlsx')}>Excel{lines}</MenuItem>
       <MenuItem icon={<FileText />} onClick={() => save('csv')}>CSV{lines}</MenuItem>
     </Menu>

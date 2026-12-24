@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { DEFAULT_BRAND, Theme, THEMES } from '@/lib/appearance';
 import { useForm, useSave } from '@/lib/records';
 import { Invited, InviteLink } from './invite-result';
-import { SetupFields, SetupSummary, usePreview } from './setup-fields';
+import { onlyAnalytics, SetupFields, SetupSummary, usePreview } from './setup-fields';
 import { Swatches } from './swatches';
 import { Catalog, Setup, useGet } from './types';
 
@@ -35,6 +35,7 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
   };
   const submit = () => {
     if (step === 1 && !f.setup.packIds.length) return setError('Choose at least one sector pack.');
+    if (step === 1 && onlyAnalytics(catalog, f.setup)) return setError('Analytics needs records to work on. Choose Logistics or Supply chain with it.');
     if (step === 1 && !allowed.length) return setError('Choose at least one theme.');
     // A look their plan doesn't have can't be the first one.
     if (step === 1 && !allowed.includes(f.theme)) set({ theme: allowed[0] as Theme });

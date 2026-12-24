@@ -1,13 +1,14 @@
 /** Stock: what is where now, batches by expiry, and the ledger of every movement. */
 'use client';
 import { AlertTriangle, Boxes, CalendarClock, History, Package } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
 import { BatchDrawer, BatchesTab } from '@/components/stock/batches';
 import { LevelsTab, Overview } from '@/components/stock/levels';
+import { startAt, useCanOpenStock } from '@/components/stock/pickers';
 import { MovementsTab } from '@/components/stock/movements';
-import { Option, PageHeader, Panel, StatCard, StatStrip, Tabs, useSummary } from '@/components/ui';
+import { Button, Option, PageHeader, Panel, StatCard, StatStrip, Tabs, useSummary } from '@/components/ui';
 import { num } from '@/lib/format';
 import { useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
@@ -34,11 +35,13 @@ function Stock({ startProduct, startBatch }: { startProduct: Option | null; star
   const [version, setVersion] = useState(0);
   const filters = { product, setProduct, location, setLocation };
   const s = useSession();
+  const router = useRouter();
+  const canOpen = useCanOpenStock();
   const overview = useSummary<Overview>('/stock/overview', '', `${s.branchId}${version}`);
 
   return (
     <div>
-      <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every warehouse you can see. Pick one to narrow it down.'} actions={<ExportButton list="stock" filters={{ productId: product?.id, locationId: location?.id }} />} />
+      <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every warehouse you can see. Pick one to narrow it down.'} actions={<><ExportButton list="stock" filters={{ productId: product?.id, locationId: location?.id }} />{canOpen && <Button variant="secondary" onClick={() => router.push(`/stock-adjustments/opening${startAt(location)}`)}>Opening stock</Button>}</>} />
       <StatStrip>
         <StatCard label="Products in stock" value={overview ? overview.products : '—'} hint="Across your warehouses" icon={<Package />} />
         <StatCard label="Units on hand" value={overview ? num(overview.units) : '—'} hint="All products together" icon={<Boxes />} />

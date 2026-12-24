@@ -29,7 +29,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
 
   const seesAlerts = s.moduleOn('alerts') && s.can('alerts.view');
-  const seesJobs = s.can('processes.view') && (s.can('processes.update') || s.can('processes.approve'));
+  const seesJobs = s.moduleOn('plans') && s.can('processes.view') && (s.can('processes.update') || s.can('processes.approve') || s.can('processes.count'));
   const allowed = (i?: NavItem) => !i || (s.moduleOn(i.module) && s.can(i.permission) && !(i.own && s.platform));
   const staff = s.moduleOn('staff') && !s.platform;
   const home = allowed(HOME) ? HOME : null;

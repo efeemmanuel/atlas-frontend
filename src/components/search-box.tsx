@@ -1,12 +1,13 @@
 /** Ctrl+K: jump to a screen, or find a record by its number, name, code or phone. Only what this user may open. */
 'use client';
-import { ArrowLeftRight, Building2, Factory, Handshake, LucideIcon, Package, PackageCheck, ReceiptText, Route, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, Sparkles, Building2, Factory, Handshake, LucideIcon, Package, PackageCheck, ReceiptText, Route, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { words } from '@/lib/format';
 import { NavItem, NavSection } from '@/lib/nav';
 import { useDebounced } from '@/lib/records';
+import { askNext, useAssistantRights } from './assistant/types';
 
 interface Hit { type: string; id: string; title: string; note: string | null }
 
@@ -25,12 +26,13 @@ const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string
   driver: { label: 'Driver', icon: UserRound, href: (id) => `/drivers/${id}` },
   goods_receipt: { label: 'Goods receipt', icon: PackageCheck, href: (id) => `/goods-receipts/${id}` },
   production: { label: 'Production', icon: Factory, href: (id) => `/production/${id}` },
-  job: { label: 'Plan', icon: Workflow, href: (id) => `/plans/${id}` },
+  job: { label: 'Process', icon: Workflow, href: (id) => `/plans/${id}` },
   employee: { label: 'Employee', icon: Users, href: (id) => `/employees/${id}` },
 };
 
 export function SearchBox({ sections, home, onClose }: { sections: NavSection[]; home: NavItem | null; onClose: () => void }) {
   const router = useRouter();
+  const rights = useAssistantRights();
   const [q, setQ] = useState('');
   const [at, setAt] = useState(0);
   const typed = q.trim();
@@ -57,9 +59,12 @@ export function SearchBox({ sections, home, onClose }: { sections: NavSection[];
     const k = KINDS[h.type];
     return k ? [{ key: h.type + h.id, href: k.href(h.id), icon: k.icon, title: h.title, note: /^[a-z_]+$/.test(h.note ?? '') ? words(h.note!) : (h.note ?? ''), group: k.label }] : [];
   });
-  const rows = [...screens, ...records];
+  // Several words are more likely a question than a name.
+  const question = rights.ask && /\S+\s+\S+\s+\S/.test(typed) ? [{ key: 'ask', href: '/ask', icon: Sparkles, title: typed, note: '', group: 'Ask Atlas' }] : [];
+  const rows = [...screens, ...records, ...question];
 
   const go = (href: string) => {
+    if (href === '/ask' && question.length) askNext(typed);
     router.push(href);
     onClose();
   };

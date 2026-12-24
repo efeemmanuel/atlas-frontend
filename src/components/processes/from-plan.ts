@@ -16,14 +16,14 @@ export function useFromPlan(done: 'made' | 'received' | 'left') {
   const s = useSession();
   const toast = useToast();
   const asked = useSearchParams().get('plan');
-  const id = asked && s.can('processes.view') && s.can('processes.update') ? asked : null;
+  const id = asked && s.moduleOn('plans') && s.can('processes.view') && s.can('processes.update') ? asked : null;
   const { data: plan, error } = useGet<Plan>(id ? `/process-runs/${id}` : null);
-  const goods = (plan?.goods ?? []).filter((g): g is Goods & { productId: string } => !!g.productId && g.planned > g[done]);
+  const goods = (plan?.goods ?? []).filter((g): g is Goods & { productId: string; planned: number } => !!g.productId && !!g.planned && g.planned > (g[done] ?? 0));
   const products = useRecords<{ id: string; price?: number | null }>('/products', goods.map((g) => g.productId));
   const found = goods.every((g) => g.productId in products);
   const lines: PlanLine[] = goods.flatMap((g, i) => {
     const p = products[g.productId];
-    return p ? [{ key: i + 1, product: { ...toProduct(p), price: p.price }, quantity: String(Math.round((g.planned - g[done]) * 1000) / 1000) }] : [];
+    return p ? [{ key: i + 1, product: { ...toProduct(p), price: p.price }, quantity: plan?.hasGoods ? '' : String(Math.round((g.planned - (g[done] ?? 0)) * 1000) / 1000) }] : [];
   });
   return {
     id,
@@ -33,7 +33,7 @@ export function useFromPlan(done: 'made' | 'received' | 'left') {
     place: (plan?.location ? { id: plan.location.id, label: plan.location.name ?? 'Planned warehouse' } : null) as Option | null,
     /** After saving. The record is safe whatever happens here, so a failure is only said. */
     join: async (recordType: RecordType, recordId: string) => {
-      if (id) await api(`/process-runs/${id}/links`, { method: 'POST', body: { recordType, recordId } }).catch((e: Error) => toast(`Saved, but not added to the plan: ${e.message}`));
+      if (id) await api(`/process-runs/${id}/links`, { method: 'POST', body: { recordType, recordId } }).catch((e: Error) => toast(`Saved, but not added to the process: ${e.message}`));
     },
   };
 }

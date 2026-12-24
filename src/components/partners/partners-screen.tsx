@@ -177,7 +177,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
   const next =
     c?.status !== 'active' ? null
     : kind === 'customer' ? s.moduleOn('orders') && canOrder && { label: 'New order', href: `/orders/new?${new URLSearchParams({ customer: c.id, name: c.name })}` }
-    : s.moduleOn('inventory') && canReceive && { label: 'Receive goods', href: `/goods-receipts/new?${new URLSearchParams({ supplier: c.id, supplierName: c.name })}` };
+    : s.moduleOn('stock_records') && canReceive && { label: 'Receive goods', href: `/goods-receipts/new?${new URLSearchParams({ supplier: c.id, supplierName: c.name })}` };
   return (
     <RecordPage
       back={{ href: `/${k.many}`, label: k.title }}
@@ -223,7 +223,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
               row={(o) => ({ href: `/orders/${o.id}`, title: o.number, note: day(o.orderDate), badge: <Badge status={o.status}>{words(o.status)}</Badge>, value: exactMoney(o.total, o.currency) })}
             />
           )}
-          {c.isSupplier && s.moduleOn('inventory') && s.can('inventory.view') && (
+          {c.isSupplier && s.moduleOn('stock_records') && s.can('inventory.view') && (
             <RelatedList<Receipt>
               title="Goods received"
               path="/goods-receipts"

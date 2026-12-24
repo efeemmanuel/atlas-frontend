@@ -22,7 +22,7 @@ export function TheftProtection({ org, onSaved, readOnly }: { org: Organisation;
   const [ready, setReady] = useState<Ready>();
   // A business older than these rules has none of them saved yet.
   const r = useMemo<ProtectionRules>(() => ({ ...OFF, ...org.settings }), [org.settings]);
-  const has = { stock: s.moduleOn('inventory'), counts: s.moduleOn('counts'), orders: s.moduleOn('orders'), shipments: s.moduleOn('shipments') };
+  const has = { stock: s.moduleOn('stock_records'), counts: s.moduleOn('counts'), orders: s.moduleOn('orders'), shipments: s.moduleOn('shipments') };
   /** Everything this business can use, switched on. */
   const all: Partial<ProtectionRules> = {
     ...(has.stock && { lossReports: true, lossPhoto: true, lossWitness: true, lossOutside: true }), ...(has.counts && { surpriseCounts: r.surpriseCounts || 2 }), ...(has.orders && { fixedPrices: true }), ...(has.shipments && { codeToCustomer: true }),

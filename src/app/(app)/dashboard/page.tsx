@@ -23,6 +23,7 @@ import { useLook, useWide } from '@/lib/look';
 import { useSession } from '@/lib/session';
 import { CalendarPanel } from '@/components/tasks/calendar-panel';
 import { TasksPanel } from '@/components/tasks/tasks-panel';
+import { NoticedPanel } from '@/components/assistant/noticed-panel';
 
 export default function DashboardPage() {
   const s = useSession();
@@ -40,7 +41,7 @@ export default function DashboardPage() {
     Promise.all([
       api(`/dashboard?${q(period.from, period.to)}`),
       api(`/dashboard?${q(p.from, p.to)}`),
-      s.can('analytics.view') && api(`/analytics/trends?${q(period.from, period.to, { interval: days > 45 ? 'week' : 'day' })}`),
+      s.moduleOn('analytics') && s.can('analytics.view') && api(`/analytics/trends?${q(period.from, period.to, { interval: days > 45 ? 'week' : 'day' })}`),
     ])
       .then(([now, before, t]) => {
         setD(now);
@@ -164,7 +165,7 @@ export default function DashboardPage() {
                 </ChartPanel>
               ),
     drivers: d.onTime && (
-              <Panel title="On time by driver" action={s.can('analytics.view') && <Link href="/analytics" className="text-xs font-medium text-brand hover:underline">Analytics</Link>}>
+              <Panel title="On time by driver" action={s.moduleOn('analytics') && s.can('analytics.view') && <Link href="/analytics" className="text-xs font-medium text-brand hover:underline">Analytics</Link>}>
                 <RankBars max={100} format={(n) => `${n}%`} rows={d.onTime.perDriver.slice(0, 5).map((r: any) => ({ name: r.name, value: r.rate ?? 0, note: `${r.delivered} delivered, ${r.late} late` }))} />
               </Panel>
             ),
@@ -218,6 +219,7 @@ export default function DashboardPage() {
   };
   const tasks = <TasksPanel compact />;
   const calendar = <CalendarPanel />;
+  const noticed = <NoticedPanel />;
   /** Tasks beside the rest: they stay in view while the rest scrolls. */
   const beside = (children: ReactNode) => (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -231,6 +233,7 @@ export default function DashboardPage() {
     glass: () => (
       <>
         <div className="stats grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{parts.stats}</div>
+        {noticed}
         <div className={`${row} xl:grid-cols-2`}>{parts.deliveries}{parts.value}</div>
         <div className={`${row} lg:grid-cols-3`}>{parts.drivers}{parts.fleet}{parts.waiting}</div>
         <div className={`${row} lg:grid-cols-2`}>{parts.stock}{parts.activity}</div>
@@ -239,6 +242,7 @@ export default function DashboardPage() {
     clean: () => (
       <>
         <div className="stats grid grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">{parts.stats}</div>
+        {noticed}
         {parts.value}
         <div className={`${row} lg:grid-cols-2`}>{parts.deliveries}{parts.stock}</div>
         <div className={`${row} lg:grid-cols-3`}>{parts.drivers}{parts.fleet}{parts.waiting}</div>
@@ -249,7 +253,7 @@ export default function DashboardPage() {
       <>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.6fr)]">
           <div className="stats grid grid-cols-2 gap-4 lg:grid-cols-1">{parts.stats}</div>
-          <div className={`${row} content-start`}>{parts.value}{parts.deliveries}</div>
+          <div className={`${row} content-start`}>{noticed}{parts.value}{parts.deliveries}</div>
         </div>
         <div className={`${row} items-start lg:grid-cols-3`}>{tasks}{calendar}{parts.activity}</div>
         <div className={`${row} lg:grid-cols-2`}>{parts.stock}{parts.fleet}</div>
@@ -260,7 +264,7 @@ export default function DashboardPage() {
       <>
         <div className="stats grid grid-cols-2 gap-4 xl:grid-cols-4">{parts.stats}</div>
         <div className="gap-4 md:columns-2 2xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
-          {[parts.deliveries, tasks, parts.fleet, parts.value, calendar, parts.stock, parts.waiting, parts.drivers, parts.activity].map((x, i) => x && <div key={i}>{x}</div>)}
+          {[noticed, parts.deliveries, tasks, parts.fleet, parts.value, calendar, parts.stock, parts.waiting, parts.drivers, parts.activity].map((x, i) => x && <div key={i}>{x}</div>)}
         </div>
       </>
     ),
@@ -268,7 +272,7 @@ export default function DashboardPage() {
       <>
         <div className="stats grid grid-cols-2 gap-2 xl:grid-cols-4">{parts.stats}</div>
         <div className="grid items-start gap-2 [&>*]:min-w-0 lg:grid-cols-2 2xl:grid-cols-4">
-          <div className="space-y-2">{tasks}{parts.waiting}</div>
+          <div className="space-y-2">{noticed}{tasks}{parts.waiting}</div>
           <div className="space-y-2">{parts.deliveries}{parts.fleet}</div>
           <div className="space-y-2">{parts.value}{parts.stock}{parts.drivers}</div>
           <div className="space-y-2">{calendar}{parts.activity}</div>

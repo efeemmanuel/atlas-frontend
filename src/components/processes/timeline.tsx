@@ -63,7 +63,7 @@ export function PlanTimeline({ rows }: { rows: PlanRow[] }) {
                 </Link>
               </li>
             ))}
-            {!seen.length && <li className="py-10 text-center text-sm text-muted">No plans in these weeks.</li>}
+            {!seen.length && <li className="py-10 text-center text-sm text-muted">No processes in these weeks.</li>}
           </ul>
         </div>
       </div>
