@@ -20,7 +20,7 @@ export interface Handover {
   branchId: string;
   status: (typeof STATUSES)[number];
   round: number;
-  lines: { key: string; lineNumber: number; productId: string; agreed?: number }[];
+  lines: { key: string; lineNumber: number; productId: string | null; description?: string | null; agreed?: number }[];
   payload: Partial<CreateProduction> | null;
   makerId: string;
   checkerId: string | null;

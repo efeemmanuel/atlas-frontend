@@ -13,6 +13,10 @@ export interface Plan {
   features: string[] | null;
   /** null = every theme */
   themes: string[] | null;
+  /** null = every 3D pack */
+  scenePacks: string[] | null;
+  /** What it asks for things it doesn't include: 'theme:tower', 'scene:night', 'feature:costs'. */
+  addOns: Record<string, number>;
   /** null = no limit */
   maxUsers: number | null; maxBranches: number | null;
   status: 'active' | 'retired'; tenants: number;
@@ -29,26 +33,45 @@ export interface Setup {
   /** Left over from when a pack changed for new businesses only: what this one keeps. Not set by hand. */
   features: Record<string, boolean>;
   /** What is here wins over the plan; null = no limit. */
-  limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number; themes?: string[] | null };
+  limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number; themes?: string[] | null; scenePacks?: string[] | null; /** On top of the plan, at its price. */ extras?: string[] };
 }
 export interface Resolved { key: string; name: string; on: boolean; why: 'pack' | 'added' | 'needed' | 'removed' | 'plan' | 'needs' | 'none' }
 export interface TenantDetail extends Tenant {
   owner: { fullName: string; email: string; phone: string | null } | null;
   setup: Setup;
+  /** Extras whose price here is not the plan's any more. */
+  extraPrices: Record<string, number>;
   features: Resolved[];
   use: { maxUsers: number | null; maxBranches: number | null; users: number; branches: number };
-  month: { orders: number; shipments: number };
 }
+
+/** How one business is doing in a period, against the same length of time before it. */
+export interface Insights {
+  period: { from: string; to: string }; interval: 'day' | 'week'; currency: string;
+  now: Figures; before: Figures;
+  trend: (Figures & { date: string })[];
+  people: { joined: number; invited: number; activeWeek: number; active: number; activeBefore: number };
+  busiest: { id: string; fullName: string; actions: number; last: string }[];
+  branches: { id: string; name: string; orders: number; value: number; delivered: number; onTime: number; late: number }[];
+  orderStatus: { status: string; count: number }[];
+  shipmentStatus: { status: string; count: number }[];
+  fleet: { vehicles: number; drivers: number; onTheRoad: number };
+  /** total null = it only shows things, so its use can't be counted. */
+  features: { key: string; name: string; total: number | null; added: number | null; last: string | null }[];
+  health: { score: number | null; checks: { key: string; name: string; mark: 'good' | 'watch' | 'bad'; text: string }[] };
+}
+export interface Figures { orders: number; orderValue: number; delivered: number; onTime: number; late: number; costs: number }
 
 export const priceOf = (p: { price: number | null; currency: string | null; period: string | null }) =>
   p.price === null || !p.currency ? '' : p.price === 0 ? 'Free' : `${exactMoney(p.price, p.currency)} a ${p.period === 'yearly' ? 'year' : 'month'}`;
 export const businesses = (n: number) => `${n} ${n === 1 ? 'business' : 'businesses'}`;
 
-/** Loads one address, and again on reload(). */
-export function useGet<T>(path: string) {
+/** Loads one address, and again on reload(). null: nothing to load. */
+export function useGet<T>(path: string | null) {
   const [got, setGot] = useState<{ path: string; data?: T; error: string }>();
   const [n, setN] = useState(0);
   useEffect(() => {
+    if (path === null) return;
     let current = true;
     api<T>(path).then((data) => current && setGot({ path, data, error: '' }), (e) => current && setGot({ path, error: e.message }));
     return () => {
@@ -56,7 +79,7 @@ export function useGet<T>(path: string) {
     };
   }, [path, n]);
   const mine = got?.path === path ? got : undefined;
-  return { data: mine?.data, error: mine?.error ?? '', loading: !mine, reload: useCallback(() => setN((x) => x + 1), []), set: (data: T) => setGot({ path, data, error: '' }) };
+  return { data: mine?.data, error: mine?.error ?? '', loading: !mine, reload: useCallback(() => setN((x) => x + 1), []), set: (data: T) => path !== null && setGot({ path, data, error: '' }) };
 }
 
 /** Packs, plans and features together, for the forms that choose between them. */

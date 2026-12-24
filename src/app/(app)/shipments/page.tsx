@@ -99,7 +99,7 @@ export default function ShipmentsPage() {
           rowKey={(x) => x.id}
           rowHref={(x) => `/shipments/${x.id}`}
           columns={[
-            { key: 'number', header: 'Shipment', cell: (x) => <><span className="font-medium">{x.number}</span><span className="block text-xs text-muted">{x.orderId ? (orders[x.orderId]?.number ?? 'Order') : 'Transfer'}</span></> },
+            { key: 'number', header: 'Shipment', cell: (x) => <><span className="font-medium">{x.number}</span><span className="block text-xs text-muted">{x.orderId ? (orders[x.orderId]?.number ?? 'Order') : x.sourceType === 'direct' ? 'Delivery' : 'Transfer'}</span></> },
             { key: 'to', header: 'Going to', cell: (x) => <>{x.receiverName ?? '—'}<span className="block max-w-56 truncate text-xs text-muted">{x.destinationAddress ? addressLine(x.destinationAddress) : x.destinationLocationId && locations[x.destinationLocationId]?.name}</span></> },
             { key: 'by', header: 'Carried by', cell: (x) => {
               const name = x.providerName ?? (x.driverId ? drivers[x.driverId]?.fullName : null);

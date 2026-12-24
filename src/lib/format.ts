@@ -12,6 +12,10 @@ export function num(n: number) {
 export function when(t: string, timeZone?: string) {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(t));
 }
+/** "14:20" */
+export function clock(t: string, timeZone?: string) {
+  return new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone }).format(new Date(t));
+}
 /** A plain date from the API (YYYY-MM-DD), which has no timezone. */
 export function day(d: string) {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));

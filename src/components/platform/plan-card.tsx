@@ -1,7 +1,7 @@
 /** A plan as a card: its price, limits and what it allows. */
-import { Building2, Layers, Palette, Users } from 'lucide-react';
+import { Box, Building2, Layers, Palette, PlusCircle, Users } from 'lucide-react';
 import { ReactNode } from 'react';
-import { THEMES } from '@/lib/appearance';
+import { SCENE_PACKS, THEMES } from '@/lib/appearance';
 import { exactMoney, num } from '@/lib/format';
 import { businesses, Feature, Plan } from './types';
 
@@ -12,6 +12,8 @@ export function PlanCard({ plan, features, menu }: { plan: Omit<Plan, 'id' | 'te
     [Building2, upTo(plan.maxBranches, 'branch', 'branches')],
     [Layers, plan.features ? `${plan.features.length} of ${features.length} features` : 'Every feature'],
     [Palette, plan.themes ? THEMES.filter((t) => plan.themes!.includes(t.key)).map((t) => t.name).join(', ') || 'No theme yet' : 'Every theme'],
+    [Box, plan.scenePacks ? `3D: ${SCENE_PACKS.filter((t) => plan.scenePacks!.includes(t.key)).map((t) => t.name).join(', ') || 'none yet'}` : 'Every 3D pack'],
+    ...(Object.keys(plan.addOns).length ? [[PlusCircle, `${Object.keys(plan.addOns).length} paid ${Object.keys(plan.addOns).length === 1 ? 'extra' : 'extras'} on offer`] as const] : []),
   ] as const;
   return (
     <article aria-label={plan.name} className={`panel rise relative flex flex-col p-5 ${plan.status === 'retired' ? 'opacity-70' : ''}`}>

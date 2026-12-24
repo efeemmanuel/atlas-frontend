@@ -38,9 +38,14 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   This keeps every screen right in all five themes (glass, clean, midnight, command, tower), light and dark,
   with each business's own brand colour.
 - Themes are chosen by the business admin (Appearance page); light/dark by each user.
+- A theme is a whole layout, not only colours. `components/frame.tsx` draws the menu and top (glass: side, clean: top, midnight: two-step, command: dock, tower: rail);
+  the "layouts" part of `globals.css` arranges the shared parts (`.stats`, `.panel-head`, `.dt`, `.record-…`); the dashboard has an arrangement per theme. Screens themselves never ask which theme it is.
+  Anything sticky sits under `top-[var(--top)]`; a bar at the bottom sits above `var(--foot)`. Lists show as a table or as tiles (`lib/list-view.ts`).
 - 3D and animation are optional per business: use `<Model>` / scenes from `src/components/three/lazy`,
   pass `show3d={s.branding.show3d}` and `motion={s.motion}`. With 3D off they show flat icons.
   3D is drawn in code; never copy other people's artwork.
+- A business picks a 3D pack (`SCENE_PACKS`; drawn in `components/three/packs.tsx`, City yard in `scenes.tsx`). `<Model>` and `<YardScene>` follow it by themselves. A new pack or theme is also added to the API's `settings/extras.ts`.
+- Plans decide features, themes and 3D packs, and price what they leave out (`addOns`). A business's `limits.extras` go on its invoices by themselves.
 - Consistent UX: one primary button per area; destructive actions use `Confirm`; lists use `DataTable`
   with loading and empty states; records open as pages (see below);
   pop-ups (`Dialog`, `Confirm`) stay for what fits in one: confirming, a short form, a quick choice or question;
@@ -58,6 +63,10 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.
   Pages without a sign-in use `PublicMap`. `/t/<token>` is the customer's tracking page: first name of the driver only, never prices, addresses or other customers.
+- Processes (`src/components/processes`): a business writes its own steps, somebody else approves them, and a job follows the version it started with. Steps move by themselves when the
+  linked order, shipment, receipt… moves. `/r/<token>` is the customer's view of a job: only the steps marked for them.
+- `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
+  One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
 

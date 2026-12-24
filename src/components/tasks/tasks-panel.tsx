@@ -147,7 +147,7 @@ export function TasksPanel({ compact = false }: { compact?: boolean }) {
         </div>
       }
     >
-      <Toolbar search={<SearchBox value={f.q} onChange={(q) => set({ q })} placeholder="Search title, number or record" />}>
+      <Toolbar tiles={false} search={<SearchBox value={f.q} onChange={(q) => set({ q })} placeholder="Search title, number or record" />}>
         <FilterButton count={tags.length} onClick={() => setPanel(true)} />
         {view === 'list' && !compact && <SortMenu value={sort} onChange={setSort} options={SORTS} />}
       </Toolbar>

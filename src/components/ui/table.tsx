@@ -1,12 +1,14 @@
 /**
  * Data table: one look for every list; empty and loading states are built in.
  * rowHref: a row is a link to its page (Ctrl-click opens a new tab). onRowClick: a row opens a quick look.
+ * On wide screens a list whose rows open something can also show as tiles (lib/list-view.ts); on phones every row is a card.
  */
 'use client';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ReactNode } from 'react';
+import { useListView } from '@/lib/list-view';
 import { EmptyState, Skeleton } from './feedback';
 
 export interface Column<T> {
@@ -23,6 +25,7 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
     ? (r: T, e: { ctrlKey: boolean; metaKey: boolean }) => (e.ctrlKey || e.metaKey ? window.open(rowHref(r), '_blank') : router.push(rowHref(r)))
     : onRowClick;
   // On phones each row is a card: the first column is its title, a status-like last column sits top right.
+  const tiles = useListView() === 'tiles' && !!open;
   const [first, ...rest] = columns;
   // Many columns on a laptop: the middle text ones wait for wide screens (phones show all, as cards).
   const minor = (c: Column<T>, i: number) => columns.length > 5 && i >= 3 && c.align !== 'right' && !/status/i.test(c.key) && i < columns.length - 1;
@@ -32,8 +35,8 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
   return (
     <div>
       {/* Wide screens: a quiet table. */}
-      <div className="thin-scroll hidden overflow-x-auto md:block">
-        <table className="w-full text-sm">
+      {!tiles && <div className="thin-scroll hidden overflow-x-auto md:block">
+        <table className="dt w-full text-sm">
           <thead>
             <tr className="text-left text-[11px] font-medium uppercase tracking-wider text-muted">
               {columns.map((c, i) => (
@@ -70,10 +73,10 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
               ))}
           </tbody>
         </table>
-      </div>
+      </div>}
 
-      {/* Phones: cards, no sideways scrolling. */}
-      <ul className="divide-y divide-line/60 md:hidden">
+      {/* Phones and the tiles view: cards, no sideways scrolling. */}
+      <ul className={`divide-y divide-line/60 ${tiles ? (rows?.length || loading ? 'tiles' : 'md:hidden') : 'md:hidden'}`}>
         {loading && Array.from({ length: 4 }).map((_, i) => <li key={i} className="space-y-2 p-4"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-3/4" /></li>)}
         {!loading &&
           rows?.map((r) => {
@@ -88,7 +91,7 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
                     {body.map((c) => (
                       <div key={c.key} className="min-w-0">
                         <dt className="text-muted">{c.header}</dt>
-                        <dd className="truncate text-fg/90">{c.cell(r)}</dd>
+                        <dd className="tile-value truncate text-fg/90">{c.cell(r)}</dd>
                       </div>
                     ))}
                   </dl>

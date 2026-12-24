@@ -1,6 +1,6 @@
 /** The bell in the top bar: how many things wait, the newest ones, and a shake and a chime when one comes in. */
 'use client';
-import { Bell as BellIcon, LifeBuoy, TriangleAlert, Wallet } from 'lucide-react';
+import { Bell as BellIcon, LifeBuoy, ListChecks, TriangleAlert, Wallet, Workflow } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Menu, Switch } from '@/components/ui';
@@ -9,7 +9,7 @@ import { ago, exactMoney } from '@/lib/format';
 import { chime, readySound, useSound } from './sound';
 import { onAlertsChanged } from './types';
 
-export interface BellItem { id: string; kind: 'alert' | 'support' | 'bill'; title: string; detail: string; urgent: boolean; at: string; href: string }
+export interface BellItem { id: string; kind: 'alert' | 'support' | 'bill' | 'process' | 'job'; title: string; detail: string; urgent: boolean; at: string; href: string }
 export interface Feed { count: number; items: BellItem[] }
 
 const RUNG = 'atlas.rung';
@@ -66,7 +66,7 @@ export function Bell({ load, allHref, motion }: { /** Keep this outside the comp
         </div>
         <ul className="max-h-[min(24rem,60vh)] overflow-y-auto">
           {feed?.items.map((i) => {
-            const Icon = { support: LifeBuoy, bill: Wallet, alert: TriangleAlert }[i.kind];
+            const Icon = { support: LifeBuoy, bill: Wallet, alert: TriangleAlert, process: ListChecks, job: Workflow }[i.kind];
             return (
               <li key={i.id}>
                 <Link href={i.href} className="flex gap-3 rounded-ctl px-3 py-2.5 outline-none hover:bg-surface-2 focus-visible:bg-surface-2">
@@ -93,7 +93,7 @@ export function Bell({ load, allHref, motion }: { /** Keep this outside the comp
 /** A business's own feed. */
 export const businessFeed = async (): Promise<Feed> => {
   const r = await api<{ count: number; items: { id: string; kind: BellItem['kind']; title: string; detail: string; severity: string; at: string }[] }>('/notifications');
-  return { count: r.count, items: r.items.map((i) => ({ ...i, urgent: i.severity === 'critical', href: { support: `/support/${i.id}`, bill: `/billing/${i.id}`, alert: `/notifications?open=${i.id}` }[i.kind] })) };
+  return { count: r.count, items: r.items.map((i) => ({ ...i, urgent: i.severity === 'critical', href: { support: `/support/${i.id}`, bill: `/billing/${i.id}`, alert: `/notifications?open=${i.id}`, process: `/processes/${i.id}`, job: `/jobs/${i.id}` }[i.kind] })) };
 };
 
 /** For the people who run Atlas: requests waiting for an answer, and businesses that say they paid. Only what they may see. */

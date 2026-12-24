@@ -17,10 +17,10 @@ interface Row {
   value?: string;
 }
 
-export function RelatedList<T extends { id: string }>({ title, path, filters, empty, row }: { title: string; path: string; filters: Record<string, string>; empty: string; row: (r: T) => Row }) {
+export function RelatedList<T extends { id: string }>({ title, action, path, filters, empty, row }: { title: string; action?: ReactNode; path: string; filters: Record<string, string>; empty: string; row: (r: T) => Row }) {
   const list = useList<T>(path, filters, 5);
   return (
-    <Panel title={title} pad={false} action={list.total > 0 && <span className="text-xs text-muted">{list.total} in total</span>}>
+    <Panel title={title} pad={false} action={action || (list.total > 0 && <span className="text-xs text-muted">{list.total} in total</span>)}>
       {list.error && <div className="px-5 pb-5"><Notice>{list.error}</Notice></div>}
       {list.loading && <div className="space-y-3 px-5 pb-5"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>}
       {list.rows?.length === 0 && <p className="px-5 pb-5 text-sm text-muted">{empty}</p>}

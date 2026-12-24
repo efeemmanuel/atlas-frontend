@@ -36,7 +36,7 @@ const STATUS_TONE: Record<string, Tone> = {
   critical: 'bad', warning: 'warn', info: 'info',
   acknowledged: 'info', closed: 'neutral', opened: 'warn', resolved: 'ok',
   review: 'warn', saved: 'ok', unreadable: 'bad', discarded: 'neutral',
-  valid: 'info', invalid: 'bad', done: 'ok', skipped: 'neutral',
+  valid: 'info', invalid: 'bad', done: 'ok', skipped: 'neutral', running: 'brand', problem: 'bad', checking: 'warn',
 };
 
 /** The text colour of a status, for dots and lines that match its Badge. */
@@ -91,7 +91,7 @@ export function Toaster({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       {/* On the left, and higher on small screens, so it never covers the buttons at the bottom of a drawer. */}
-      <div aria-live="polite" className="pointer-events-none fixed bottom-24 left-4 lg:bottom-4 z-[60] flex w-80 flex-col gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-[calc(6rem+var(--foot,0px))] left-4 lg:bottom-[calc(1rem+var(--foot,0px))] z-[60] flex w-80 flex-col gap-2">
         {items.map((t) => {
           const I = ICON[t.tone];
           return (

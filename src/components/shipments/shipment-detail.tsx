@@ -3,6 +3,7 @@
 import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ShipmentCosts } from '@/components/costs/shipment-costs';
+import { RelatedJobs } from '@/components/processes/job-parts';
 import { RelatedHandovers } from '@/components/handovers/related-handovers';
 import { StartHandover } from '@/components/handovers/start-handover';
 import { period } from '@/components/orders/types';
@@ -12,10 +13,11 @@ import { addressLine, num, when, words } from '@/lib/format';
 import { useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { CustomerUpdates } from './customer-updates';
+import { DeliveryForm } from './delivery-form';
 import { Proof } from './proof';
 import { Action, actionsFor, ActionDialog, LABELS } from './shipment-actions';
 import { ShipmentForm } from './shipment-form';
-import { FullShipment, ShipmentReason } from './types';
+import { FullShipment, ShipmentLine, ShipmentReason } from './types';
 
 type Named = { id: string; name: string; unitCode?: string };
 
@@ -40,7 +42,11 @@ export function ShipmentDetail({ id }: { id: string }) {
   const drivers = useRecords<{ id: string; fullName: string; phone: string }>('/drivers', s.can('drivers.view') ? [x?.driverId] : []);
   const vehicles = useRecords<{ id: string; registrationNumber: string }>('/vehicles', s.can('vehicles.view') ? [x?.vehicleId] : []);
   const driver = x?.driverId ? drivers[x.driverId] : null;
-  const nameOf = (productId: string, lineNumber: number) => products[productId]?.name ?? `Line ${lineNumber}`;
+  const customers = useRecords<Named>('/partners', s.moduleOn('customers') && s.can('partners.view') ? [x?.customerPartnerId] : []);
+  const customer = x?.customerPartnerId ? customers[x.customerPartnerId] : null;
+  const direct = x?.sourceType === 'direct';
+  const nameOf = (l: ShipmentLine) => (l.productId && products[l.productId]?.name) || l.description || `Line ${l.lineNumber}`;
+  const unitOf = (l: ShipmentLine) => (l.productId && products[l.productId]?.unitCode) || '';
 
   const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record') };
   // Where two people must count the load, dispatching becomes a handover, which has its own permission.
@@ -49,9 +55,10 @@ export function ShipmentDetail({ id }: { id: string }) {
   const steps = x ? actionsFor(x, can) : { main: undefined, more: [] };
   const main = counts && steps.main === 'dispatch' ? undefined : steps.main;
   const more = steps.more;
-  const rows = (x?.lines ?? []).map((l) => ({ id: l.id, label: nameOf(l.productId, l.lineNumber), unit: products[l.productId]?.unitCode ?? '', expected: l.quantityLoaded ?? l.quantityPlanned }));
+  const rows = (x?.lines ?? []).map((l) => ({ id: l.id, label: nameOf(l), unit: unitOf(l), expected: l.quantityLoaded ?? l.quantityPlanned }));
   const delay = reasons.find((r) => r.id === x?.delayReasonId)?.name;
 
+  if (x && editing && direct) return <DeliveryForm delivery={x} customer={customer?.name} onClose={() => setEditing(false)} onSaved={(saved) => { setShipment(saved); setEditing(false); }} />;
   if (x && editing) return <ShipmentForm shipment={x} onClose={() => setEditing(false)} onSaved={(saved) => { setShipment(saved); setEditing(false); }} />;
   return (
     <>
@@ -68,7 +75,7 @@ export function ShipmentDetail({ id }: { id: string }) {
                 {more.map((a) => <MenuItem key={a} danger={a === 'cancel' || a === 'fail'} onClick={() => setAction(a)}>{LABELS[a]}</MenuItem>)}
               </Menu>
             )}
-            {x?.status === 'draft' && s.can('shipments.manage') && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
+            {x && (x.status === 'draft' || (direct && ['assigned', 'ready'].includes(x.status))) && s.can('shipments.manage') && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
             {countsLoad && <Button onClick={() => setAction('dispatch')}>Count the load</Button>}
             {main && <Button onClick={() => setAction(main)}>{LABELS[main]}</Button>}
           </>
@@ -85,7 +92,9 @@ export function ShipmentDetail({ id }: { id: string }) {
             {(x.late || x.onTime === false) && (x.delayReasonId ? <Notice tone="warn" title={`Late: ${delay ?? 'reason recorded'}`}>{x.delayNote}</Notice> : <Notice tone="warn">This shipment is late and has no reason yet.</Notice>)}
             <Panel title="Details">
               <Facts>
-                <Fact label={x.orderId ? 'Order' : 'Transfer'}>{x.transferId ? (transfers[x.transferId] ? <TextLink href={`/transfers/${x.transferId}`}>{transfers[x.transferId]!.number}</TextLink> : 'Stock transfer') : !x.orderId ? '—' : orders[x.orderId] ? <TextLink href={`/orders/${x.orderId}`}>{orders[x.orderId]!.number}</TextLink> : '—'}</Fact>
+                {direct && customer && <Fact label="Customer"><TextLink href={`/customers/${customer.id}`}>{customer.name}</TextLink></Fact>}
+                {direct && x.pickupAddress && <Fact label="Pick up from">{addressLine(x.pickupAddress)}</Fact>}
+                {!direct && <Fact label={x.orderId ? 'Order' : 'Transfer'}>{x.transferId ? (transfers[x.transferId] ? <TextLink href={`/transfers/${x.transferId}`}>{transfers[x.transferId]!.number}</TextLink> : 'Stock transfer') : !x.orderId ? '—' : orders[x.orderId] ? <TextLink href={`/orders/${x.orderId}`}>{orders[x.orderId]!.number}</TextLink> : '—'}</Fact>}
                 <Fact label="Expected delivery">{period(x)}</Fact>
                 {seesPlaces && x.originLocationId && <Fact label="Leaves from">{locations[x.originLocationId]?.name ?? '—'}</Fact>}
                 <Fact label="Going to">{x.destinationAddress ? addressLine(x.destinationAddress) : ((x.destinationLocationId && locations[x.destinationLocationId]?.name) || '—')}</Fact>
@@ -102,20 +111,21 @@ export function ShipmentDetail({ id }: { id: string }) {
                 {x.note && <Fact label="Note">{x.note}</Fact>}
               </Facts>
             </Panel>
-            <Panel title="Products">
+            <Panel title={direct ? 'Items' : 'Products'}>
               <ul className="divide-y divide-line text-sm">
                 {x.lines.map((l) => (
                   <li key={l.id} className="flex justify-between gap-3 py-3">
                     <span className="min-w-0 text-fg">
-                      {nameOf(l.productId, l.lineNumber)}
+                      {nameOf(l)}
                       {l.quantityLoaded != null && <span className="block text-xs text-muted">{num(l.quantityLoaded)} loaded{l.quantityDelivered != null && ` · ${num(l.quantityDelivered)} delivered`}</span>}
                     </span>
-                    <span className="shrink-0 tabular-nums text-fg">{num(l.quantityPlanned)} {products[l.productId]?.unitCode}</span>
+                    <span className="shrink-0 tabular-nums text-fg">{num(l.quantityPlanned)} {unitOf(l)}</span>
                   </li>
                 ))}
               </ul>
             </Panel>
-            {x.sourceType === 'order' && x.status !== 'cancelled' && <CustomerUpdates key={`told-${x.status}`} shipmentId={x.id} number={x.number} status={x.status} />}
+            {x.sourceType !== 'transfer' && x.status !== 'cancelled' && <CustomerUpdates key={`told-${x.status}`} shipmentId={x.id} number={x.number} status={x.status} />}
+            <RelatedJobs type="shipment" id={x.id} label={x.number} ended={['delivered', 'cancelled'].includes(x.status)} />
             {counts && x.status !== 'draft' && <RelatedHandovers sourceId={x.id} />}
             {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={s.can('pod.correct')} />}
             {s.moduleOn('costs') && s.can('costs.view') && <ShipmentCosts shipmentId={x.id} branchId={x.branchId} cancelled={x.status === 'cancelled'} />}

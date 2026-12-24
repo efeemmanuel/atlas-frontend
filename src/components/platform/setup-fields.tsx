@@ -4,17 +4,19 @@
  */
 'use client';
 import { useEffect, useState } from 'react';
+import { SceneTicks } from '@/components/three/scene-choice';
 import { ThemeTicks } from '@/components/theme-choice';
 import { Button, FormSection, Input, Notice, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
-import { THEMES } from '@/lib/appearance';
+import { SCENE_PACKS, THEMES } from '@/lib/appearance';
 import { useDebounced } from '@/lib/records';
+import { ExtraTicks } from './extras';
 import { PackCard } from './pack-card';
 import { Catalog, Plan, priceOf, Resolved, Setup } from './types';
 
 /** The features a setup gives, kept up to date. The last answer stays while the next one loads. */
 export function usePreview(setup: Setup) {
-  const body = useDebounced(JSON.stringify({ packIds: setup.packIds, planId: setup.planId, features: setup.features }), 150);
+  const body = useDebounced(JSON.stringify({ packIds: setup.packIds, planId: setup.planId, features: setup.features, limits: { extras: setup.limits.extras ?? [] } }), 150);
   const [features, setFeatures] = useState<Resolved[]>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -46,18 +48,27 @@ export function SetupSummary({ features, setup, catalog }: { features?: Resolved
   );
 }
 
-export function SetupFields({ value, onChange, catalog, had }: {
+export function SetupFields({ value, onChange, catalog, had, prices }: {
   value: Setup;
   onChange: (s: Setup) => void;
   catalog: Catalog;
   /** What it had before this form: a retired pack or plan stays in the choices only then. */
   had?: Setup;
+  /** Prices it keeps for extras it has. */
+  prices?: Record<string, number>;
 }) {
   const set = (c: Partial<Setup>) => onChange({ ...value, ...c });
   const packs = catalog.packs.filter((p) => p.status === 'active' || had?.packIds.includes(p.id));
   const plans = catalog.plans.filter((p) => p.status === 'active' || had?.planId === p.id);
   const plan = plans.find((p) => p.id === value.planId);
   const toggle = (id: string) => set({ packIds: value.packIds.includes(id) ? value.packIds.filter((x) => x !== id) : [...value.packIds, id] });
+  // Another plan has its own list of extras: what it doesn't offer goes.
+  const changePlan = (planId: string | null) => {
+    const offered = plans.find((p) => p.id === planId)?.addOns ?? {};
+    const { extras = [], ...limits } = value.limits;
+    const kept = extras.filter((k) => k in offered || (planId === had?.planId && had?.limits.extras?.includes(k)));
+    set({ planId, limits: kept.length ? { ...limits, extras: kept } : limits });
+  };
   const own = catalog.features.filter((f) => f.key in value.features);
 
   return (
@@ -74,9 +85,9 @@ export function SetupFields({ value, onChange, catalog, had }: {
         )}
       </FormSection>
 
-      <FormSection title="Plan" hint="The price, the limits, and which features and themes may be used.">
+      <FormSection title="Plan" hint="The price, the limits, and which features, themes and 3D packs may be used.">
         {plans.length ? (
-          <Select label="Plan" value={value.planId ?? ''} onChange={(e) => set({ planId: e.target.value || null })} help={plan ? plan.description : 'Without a plan there is no price and no limit.'}>
+          <Select label="Plan" value={value.planId ?? ''} onChange={(e) => changePlan(e.target.value || null)} help={plan ? plan.description : 'Without a plan there is no price and no limit.'}>
             <option value="">No plan</option>
             {plans.map((p) => <option key={p.id} value={p.id}>{p.name} ({priceOf(p)}){p.status === 'retired' ? ', retired' : ''}</option>)}
           </Select>
@@ -86,8 +97,10 @@ export function SetupFields({ value, onChange, catalog, had }: {
           <Limit label="Branches" name="maxBranches" value={value} plan={plan} onChange={onChange} />
           {plan && <Input label={`Own price (${plan.currency})`} type="number" min={0} step="0.01" inputMode="decimal" placeholder={`${plan.price}`} help="Leave empty for the plan's price." value={value.limits.price ?? ''} onChange={(e) => set({ limits: { ...value.limits, price: e.target.value === '' ? undefined : Number(e.target.value) } })} />}
         </div>
-        <OwnThemes value={value} plan={plan} onChange={onChange} />
+        <OwnLooks what="themes" value={value} plan={plan} onChange={onChange} />
+        <OwnLooks what="scenePacks" value={value} plan={plan} onChange={onChange} />
       </FormSection>
+      {plan && <ExtraTicks value={value} onChange={onChange} plan={plan} catalog={catalog} had={had?.planId === plan.id ? had.limits.extras : undefined} prices={had?.planId === plan.id ? prices : undefined} />}
     </>
   );
 }
@@ -110,20 +123,26 @@ function Limit({ label, name, value, plan, onChange }: { label: string; name: 'm
   );
 }
 
-/** The themes of its plan, or a choice of its own (a premium one as an extra, for example). */
-function OwnThemes({ value, plan, onChange }: { value: Setup; plan?: Plan; onChange: (s: Setup) => void }) {
-  const own = value.limits.themes;
-  const put = (themes: string[] | null | undefined) => onChange({ ...value, limits: { ...value.limits, themes } });
-  const planned = THEMES.filter((t) => !plan?.themes || plan.themes.includes(t.key));
+const LOOKS = {
+  themes: { label: 'Themes', every: 'Every theme', all: THEMES, Ticks: ThemeTicks },
+  scenePacks: { label: '3D packs', every: 'Every 3D pack', all: SCENE_PACKS, Ticks: SceneTicks },
+};
+/** The themes or 3D packs of its plan, or a choice of its own at no extra price. */
+function OwnLooks({ what, value, plan, onChange }: { what: keyof typeof LOOKS; value: Setup; plan?: Plan; onChange: (s: Setup) => void }) {
+  const { label, every, all, Ticks } = LOOKS[what];
+  const own = value.limits[what];
+  const put = (v: string[] | null | undefined) => onChange({ ...value, limits: { ...value.limits, [what]: v } });
+  const inPlan = plan?.[what];
+  const planned = all.filter((t) => !inPlan || inPlan.includes(t.key));
   const kind = own === undefined ? 'plan' : own === null ? 'all' : 'own';
   return (
     <div className="space-y-4">
-      <Select label="Themes" value={kind} onChange={(e) => put(e.target.value === 'plan' ? undefined : e.target.value === 'all' ? null : planned.map((t) => t.key))} help={kind === 'plan' && plan?.themes ? planned.map((t) => t.name).join(', ') : undefined}>
-        <option value="plan">{plan?.themes ? `As in the plan (${planned.length} of ${THEMES.length})` : 'Every theme'}</option>
-        {plan?.themes && <option value="all">Every theme</option>}
-        <option value="own">Own choice</option>
+      <Select label={label} value={kind} onChange={(e) => put(e.target.value === 'plan' ? undefined : e.target.value === 'all' ? null : planned.map((t) => t.key))} help={kind === 'plan' && inPlan ? planned.map((t) => t.name).join(', ') : undefined}>
+        <option value="plan">{inPlan ? `As in the plan (${planned.length} of ${all.length})` : every}</option>
+        {inPlan && <option value="all">{every}</option>}
+        <option value="own">Own choice, at no extra price</option>
       </Select>
-      {own && <ThemeTicks value={own} onChange={put} />}
+      {own && <Ticks value={own} onChange={put} />}
     </div>
   );
 }

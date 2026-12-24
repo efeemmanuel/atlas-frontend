@@ -230,7 +230,7 @@ function CommandCenter() {
   );
 
   return (
-    <div className={`flex flex-col gap-3 ${full ? 'page-bg fixed inset-0 z-[35] p-3' : wide ? 'h-[calc(100dvh-var(--bar)-112px)] min-h-[560px]' : ''} ${full && !wide ? 'overflow-y-auto' : ''}`}>
+    <div className={`flex flex-col gap-3 ${full ? 'page-bg fixed inset-0 z-[35] p-3' : wide ? 'h-[calc(100dvh-var(--bar)-var(--chrome))] min-h-[560px]' : ''} ${full && !wide ? 'overflow-y-auto' : ''}`}>
       {toolbar}
       {replaying && replay.bar(() => setReplaying(false))}
       {fleet.error && !fleet.data && <Notice>{fleet.error}</Notice>}

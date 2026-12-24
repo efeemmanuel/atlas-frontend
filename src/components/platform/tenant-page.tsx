@@ -3,29 +3,37 @@
 import { LogIn, SlidersHorizontal } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Badge, Button, Confirm, Fact, Facts, FormDialog, Notice, Panel, RecordPage, StatCard, StatStrip, Tabs, Textarea, TextLink, useToast, useUrlFilters } from '@/components/ui';
+import { Button, Confirm, FormDialog, Notice, RecordPage, Tabs, Textarea, useToast, useUrlFilters } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ago, num, when } from '@/lib/format';
+import { PeriodPicker, periodFor } from '@/components/period';
+import { ago, day } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { ActivityList } from './activity-list';
 import { enterBusiness } from './inside-bar';
 import { usePlatform } from './session';
-import { PackDots, StateBadge } from './tenant-bits';
+import { StateBadge, TenantMark } from './tenant-bits';
 import { TenantBilling } from './tenant-billing';
+import { TenantOverview, TenantRoom, TenantSide } from './tenant-overview';
 import { TenantPeople } from './tenant-people';
-import { priceOf, TenantDetail, useGet } from './types';
+import { Insights, TenantDetail, useGet } from './types';
 
 const BACK = { href: '/platform/tenants', label: 'Businesses' };
-type Tab = 'about' | 'people' | 'billing' | 'activity';
+type Tab = 'overview' | 'people' | 'billing' | 'activity';
 
 export function TenantPage({ id }: { id: string }) {
   const router = useRouter();
   const { can } = usePlatform();
   const toast = useToast();
   const { data: t, error, loading, reload, set } = useGet<TenantDetail>(`/platform/tenants/${id}`);
-  const F = useUrlFilters({ tab: 'about' });
-  const tab = (F.values.tab === 'billing' && !can('billing.view') ? 'about' : F.values.tab) as Tab;
+  const F = useUrlFilters({ tab: 'overview' });
+  const tab = (F.values.tab === 'billing' && !can('billing.view') ? 'overview' : F.values.tab) as Tab;
   const setTab = (t: Tab) => F.set({ tab: t });
+  const analytics = can('businesses.analytics');
+  const [period, setPeriod] = useState(() => periodFor('30'));
+  const insights = useGet<Insights>(analytics ? `/platform/tenants/${id}/insights?from=${period.from}&to=${period.to}` : null);
+  // The last figures stay while the next period loads.
+  const [shown, setShown] = useState<Insights>();
+  if (insights.data && insights.data !== shown) setShown(insights.data);
   const [asking, setAsking] = useState<'suspend' | 'reactivate' | null>(null);
   const [reason, setReason] = useState('');
   const [entering, setEntering] = useState(false);
@@ -48,16 +56,16 @@ export function TenantPage({ id }: { id: string }) {
     save.setError('');
     setAsking(a);
   };
-  const of = (n: number, max: number | null) => (max === null ? 'No limit' : `Of ${num(max)}`);
-  const full = (n: number, max: number | null) => (max !== null && n >= max ? ('warn' as const) : undefined);
 
   return (
     <>
       <RecordPage
         back={BACK}
         title={t?.name ?? 'Business'}
-        badge={t && <StateBadge state={t.state} />}
-        subtitle={t && `Joined ${when(t.createdAt)}`}
+        badge={t && <>{t.logoUrl && <TenantMark tenant={t} />}<StateBadge state={t.state} /></>}
+        subtitle={t && [`Joined ${day(t.createdAt.slice(0, 10))}`, new Intl.DisplayNames('en', { type: 'region' }).of(t.country), t.lastActive ? `last active ${ago(t.lastActive)}` : 'nobody has signed in yet'].join(' · ')}
+        wide
+        side={t && tab === 'overview' && <TenantSide tenant={t} onTab={setTab} />}
         error={error}
         loading={loading}
         actions={t && (
@@ -71,36 +79,12 @@ export function TenantPage({ id }: { id: string }) {
         {t && (
           <>
             {t.state === 'suspended' && <Notice tone="warn" title={`Suspended${t.suspendedAt ? ` ${ago(t.suspendedAt)}` : ''}`}>{t.suspendedReason && <p>“{t.suspendedReason}”</p>}<p>Nobody there can sign in.{can('businesses.enter') && ' You can still go in.'}</p></Notice>}
-            <Tabs value={tab} onChange={setTab} items={[{ value: 'about', label: 'About' }, { value: 'people', label: 'People', count: t.people }, ...(can('billing.view') ? [{ value: 'billing' as const, label: 'Billing' }] : []), ...(can('activity.view') ? [{ value: 'activity' as const, label: 'Platform activity' }] : [])]} />
-            {tab === 'about' && (
-              <>
-                <StatStrip>
-                  <StatCard label="People" value={num(t.use.users)} hint={of(t.use.users, t.use.maxUsers)} tone={full(t.use.users, t.use.maxUsers)} />
-                  <StatCard label="Branches" value={num(t.use.branches)} hint={of(t.use.branches, t.use.maxBranches)} tone={full(t.use.branches, t.use.maxBranches)} />
-                  <StatCard label="Orders" value={num(t.month.orders)} hint="This month" />
-                  <StatCard label="Shipments" value={num(t.month.shipments)} hint="This month" />
-                </StatStrip>
-                <Panel title="About">
-                  <Facts>
-                    <Fact label="Owner">{t.owner?.fullName ?? (t.people ? null : 'Not joined yet')}</Fact>
-                    <Fact label="Owner's email">{t.owner && <TextLink href={`mailto:${t.owner.email}`}>{t.owner.email}</TextLink>}</Fact>
-                    <Fact label="Owner's phone">{t.owner?.phone && <TextLink href={`tel:${t.owner.phone}`}>{t.owner.phone}</TextLink>}</Fact>
-                    <Fact label="Country">{new Intl.DisplayNames('en', { type: 'region' }).of(t.country)}</Fact>
-                    {can('support.view') && <Fact label="Support"><TextLink href={`/platform/support?tenantId=${id}`}>See its requests</TextLink></Fact>}
-                    <Fact label="Last active">{t.lastActive ? ago(t.lastActive) : 'Never'}</Fact>
-                  </Facts>
-                </Panel>
-                <Panel title="What it has">
-                  <Facts>
-                    <Fact label="Sector packs"><PackDots packs={t.packs} /></Fact>
-                    <Fact label="Plan">{t.plan ? `${t.plan}${priceOf(t) && `, ${priceOf(t)}`}` : 'No plan'}</Fact>
-                  </Facts>
-                  <ul aria-label="Features" className="mt-5 flex flex-wrap gap-1.5">
-                    {t.features.filter((f) => f.on).map((f) => <li key={f.key}><Badge dot={false}>{f.name}</Badge></li>)}
-                  </ul>
-                </Panel>
-              </>
-            )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Tabs value={tab} onChange={setTab} items={[{ value: 'overview', label: 'Overview' }, { value: 'people', label: 'People', count: t.people }, ...(can('billing.view') ? [{ value: 'billing' as const, label: 'Billing' }] : []), ...(can('activity.view') ? [{ value: 'activity' as const, label: 'Platform activity' }] : [])]} />
+              {tab === 'overview' && analytics && <PeriodPicker value={period} onChange={setPeriod} />}
+            </div>
+            {tab === 'overview' && !analytics && <TenantRoom tenant={t} />}
+            {tab === 'overview' && analytics && (insights.error ? <Notice>{insights.error}</Notice> : <TenantOverview tenant={t} insights={shown} busy={insights.loading} />)}
             {tab === 'people' && <TenantPeople tenant={t} onChanged={reload} />}
             {tab === 'billing' && <TenantBilling id={id} />}
             {tab === 'activity' && <ActivityList tenantId={id} />}

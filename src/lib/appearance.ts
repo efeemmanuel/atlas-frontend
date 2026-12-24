@@ -5,12 +5,25 @@
 export type Theme = 'glass' | 'clean' | 'midnight' | 'command' | 'tower';
 export type Mode = 'light' | 'dark' | 'system';
 
+export type ScenePack = 'city' | 'harbour' | 'dispatch' | 'night' | 'hologram' | 'toys';
+
+/** Each theme lays the whole app out its own way: src/components/frame.tsx (menu and top), the "layouts" part of globals.css (cards, lists, records) and the dashboard. */
 export const THEMES: { key: Theme; name: string; about: string }[] = [
-  { key: 'glass', name: 'Glass', about: 'Frosted panels over a soft 3D scene' },
-  { key: 'clean', name: 'Clean', about: 'White cards, crisp lines, no effects' },
-  { key: 'midnight', name: 'Midnight', about: 'Dark menu, high contrast, glowing charts' },
-  { key: 'command', name: 'Command', about: 'A full 3D stage with floating panels' },
-  { key: 'tower', name: 'Control Tower', about: 'A dark control room: a slim menu, a full map and panels over it' },
+  { key: 'glass', name: 'Glass', about: 'Floating menu on the left, frosted panels and a banner' },
+  { key: 'clean', name: 'Clean', about: 'Menu across the top, wide white pages, lines instead of boxes' },
+  { key: 'midnight', name: 'Midnight', about: 'Two-step menu, big glowing numbers, rows as cards' },
+  { key: 'command', name: 'Command', about: 'A dock at the bottom, a 3D stage on every page, tiles' },
+  { key: 'tower', name: 'Control Tower', about: 'A control room: slim rail, dense screens, a live status line' },
+];
+
+/** The sets of 3D models and scenes, drawn in src/components/three (packs.tsx; City yard in scenes.tsx). The API's list is in settings/extras.ts. */
+export const SCENE_PACKS: { key: ScenePack; name: string; about: string }[] = [
+  { key: 'city', name: 'City yard', about: 'Warehouses, trucks and a delivery van' },
+  { key: 'harbour', name: 'Harbour', about: 'A ship, cranes and containers' },
+  { key: 'dispatch', name: 'Dispatch town', about: 'Riders on bikes, shops and homes' },
+  { key: 'night', name: 'Night city', about: 'Lit windows, lamps and headlights' },
+  { key: 'hologram', name: 'Hologram', about: 'Glowing outlines in your colour' },
+  { key: 'toys', name: 'Toy box', about: 'Bright, chunky building blocks' },
 ];
 
 export const DEFAULT_BRAND = '#0f766e';
@@ -26,9 +39,10 @@ export function applyMode(mode: Mode) {
   document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && prefersDark()));
 }
 
-export function applyBusiness(a: { theme: Theme; brandColor: string | null; animations: boolean; modules?: string[] }) {
+export function applyBusiness(a: { theme: Theme; scenePack?: ScenePack; brandColor: string | null; animations: boolean; modules?: string[] }) {
   const html = document.documentElement;
   html.dataset.theme = a.theme;
+  html.dataset.pack = a.scenePack ?? 'city';
   html.classList.toggle('no-motion', !a.animations);
   html.style.setProperty('--brand', a.brandColor ?? DEFAULT_BRAND);
   localStorage.setItem('atlas.theme', a.theme);

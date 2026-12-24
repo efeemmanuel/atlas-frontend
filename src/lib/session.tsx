@@ -5,7 +5,7 @@
 'use client';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api, setOpenedIn } from './api';
-import { applyBusiness, applyMode, Mode, motionAllowed, Theme } from './appearance';
+import { applyBusiness, applyMode, Mode, motionAllowed, ScenePack, Theme } from './appearance';
 
 /** Steps that need two people's counts, all off until the API says otherwise. */
 const NO_CHECKS = { production: false, transferDispatch: false, transferReceive: false, shipmentLoading: false };
@@ -27,6 +27,9 @@ export interface Branding {
   theme: Theme;
   /** Themes its plan allows. */
   themes: string[];
+  scenePack: ScenePack;
+  /** 3D packs its plan allows. */
+  scenePacks: string[];
   show3d: boolean;
   animations: boolean;
 }
