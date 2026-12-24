@@ -10,6 +10,7 @@ import { daysBack, when } from '@/lib/format';
 import { text, useForm, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { driverCount } from './proof';
+import { RiderPicks } from './rider-picks';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
 import { FullShipment, Shipment, ShipmentReason } from './types';
 
@@ -37,7 +38,7 @@ const NEEDS: Record<Action, keyof ShipmentRights> = {
 };
 
 /** The main next step, and the others for the More menu. The API has the last word on each. */
-export function actionsFor(x: FullShipment, can: ShipmentRights): { main?: Action; more: Action[] } {
+export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime' | 'sourceType'>, can: ShipmentRights): { main?: Action; more: Action[] } {
   const delay: Action[] = (x.late || x.onTime === false) && can.deliver ? ['delay'] : [];
   const link: Action[] = can.links ? ['driverLink'] : [];
   /** Of these, the ones this person may do. */
@@ -56,7 +57,7 @@ export function actionsFor(x: FullShipment, can: ShipmentRights): { main?: Actio
     }
     case 'delivery_failed':
       // A transfer that comes back is received on the transfer itself.
-      return { main: may('retry')[0], more: [...(x.orderId ? may('return') : []), ...delay] };
+      return { main: may('retry')[0], more: [...(x.sourceType === 'transfer' ? [] : may('return')), ...delay] };
     default:
       return { more: delay };
   }
@@ -159,6 +160,7 @@ export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => 
       {ownPossible && <Segmented label="Carried by" value={f.provision} onChange={(provision) => set({ provision })} items={[{ value: 'internal', label: 'Our driver' }, { value: 'external', label: 'Transport company' }]} />}
       {f.provision === 'internal' && (
         <>
+          {x.sourceType === 'direct' && <RiderPicks chosen={driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />}
           <SearchSelect label="Driver" required placeholder="Search name, code or phone" empty="No driver is free with a valid licence." value={driver} onChange={(driver) => set({ driver })} url={(q) => `/drivers/assignable?date=${date}&q=${q}`} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: `${d.code}${branch(d.branchId)}` })} />
           <SearchSelect label="Vehicle" required placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={vehicle} onChange={(vehicle) => set({ vehicle })} url={(q) => `/vehicles/assignable?date=${date}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: `${v.code}${branch(v.branchId)}` })} />
         </>
@@ -185,7 +187,7 @@ function DispatchDialog({ rows, ...p }: Props & { rows: QuantityRow[] }) {
   }, [p.shipment.id, setError]);
   return (
     <FormDialog title={`Dispatch ${p.shipment.number}?`} submitLabel="Dispatch" onClose={p.onClose} onSubmit={() => post('dispatch', { lines: q.lines() }, 'dispatched')} busy={busy || count === undefined} error={error}>
-      <p className="text-sm text-muted">Check what was loaded. {s.moduleOn('inventory') ? "The goods leave stock now. This can't be undone." : "This can't be undone."}</p>
+      <p className="text-sm text-muted">Check what was loaded. {p.shipment.sourceType !== 'direct' && s.moduleOn('inventory') ? "The goods leave stock now. This can't be undone." : "This can't be undone."}</p>
       {count && rows.some((r) => count[r.id] !== undefined && count[r.id] !== r.expected) && <Notice tone="warn">The driver counted a different amount from the plan. Their count is filled in below.</Notice>}
       {count === undefined ? <Skeleton className="h-16 w-full" /> : <Quantities value={q} what="Loaded" />}
     </FormDialog>
@@ -254,14 +256,15 @@ function DelayDialog({ reasons, ...p }: Props & { reasons: ShipmentReason[] }) {
 function ReturnDialog(p: Props) {
   const s = useSession();
   const { busy, error, post } = useStep(p);
-  const canStock = s.moduleOn('inventory') && s.can('locations.view');
+  const direct = p.shipment.sourceType === 'direct';
+  const canStock = !direct && s.moduleOn('inventory') && s.can('locations.view');
   const [to, setTo] = useState<'stock' | 'off'>(canStock ? 'stock' : 'off');
   const [location, setLocation] = useState<Option | null>(null);
   const [note, setNote] = useState('');
   return (
-    <FormDialog title="Return the goods?" submitLabel="Return goods" danger={to === 'off'} onClose={p.onClose} onSubmit={() => post('return', { ...(to === 'stock' ? { locationId: location?.id } : { writeOff: true }), note: text(note) }, 'returned')} busy={busy} error={error}>
+    <FormDialog title="Return the goods?" submitLabel="Return goods" danger={to === 'off' && !direct} onClose={p.onClose} onSubmit={() => post('return', { ...(to === 'stock' ? { locationId: location?.id } : { writeOff: true }), note: text(note) }, 'returned')} busy={busy} error={error}>
       {canStock && <Segmented label="Where to" value={to} onChange={setTo} items={[{ value: 'stock', label: 'Back into stock' }, { value: 'off', label: 'Write off' }]} />}
-      <p className="text-sm text-muted">{to === 'stock' ? "Everything that was loaded goes back into stock. This can't be undone." : "The goods are lost or spoiled; nothing goes back into stock. This can't be undone."}</p>
+      <p className="text-sm text-muted">{direct ? "Everything goes back to the sender. This can't be undone." : to === 'stock' ? "Everything that was loaded goes back into stock. This can't be undone." : "The goods are lost or spoiled; nothing goes back into stock. This can't be undone."}</p>
       {to === 'stock' && <SearchSelect label="Warehouse" required placeholder="Search warehouses" value={location} onChange={setLocation} url={locationsUrl('', true)} toOption={toPlace} />}
       <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
     </FormDialog>

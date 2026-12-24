@@ -24,7 +24,7 @@ export default function HandoversPage() {
   const { checks } = s.branding;
   const anyOn = Object.values(checks).some(Boolean);
   const goods = (h: Handover) => {
-    const first = products[h.lines[0]?.productId]?.name;
+    const first = products[h.lines[0]?.productId ?? '']?.name ?? h.lines[0]?.description;
     const more = h.lines.length - 1;
     return first ? `${first}${more ? ` and ${more} more` : ''}` : `${h.lines.length} ${more ? 'products' : 'product'}`;
   };

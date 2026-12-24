@@ -58,6 +58,10 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.
   Pages without a sign-in use `PublicMap`. `/t/<token>` is the customer's tracking page: first name of the driver only, never prices, addresses or other customers.
+- Processes (`src/components/processes`): a business writes its own steps, somebody else approves them, and a job follows the version it started with. Steps move by themselves when the
+  linked order, shipment, receipt… moves. `/r/<token>` is the customer's view of a job: only the steps marked for them.
+- `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
+  One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
 

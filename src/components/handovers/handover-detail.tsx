@@ -44,7 +44,7 @@ export function HandoverDetail({ id }: { id: string }) {
   const isOpen = h?.status === 'awaiting_check' || h?.status === 'recount';
   const counted = (role: string) => h?.counts.some((c) => c.round === h.round && c.role === role);
   const myTurn = !!h && isOpen && (maker ? !counted('maker') && s.canAt('handovers.make', h.branchId) : (!h.checkerId || h.checkerId === s.user.id) && !counted('checker') && s.canAt('handovers.check', h.branchId));
-  const nameOf = (l: { productId: string; lineNumber: number }) => products[l.productId]?.name ?? `Line ${l.lineNumber}`;
+  const nameOf = (l: { productId: string | null; description?: string | null; lineNumber: number }) => (l.productId && products[l.productId]?.name) || l.description || `Line ${l.lineNumber}`;
   const waitingOn = h && (counted('maker') ? (h.checkerId ? person(h.checkerId) : 'someone else') : person(h.makerId));
 
   return (
@@ -72,7 +72,7 @@ export function HandoverDetail({ id }: { id: string }) {
                   <p className="text-xs text-muted">Round {c.round} · {when(c.countedAt, s.branding.timezone)}</p>
                   {c.lines ? c.lines.map((l) => {
                     const line = h.lines.find((x) => x.key === l.key)!;
-                    return <p key={l.key} className="mt-1 text-xs text-muted"><span className="tabular-nums text-fg">{num(l.quantity)} {products[line.productId]?.unitCode}</span> {nameOf(line)}{l.reason && `: ${l.reason}`}</p>;
+                    return <p key={l.key} className="mt-1 text-xs text-muted"><span className="tabular-nums text-fg">{num(l.quantity)} {products[line.productId ?? '']?.unitCode}</span> {nameOf(line)}{l.reason && `: ${l.reason}`}</p>;
                   }) : <p className="mt-1 text-xs text-muted">Hidden until the counts agree</p>}
                 </li>
               ))}
@@ -107,7 +107,7 @@ export function HandoverDetail({ id }: { id: string }) {
                 {h.lines.map((l) => (
                   <li key={l.key} className="flex justify-between gap-3 py-3">
                     <span className="min-w-0 text-fg">{nameOf(l)}</span>
-                    {l.agreed !== undefined && <span className="shrink-0 tabular-nums text-fg">{num(l.agreed)} {products[l.productId]?.unitCode}</span>}
+                    {l.agreed !== undefined && <span className="shrink-0 tabular-nums text-fg">{num(l.agreed)} {products[l.productId ?? '']?.unitCode}</span>}
                   </li>
                 ))}
               </ul>
@@ -121,7 +121,7 @@ export function HandoverDetail({ id }: { id: string }) {
           intro="Count the goods yourself. Don't ask what the other person counted."
           submitLabel="Save my count"
           stage={h.stage}
-          rows={h.lines.map((l) => ({ key: l.key, label: nameOf(l), unit: products[l.productId]?.unitCode ?? '' }))}
+          rows={h.lines.map((l) => ({ key: l.key, label: nameOf(l), unit: products[l.productId ?? '']?.unitCode ?? '' }))}
           onClose={() => setOpen(null)}
           send={async (lines) => {
             try {
