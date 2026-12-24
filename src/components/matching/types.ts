@@ -1,6 +1,6 @@
 export interface Sum {
   start: number; opening: number; made: number; bought: number; found: number; arrived: number; total: number;
-  warehouses: number; road: number; delivered: number; damaged: number; missing: number; sent: number;
+  warehouses: number; road: number; delivered: number; /** Went into something that was made. */ used: number; damaged: number; missing: number; sent: number;
   /** Not in any record: something was changed outside Atlas. */
   unexplained: number;
   /** Missing out of everything to account for, in percent. */
@@ -9,7 +9,7 @@ export interface Sum {
 export interface Row extends Sum { productId: string; name: string; sku: string; unitCode: string }
 export interface BatchRow extends Row { batchId: string; batchNumber: string; expiresAt: string | null; batchStatus: string }
 export type Stage = 'opening' | 'made' | 'bought' | 'count' | 'recorded' | 'correction' | 'transfer' | 'delivery' | 'written_off' | 'shipment';
-export type Part = 'in' | 'found' | 'arrived' | 'warehouses' | 'road' | 'delivered' | 'damaged' | 'missing' | 'sent';
+export type Part = 'in' | 'found' | 'arrived' | 'warehouses' | 'road' | 'delivered' | 'used' | 'damaged' | 'missing' | 'sent';
 export interface Summary {
   product: { id: string; name: string; sku: string; unitCode: string } | null;
   batch: { id: string; batchNumber: string; productId: string; product: string; unitCode: string; manufacturedAt: string | null; expiresAt: string | null; status: string; recallReason: string | null } | null;

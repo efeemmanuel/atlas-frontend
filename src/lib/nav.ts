@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, Scale, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, Scale, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -39,6 +39,7 @@ export const NAV: NavSection[] = [
       { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.orders' },
       { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.paperwork' },
       { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
+      { label: 'Recipes', href: '/recipes', icon: FlaskConical, module: 'production', permission: 'recipes.view' },
       { label: 'Processes', href: '/processes', icon: ListChecks, permission: 'processes.view' },
     ],
   },
@@ -114,6 +115,7 @@ const PAGES: NavItem[] = [
   { label: 'Stock counts', href: '/stock-counts/sheets', icon: ClipboardList, module: 'counts' },
   { label: 'Stock counts', href: '/stock-counts/new', icon: ClipboardList, module: 'counts', permission: 'counts.start' },
   { label: 'Damage & losses', href: '/losses/new', icon: PackageX, module: 'inventory', permission: 'inventory.adjust' },
+  { label: 'Recipes', href: '/recipes/new', icon: FlaskConical, module: 'production', permission: 'recipes.manage' },
   { label: 'Prices', href: '/products/prices', icon: Tags, module: 'products', permission: 'products.prices' },
   { label: 'Staff', href: '/staff/people', icon: Network, module: 'staff' },
   { label: 'Leave', href: '/leave/requests', icon: CalendarDays, module: 'staff' },

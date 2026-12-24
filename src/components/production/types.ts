@@ -19,6 +19,11 @@ export interface Production extends CreateProduction {
   quantity: number;
   status: 'posted' | 'voided';
   voidReason: string | null;
+  /** The recipe it followed, and what went in. */
+  recipeId: string | null;
+  recipeVersion?: number | null;
+  materialsLocationId: string | null;
+  materials: { productId: string; name: string; unitCode: string; expected: number; used: number; off: boolean; reason: string | null; batches: { batchId: string | null; batchNumber: string | null; quantity: number }[] }[];
   createdAt: string;
 }
 

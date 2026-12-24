@@ -1,6 +1,6 @@
 /** The sum itself: what came in, and where all of it is now. Every part can be opened to see the records behind it. */
 'use client';
-import { AlertTriangle, CheckCircle2, CircleHelp, PackageX, SearchX, Send, Truck, Warehouse } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleHelp, Factory, PackageX, SearchX, Send, Truck, Warehouse } from 'lucide-react';
 import { ReactNode } from 'react';
 import { Input, Notice, Panel, presetRange, Segmented, Skeleton } from '@/components/ui';
 import { num } from '@/lib/format';
@@ -10,11 +10,12 @@ const WENT: { part: Part; label: string; icon: ReactNode; bar: string; text: str
   { part: 'warehouses', label: 'In warehouses', icon: <Warehouse />, bar: 'bg-brand', text: 'text-brand' },
   { part: 'road', label: 'On the road', icon: <Truck />, bar: 'bg-info', text: 'text-info' },
   { part: 'delivered', label: 'Delivered', icon: <CheckCircle2 />, bar: 'bg-ok', text: 'text-ok' },
+  { part: 'used', label: 'Used in production', icon: <Factory />, bar: 'bg-brand/50', text: 'text-brand' },
   { part: 'sent', label: 'To other warehouses', icon: <Send />, bar: 'bg-muted/60', text: 'text-muted' },
   { part: 'damaged', label: 'Damaged', icon: <PackageX />, bar: 'bg-warn', text: 'text-warn' },
   { part: 'missing', label: 'Missing', icon: <SearchX />, bar: 'bg-bad', text: 'text-bad' },
 ];
-export const PART_WORDS: Record<Part, string> = { in: 'Came in', found: 'Found', arrived: 'From other warehouses', ...(Object.fromEntries(WENT.map((w) => [w.part, w.label])) as Record<'warehouses' | 'road' | 'delivered' | 'damaged' | 'missing' | 'sent', string>) };
+export const PART_WORDS: Record<Part, string> = { in: 'Came in', found: 'Found', arrived: 'From other warehouses', ...(Object.fromEntries(WENT.map((w) => [w.part, w.label])) as Record<'warehouses' | 'road' | 'delivered' | 'used' | 'damaged' | 'missing' | 'sent', string>) };
 
 const share = (n: number, of: number) => (of > 0 ? (n / of) * 100 : 0);
 /** 99.96% missing-free must not read as 100%. */
@@ -22,7 +23,7 @@ const percent = (p: number) => (p > 0 && p < 0.1 ? 'under 0.1%' : p > 99.9 && p 
 
 export function SumPanel({ sum, unit = 'units', title = 'Where everything is', picked, onPick, action }: { sum?: Sum; unit?: string; title?: string; picked?: Part; onPick?: (p: Part) => void; action?: ReactNode }) {
   const cameIn = sum && ([['Already there at the start', sum.start], ['First stock', sum.opening], ['Made', sum.made], ['Bought', sum.bought], ['Found', sum.found], ['From other warehouses', sum.arrived]] as const).filter(([, n]) => n);
-  const went = sum && WENT.filter((w) => sum[w.part as keyof Sum] || !['sent', 'road'].includes(w.part));
+  const went = sum && WENT.filter((w) => sum[w.part as keyof Sum] || !['sent', 'road', 'used'].includes(w.part));
   const Tile = onPick ? 'button' : 'div';
   return (
     <Panel title={title} action={action} className="mb-4">

@@ -64,6 +64,7 @@ export function MatchingPage() {
             { key: 'warehouses', header: 'Warehouses', align: 'right', cell: (r) => num(r.warehouses) },
             { key: 'road', header: 'Road', align: 'right', cell: (r) => num(r.road) },
             { key: 'delivered', header: 'Delivered', align: 'right', cell: (r) => num(r.delivered) },
+            ...(n?.sum.used ? [{ key: 'used', header: 'Used', align: 'right' as const, cell: (r: Row) => num(r.used) }] : []),
             { key: 'damaged', header: 'Damaged', align: 'right', cell: (r) => <span className={r.damaged ? 'text-warn' : 'text-muted'}>{num(r.damaged)}</span> },
             { key: 'missing', header: 'Missing', align: 'right', cell: (r) => <span className={r.missing ? 'font-semibold text-bad' : 'text-muted'}>{num(r.missing)}</span> },
             { key: 'status', header: 'Status', cell: (r) => <MatchBadge r={r} /> },

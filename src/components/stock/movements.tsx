@@ -7,7 +7,9 @@ import { useList, useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { PlaceFilters, StockFilters } from './levels';
 
-const TYPES = ['opening', 'receipt', 'production', 'issue', 'transfer_out', 'transfer_in', 'return', 'adjustment', 'transit_loss', 'reversal'];
+const TYPES = ['opening', 'receipt', 'production', 'consumption', 'issue', 'transfer_out', 'transfer_in', 'return', 'adjustment', 'transit_loss', 'reversal'];
+
+const typeWords = (k: string) => (k === 'consumption' ? 'Used in production' : words(k));
 
 interface Movement { id: string; productId: string; locationId: string; type: string; quantity: number; reasonCode: string | null; note: string | null; occurredAt: string }
 interface Named { id: string; name: string; unitCode?: string }
@@ -28,7 +30,7 @@ export function MovementsTab(filters: StockFilters) {
         <div className="w-40">
           <Select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">All types</option>
-            {TYPES.map((k) => <option key={k} value={k}>{words(k)}</option>)}
+            {TYPES.map((k) => <option key={k} value={k}>{typeWords(k)}</option>)}
           </Select>
         </div>
         <div className="flex items-center gap-2 text-sm text-muted">
@@ -44,7 +46,7 @@ export function MovementsTab(filters: StockFilters) {
         rowKey={(m) => m.id}
         columns={[
           { key: 'when', header: 'When', className: 'whitespace-nowrap', cell: (m) => when(m.occurredAt, s.branding.timezone) },
-          { key: 'type', header: 'Type', cell: (m) => words(m.type) },
+          { key: 'type', header: 'Type', cell: (m) => typeWords(m.type) },
           { key: 'product', header: 'Product', cell: (m) => products[m.productId]?.name ?? '—' },
           { key: 'location', header: 'Warehouse', cell: (m) => locations[m.locationId]?.name ?? '—' },
           { key: 'why', header: 'Reason', cell: (m) => [m.reasonCode, m.note].filter(Boolean).join(' · ') || '—' },
