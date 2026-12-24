@@ -83,6 +83,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   follows the recipe. Products are goods or raw materials (`kind`); raw materials need no price.
 - Invoices to customers (`src/components/invoices`, module `invoices`, `useInvoiceRights()`): for an order, prices and what is left come from the API; a service has free lines. Not to be confused with Atlas's own bills (`components/billing`);
   both share `InvoicePaper`. Cost prices need `private.costs`: what goods cost, and so profit, is left out for everybody else.
+- Routes (`src/components/routes`, planned with `shipments.assign`): the API gives the order, times, load and warnings (`usePreview`); the screen never works them out. Always say where the times come from (`SOURCE`).
 - `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
   One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.

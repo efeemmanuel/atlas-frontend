@@ -24,6 +24,7 @@ export interface Shipment {
   receiverEmail: string | null;
   provision: 'internal' | 'external' | null;
   driverId: string | null;
+  routeId: string | null;
   vehicleId: string | null;
   providerName: string | null;
   providerContact: string | null;
