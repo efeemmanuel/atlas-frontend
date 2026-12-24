@@ -22,7 +22,8 @@ export interface Order {
   expectedDeliveryFrom: string | null;
   expectedDeliveryTo: string | null;
   currency: string;
-  total: number;
+  /** Null for people who may not see prices. */
+  total: number | null;
   status: (typeof STATUSES)[number];
   customerReference: string | null;
   note: string | null;
@@ -35,8 +36,8 @@ export interface OrderLine {
   productId: string;
   shipFromLocationId: string | null;
   quantity: number;
-  unitPrice: number;
-  lineTotal: number;
+  unitPrice: number | null;
+  lineTotal: number | null;
   quantityShipped: number;
   quantityDelivered: number;
 }

@@ -1,5 +1,6 @@
 /** Form controls: label, help and error always in the same place; errors are announced to screen readers. */
 'use client';
+import { isHidden } from '@/lib/format';
 import { forwardRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, useId } from 'react';
 
 export const CONTROL =
@@ -22,9 +23,13 @@ export function FieldShell({ id, label, help, error, children }: Wrap & { id: st
   );
 }
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & Wrap>(function Input({ label, help, error, icon, className = '', ...rest }, ref) {
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & Wrap>(function Input({ label, help: about, error, icon, className = '', ...given }, ref) {
   const auto = useId();
-  const id = rest.id ?? auto;
+  const id = given.id ?? auto;
+  // Dots stand for something this person may not see. Saving the form leaves it as it is.
+  const hidden = isHidden(given.value) && !given.readOnly;
+  const rest = hidden ? { ...given, type: 'text', readOnly: true, title: 'Hidden from you' } : given;
+  const help = hidden ? "Hidden from you. Saving won't change it." : about;
   return (
     <FieldShell id={id} label={label} help={help} error={error}>
       <div className="relative">

@@ -3,6 +3,7 @@
 import { BadgeAlert, CircleCheck, Plus, Route, UsersRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ExportButton } from '@/components/exports/export-button';
 import { LicenceDate } from '@/components/fleet/driver-detail';
 import { DriverForm } from '@/components/fleet/driver-form';
 import { Driver, driverState } from '@/components/fleet/types';
@@ -30,7 +31,8 @@ export default function DriversPage() {
   const state = v.chip && v.chip !== 'licence' ? v.chip : v.state;
   const licence = v.chip === 'licence' ? '30' : v.licence;
   const isStatus = state === 'suspended' || state === 'inactive';
-  const list = useList<Driver>('/drivers', { q: v.q, status: isStatus ? state : state && 'active', availability: isStatus ? '' : state, licenceExpiringWithinDays: licence, sort: v.sort, branchId: s.branchId }, Number(v.limit) || 20);
+  const filters = { q: v.q, status: isStatus ? state : state && 'active', availability: isStatus ? '' : state, licenceExpiringWithinDays: licence, sort: v.sort, branchId: s.branchId };
+  const list = useList<Driver>('/drivers', filters, Number(v.limit) || 20);
   const summary = useSummary<Summary>('/drivers/summary', s.branchId, list.rows);
   const a = (k: string) => summary?.byAvailability[k] ?? 0;
   const st = (k: string) => summary?.byStatus[k] ?? 0;
@@ -44,7 +46,7 @@ export default function DriversPage() {
 
   return (
     <div>
-      <PageHeader title="Drivers" subtitle={branch ? `Drivers of ${branch.name}` : 'The people who take your goods out'} actions={<><ImportButton kind="drivers" />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add driver</Button>}</>} />
+      <PageHeader title="Drivers" subtitle={branch ? `Drivers of ${branch.name}` : 'The people who take your goods out'} actions={<><ImportButton kind="drivers" /><ExportButton list="drivers" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add driver</Button>}</>} />
       <StatStrip>
         <StatCard label="Active drivers" value={summary ? st('active') : '—'} hint={summary ? `${summary.total} in total` : undefined} icon={<UsersRound />} />
         <StatCard label="Available" value={summary ? a('available') : '—'} hint="Free for a trip" icon={<CircleCheck />} />

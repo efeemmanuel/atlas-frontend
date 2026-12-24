@@ -111,16 +111,16 @@ export function OrderDetail({ id }: { id: string }) {
                     <li key={l.id} className="flex justify-between gap-4 py-3">
                       <div className="min-w-0">
                         <p className="font-medium text-fg">{nameOf(products, l.productId) ?? `Line ${l.lineNumber}`}</p>
-                        <p className="text-xs text-muted">{num(l.quantity)} {unit} × {exactMoney(l.unitPrice, o.currency)}{from && ` · from ${from}`}</p>
+                        <p className="text-xs text-muted">{num(l.quantity)} {unit}{l.unitPrice != null && ` × ${exactMoney(l.unitPrice, o.currency)}`}{from && ` · from ${from}`}</p>
                         {held?.available != null && <p className={`text-xs ${held.enough ? 'text-ok' : 'text-bad'}`}>{num(held.available)} {unit} available</p>}
                         {l.quantityShipped > 0 && <p className="text-xs text-muted">{num(l.quantityShipped)} shipped · {num(l.quantityDelivered)} delivered</p>}
                       </div>
-                      <span className="shrink-0 tabular-nums text-fg">{exactMoney(l.lineTotal, o.currency)}</span>
+                      {l.lineTotal != null && <span className="shrink-0 tabular-nums text-fg">{exactMoney(l.lineTotal, o.currency)}</span>}
                     </li>
                   );
                 })}
               </ul>
-              <p className="flex justify-between border-t border-line pt-4 text-sm text-muted">Total <span className="text-xl font-semibold tabular-nums text-fg">{exactMoney(o.total, o.currency)}</span></p>
+              {o.total != null && <p className="flex justify-between border-t border-line pt-4 text-sm text-muted">Total <span className="text-xl font-semibold tabular-nums text-fg">{exactMoney(o.total, o.currency)}</span></p>}
             </Panel>
             <RelatedJobs type="order" id={o.id} label={o.number} ended={['fulfilled', 'cancelled'].includes(o.status)} />
             {o.status !== 'draft' && <RelatedShipments title="Shipments" filters={{ orderId: o.id }} empty={canShip ? 'Nothing sent yet. Create a shipment to deliver this order.' : 'No shipments for this order.'} />}

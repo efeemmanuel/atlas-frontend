@@ -3,6 +3,7 @@
 import { Clock, Plus, UserCheck, Users, UserX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ExportButton } from '@/components/exports/export-button';
 import { AddEmployee } from '@/components/admin/add-employee';
 import { Invitations } from '@/components/admin/invitations';
 import { Employee } from '@/components/admin/types';
@@ -24,13 +25,14 @@ export default function EmployeesPage() {
   const [adding, setAdding] = useState(false);
   const [sent, setSent] = useState(0); // counts invitations made here, so their list starts afresh
   const invites = v.chip === 'invitations';
-  const list = useList<Employee>('/employees', { search: v.q, status: invites ? '' : v.chip, sort: v.sort }, Number(v.limit) || 20);
+  const filters = { search: v.q, status: invites ? '' : v.chip, sort: v.sort };
+  const list = useList<Employee>('/employees', filters, Number(v.limit) || 20);
   const summary = useSummary<Summary>('/employees/summary', '', `${sent}`);
   const n = (k: string) => summary?.byStatus[k] ?? 0;
 
   return (
     <div>
-      <PageHeader title="Employees" subtitle="The people who can sign in to your business" actions={<><ImportButton kind="employees" />{s.can('employees.invite') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add employee</Button>}</>} />
+      <PageHeader title="Employees" subtitle="The people who can sign in to your business" actions={<><ImportButton kind="employees" /><ExportButton list="employees" filters={filters} count={list.total} />{s.can('employees.invite') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add employee</Button>}</>} />
       <StatStrip>
         <StatCard label="Employees" value={summary?.total ?? '—'} hint="Everyone with a sign-in" icon={<Users />} />
         <StatCard label="Active" value={summary ? n('active') : '—'} hint="Can sign in" icon={<UserCheck />} />

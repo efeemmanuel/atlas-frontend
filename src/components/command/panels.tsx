@@ -6,7 +6,7 @@ import { PointerEvent, ReactNode } from 'react';
 import { ABOUT, Alert } from '@/components/notifications/types';
 import { Shipment } from '@/components/shipments/types';
 import { Badge, Button, EmptyState, Notice, Skeleton } from '@/components/ui';
-import { addressLine, ago, day, num, todayIn, words } from '@/lib/format';
+import { addressLine, ago, day, isHidden, num, todayIn, words } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { FleetItem, inTrouble, useLive, withQuery } from './data';
 
@@ -94,7 +94,7 @@ export function Drivers() {
         <div className="flex items-center gap-2 px-3.5 py-2.5">
           <Link href={`/drivers/${d.id}`} className="min-w-0 flex-1 truncate text-sm font-medium text-fg hover:underline">{d.fullName}</Link>
           <Badge status={d.availability}>{words(d.availability)}</Badge>
-          <a href={`tel:${d.phone}`} aria-label={`Call ${d.fullName}`} title={d.phone} className="rounded-ctl p-1.5 text-muted hover:bg-surface-2 hover:text-fg"><Phone className="h-4 w-4" /></a>
+          {!isHidden(d.phone) && <a href={`tel:${d.phone}`} aria-label={`Call ${d.fullName}`} title={d.phone} className="rounded-ctl p-1.5 text-muted hover:bg-surface-2 hover:text-fg"><Phone className="h-4 w-4" /></a>}
         </div>
       )}
     </Rows>

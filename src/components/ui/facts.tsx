@@ -1,4 +1,5 @@
 /** Label and value pairs for details, and links inside them. */
+import { isHidden } from '@/lib/format';
 import Link from 'next/link';
 import { ReactNode } from 'react';
 
@@ -18,6 +19,7 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
 }
 
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  if (isHidden(href)) return <>{children}</>; // a hidden phone or email can't be called or written to
   // Normal text colour with a brand underline: a dark brand colour is hard to read on dark themes.
   const className = 'rounded text-fg underline decoration-brand decoration-2 underline-offset-4 outline-none hover:decoration-fg focus-visible:ring-2 focus-visible:ring-brand';
   return href.startsWith('/') ? <Link href={href} className={className}>{children}</Link> : <a href={href} className={className}>{children}</a>;

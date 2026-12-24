@@ -1,7 +1,7 @@
 /** One employee's page: their details, their roles, and stopping or restoring their access. */
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Confirm, Fact, Facts, FormDialog, FormDrawer, Input, ListSelect, Notice, Panel, RecordPage, Skeleton, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, Fact, Facts, FormDialog, FormDrawer, Input, ListSelect, Notice, Panel, RecordPage, Skeleton, TextLink, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { when, words } from '@/lib/format';
 import { useForm, useSave } from '@/lib/records';
@@ -50,7 +50,7 @@ export function EmployeeDetail({ id }: { id: string }) {
             <Panel title="Details">
               <Facts>
                 <Fact label="Email">{e.email}</Fact>
-                <Fact label="Phone">{e.phone ? <a href={`tel:${e.phone}`} className="text-brand hover:underline">{e.phone}</a> : '—'}</Fact>
+                <Fact label="Phone">{e.phone && <TextLink href={`tel:${e.phone}`}>{e.phone}</TextLink>}</Fact>
                 <Fact label="Last sign-in">{e.lastLoginAt ? when(e.lastLoginAt, s.branding.timezone) : 'Never'}</Fact>
               </Facts>
             </Panel>

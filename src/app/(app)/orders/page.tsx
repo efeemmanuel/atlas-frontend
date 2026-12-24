@@ -3,6 +3,7 @@
 import { CircleDollarSign, ClipboardList, PackageCheck, Plus, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ExportButton } from '@/components/exports/export-button';
 import { useCanWriteOrders } from '@/components/orders/access';
 import { Named, Order, period, STATUSES } from '@/components/orders/types';
 import { Model } from '@/components/three/lazy';
@@ -38,7 +39,9 @@ export default function OrdersPage() {
   const dates = presetRange(v.when, v.from, v.to);
   const statuses = v.chip === 'open' ? OPEN : v.chip ? v.chip : v.statuses;
 
-  const list = useList<Order>('/orders', { q: v.q, statuses, customerId: v.customerId, from: dates.from, to: dates.to, minTotal: v.minTotal, maxTotal: v.maxTotal, sort: v.sort, branchId: s.branchId }, Number(v.limit) || 20);
+  const filters = { q: v.q, statuses, customerId: v.customerId, from: dates.from, to: dates.to, minTotal: v.minTotal, maxTotal: v.maxTotal, sort: v.sort, branchId: s.branchId };
+  const list = useList<Order>('/orders', filters, Number(v.limit) || 20);
+  const seesPrices = s.can('private.prices');
   const canSeeCustomers = s.can('partners.view');
   const customers = useRecords<Named>('/partners', canSeeCustomers ? [...(list.rows ?? []).map((o) => o.customerPartnerId), v.customerId] : []);
 
@@ -66,13 +69,13 @@ export default function OrdersPage() {
 
   return (
     <div>
-      <PageHeader title="Orders" subtitle={branch ? `Customer orders for ${branch.name}` : 'What customers have ordered'} actions={canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/orders/new')}>New order</Button>} />
+      <PageHeader title="Orders" subtitle={branch ? `Customer orders for ${branch.name}` : 'What customers have ordered'} actions={<><ExportButton list="orders" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/orders/new')}>New order</Button>}</>} />
 
       <StatStrip>
         <StatCard label="All orders" value={summary?.total ?? '—'} hint="Every status" icon={<ClipboardList />} />
         <StatCard label="Open" value={openCount ?? '—'} hint="Draft to part-delivered" icon={<Truck />} />
         <StatCard label="Fulfilled" value={n('fulfilled') ?? '—'} hint="Delivered in full" icon={<PackageCheck />} />
-        <StatCard label="Open value" value={summary ? money(summary.openValue, cur) : '—'} hint="Still to deliver" icon={<CircleDollarSign />} />
+        {seesPrices && <StatCard label="Open value" value={summary ? money(summary.openValue, cur) : '—'} hint="Still to deliver" icon={<CircleDollarSign />} />}
       </StatStrip>
 
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
@@ -80,7 +83,7 @@ export default function OrdersPage() {
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search order number or customer reference" />}>
           <FilterButton count={F.count(['q', 'chip', 'sort', 'limit'])} onClick={() => setPanel(true)} />
-          <SortMenu value={v.sort} onChange={(sort) => F.set({ sort })} options={SORTS} />
+          <SortMenu value={v.sort} onChange={(sort) => F.set({ sort })} options={seesPrices ? SORTS : SORTS.filter((x) => !x.value.startsWith('total'))} />
           <SavedViews list="orders" values={v} onPick={(vals) => F.set({ ...F.defaults, ...vals })} />
         </Toolbar>
         <QuickFilters
@@ -112,7 +115,7 @@ export default function OrdersPage() {
             ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (o: Order) => s.branches.find((b) => b.id === o.branchId)?.name ?? '—' }] : []),
             { key: 'date', header: 'Order date', cell: (o) => day(o.orderDate) },
             { key: 'expected', header: 'Expected delivery', cell: (o) => period(o) },
-            { key: 'total', header: 'Total', align: 'right', cell: (o) => <span className="tabular-nums">{exactMoney(o.total, o.currency)}</span> },
+            ...(seesPrices ? [{ key: 'total', header: 'Total', align: 'right' as const, cell: (o: Order) => <span className="tabular-nums">{exactMoney(o.total, o.currency)}</span> }] : []),
             { key: 'status', header: 'Status', cell: (o) => <Badge status={o.status}>{words(o.status)}</Badge> },
           ]}
           empty={
@@ -148,10 +151,10 @@ export default function OrdersPage() {
                 </>
               )}
             </FilterSection>
-            <FilterSection title="Order total" hint={`In ${cur}.`}>
+            {seesPrices && <FilterSection title="Order total" hint={`In ${cur}.`}>
               <Input type="number" min={0} label="At least" placeholder="0" value={d.minTotal} onChange={(e) => set({ minTotal: e.target.value })} />
               <Input type="number" min={0} label="At most" placeholder="Any" value={d.maxTotal} onChange={(e) => set({ maxTotal: e.target.value })} />
-            </FilterSection>
+            </FilterSection>}
           </>
         )}
       </FilterDrawer>

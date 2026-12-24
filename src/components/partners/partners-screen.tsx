@@ -4,6 +4,7 @@
  * Their branch is only a "home" branch for filtering; every branch can use them.
  */
 'use client';
+import { ExportButton } from '@/components/exports/export-button';
 import { toBranch } from '@/components/fleet/branch-field';
 import { Layers, Pencil, Plus, Trash2, UserCheck, Users, UserX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -74,7 +75,8 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
   const F = useUrlFilters({ q: '', status: '', tier: '', sort: 'name', limit: '20' }, k.many);
   const v = F.values;
   const [panel, setPanel] = useState(false);
-  const list = useList<Partner>('/partners', { role: kind, q: v.q, tier: v.tier, status: v.status, sort: v.sort, branchId: s.branchId }, Number(v.limit) || 20);
+  const filters = { q: v.q, tier: v.tier, status: v.status, sort: v.sort, branchId: s.branchId };
+  const list = useList<Partner>('/partners', { role: kind, ...filters }, Number(v.limit) || 20);
   const summary = useSummary<{ byStatus: Record<string, number>; total: number; byTier: Record<string, number> }>(`/partners/summary?role=${kind}`, '', list.rows);
 
   const branch = s.branches.find((b) => b.id === s.branchId);
@@ -85,7 +87,7 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
 
   return (
     <div>
-      <PageHeader title={k.title} subtitle={branch ? `${k.title} whose home branch is ${branch.name}` : k.about} actions={<><ImportButton kind={k.many} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/${k.many}/new`)}>Add {k.one}</Button>}</>} />
+      <PageHeader title={k.title} subtitle={branch ? `${k.title} whose home branch is ${branch.name}` : k.about} actions={<><ImportButton kind={k.many} /><ExportButton list={k.many} filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/${k.many}/new`)}>Add {k.one}</Button>}</>} />
       <StatStrip>
         <StatCard label={`All ${k.many}`} value={summary?.total ?? '—'} hint="Active and inactive" icon={<Users />} />
         <StatCard label="Active" value={summary ? (summary.byStatus.active ?? 0) : '—'} hint={`Can be used on new ${kind === 'customer' ? 'orders' : 'receipts'}`} icon={<UserCheck />} />
