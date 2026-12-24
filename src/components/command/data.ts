@@ -31,7 +31,34 @@ export interface FleetItem {
     traffic: boolean;
   } | null;
 }
-export interface Trip { goods: { name: string; quantity: number; unit: string }[]; route: [number, number][] | null; trafficMinutes: number | null }
+export interface Trip { goods: { name: string; quantity: number; unit: string }[]; route: [number, number][] | null; trafficMinutes: number | null; driven?: [number, number][] | null }
+/** The road already driven, joined to where the vehicle is now so the line reaches it. */
+export function behind(driven: [number, number][] | null | undefined, at: { latitude: number; longitude: number } | null) {
+  const points = (driven ?? []).map(([lat, lng]) => ({ lat, lng }));
+  return at ? [...points, { lat: at.latitude, lng: at.longitude }] : points;
+}
+
+/** How fresh a position is: live under 2 minutes, late under 10, old after. */
+export type Freshness = 'live' | 'late' | 'old';
+export const freshness = (seenAt: string, now = Date.now()): Freshness => {
+  const s = (now - Date.parse(seenAt)) / 1000;
+  return s < 120 ? 'live' : s < 600 ? 'late' : 'old';
+};
+/** The time now, again every `every` ms: for "seen 20 s ago" that keeps counting between updates. */
+export function useNow(every: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), every);
+    return () => clearInterval(t);
+  }, [every]);
+  return now;
+}
+
+/** "20 s", "4 min", "2 h" */
+export function age(seenAt: string, now = Date.now()) {
+  const s = Math.max(0, Math.round((now - Date.parse(seenAt)) / 1000));
+  return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h`;
+}
 /** The rest of the road: the route is worked out every few minutes, so what is already behind the vehicle is left off. */
 export function ahead(route: [number, number][], at: { latitude: number; longitude: number } | null) {
   const points = route.map(([lat, lng]) => ({ lat, lng }));
