@@ -18,6 +18,7 @@ export interface Branding {
   name: string;
   brandColor: string | null;
   logoUrl: string | null;
+  country: string;
   currency: string;
   timezone: string;
   modules: string[];
