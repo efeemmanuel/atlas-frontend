@@ -16,6 +16,8 @@ export const productsUrl = (q: string) => `/products?search=${q}`;
 export const activeProductsUrl = (q: string) => `/products?status=active&search=${q}`;
 /** Locations of the branch picked in the top bar ('' = all my branches). */
 export const locationsUrl = (branchId: string, activeOnly = false) => (q: string) => `/locations?q=${q}${activeOnly ? '&status=active' : ''}${branchId ? `&branchId=${branchId}` : ''}`;
+/** For a process: names only, also for people who may not open the warehouses themselves. */
+export const processPlacesUrl = (branchId: string, mine = false) => (q: string) => `/process-runs/places?q=${q}${mine ? '&mine=true' : ''}${branchId ? `&branchId=${branchId}` : ''}`;
 export const suppliersUrl = (q: string) => `/partners?role=supplier&q=${q}`;
 export const activeSuppliersUrl = (q: string) => `/partners?role=supplier&status=active&q=${q}`;
 

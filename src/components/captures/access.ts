@@ -5,7 +5,7 @@ import type { DocumentKind } from './types';
 /** The kinds of paper this user could save something from. */
 export function useDocumentKinds(): DocumentKind[] {
   const s = useSession();
-  const receipts = useCanWriteReceipts() && s.moduleOn('inventory');
+  const receipts = useCanWriteReceipts() && s.moduleOn('stock_records');
   const shipments = s.moduleOn('shipments') && s.can('shipments.view');
   return [
     ...(receipts ? ['receipt' as const] : []),

@@ -84,7 +84,7 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
     // The delivery is saved by now, so a problem here must not look like it wasn't.
     if (f.process && mayStart) {
       const body = { processId: f.process.id, branchId: f.branchId, title: `Delivery to ${saved.receiverName}`.slice(0, 150), dueOn: text(f.deliverOn), links: [{ recordType: 'shipment', recordId: saved.id }] };
-      await api('/process-runs', { method: 'POST', body }).catch((e: Error) => toast(`The job wasn't started: ${e.message}`, 'bad'));
+      await api('/process-runs', { method: 'POST', body }).catch((e: Error) => toast(`The process wasn't started: ${e.message}`, 'bad'));
     }
     if (!x) keepBranch(f.branchId);
     toast(x ? `${saved.number} saved.` : driver ? `${saved.number} given to ${driver.label}.` : `${saved.number} saved. Choose who carries it next.`);
@@ -142,7 +142,7 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
               </div>
             </>
           )}
-          {mayStart && <SearchSelect label="Follow a process" none="No process" placeholder="Search processes" empty="No process is ready to use yet." value={f.process} onChange={(p) => set({ process: p })} url={(q) => `/processes?show=ready&q=${q}`} toOption={(p: ProcessRow) => ({ id: p.id, label: p.name, note: p.number })} />}
+          {mayStart && <SearchSelect label="Follow a template" none="No template" placeholder="Search templates" empty="No template is ready to use yet." value={f.process} onChange={(p) => set({ process: p })} url={(q) => `/processes?show=plain&q=${q}`} toOption={(p: ProcessRow) => ({ id: p.id, label: p.name, note: p.number })} />}
         </FormSection>
       )}
       <Textarea label="Note" rows={2} maxLength={1000} {...bind('note')} />

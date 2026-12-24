@@ -37,8 +37,8 @@ const DOCS: Record<string, { href: (id: string) => string; module: string; permi
   shipment: { href: (id) => `/shipments/${id}`, module: 'shipments', permission: 'shipments.view' },
   transfer: { href: (id) => `/transfers/${id}`, module: 'transfers', permission: 'transfers.view' },
   production_receipt: { href: (id) => `/production/${id}`, module: 'production', permission: 'production.view' },
-  goods_receipt: { href: (id) => `/goods-receipts/${id}`, module: 'inventory', permission: 'inventory.view' },
-  stock_adjustment: { href: (id) => `/stock-adjustments?open=${id}`, module: 'inventory', permission: 'inventory.view' },
+  goods_receipt: { href: (id) => `/goods-receipts/${id}`, module: 'stock_records', permission: 'inventory.view' },
+  stock_adjustment: { href: (id) => `/stock-adjustments?open=${id}`, module: 'stock_records', permission: 'inventory.view' },
 };
 export function docHref(s: { moduleOn: (k: string) => boolean; can: (p: string) => boolean }, type?: string, id?: string) {
   const d = type ? DOCS[type] : undefined;

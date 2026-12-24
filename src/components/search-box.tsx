@@ -26,7 +26,7 @@ const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string
   driver: { label: 'Driver', icon: UserRound, href: (id) => `/drivers/${id}` },
   goods_receipt: { label: 'Goods receipt', icon: PackageCheck, href: (id) => `/goods-receipts/${id}` },
   production: { label: 'Production', icon: Factory, href: (id) => `/production/${id}` },
-  job: { label: 'Plan', icon: Workflow, href: (id) => `/plans/${id}` },
+  job: { label: 'Process', icon: Workflow, href: (id) => `/plans/${id}` },
   employee: { label: 'Employee', icon: Users, href: (id) => `/employees/${id}` },
 };
 

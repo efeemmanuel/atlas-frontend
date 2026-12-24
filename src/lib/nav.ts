@@ -45,10 +45,10 @@ export const NAV: NavSection[] = [
     section: 'Supply chain',
     icon: Workflow,
     items: [
-      { label: 'Plans', href: '/plans', also: '/processes', icon: Workflow, module: 'plans', permission: 'processes.view' },
+      { label: 'Processes', href: '/plans', also: '/processes', icon: Workflow, module: 'plans', permission: 'processes.view' },
       { label: 'Orders', href: '/orders', icon: ShoppingCart, module: 'orders', permission: 'orders.view' },
       { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
-      { label: 'Goods receipts', href: '/goods-receipts', icon: PackageCheck, module: 'inventory', permission: 'inventory.view' },
+      { label: 'Goods receipts', href: '/goods-receipts', icon: PackageCheck, module: 'stock_records', permission: 'inventory.view' },
       { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
       { label: 'Recipes', href: '/recipes', icon: FlaskConical, module: 'production', permission: 'recipes.view' },
       { label: 'Products', href: '/products', icon: Package, module: 'products', permission: 'products.view' },
@@ -66,9 +66,9 @@ export const NAV: NavSection[] = [
       { label: 'Stock levels', href: '/stock', icon: Boxes, module: 'inventory', permission: 'inventory.view' },
       { label: 'Goods matching', href: '/goods-matching', icon: Scale, module: 'inventory', permission: 'chain.view' },
       { label: 'Stock counts', href: '/stock-counts', icon: ClipboardList, module: 'counts', permission: ['counts.view', 'counts.fill', 'counts.approve'] },
-      { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'inventory', permission: ['handovers.make', 'handovers.check', 'handovers.decide'] },
-      { label: 'Damage & losses', href: '/losses', icon: PackageX, module: 'inventory', permission: ['inventory.view', 'inventory.adjust', 'losses.confirm', 'losses.approve'] },
-      { label: 'Adjustments', href: '/stock-adjustments', icon: SlidersHorizontal, module: 'inventory', permission: 'inventory.view' },
+      { label: 'Handovers', href: '/handovers', icon: ClipboardCheck, module: 'stock_records', permission: ['handovers.make', 'handovers.check', 'handovers.decide'] },
+      { label: 'Damage & losses', href: '/losses', icon: PackageX, module: 'stock_records', permission: ['inventory.view', 'inventory.adjust', 'losses.confirm', 'losses.approve'] },
+      { label: 'Adjustments', href: '/stock-adjustments', icon: SlidersHorizontal, module: 'stock_records', permission: 'inventory.view' },
     ],
   },
   {
@@ -119,11 +119,12 @@ export const NAV: NavSection[] = [
 
 /** Pages under a screen that need something else than the screen itself. The API decides whose record it may be. */
 const PAGES: NavItem[] = [
-  { label: 'Plans', href: '/plans/new', icon: Workflow, module: 'plans', permission: 'processes.start' },
-  { label: 'Plans', href: '/processes/new', icon: Workflow, module: 'plans', permission: 'processes.manage' },
+  { label: 'Processes', href: '/plans/new', icon: Workflow, module: 'plans', permission: 'processes.start' },
+  { label: 'Processes', href: '/processes/new', icon: Workflow, module: 'plans', permission: 'processes.manage' },
   { label: 'Stock counts', href: '/stock-counts/sheets', icon: ClipboardList, module: 'counts' },
   { label: 'Stock counts', href: '/stock-counts/new', icon: ClipboardList, module: 'counts', permission: 'counts.start' },
-  { label: 'Damage & losses', href: '/losses/new', icon: PackageX, module: 'inventory', permission: 'inventory.adjust' },
+  { label: 'Stock levels', href: '/stock-adjustments/opening', icon: Boxes, module: 'inventory', permission: 'inventory.opening' },
+  { label: 'Damage & losses', href: '/losses/new', icon: PackageX, module: 'stock_records', permission: 'inventory.adjust' },
   { label: 'Recipes', href: '/recipes/new', icon: FlaskConical, module: 'production', permission: 'recipes.manage' },
   { label: 'Routes', href: '/routes/suggest', icon: Route, module: 'shipments', permission: 'shipments.assign' },
   { label: 'Routes', href: '/routes/new', icon: Route, module: 'shipments', permission: 'shipments.assign' },

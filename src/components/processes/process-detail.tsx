@@ -59,7 +59,7 @@ export function ProcessDetail({ id }: { id: string }) {
               </Menu>
             )}
             {canManage && !waiting && <Button variant="secondary" disabled={!options} onClick={() => setEditing(true)}>Change</Button>}
-            {current && p.isActive && s.can('processes.start') && <Button onClick={() => router.push(`/plans/new?process=${id}`)}>Make a plan</Button>}
+            {current && p.isActive && s.can('processes.start') && <Button onClick={() => router.push(`/plans/new?process=${id}`)}>Start one</Button>}
           </>
         )}
         side={p && (
@@ -97,10 +97,10 @@ export function ProcessDetail({ id }: { id: string }) {
             {waiting && current && <Panel title="Steps after the change"><StepsRead version={waiting} /></Panel>}
             {current && (
               <RelatedList<PlanRow>
-                title="Plans"
+                title="Processes"
                 path="/process-runs"
                 filters={{ processId: id, branchId: s.branchId }}
-                empty="No plans have used this process yet."
+                empty="No process has used this template yet."
                 row={(j) => ({ href: `/plans/${j.id}`, title: j.title, note: `${j.number}${j.step ? ` · ${j.step}` : ''}`, badge: <PlanBadges plan={j} /> })}
               />
             )}
@@ -109,8 +109,8 @@ export function ProcessDetail({ id }: { id: string }) {
       </RecordPage>
 
       {asking === 'approve' && (
-        <FormDialog title={current ? 'Approve this change?' : 'Approve this process?'} submitLabel="Approve" onClose={() => setAsking(null)} onSubmit={() => act(`/versions/${waiting!.id}/approve`, 'Approved. New plans follow it from now on.', { note })} busy={busy} error={error}>
-          <p className="text-sm text-muted">New plans follow it from now on. Plans already running keep their steps.</p>
+        <FormDialog title={current ? 'Approve this change?' : 'Approve this template?'} submitLabel="Approve" onClose={() => setAsking(null)} onSubmit={() => act(`/versions/${waiting!.id}/approve`, 'Approved. New processes follow it from now on.', { note })} busy={busy} error={error}>
+          <p className="text-sm text-muted">New processes follow it from now on. Those already open keep their steps.</p>
           <Textarea label="Note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </FormDialog>
       )}
@@ -124,7 +124,7 @@ export function ProcessDetail({ id }: { id: string }) {
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       </Confirm>
       <Confirm open={asking === 'off'} onClose={() => setAsking(null)} onConfirm={() => act('', 'Switched off.', { isActive: false }, 'PATCH')} title={`Switch off ${p?.name}?`} confirmLabel="Switch off" danger busy={busy}>
-        No new plans can start from it. Running plans carry on. You can switch it on again.
+        Nothing new can start from it. Open processes carry on. You can switch it on again.
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       </Confirm>
     </>

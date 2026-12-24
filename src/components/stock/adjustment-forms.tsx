@@ -142,7 +142,7 @@ export function OpeningForm({ location, onClose, onDone }: { location: Option | 
   };
   return (
     <>
-      <FormPage back={BACK} title="Opening stock" submitLabel="Save opening stock" onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error} dirty={dirty}>
+      <FormPage back={{ href: '/stock', label: 'Stock levels' }} title="Opening stock" submitLabel="Save opening stock" onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error} dirty={dirty}>
         <Notice tone="info">What a warehouse already holds when you start using Atlas. It can be entered once per warehouse, so list every product.</Notice>
         <SearchSelect label="Warehouse" required placeholder="Search warehouses" value={f.location} onChange={(l) => set({ location: l })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
         <IncomingLines lines={f.lines} onChange={(lines) => set({ lines })} />

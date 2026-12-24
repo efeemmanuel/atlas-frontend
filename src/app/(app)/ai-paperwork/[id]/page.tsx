@@ -15,7 +15,7 @@ import { text, useForm, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 const BACK = { href: '/ai-paperwork', label: 'AI paperwork' };
-const SAVED = { receipt: { module: 'inventory', permission: 'inventory.view', label: 'Open the goods receipt' }, waybill: { module: 'shipments', permission: 'shipments.view', label: 'Open the shipment' }, cost: { module: 'shipments', permission: 'shipments.view', label: 'Open the shipment' } };
+const SAVED = { receipt: { module: 'stock_records', permission: 'inventory.view', label: 'Open the goods receipt' }, waybill: { module: 'shipments', permission: 'shipments.view', label: 'Open the shipment' }, cost: { module: 'shipments', permission: 'shipments.view', label: 'Open the shipment' } };
 const NEEDS = { receipt: 'inventory.receive', waybill: 'shipments.manage', cost: 'costs.record' };
 
 export default function PaperworkRoute() {

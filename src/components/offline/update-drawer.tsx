@@ -13,7 +13,7 @@ const RECORDS: Record<string, { href: string; module: string; permission: string
   shipment: { href: '/shipments', module: 'shipments', permission: 'shipments.view' },
   delivery_link: { href: '/shipments', module: 'shipments', permission: 'shipments.view' },
   transfer: { href: '/transfers', module: 'transfers', permission: 'transfers.view' },
-  goods_receipt: { href: '/goods-receipts', module: 'inventory', permission: 'inventory.view' },
+  goods_receipt: { href: '/goods-receipts', module: 'stock_records', permission: 'inventory.view' },
 };
 
 export function UpdateDrawer({ update: u, onClose, onDone }: { update: OfflineUpdate; onClose: () => void; onDone: () => void }) {
@@ -21,8 +21,8 @@ export function UpdateDrawer({ update: u, onClose, onDone }: { update: OfflineUp
   const toast = useToast();
   const { busy, error, setError, run } = useSave();
   const [asking, setAsking] = useState(false);
-  const canReceive = useCanWriteReceipts() && s.moduleOn('inventory');
-  const canAdjust = useCanAdjust() && s.moduleOn('inventory');
+  const canReceive = useCanWriteReceipts() && s.moduleOn('stock_records');
+  const canAdjust = useCanAdjust() && s.moduleOn('stock_records');
   const record = RECORDS[u.type.split('.')[0]];
   const again =
     u.record && record && s.moduleOn(record.module) && s.can(record.permission) ? { href: `${record.href}/${u.record.id}`, label: `Open ${u.record.number}` }

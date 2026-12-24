@@ -9,5 +9,6 @@ export default function OpeningStockRoute() {
   const canWrite = useCanOpenStock();
   const location = useStartAt();
   if (!canWrite) return <PageNotFound />;
-  return <OpeningForm key={router.bfcacheId} location={location} onClose={() => router.replace('/stock-adjustments')} onDone={() => router.replace('/stock-adjustments')} />;
+  const done = () => router.replace('/stock');
+  return <OpeningForm key={router.bfcacheId} location={location} onClose={done} onDone={done} />;
 }

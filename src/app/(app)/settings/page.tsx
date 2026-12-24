@@ -29,7 +29,7 @@ export default function SettingsPage() {
   }, []);
   const readOnly = !s.can('settings.manage');
   const deliveries = s.moduleOn('shipments');
-  const checks = s.moduleOn('inventory');
+  const checks = s.moduleOn('stock_records');
   const protection = checks || deliveries || s.moduleOn('orders');
   const invoices = s.moduleOn('invoices');
   const now = (tab === 'deliveries' && !deliveries) || (tab === 'checks' && !checks) || (tab === 'protection' && !protection) || (tab === 'invoices' && !invoices) ? 'modules' : tab;

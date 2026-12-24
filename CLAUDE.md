@@ -66,9 +66,12 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.
   Pages without a sign-in use `PublicMap`. `/t/<token>` is the customer's tracking page: first name of the driver only, never prices, addresses or other customers.
-- Plans (`/plans`, `src/components/processes`; never say "job" for one): what is wanted, by when, and the steps of a process. The figures beside the form come from `/process-runs/estimate`, never from the screen.
+- One process for goods (`/plans`, `src/components/processes`, shown as "Processes"; what they follow is a "Template", `/processes`): goods come in, are counted, moved, ordered and sent out, and what is left is counted. Statuses on screen: Draft, Open, Closed.
+  Whoever wrote a draft doesn't open it; whoever counts doesn't approve. `counting` in the API's answer says what this person sees and may do (`you`): a null number means hidden from whoever counts, so say "Hidden", never 0 and never work it out.
+  Counts open at `/plans/<id>/counts/<count>`. Separate receipts, adjustments, handovers and loss reports belong to the module `stock_records` (in no pack).
+- Processes without goods to count (still at `/plans`; never say "job" or "plan" on screen): what is wanted, by when, and the steps of a process. The figures beside the form come from `/process-runs/estimate`, never from the screen.
   A step's button (`useNextAction`) opens the right form with `?plan=<id>`; the form's page uses `useFromPlan` to fill it in and to join what was saved to the plan. A new kind of step that moves by itself needs its button there.
-- Processes (`/processes`, the second tab of Plans): a business writes its own steps, somebody else approves them, and a plan follows the version it started with. Steps move by themselves when the
+- Templates (`/processes`, the second tab of Processes): a business writes its own steps, somebody else approves them, and a plan follows the version it started with. Steps move by themselves when the
   linked order, shipment, receipt… moves. `/r/<token>` is the customer's view of a plan: only the steps marked for them.
 - Staff management (`src/components/staff`, module `staff`) has the same screens for a business and for the Atlas team: `useWorkplace()` gives the API base, the address prefix and `can`;
   never call `useSession()` or `usePlatform()` in there. `/my-space`, `/staff/people/<id>` and `/leave/requests/<id>` need no permission: the API decides whose record it may be. The menu marks My space `own` (hidden from Atlas looking inside).
