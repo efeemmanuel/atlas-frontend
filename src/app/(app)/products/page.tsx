@@ -1,8 +1,10 @@
 /** Products: list, search, add and edit. Products belong to the whole business, not to a branch. */
 'use client';
-import { BellOff, CalendarClock, Layers, Package, Plus } from 'lucide-react';
+import { BellOff, CalendarClock, Layers, Package, Plus, Tags } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { StatusAction } from '@/components/status-action';
+import { useCanSetPrices } from '@/components/products/prices';
 import { inTreeOrder, TreeCategory } from '@/components/products/categories';
 import { Model } from '@/components/three/lazy';
 import { ImportButton } from '@/components/imports/import-button';
@@ -10,7 +12,7 @@ import { ExportButton } from '@/components/exports/export-button';
 import { ActiveFilters, ChoiceChips, FilterButton, FilterDrawer, FilterSection, QuickFilters, SavedViews, SearchBox, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
 import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, ListSelect, Notice, PageHeader, Pager, Panel, Select, Switch, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { num } from '@/lib/format';
+import { exactMoney, num } from '@/lib/format';
 import { number, text, useForm, useList, useOpenFromAddress, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
@@ -27,15 +29,18 @@ interface Product {
   reorderLevel: number | null;
   weightKg: number | null;
   volumeM3: number | null;
+  /** Null: not set, or not theirs to see. */
+  price: number | null;
   status: 'active' | 'inactive';
 }
 interface Unit { code: string; name: string }
 
-type Summary = { total: number; active: number; inactive: number; batch: number; expiry: number; no_reorder: number };
-const TRAITS = [{ value: '', label: 'Any' }, { value: 'batch', label: 'Batch-tracked' }, { value: 'expiry', label: 'Has expiry dates' }, { value: 'no_reorder', label: 'No reorder level' }];
+type Summary = { total: number; active: number; inactive: number; batch: number; expiry: number; no_reorder: number; no_price: number };
+const TRAITS = [{ value: '', label: 'Any' }, { value: 'batch', label: 'Batch-tracked' }, { value: 'expiry', label: 'Has expiry dates' }, { value: 'no_reorder', label: 'No reorder level' }, { value: 'no_price', label: 'No price' }];
 
 export default function ProductsPage() {
   const s = useSession();
+  const router = useRouter();
   const F = useUrlFilters({ q: '', status: '', categoryId: '', unitCode: '', trait: '', sort: 'name', limit: '20' }, 'products');
   const v = F.values;
   const [panel, setPanel] = useState(false);
@@ -59,6 +64,8 @@ export default function ProductsPage() {
   }, []);
 
   const canAdd = s.can('products.create');
+  const seesPrices = s.can('private.prices');
+  const setsPrices = useCanSetPrices();
   const done = () => {
     setOpen(null);
     list.reload();
@@ -72,7 +79,7 @@ export default function ProductsPage() {
 
   return (
     <div>
-      <PageHeader title="Products" subtitle="Everything your business stocks and sells" actions={<><ImportButton kind="products" /><ExportButton list="products" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add product</Button>}</>} />
+      <PageHeader title="Products" subtitle="Everything your business stocks and sells" actions={<><ImportButton kind="products" /><ExportButton list="products" filters={filters} count={list.total} />{setsPrices && <Button variant="secondary" icon={<Tags className="h-4 w-4" />} onClick={() => router.push('/products/prices')}>Prices</Button>}{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add product</Button>}</>} />
       <StatStrip>
         <StatCard label="Active products" value={summary?.active ?? '—'} hint={summary ? `${summary.total} in total` : undefined} icon={<Package />} />
         <StatCard label="Batch-tracked" value={summary?.batch ?? '—'} hint="Stock kept by batch" icon={<Layers />} />
@@ -106,6 +113,7 @@ export default function ProductsPage() {
             { key: 'name', header: 'Product', cell: (p) => <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand-soft text-fg"><Package className="h-4 w-4" /></span><span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.sku}</span></span></span> },
             { key: 'category', header: 'Category', cell: (p) => categories.find((c) => c.id === p.categoryId)?.name ?? '—' },
             { key: 'unit', header: 'Unit', cell: (p) => units.find((u) => u.code === p.unitCode)?.name ?? p.unitCode },
+            ...(seesPrices ? [{ key: 'price', header: 'Price', align: 'right' as const, cell: (p: Product) => (p.price == null ? <span className={s.branding.protection.prices ? 'text-warn' : 'text-muted'}>Not set</span> : <span className="tabular-nums">{exactMoney(p.price, s.branding.currency)}</span>) }] : []),
             { key: 'barcode', header: 'Barcode', cell: (p) => p.barcode ?? '—' },
             { key: 'reorder', header: 'Reorder level', align: 'right', cell: (p) => (p.reorderLevel == null ? '—' : num(p.reorderLevel)) },
             { key: 'status', header: 'Status', cell: (p) => <span className="flex flex-wrap gap-1.5"><Badge status={p.status} />{p.isBatchTracked && <Badge tone="info" dot={false}>Batches</Badge>}</span> },
@@ -135,7 +143,7 @@ export default function ProductsPage() {
               </Select>
             </FilterSection>
             <FilterSection title="Tracking" hint="How stock of the product is kept.">
-              <ChoiceChips label="Tracking" value={d.trait} onChange={(trait) => set({ trait })} items={TRAITS} />
+              <ChoiceChips label="Tracking" value={d.trait} onChange={(trait) => set({ trait })} items={seesPrices ? TRAITS : TRAITS.filter((t) => t.value !== 'no_price')} />
             </FilterSection>
           </>
         )}
@@ -163,7 +171,10 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
     reorderLevel: p?.reorderLevel?.toString() ?? '',
     weightKg: p?.weightKg?.toString() ?? '',
     volumeM3: p?.volumeM3?.toString() ?? '',
+    price: p?.price?.toString() ?? '',
   });
+  // A price has its own permission, and is saved on its own.
+  const setsPrices = useCanSetPrices();
 
   const save = () =>
     run(async () => {
@@ -180,7 +191,9 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
         weightKg: number(f.weightKg),
         volumeM3: number(f.volumeM3),
       };
-      await api(p ? `/products/${p.id}` : '/products', { method: p ? 'PATCH' : 'POST', body });
+      const saved = readOnly && p ? p : await api<Product>(p ? `/products/${p.id}` : '/products', { method: p ? 'PATCH' : 'POST', body });
+      const price = number(f.price) ?? null;
+      if (setsPrices && price !== (p?.price ?? null)) await api('/products/prices', { method: 'PUT', body: { prices: [{ id: saved.id, price }] } });
       toast(p ? `${f.name} saved.` : `${f.name} added.`);
       onDone();
     });
@@ -206,6 +219,7 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
         )}
         <Input label="Barcode" maxLength={50} {...bind('barcode')} />
       </div>
+      {setsPrices ? <Input label={`Price (${s.branding.currency})`} type="number" min={0} step="0.01" help="What one unit sells for" {...bind('price')} /> : s.can('private.prices') && p?.price != null && <p className="text-sm text-muted">Sells for <span className="font-medium tabular-nums text-fg">{exactMoney(p.price, s.branding.currency)}</span></p>}
       <Textarea label="Description" maxLength={1000} {...bind('description')} />
       <Switch label="Track batches" help="Record a batch number each time stock comes in." disabled={readOnly} checked={f.isBatchTracked} onChange={(on) => set({ isBatchTracked: on, ...(!on && { hasExpiry: false }) })} />
       <Switch label="Has expiry dates" help={f.isBatchTracked ? 'The oldest expiry ships first.' : 'Turn on batch tracking first.'} disabled={readOnly || !f.isBatchTracked} checked={f.hasExpiry} onChange={(on) => set({ hasExpiry: on })} />

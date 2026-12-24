@@ -48,7 +48,7 @@ export function ShipmentDetail({ id }: { id: string }) {
   const nameOf = (l: ShipmentLine) => (l.productId && products[l.productId]?.name) || l.description || `Line ${l.lineNumber}`;
   const unitOf = (l: ShipmentLine) => (l.productId && products[l.productId]?.unitCode) || '';
 
-  const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record') };
+  const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record'), code: s.branding.protection.code, noCode: s.can('pod.nocode') };
   // Where two people must count the load, dispatching becomes a handover, which has its own permission.
   // A transfer on a truck leaves with it, so the rule for transfers leaving counts here too.
   const counts = s.branding.checks.shipmentLoading || (!!x?.transferId && s.branding.checks.transferDispatch);

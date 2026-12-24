@@ -42,7 +42,7 @@ function Adjustments() {
       <PageHeader
         title="Stock adjustments"
         subtitle="Counts, damage, losses and finds, newest first"
-        actions={<>{canOpen && <Button variant="secondary" onClick={() => router.push(`/stock-adjustments/opening${startAt(location)}`)}>Opening stock</Button>}{canWrite && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/stock-adjustments/new${startAt(location)}`)}>Adjust stock</Button>}</>}
+        actions={<>{canOpen && <Button variant="secondary" onClick={() => router.push(`/stock-adjustments/opening${startAt(location)}`)}>Opening stock</Button>}{canWrite && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`${s.branding.protection.losses ? '/losses' : '/stock-adjustments'}/new${startAt(location)}`)}>{s.branding.protection.losses ? 'Report damage or loss' : 'Adjust stock'}</Button>}</>}
       />
       {(list.error || reasonError) && <div className="mb-4"><Notice>{list.error || reasonError}</Notice></div>}
       <Panel pad={false}>

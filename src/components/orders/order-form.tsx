@@ -14,7 +14,8 @@ import { FullOrder, Named } from './types';
 
 interface Line {
   key: number;
-  product: Option | null;
+  /** With what it sells for: null = no price, or not known here. */
+  product: (Option & { price?: number | null }) | null;
   from: Option | null;
   quantity: string;
   unitPrice: string;
@@ -65,7 +66,7 @@ export function OrderForm({ order: o, start, customer: startWith = null, product
     note: o?.note ?? start?.note ?? '',
     lines: (o?.lines.map((l) => ({
       key: l.lineNumber,
-      product: { id: l.productId, label: products[l.productId]?.name ?? 'Current product' },
+      product: { id: l.productId, label: products[l.productId]?.name ?? 'Current product', price: products[l.productId]?.price },
       from: l.shipFromLocationId ? { id: l.shipFromLocationId, label: locations[l.shipFromLocationId]?.name ?? 'Current warehouse' } : null,
       quantity: String(l.quantity),
       unitPrice: String(l.unitPrice),
@@ -192,14 +193,14 @@ export function OrderForm({ order: o, start, customer: startWith = null, product
           <div key={l.key} role="group" aria-label={`Line ${i + 1}`} className="space-y-3 rounded-ctl border border-line p-3">
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
-                <SearchSelect
+                <SearchSelect<NonNullable<Line['product']>>
                   label="Product"
                   required
                   placeholder="Search name, SKU or barcode"
                   value={l.product}
-                  onChange={(p) => setLine(l.key, { product: p })}
+                  onChange={(p) => setLine(l.key, { product: p, ...(p?.price != null && (!l.unitPrice || Number(l.unitPrice) === l.product?.price) && { unitPrice: String(p.price) }) })}
                   url={(q) => `/products?status=active&search=${q}`}
-                  toOption={(p) => ({ id: p.id, label: p.name, note: `${p.sku} · ${p.unitCode}` })}
+                  toOption={(p) => ({ id: p.id, label: p.name, note: `${p.sku} · ${p.unitCode}`, price: p.price as number | null })}
                 />
               </div>
               {f.lines.length > 1 && <Button size="icon" variant="ghost" aria-label={`Remove line ${i + 1}`} icon={<Trash2 className="h-4 w-4" />} onClick={() => set({ lines: f.lines.filter((x) => x.key !== l.key) })} />}
@@ -223,6 +224,8 @@ export function OrderForm({ order: o, start, customer: startWith = null, product
                 </div>
               )}
             </div>
+            {l.product?.price != null && l.unitPrice !== '' && Number(l.unitPrice) < l.product.price && <p className="text-xs text-warn">Below the price of {exactMoney(l.product.price, currency)}{s.branding.protection.prices && ': somebody else has to approve it'}.</p>}
+            {l.product?.price === null && s.branding.protection.prices && <p className="text-xs text-warn">This product has no price, so somebody else has to approve the order.</p>}
             <p className="text-right text-sm text-muted">Line total <span className="font-medium tabular-nums text-fg">{exactMoney(lineTotal(l), currency)}</span></p>
           </div>
         ))}

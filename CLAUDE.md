@@ -76,6 +76,9 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   `OrderJourney` and `BatchJourney` show every pair of hands. Never call anyone a thief: show what happened, where and who recorded it.
 - Counting by two people (`src/components/handovers`, rules under Settings, Counting): a handover answers what this user can do in `you` (count as maker, checker or supervisor, ask for somebody else, cancel);
   never work it out in the screen. The maker isn't told who Atlas picked: show "Picked by Atlas". Any new step that moves goods offers a handover when `branding.checks` asks for it.
+- Theft protection (rules under Settings, `branding.protection` says which are on): with `losses`, damage and losses go through `src/components/losses` (report with photos, a second person looks, somebody outside the
+  branch decides) instead of an adjustment or a write-off; the API says what this user can do. With `prices`, an order below a product's price shows `DiscountNotice` and can't be confirmed.
+  With `code`, "Mark delivered" gives way to "Deliver without the code" (not for transfers). Prices are set at `/products/prices` (`useCanSetPrices()`).
 - `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
   One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.

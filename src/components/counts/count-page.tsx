@@ -73,6 +73,8 @@ export function CountPage({ id }: { id: string }) {
     >
       {mine && t.recount > 0 && <Notice tone="warn" title={`${t.recount === 1 ? '1 line has' : `${num(t.recount)} lines have`} to be counted again`}>{c.history.findLast((h) => h.what === 'recount')?.note}</Notice>}
       {c.status === 'submitted' && !c.canDecide && <Notice tone="info">Waiting for {c.waitingFor.length ? list(c.waitingFor) : 'somebody who may approve it'}. Stock changes only after that.</Notice>}
+      {c.surprise && c.status === 'counting' && <Notice tone="info">Atlas started this count by chance. {mine ? 'Please count now, before goods move again.' : 'It should be counted straight away.'}</Notice>}
+      {c.outsideOnly && c.status === 'submitted' && <Notice tone="warn">Goods are missing, so somebody from outside this branch decides.</Notice>}
       {c.alone && <Notice tone="warn">You counted this yourself. You can approve it only because nobody else here may. Give somebody else the permission &ldquo;Approve stock counts&rdquo; so two people always look.</Notice>}
       {mine && c.blind && <Notice tone="info">Count what is really there. The system&apos;s own figures are kept out of sight until somebody checks your count.</Notice>}
 

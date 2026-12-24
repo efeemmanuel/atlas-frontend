@@ -57,7 +57,7 @@ export function CountsPage() {
         <DataTable
           rows={list.rows} loading={list.loading} rowKey={(c) => c.id} rowHref={(c) => `/stock-counts/sheets/${c.id}`}
           columns={[
-            { key: 'count', header: 'Count', cell: (c) => <>{c.name ?? c.number}<span className="block text-xs font-normal text-muted">{c.name ? `${c.number}, ` : ''}started {ago(c.startedAt)}</span></> },
+            { key: 'count', header: 'Count', cell: (c) => <><span className="inline-flex flex-wrap items-center gap-2">{c.name ?? c.number}{c.surprise && <Badge tone="brand" dot={false}>By chance</Badge>}</span><span className="block text-xs font-normal text-muted">{c.name ? `${c.number}, ` : ''}started {ago(c.startedAt)}</span></> },
             { key: 'place', header: 'Warehouse', cell: (c) => <>{c.location}{c.dueOn && c.status === 'counting' && <span className={`block text-xs ${c.dueOn < today ? 'text-bad' : 'text-muted'}`}>{c.dueOn < today ? 'Was due' : 'Due'} {day(c.dueOn)}</span>}</> },
             { key: 'progress', header: 'Counted', cell: (c) => <Progress of={c.lines} value={c.counted} /> },
             { key: 'different', header: 'Differences', cell: (c) => (c.different === null ? <span className="text-muted">{c.status === 'submitted' ? 'After approval' : '—'}</span> : c.different ? <span className="font-medium text-warn">{num(c.different)} {c.different === 1 ? 'line' : 'lines'}</span> : c.counted ? <span className="text-ok">None</span> : '—') },

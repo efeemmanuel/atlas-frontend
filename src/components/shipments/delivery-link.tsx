@@ -159,7 +159,7 @@ function Receive({ path, rows, proof, byDriver, onDone }: { path: string; rows: 
 /** The 6-digit code goes to the receiver's phone number on the shipment, never to this page. */
 function CodeField({ path, code, setCode }: { path: string; code: string; setCode: (v: string) => void }) {
   const { busy, error, run } = useSave();
-  const [sent, setSent] = useState<{ sent: boolean; to: string; expiresInMinutes: number }>();
+  const [sent, setSent] = useState<{ sent: boolean; to: string; saved?: boolean; expiresInMinutes: number }>();
   const send = () => run(async () => setSent(await api(`${path}/send-code`, { method: 'POST' })));
   return (
     <div className="space-y-3">
@@ -168,7 +168,7 @@ function CodeField({ path, code, setCode }: { path: string; code: string; setCod
         <Button variant="secondary" busy={busy} onClick={send}>{sent ? 'Send again' : 'Send code'}</Button>
       </div>
       {error && <Notice>{error}</Notice>}
-      {sent && !error && (sent.sent ? <Notice tone="ok">Code sent to {sent.to}. It works for {sent.expiresInMinutes} minutes.</Notice> : <Notice tone="warn">The code couldn&apos;t be sent to {sent.to}. Ask the dispatcher for help.</Notice>)}
+      {sent && !error && (sent.sent ? <Notice tone="ok">Code sent to {sent.to}{sent.saved && ', the number saved for this customer'}. It works for {sent.expiresInMinutes} minutes.</Notice> : <Notice tone="warn">The code couldn&apos;t be sent to {sent.to}. Ask the dispatcher for help.</Notice>)}
     </div>
   );
 }
