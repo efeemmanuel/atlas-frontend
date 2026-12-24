@@ -9,6 +9,7 @@ export * from './form-dialog';
 export * from './form-drawer';
 export * from './overlay';
 export * from './panel';
+export * from './photo-picker';
 export * from './progress';
 export * from './record-page';
 export * from './search-select';

@@ -11,6 +11,7 @@ import { addressLine, day, exactMoney, num, when, words } from '@/lib/format';
 import { useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { useCanWriteOrders } from './access';
+import { DiscountNotice } from './discount-panel';
 import { OrderForm } from './order-form';
 import { FullOrder, Named, period } from './types';
 
@@ -49,6 +50,9 @@ export function OrderDetail({ id }: { id: string }) {
       setOrder(await api(`/orders/${id}/${action}`, { method: 'POST', body: action === 'cancel' ? { reason: reason.trim() } : undefined }));
       toast(`${o!.number} ${action === 'cancel' ? 'cancelled' : 'confirmed'}.`);
       setAsking(null);
+    }).finally(() => {
+      // A price may have changed since: then the order waits for approval, which this page has to show.
+      if (action === 'confirm' && s.branding.protection.prices) api(`/orders/${id}`).then(setOrder, () => null);
     });
   const ask = (what: 'confirm' | 'cancel') => {
     setError('');
@@ -76,7 +80,7 @@ export function OrderDetail({ id }: { id: string }) {
           <>
             {canCancel && <Button variant="ghost" onClick={() => ask('cancel')}>Cancel order</Button>}
             {draft && canWrite && <Button variant="secondary" disabled={!namesReady} onClick={() => setEditing(true)}>Edit</Button>}
-            {draft && s.can('orders.confirm') && <Button onClick={() => ask('confirm')}>Confirm order</Button>}
+            {draft && s.can('orders.confirm') && !['waiting', 'refused'].includes(o.discount?.status ?? '') && <Button onClick={() => ask('confirm')}>Confirm order</Button>}
             {canShip && <Button onClick={() => router.push(`/shipments/new?order=${o.id}`)}>Create shipment</Button>}
           </>
         }
@@ -89,6 +93,7 @@ export function OrderDetail({ id }: { id: string }) {
       >
         {o && (
           <>
+            <DiscountNotice order={o} onDone={setOrder} />
             {o.cancelReason && <Notice tone="neutral" title="Cancelled">{o.cancelReason}</Notice>}
             <Panel title="Details">
               <Facts>
@@ -112,7 +117,7 @@ export function OrderDetail({ id }: { id: string }) {
                     <li key={l.id} className="flex justify-between gap-4 py-3">
                       <div className="min-w-0">
                         <p className="font-medium text-fg">{nameOf(products, l.productId) ?? `Line ${l.lineNumber}`}</p>
-                        <p className="text-xs text-muted">{num(l.quantity)} {unit}{l.unitPrice != null && ` × ${exactMoney(l.unitPrice, o.currency)}`}{from && ` · from ${from}`}</p>
+                        <p className="text-xs text-muted">{num(l.quantity)} {unit}{l.unitPrice != null && ` × ${exactMoney(l.unitPrice, o.currency)}`}{l.unitPrice != null && l.listPrice != null && l.unitPrice < l.listPrice && <span className="text-warn"> (price {exactMoney(l.listPrice, o.currency)})</span>}{from && ` · from ${from}`}</p>
                         {held?.available != null && <p className={`text-xs ${held.enough ? 'text-ok' : 'text-bad'}`}>{num(held.available)} {unit} available</p>}
                         {l.quantityShipped > 0 && <p className="text-xs text-muted">{num(l.quantityShipped)} shipped · {num(l.quantityDelivered)} delivered</p>}
                       </div>

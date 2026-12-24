@@ -2,7 +2,7 @@
 'use client';
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, Confirm, FormPage, Input, ListSelect, Notice, Option, SearchSelect, Segmented, Select, Textarea, TextLink, useToast } from '@/components/ui';
+import { Button, Confirm, FormPage, Input, ListSelect, Notice, Option, PhotoPicker, Picked, SearchSelect, Segmented, Select, Textarea, TextLink, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, num } from '@/lib/format';
 import { text, useForm, useList, useSave } from '@/lib/records';
@@ -22,14 +22,17 @@ const HELP: Record<Type, string> = {
   found: 'Enter how many extra you found.',
 };
 
-export function AdjustmentForm({ location, onClose, onDone }: { location: Option | null; onClose: () => void; onDone: () => void }) {
+export function AdjustmentForm({ location, onClose, onDone }: { location: Option | null; onClose: () => void; onDone: (id: string) => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
   const [asking, setAsking] = useState(false);
+  // With theft protection it is a report: somebody else decides, and stock waits for that.
+  const rules = s.branding.protection, report = rules.losses;
   // With Stock counts on, counting has its own place, where somebody else approves it.
   const counted = s.moduleOn('counts');
   const { f, set, bind, dirty } = useForm({ type: (counted ? 'damage' : 'count') as Type, location, reasonId: '', note: '', lines: [{ key: 1, product: null, batchId: '', quantity: '' }] as Line[] });
+  const [photos, setPhotos] = useState<Picked[]>([]);
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [loadError, setLoadError] = useState('');
   useEffect(() => {
@@ -45,15 +48,15 @@ export function AdjustmentForm({ location, onClose, onDone }: { location: Option
         ...(l.product?.isBatchTracked && { batchId: l.batchId }),
         [f.type === 'count' ? 'countedQuantity' : 'quantity']: Number(l.quantity),
       }));
-      const saved = await api<FullAdjustment>('/stock-adjustments', { method: 'POST', body: { type: f.type, locationId: f.location?.id, reasonId: f.reasonId, note: text(f.note), lines } });
-      toast(`${saved.number} saved. Stock is updated.`);
-      onDone();
+      const saved = await api<{ id: string; number: string }>(report ? '/losses' : '/stock-adjustments', { method: 'POST', body: { type: f.type, locationId: f.location?.id, reasonId: f.reasonId, note: text(f.note), lines, ...(report && { photoIds: photos.map((p) => p.id) }) } });
+      toast(report ? `${saved.number} sent. Somebody else decides now.` : `${saved.number} saved. Stock is updated.`);
+      onDone(saved.id);
     });
   };
 
   return (
     <>
-      <FormPage back={BACK} title="Adjust stock" submitLabel="Adjust stock" onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error || loadError} dirty={dirty}>
+      <FormPage back={report ? { href: '/losses', label: 'Damage & losses' } : BACK} title={report ? 'Report damage or loss' : 'Adjust stock'} submitLabel={report ? 'Send report' : 'Adjust stock'} onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error || loadError} dirty={dirty || photos.length > 0}>
         <div className="space-y-2">
           <Segmented label="Type" value={f.type} onChange={(type) => set({ type, lines: f.lines.map((l) => ({ ...l, batchId: '' })) })} items={[...(counted ? [] : [{ value: 'count' as const, label: 'Count' }]), { value: 'damage', label: 'Damage' }, { value: 'loss', label: 'Loss' }, { value: 'found', label: 'Found' }]} />
           <p className="text-xs text-muted">{HELP[f.type]}{counted && s.can('counts.start') && <> To count stock, <TextLink href="/stock-counts/new">start a stock count</TextLink>.</>}</p>
@@ -77,14 +80,21 @@ export function AdjustmentForm({ location, onClose, onDone }: { location: Option
           ))}
           <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => set({ lines: [...f.lines, { key: Math.max(...f.lines.map((l) => l.key)) + 1, product: null, batchId: '', quantity: '' }] })}>Add product</Button>
         </section>
+        {report && <PhotoPicker label="Photos" help={rules.photo && f.type === 'damage' ? 'Show the damage. Each photo can be used for one report only.' : 'If you can.'} max={4} required={rules.photo && f.type === 'damage'} photos={photos} onChange={setPhotos} upload={sendPhoto} />}
         <Textarea label="Note" maxLength={1000} {...bind('note')} />
       </FormPage>
-      <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title={`Adjust stock at ${f.location?.label}?`} confirmLabel="Adjust stock">
-        Stock changes straight away. To correct a mistake you make another adjustment.
+      <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title={report ? 'Send this report?' : `Adjust stock at ${f.location?.label}?`} confirmLabel={report ? 'Send report' : 'Adjust stock'}>
+        {report ? `${rules.witness ? 'A second person looks at the goods, then somebody else decides.' : 'Somebody else decides.'} Stock changes only after that${f.type === 'found' ? '' : ', and the goods are held until then'}.` : 'Stock changes straight away. To correct a mistake you make another adjustment.'}
       </Confirm>
     </>
   );
 }
+
+const sendPhoto = async (file: Blob) => {
+  const body = new FormData();
+  body.append('file', file, 'photo.jpg');
+  return (await api<{ id: string }>('/losses/photos', { method: 'POST', body })).id;
+};
 
 interface StockRow { batchId: string | null; batchNumber: string | null; expiresAt: string | null; onHand: number }
 interface BatchRow { id: string; batchNumber: string; expiresAt: string | null }

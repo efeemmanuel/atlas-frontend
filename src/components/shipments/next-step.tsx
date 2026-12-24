@@ -15,7 +15,7 @@ export function useNextStep(proofRequired?: boolean) {
   const [open, setOpen] = useState<{ id: string; action: Action } | null>(null);
   const stepOf = (d: Delivery): Action | undefined => {
     const at = (p: string) => s.canAt(p, d.branchId);
-    const can = { assign: at('shipments.assign'), dispatch: at('shipments.dispatch'), deliver: at('shipments.deliver'), cancel: false, links: at('pod.record') };
+    const can = { assign: at('shipments.assign'), dispatch: at('shipments.dispatch'), deliver: at('shipments.deliver'), cancel: false, links: at('pod.record'), code: s.branding.protection.code, noCode: at('pod.nocode') };
     const { main, more } = actionsFor({ ...d, onTime: null }, can);
     // Without proof, saying it arrived is the quicker way.
     return main === 'receiverLink' && proofRequired === false && more.includes('deliver') ? 'deliver' : main;

@@ -9,9 +9,11 @@ import { applyBusiness, applyMode, Mode, motionAllowed, ScenePack, Theme } from 
 
 /** Steps that need two people's counts, all off until the API says otherwise. */
 const NO_CHECKS = { production: false, transferDispatch: false, transferReceive: false, shipmentLoading: false };
+/** Theft protection, all off until the API says otherwise. */
+const NO_PROTECTION = { losses: false, photo: false, witness: false, outside: false, prices: false, code: false };
 const loadBranding = async () => {
   const b = await api<Branding>('/settings/branding');
-  return { ...b, checks: b.checks ?? NO_CHECKS };
+  return { ...b, checks: b.checks ?? NO_CHECKS, protection: b.protection ?? NO_PROTECTION };
 };
 
 export interface Branding {
@@ -26,6 +28,8 @@ export interface Branding {
   checks: { production: boolean; transferDispatch: boolean; transferReceive: boolean; shipmentLoading: boolean };
   /** How those counts are done: nobody at two stages, a checker picked by Atlas, a supervisor for differences. */
   counting: { apart: boolean; pick: boolean; supervisor: boolean };
+  /** Theft protection: damage reported first (photo, second person, decided outside the branch), fixed prices, codes only to the customer's own number. */
+  protection: { losses: boolean; photo: boolean; witness: boolean; outside: boolean; prices: boolean; code: boolean };
   theme: Theme;
   /** Themes its plan allows. */
   themes: string[];

@@ -40,6 +40,13 @@ export interface CountingRules {
   /** A supervisor settles it after so many differences; 0 = never. */
   supervisorAfter: number;
 }
+/** Theft protection. */
+export interface ProtectionRules {
+  lossReports: boolean; lossPhoto: boolean; lossWitness: boolean; lossOutside: boolean;
+  /** Times a month in each warehouse; 0 = none. */
+  surpriseCounts: number; surpriseProducts: number;
+  fixedPrices: boolean; codeToCustomer: boolean;
+}
 export interface Organisation {
   tradingName: string;
   legalName: string | null;
@@ -49,5 +56,5 @@ export interface Organisation {
   country: string;
   currency: string;
   timezone: string;
-  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; customerUpdates: boolean; customerUpdatesBy: 'email' | 'sms' | 'whatsapp'; customerUpdatesWhen: string[] } & CountingRules;
+  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; customerUpdates: boolean; customerUpdatesBy: 'email' | 'sms' | 'whatsapp'; customerUpdatesWhen: string[] } & CountingRules & ProtectionRules;
 }

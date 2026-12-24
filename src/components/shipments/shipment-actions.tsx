@@ -23,6 +23,7 @@ export const LABELS = {
   receiverLink: 'Receiver link',
   driverLink: 'Driver link',
   deliver: 'Mark delivered',
+  noCode: 'Deliver without the code',
   fail: 'Delivery failed',
   retry: 'Try again',
   return: 'Return goods',
@@ -31,10 +32,10 @@ export const LABELS = {
 };
 export type Action = keyof typeof LABELS;
 
-export interface ShipmentRights { assign: boolean; dispatch: boolean; deliver: boolean; cancel: boolean; links: boolean }
+export interface ShipmentRights { assign: boolean; dispatch: boolean; deliver: boolean; cancel: boolean; links: boolean; /** Every delivery needs the customer's code, except between own warehouses. */ code?: boolean; /** ... unless this person may do without. */ noCode?: boolean }
 const NEEDS: Record<Action, keyof ShipmentRights> = {
   assign: 'assign', reassign: 'assign', ready: 'dispatch', dispatch: 'dispatch', 'in-transit': 'dispatch', receiverLink: 'links', driverLink: 'links',
-  deliver: 'deliver', fail: 'deliver', retry: 'deliver', return: 'deliver', delay: 'deliver', cancel: 'cancel',
+  deliver: 'deliver', noCode: 'noCode', fail: 'deliver', retry: 'deliver', return: 'deliver', delay: 'deliver', cancel: 'cancel',
 };
 
 /** The main next step, and the others for the More menu. The API has the last word on each. */
@@ -43,6 +44,7 @@ export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime' | 
   const link: Action[] = can.links ? ['driverLink'] : [];
   /** Of these, the ones this person may do. */
   const may = (...a: Action[]) => a.filter((x) => can[NEEDS[x]]);
+  const coded = can.code && x.sourceType !== 'transfer';
   switch (x.status) {
     case 'draft':
       return { main: may('assign')[0], more: may('cancel') };
@@ -52,7 +54,7 @@ export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime' | 
       return { main: may('dispatch')[0], more: [...link, ...may('reassign'), ...delay, ...may('cancel')] };
     case 'dispatched':
     case 'in_transit': {
-      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...may('deliver'), ...link, ...(x.status === 'dispatched' ? may('in-transit') : []), ...delay, ...may('fail')];
+      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...(coded ? [] : may('deliver')), ...link, ...(x.status === 'dispatched' ? may('in-transit') : []), ...delay, ...may('fail'), ...(coded ? may('noCode') : [])];
       return { main: all[0], more: all.slice(1) };
     }
     case 'delivery_failed':
@@ -82,6 +84,8 @@ export function ActionDialog({ action, rows, delayReasons, ...p }: Props & { act
       return <DispatchDialog rows={rows} {...p} />;
     case 'deliver':
       return <DeliverDialog rows={rows} reasons={delayReasons} {...p} />;
+    case 'noCode':
+      return <DeliverDialog withoutCode rows={rows} reasons={delayReasons} {...p} />;
     case 'fail':
       return <FailDialog {...p} />;
     case 'return':
@@ -203,15 +207,18 @@ function ReasonSelect({ reasons, value, onChange }: { reasons: ShipmentReason[];
   );
 }
 
-function DeliverDialog({ rows, reasons, ...p }: Props & { rows: QuantityRow[]; reasons: ShipmentReason[] }) {
+function DeliverDialog({ rows, reasons, withoutCode, ...p }: Props & { rows: QuantityRow[]; reasons: ShipmentReason[]; withoutCode?: boolean }) {
+  const [why, setWhy] = useState('');
   const { busy, error, post } = useStep(p);
   const q = useQuantities(rows);
   const [reasonId, setReasonId] = useState('');
   const [note, setNote] = useState('');
   const late = p.shipment.late && !p.shipment.delayReasonId;
   return (
-    <FormDialog title={`${p.shipment.number} delivered?`} submitLabel="Mark delivered" onClose={p.onClose} onSubmit={() => post('deliver', { lines: q.lines(), ...(late && { delayReasonId: reasonId, delayNote: text(note) }) }, 'delivered')} busy={busy} error={error}>
+    <FormDialog title={`${p.shipment.number} delivered?`} submitLabel="Mark delivered" onClose={p.onClose} onSubmit={() => post(withoutCode ? 'deliver-without-code' : 'deliver', { ...(withoutCode && { reason: why.trim() }), lines: q.lines(), ...(late && { delayReasonId: reasonId, delayNote: text(note) }) }, 'delivered')} busy={busy} error={error}>
       <p className="text-sm text-muted">Enter what the receiver accepted. This can&apos;t be undone.</p>
+      {withoutCode && <Notice tone="warn">The customer gets a message that this was delivered without their code, and the owners are told.</Notice>}
+      {withoutCode && <Textarea label="Why is there no code?" required maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} />}
       <Quantities value={q} what="Delivered" />
       {late && (
         <>
@@ -258,12 +265,15 @@ function ReturnDialog(p: Props) {
   const { busy, error, post } = useStep(p);
   const direct = p.shipment.sourceType === 'direct';
   const canStock = !direct && s.moduleOn('inventory') && s.can('locations.view');
-  const [to, setTo] = useState<'stock' | 'off'>(canStock ? 'stock' : 'off');
+  // With theft protection goods come back first; what is spoiled is reported there, and somebody else decides.
+  const canWriteOff = direct || !s.branding.protection.losses;
+  const [to, setTo] = useState<'stock' | 'off'>(canStock || !canWriteOff ? 'stock' : 'off');
   const [location, setLocation] = useState<Option | null>(null);
   const [note, setNote] = useState('');
   return (
     <FormDialog title="Return the goods?" submitLabel="Return goods" danger={to === 'off' && !direct} onClose={p.onClose} onSubmit={() => post('return', { ...(to === 'stock' ? { locationId: location?.id } : { writeOff: true }), note: text(note) }, 'returned')} busy={busy} error={error}>
-      {canStock && <Segmented label="Where to" value={to} onChange={setTo} items={[{ value: 'stock', label: 'Back into stock' }, { value: 'off', label: 'Write off' }]} />}
+      {!canWriteOff && <Notice tone="info">Goods that are damaged or missing are reported under Damage &amp; losses once they are back.</Notice>}
+      {canStock && canWriteOff && <Segmented label="Where to" value={to} onChange={setTo} items={[{ value: 'stock', label: 'Back into stock' }, { value: 'off', label: 'Write off' }]} />}
       <p className="text-sm text-muted">{direct ? "Everything goes back to the sender. This can't be undone." : to === 'stock' ? "Everything that was loaded goes back into stock. This can't be undone." : "The goods are lost or spoiled; nothing goes back into stock. This can't be undone."}</p>
       {to === 'stock' && <SearchSelect label="Warehouse" required placeholder="Search warehouses" value={location} onChange={setLocation} url={locationsUrl('', true)} toOption={toPlace} />}
       <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />

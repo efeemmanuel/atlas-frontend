@@ -37,9 +37,9 @@ export default function OrdersPage() {
   const [panel, setPanel] = useState(false);
   const [summary, setSummary] = useState<Summary>();
   const dates = presetRange(v.when, v.from, v.to);
-  const statuses = v.chip === 'open' ? OPEN : v.chip ? v.chip : v.statuses;
+  const statuses = v.chip === 'open' ? OPEN : v.chip === 'discount' ? 'draft' : v.chip ? v.chip : v.statuses;
 
-  const filters = { q: v.q, statuses, customerId: v.customerId, from: dates.from, to: dates.to, minTotal: v.minTotal, maxTotal: v.maxTotal, sort: v.sort, branchId: s.branchId };
+  const filters = { q: v.q, statuses, discount: v.chip === 'discount' ? 'waiting' : '', customerId: v.customerId, from: dates.from, to: dates.to, minTotal: v.minTotal, maxTotal: v.maxTotal, sort: v.sort, branchId: s.branchId };
   const list = useList<Order>('/orders', filters, Number(v.limit) || 20);
   const seesPrices = s.can('private.prices');
   const canSeeCustomers = s.can('partners.view');
@@ -93,6 +93,7 @@ export default function OrdersPage() {
             { value: '', label: 'All', count: summary?.total },
             { value: 'open', label: 'Open', count: openCount },
             { value: 'draft', label: 'Draft', count: n('draft'), tone: 'info' },
+            ...(s.branding.protection.prices ? [{ value: 'discount', label: 'Discount to approve', tone: 'warn' as const }] : []),
             { value: 'confirmed', label: 'Confirmed', count: n('confirmed') },
             { value: 'processing', label: 'Processing', count: n('processing') },
             { value: 'partially_fulfilled', label: 'Part delivered', count: n('partially_fulfilled'), tone: 'warn' },
@@ -116,7 +117,7 @@ export default function OrdersPage() {
             { key: 'date', header: 'Order date', cell: (o) => day(o.orderDate) },
             { key: 'expected', header: 'Expected delivery', cell: (o) => period(o) },
             ...(seesPrices ? [{ key: 'total', header: 'Total', align: 'right' as const, cell: (o: Order) => <span className="tabular-nums">{exactMoney(o.total, o.currency)}</span> }] : []),
-            { key: 'status', header: 'Status', cell: (o) => <Badge status={o.status}>{words(o.status)}</Badge> },
+            { key: 'status', header: 'Status', cell: (o) => <><Badge status={o.status}>{words(o.status)}</Badge>{o.status === 'draft' && ['waiting', 'refused'].includes(o.discountStatus) && <span className={`mt-1 block text-xs ${o.discountStatus === 'refused' ? 'text-bad' : 'text-warn'}`}>{o.discountStatus === 'refused' ? 'Discount refused' : 'Discount to approve'}</span>}</> },
           ]}
           empty={
             filtered ? (

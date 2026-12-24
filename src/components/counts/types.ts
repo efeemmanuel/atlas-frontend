@@ -4,7 +4,7 @@ export const STATUS_WORDS: Record<CountStatus, string> = { counting: 'Counting',
 export const STATUS_TONES = { counting: 'brand', submitted: 'warn', approved: 'ok', cancelled: 'neutral' } as const;
 
 export interface CountRow {
-  id: string; number: string; name: string | null; status: CountStatus; location: string; dueOn: string | null; startedAt: string; submittedAt: string | null; decidedAt: string | null;
+  id: string; number: string; name: string | null; status: CountStatus; /** Started by Atlas, by chance. */ surprise: boolean; location: string; dueOn: string | null; startedAt: string; submittedAt: string | null; decidedAt: string | null;
   recounts: number; lines: number; counted: number; different: number | null; counters: string[]; submittedBy: string | null; decidedBy: string | null;
 }
 export interface CountSummary { total: number; counting: number; submitted: number; approved: number; cancelled: number; mine: number; decide: number; late: number; accuracy: number | null; linesChecked: number }
@@ -18,9 +18,9 @@ export interface SheetLine {
 }
 export interface Totals { lines: number; counted: number; recount: number; matched?: number; short?: number; over?: number }
 export interface Sheet {
-  id: string; number: string; name: string | null; status: CountStatus; scope: string; blind: boolean; location: { id: string; name: string }; dueOn: string | null; note: string | null; recounts: number;
+  id: string; number: string; name: string | null; status: CountStatus; surprise: boolean; scope: string; blind: boolean; location: { id: string; name: string }; dueOn: string | null; note: string | null; recounts: number;
   startedAt: string; startedBy: string | null; submittedAt: string | null; submittedBy: string | null; decidedAt: string | null; decidedBy: string | null; counters: string[]; waitingFor: string[];
-  adjustment: { id: string; number: string } | null; seesSystem: boolean; canFill: boolean; canDecide: boolean; alone: boolean; canCancel: boolean; canTakeBack: boolean;
+  adjustment: { id: string; number: string } | null; seesSystem: boolean; canFill: boolean; canDecide: boolean; alone: boolean; /** Goods are missing: only somebody from outside the branch decides. */ outsideOnly: boolean; canCancel: boolean; canTakeBack: boolean;
   totals: Totals; lines: SheetLine[]; history: { id: string; what: string; note: string | null; by: string | null; at: string }[];
 }
 

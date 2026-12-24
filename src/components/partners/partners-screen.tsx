@@ -9,6 +9,7 @@ import { toBranch } from '@/components/fleet/branch-field';
 import { Layers, Pencil, Plus, Trash2, UserCheck, Users, UserX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { PhoneChanges } from './phone-changes';
 import { useCanWriteOrders } from '@/components/orders/access';
 import type { Order } from '@/components/orders/types';
 import { RelatedList } from '@/components/related-list';
@@ -194,6 +195,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
     >
       {c && (
         <>
+          {c.isCustomer && <PhoneChanges key={c.phone} partnerId={c.id} name={c.name} />}
           <Panel title="Contact">
             {c.contactPerson || c.phone || c.email || c.taxId || c.notes || c.branchId ? (
               <Facts>

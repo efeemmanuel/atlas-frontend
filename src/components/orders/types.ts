@@ -3,11 +3,12 @@ import { day } from '@/lib/format';
 
 export const STATUSES = ['draft', 'confirmed', 'processing', 'partially_fulfilled', 'fulfilled', 'cancelled'] as const;
 
-/** A customer, product or location, for showing its name. Only products have a unit. */
+/** A customer, product or location, for showing its name. Only products have a unit and a price. */
 export interface Named {
   id: string;
   name: string;
   unitCode?: string;
+  price?: number | null;
 }
 
 export interface Order {
@@ -28,6 +29,7 @@ export interface Order {
   customerReference: string | null;
   note: string | null;
   cancelReason: string | null;
+  discountStatus: 'none' | 'waiting' | 'approved' | 'refused';
 }
 
 export interface OrderLine {
@@ -37,12 +39,16 @@ export interface OrderLine {
   shipFromLocationId: string | null;
   quantity: number;
   unitPrice: number | null;
+  /** The product's own price when it was saved. */
+  listPrice: number | null;
   lineTotal: number | null;
   quantityShipped: number;
   quantityDelivered: number;
 }
 
 export interface FullOrder extends Order {
+  /** Set when it sells below the price. */
+  discount?: { status: 'waiting' | 'approved' | 'refused'; by: string | null; at: string | null; note: string | null; pricedBy: string | null; discountAmount: number | null; unpriced: number; canDecide: boolean } | null;
   lines: OrderLine[];
   history: { id: string; toStatus: string; note: string | null; changedAt: string }[];
 }

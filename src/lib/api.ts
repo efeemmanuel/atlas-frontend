@@ -44,6 +44,13 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   return data as T;
 }
 
+/** A file only signed-in people may see (a photo), as an address this page can show. Give it back with URL.revokeObjectURL. */
+export async function fileUrl(path: string) {
+  const res = await fetch(`/api${path}`, { headers: base() });
+  if (!res.ok) throw failed(res.status, await res.json().catch(() => null), path);
+  return URL.createObjectURL(await res.blob());
+}
+
 /** Saves a file the API makes (CSV, Excel) under the name the API gives it. */
 export async function download(path: string) {
   const res = await fetch(`/api${path}`, { headers: base() });
