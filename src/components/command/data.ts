@@ -18,6 +18,8 @@ export interface FleetItem {
     number: string;
     status: string;
     provider: string | null;
+    /** A rented truck: its plate, and whom to call. */
+    truck: { plate: string | null; type: string | null; driver: string | null; truckDriverPhone: string | null } | null;
     receiver: string | null;
     dueBy: string | null;
     late: boolean;
@@ -39,7 +41,10 @@ export function ahead(route: [number, number][], at: { latitude: number; longitu
 }
 export interface MapPlace { id: string; name: string; type: 'warehouse' | 'store' | 'factory_floor' | 'third_party_warehouse'; status: string; latitude: number; longitude: number }
 
-export const nameOf = (i: FleetItem) => i.vehicle?.registrationNumber ?? i.shipment?.provider ?? 'Transport company';
+export const nameOf = (i: FleetItem) => i.vehicle?.registrationNumber ?? i.shipment?.truck?.plate ?? i.shipment?.provider ?? 'Transport company';
+/** Our driver, or whoever drives the rented truck. */
+export const driverOf = (i: FleetItem) => (i.driver ? { name: i.driver.fullName, phone: i.driver.phone } : i.shipment?.truck?.driver ? { name: i.shipment.truck.driver, phone: i.shipment.truck.truckDriverPhone } : null);
+export const typeOf = (i: FleetItem) => i.vehicle?.type ?? i.shipment?.truck?.type ?? 'truck';
 export const inTrouble = (i: FleetItem) => TROUBLE.includes(i.state);
 /** On its way and heard lately: drawn from above, turned the way it goes. */
 export const moves = (i: FleetItem) => i.position?.heading != null && !!i.shipment && ['on_road', 'late'].includes(i.state) && Date.now() - Date.parse(i.position.seenAt) < 15 * 60_000;

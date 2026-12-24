@@ -123,7 +123,7 @@ function Carrier({ d }: { d: Delivery }) {
 function ByDriver({ rows, loading, empty, step, zone }: { rows?: Delivery[]; loading: boolean; empty: React.ReactNode; step: (d: Delivery) => React.ReactNode; zone?: string }) {
   if (loading) return <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48 w-full" />)}</div>;
   if (!rows?.length) return <>{empty}</>;
-  const groups = Map.groupBy(rows, (d) => (d.status === 'draft' ? '' : (d.driverId ?? d.provider ?? 'other')));
+  const groups = Map.groupBy(rows, (d) => (d.status === 'draft' ? '' : (d.driverId ?? d.driver ?? d.provider ?? 'other')));
   const sorted = [...groups].sort(([a], [b]) => Number(!!a) - Number(!!b));
   return (
     <div className="grid items-start gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">

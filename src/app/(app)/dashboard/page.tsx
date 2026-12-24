@@ -22,6 +22,7 @@ import { ago, change, money, num, previous, words } from '@/lib/format';
 import { useLook, useWide } from '@/lib/look';
 import { useSession } from '@/lib/session';
 import { CalendarPanel } from '@/components/tasks/calendar-panel';
+import { FollowingBar } from '@/components/shipments/following-page';
 import { TasksPanel } from '@/components/tasks/tasks-panel';
 import { NoticedPanel } from '@/components/assistant/noticed-panel';
 
@@ -289,6 +290,7 @@ export default function DashboardPage() {
         {d?.alerts?.open > 0 && <AlertsBanner alerts={d.alerts} />}
       </div>
       {theme === 'command' && scene && <div className="sm:hidden">{picker}</div>}
+      <FollowingBar />
       {error && <Notice>{error}</Notice>}
       {!d && !error && <Loading />}
       {parts && arrange[theme]()}

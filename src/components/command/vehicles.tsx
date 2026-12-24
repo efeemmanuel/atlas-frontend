@@ -7,7 +7,7 @@ import { STATES, VEHICLE_ICON } from '@/components/map/icons';
 import { Badge, Button, EmptyState, Notice, QuickFilters, SearchBox, Skeleton, TextLink } from '@/components/ui';
 import { ago, day, isHidden, num } from '@/lib/format';
 import { useSession } from '@/lib/session';
-import { FleetItem, inTrouble, nameOf, span, Trip } from './data';
+import { FleetItem, inTrouble, driverOf, nameOf, typeOf, span, Trip } from './data';
 
 /** What to know about it in one line: why it needs attention, or how far it still has to go. */
 function news(i: FleetItem) {
@@ -33,7 +33,7 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
   const [show, setShow] = useState('');
   const groups: Record<string, (i: FleetItem) => boolean> = { '': () => true, trouble: inTrouble, road: (i) => ['failed', 'late', 'stopped', 'silent', 'on_road'].includes(i.state), free: (i) => i.state === 'free' };
   const count = (k: string) => items.filter(groups[k]).length;
-  const found = items.filter((i) => groups[show](i) && (!q || `${nameOf(i)} ${i.driver?.fullName ?? ''} ${i.shipment?.number ?? ''} ${i.shipment?.destination.name ?? ''}`.toLowerCase().includes(q.toLowerCase())));
+  const found = items.filter((i) => groups[show](i) && (!q || `${nameOf(i)} ${driverOf(i)?.name ?? ''} ${i.shipment?.number ?? ''} ${i.shipment?.destination.name ?? ''}`.toLowerCase().includes(q.toLowerCase())));
 
   if (loading) return <div className="space-y-2 p-3">{[1, 2, 3].map((k) => <Skeleton key={k} className="h-14 w-full" />)}</div>;
   if (!items.length) return error ? <div className="p-3"><Notice>{error}</Notice></div> : <EmptyState title="No vehicles yet">Vehicles you add show here and on the map.</EmptyState>;
@@ -50,7 +50,7 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
       <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto border-t border-line">
         {!found.length && <li className="p-6 text-center text-sm text-muted">No vehicles match.</li>}
         {found.map((i) => {
-          const I = VEHICLE_ICON[i.vehicle?.type ?? 'truck'] ?? Truck;
+          const I = VEHICLE_ICON[typeOf(i)] ?? Truck;
           const { label, tone } = STATES[i.state];
           const free = i.state === 'free';
           const line = news(i);
@@ -63,7 +63,7 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
                     <span className="truncate text-sm font-medium text-fg">{nameOf(i)}</span>
                     <Badge tone={tone === 'brand' ? undefined : tone}>{label}</Badge>
                   </span>
-                  {(i.driver || i.shipment) && <span className="mt-0.5 block truncate text-xs text-muted">{[i.driver?.fullName, i.shipment?.number, i.shipment?.destination.name].filter(Boolean).join(' · ')}</span>}
+                  {(driverOf(i) || i.shipment) && <span className="mt-0.5 block truncate text-xs text-muted">{[driverOf(i)?.name, i.shipment?.number, i.shipment?.destination.name].filter(Boolean).join(' · ')}</span>}
                   {line && <span className={`mt-0.5 block truncate text-xs ${inTrouble(i) ? 'text-warn' : 'text-fg'}`}>{line}</span>}
                 </span>
               </button>
@@ -81,15 +81,16 @@ export function VehicleCard({ item: i, trip, onClose, big, following, onFollow }
   const x = i.shipment;
   const line = news(i);
   const goods = trip?.goods ?? [];
+  const who = driverOf(i);
   const arrives = x?.arrivesAt ? new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: s.branding.timezone }).format(new Date(x.arrivesAt)) : null;
-  const I = VEHICLE_ICON[i.vehicle?.type ?? 'truck'] ?? Truck;
+  const I = VEHICLE_ICON[typeOf(i)] ?? Truck;
   // While the map drives along, only what fits in one line: the street is what counts.
   if (following)
     return (
       <section aria-label={nameOf(i)} className="panel solid flex max-w-full items-center gap-3 p-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-brand text-brand-fg"><I className="h-5 w-5" /></span>
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold text-fg">{[nameOf(i), i.driver?.fullName].filter(Boolean).join(' · ')}</h2>
+          <h2 className="truncate text-sm font-semibold text-fg">{[nameOf(i), driverOf(i)?.name].filter(Boolean).join(' · ')}</h2>
           <p className="truncate text-xs text-muted">{arrives ? `Arrives about ${arrives}, ${x!.kmLeft} km left` : (line ?? STATES[i.state].label)}</p>
         </div>
         <Button size="sm" variant="secondary" onClick={onFollow}>Stop following</Button>
@@ -120,8 +121,8 @@ export function VehicleCard({ item: i, trip, onClose, big, following, onFollow }
           <p className="mt-1.5 text-xs text-muted">{i.position ? `Seen here ${ago(i.position.seenAt)}` : 'Not on the map yet. It shows once a driver shares their position from the delivery link.'}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {onFollow && <Button size="sm" icon={<Navigation className="h-3.5 w-3.5" />} onClick={onFollow}>Follow</Button>}
-            {i.driver && isHidden(i.driver.phone) && <span className="font-medium text-fg">{i.driver.fullName}</span>}
-            {i.driver && !isHidden(i.driver.phone) && <a href={`tel:${i.driver.phone}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline"><Phone className="h-3.5 w-3.5 text-muted" />{i.driver.fullName}</a>}
+            {who && (!who.phone || isHidden(who.phone)) && <span className="font-medium text-fg">{who.name}</span>}
+            {who?.phone && !isHidden(who.phone) && <a href={`tel:${who.phone}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline"><Phone className="h-3.5 w-3.5 text-muted" />{who.name}</a>}
             {x && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the shipment</TextLink>}
             {i.vehicle && <Link href={`/vehicles/${i.vehicle.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Vehicle</Link>}
           </div>
