@@ -1,15 +1,19 @@
-/** One job: its steps with their buttons, planned next to what really happened, the records it is about, and its history. */
+/** One plan: its steps with their buttons, planned next to what really happened, the records it is about, and its history. */
 'use client';
 import { Check, Copy, ExternalLink, Link2, MessageCircle, MoreHorizontal, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useLive } from '@/components/command/data';
+import { useGet } from '@/components/platform/types';
 import { Badge, Button, Confirm, Dialog, Fact, Facts, FormDialog, Input, Menu, MenuItem, Meter, Notice, Option, Panel, RecordPage, SearchSelect, Select, Steps, Textarea, TextLink, Timeline, Track, TrackItem, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, num, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { recordsUrl, toRecord, useRecordTypes } from './job-start';
-import { Goods, Job, JobStep, minutesBetween, MOMENT_TEXT, RECORDS, RecordType, span } from './types';
+import { NextAction, useNextAction } from './next-action';
+import { NeedsList } from './needs';
+import { PlanForm, recordsUrl, toRecord, useLinkTypes, useRecordTypes } from './plan-form';
+import { STATUS } from './plan-parts';
+import { Goods, Plan, PlanStep, minutesBetween, MOMENT_TEXT, Needs, RECORDS, RecordType, span } from './types';
 
 type Action = 'done' | 'check' | 'send_back' | 'skip' | 'reopen' | 'problem' | 'solved' | 'note';
 /** How each action asks: its title and button, whether it needs a note, and what is said afterwards. */
@@ -24,41 +28,46 @@ const ASK: Record<Action, { title: string; button: string; note?: 'must' | 'may'
   note: { title: 'Add a note', button: 'Add note', note: 'must', said: 'Note added.' },
 };
 const HISTORY: Record<string, [label: string, status: string]> = {
-  started: ['Job started', 'active'], done: ['Done', 'done'], checked: ['Checked', 'done'], sent_back: ['Sent back', 'late'], skipped: ['Skipped', 'skipped'], reopened: ['Opened again', 'late'], note: ['Note', 'info'], problem: ['Problem', 'failed'], solved: ['Problem solved', 'done'],
-  linked: ['Linked', 'info'], unlinked: ['Link removed', 'draft'], finished: ['Job finished', 'done'], cancelled: ['Job cancelled', 'failed'], shared: ['Shared with the customer', 'info'], unshared: ['No longer shared', 'draft'],
+  planned: ['Planned', 'info'], changed: ['Changed', 'info'], started: ['Started', 'active'], done: ['Done', 'done'], checked: ['Checked', 'done'], sent_back: ['Sent back', 'late'], skipped: ['Skipped', 'skipped'], reopened: ['Opened again', 'late'], note: ['Note', 'info'], problem: ['Problem', 'failed'], solved: ['Problem solved', 'done'],
+  linked: ['Linked', 'info'], unlinked: ['Link removed', 'draft'], finished: ['Plan finished', 'done'], cancelled: ['Plan cancelled', 'failed'], shared: ['Shared with the customer', 'info'], unshared: ['No longer shared', 'draft'],
 };
 
-export function JobDetail({ id }: { id: string }) {
+export function PlanDetail({ id }: { id: string }) {
   const s = useSession();
   const toast = useToast();
-  const [saved, setSaved] = useState<{ job: Job; after: number }>();
-  const live = useLive<Job>(`/process-runs/${id}`, 20);
+  const [saved, setSaved] = useState<{ plan: Plan; after: number }>();
+  const live = useLive<Plan>(`/process-runs/${id}`, 20);
   // What an action answered is newer than the last look, until the next look.
-  const j = saved && saved.after === live.at ? saved.job : live.data;
+  const j = saved && saved.after === live.at ? saved.plan : live.data;
   const { busy, error, setError, run } = useSave();
-  const [asking, setAsking] = useState<{ step: JobStep; action: Action } | null>(null);
+  const [asking, setAsking] = useState<{ step: PlanStep; action: Action } | null>(null);
   const [box, setBox] = useState<'link' | 'cancel' | 'share' | 'unshare' | null>(null);
-  const [unlinking, setUnlinking] = useState<Job['links'][number] | null>(null);
+  const [unlinking, setUnlinking] = useState<Plan['links'][number] | null>(null);
   const [note, setNote] = useState('');
   const zone = s.branding.timezone;
 
   const canAt = (p: string) => !!j && s.canAt(p, j.branchId);
   const running = j?.status === 'running';
+  const going = running || j?.status === 'planned';
+  const next = useNextAction(j);
+  const [editing, setEditing] = useState(false);
   const canUpdate = running && canAt('processes.update');
   const canApprove = running && canAt('processes.approve');
   const canStart = canAt('processes.start');
   const close = () => { setAsking(null); setBox(null); setUnlinking(null); };
-  const ask = (step: JobStep, action: Action) => { setError(''); setNote(''); setAsking({ step, action }); };
+  const ask = (step: PlanStep, action: Action) => { setError(''); setNote(''); setAsking({ step, action }); };
   const show = (what: typeof box) => { setError(''); setNote(''); setBox(what); };
   const send = (path: string, said: string, body?: object, method = 'POST', keep = false) => run(async () => {
-    const job = await api<Job>(`/process-runs/${id}${path}`, { method, ...(body && { body }) });
-    setSaved({ job, after: live.at! });
+    const plan = await api<Plan>(`/process-runs/${id}${path}`, { method, ...(body && { body }) });
+    setSaved({ plan, after: live.at! });
     if (!keep) close();
     toast(said);
   });
-  const act = (step: JobStep, action: Action) => send(`/steps/${step.id}`, ASK[action].said, { action, note });
+  const act = (step: PlanStep, action: Action) => send(`/steps/${step.id}`, ASK[action].said, { action, note });
   /** The one-tap "done": no note needed. */
-  const done = (step: JobStep) => { setNote(''); setError(''); void send(`/steps/${step.id}`, step.needsCheck ? 'Done. Now somebody else checks it.' : 'Done.', { action: 'done' }); };
+  const done = (step: PlanStep) => { setNote(''); setError(''); void send(`/steps/${step.id}`, step.needsCheck ? 'Done. Now somebody else checks it.' : 'Done.', { action: 'done' }); };
+
+  if (j && editing) return <PlanForm plan={j} onClose={() => setEditing(false)} onSaved={(plan) => { setSaved({ plan, after: live.at! }); setEditing(false); }} />;
 
   const finished = j?.steps.filter((x) => x.status === 'done' || x.status === 'skipped').length ?? 0;
   const at = j ? j.steps.findIndex((x) => x.status !== 'done' && x.status !== 'skipped') : 0;
@@ -66,32 +75,34 @@ export function JobDetail({ id }: { id: string }) {
   return (
     <>
       <RecordPage
-        back={{ href: '/jobs', label: 'Jobs' }}
-        title={j?.title ?? 'Job'}
+        back={{ href: '/plans', label: 'Plans' }}
+        title={j?.title ?? 'Plan'}
         subtitle={j && `${j.number} · ${j.process.name} · ${finished} of ${j.steps.length} steps finished`}
-        badge={j && <><Badge status={j.status}>{{ running: 'Running', done: 'Done', cancelled: 'Cancelled' }[j.status]}</Badge>{problem && <Badge status="problem">Problem</Badge>}{j.steps.some((x) => x.late && (x.status === 'active' || x.status === 'checking')) && <Badge status="late">Late</Badge>}{j.shareUrl && <Badge tone="info">Shared</Badge>}</>}
+        badge={j && <><Badge status={j.status}>{STATUS[j.status]}</Badge>{problem && <Badge status="problem">Problem</Badge>}{j.steps.some((x) => x.late && (x.status === 'active' || x.status === 'checking')) && <Badge status="late">Late</Badge>}{j.shareUrl && <Badge tone="info">Shared</Badge>}</>}
         error={live.error}
         loading={!j}
         actions={j && canStart && (
           <>
-            {running && (
+            {going && (
               <Menu trigger={() => <Button variant="secondary" icon={<MoreHorizontal className="h-4 w-4" />}>More</Button>}>
                 {j.shareUrl && <MenuItem onClick={() => show('unshare')}>Stop sharing</MenuItem>}
-                <MenuItem danger onClick={() => show('cancel')}>Cancel job</MenuItem>
+                <MenuItem danger onClick={() => show('cancel')}>Cancel plan</MenuItem>
               </Menu>
             )}
-            {j.status !== 'cancelled' && j.steps.some((x) => x.shared) && <Button variant="secondary" icon={<Link2 className="h-4 w-4" />} busy={busy && !asking && !box} onClick={() => (j.shareUrl ? show('share') : run(async () => { setSaved({ job: await api<Job>(`/process-runs/${id}/share`, { method: 'POST' }), after: live.at! }); setBox('share'); }))}>Share with customer</Button>}
+            {j.status !== 'cancelled' && j.steps.some((x) => x.shared) && <Button variant="secondary" icon={<Link2 className="h-4 w-4" />} busy={busy && !asking && !box} onClick={() => (j.shareUrl ? show('share') : run(async () => { setSaved({ plan: await api<Plan>(`/process-runs/${id}/share`, { method: 'POST' }), after: live.at! }); setBox('share'); }))}>Share with customer</Button>}
+            {going && <Button variant="secondary" onClick={() => setEditing(true)}>Change</Button>}
+            {j.status === 'planned' && <Button busy={busy && !asking && !box && !unlinking} onClick={() => send('/begin', `${j.number} started.`)}>Start now</Button>}
           </>
         )}
         steps={j && j.status !== 'cancelled' && (
           <>
             <div className={j.steps.length <= 6 ? 'sm:hidden' : ''}><Meter label="Steps finished" value={finished} of={j.steps.length} text={`${finished} of ${j.steps.length}`} /></div>
-            {j.steps.length <= 6 && <div className="max-sm:hidden"><Steps label="Job progress" current={at < 0 ? j.steps.length - 1 : at} finished={at < 0} failed={!!j.steps[at]?.problem} items={j.steps.map((x) => ({ label: x.name }))} /></div>}
+            {j.steps.length <= 6 && <div className="max-sm:hidden"><Steps label="Plan progress" current={at < 0 ? j.steps.length - 1 : at} finished={at < 0} failed={!!j.steps[at]?.problem} items={j.steps.map((x) => ({ label: x.name }))} /></div>}
           </>
         )}
         side={j && (
           <>
-            <Linked job={j} canChange={canUpdate} onAdd={() => show('link')} onRemove={(l) => { setError(''); setUnlinking(l); }} />
+            <Linked plan={j} canChange={going && canAt('processes.update')} onAdd={() => show('link')} onRemove={(l) => { setError(''); setUnlinking(l); }} />
             <Panel title="History">
               <Timeline items={j.history.map((h) => {
                 const [label, status] = HISTORY[h.kind] ?? [h.kind, 'draft'];
@@ -104,18 +115,21 @@ export function JobDetail({ id }: { id: string }) {
         {j && (
           <>
             {error && !asking && !box && !unlinking && <Notice>{error}</Notice>}
+            {j.status === 'planned' && j.startsOn && <Notice tone="info">This plan starts by itself on {day(j.startsOn)}.</Notice>}
             {j.status === 'cancelled' && <Notice tone="neutral" title="Cancelled">{j.history.findLast((h) => h.kind === 'cancelled')?.note}</Notice>}
             <Panel title="Steps">
-              <Track label="Steps" items={j.steps.map((x) => trackItem(x, j, { zone, canUpdate, canApprove, busy, done, ask }))} />
+              <Track label="Steps" items={j.steps.map((x) => trackItem(x, j, { zone, next: next(x), canUpdate, canApprove, busy, done, ask }))} />
             </Panel>
-            <PlannedPanel job={j} />
+            {going && <StillNeeds key={`${j.id}${finished}${j.goods.map((g) => `${g.planned}${g.made}${g.left}`)}`} id={j.id} />}
+            <PlannedPanel plan={j} />
             <Panel title="Details">
               <Facts>
                 <Fact label="Process"><TextLink href={`/processes/${j.process.id}`}>{j.process.name}</TextLink>, version {j.process.version}</Fact>
                 <Fact label="Branch">{s.branches.length > 1 && s.branches.find((b) => b.id === j.branchId)?.name}</Fact>
+                <Fact label="Starts on">{j.status === 'planned' && j.startsOn && day(j.startsOn)}</Fact>
                 <Fact label="Finish by">{j.dueOn && day(j.dueOn)}</Fact>
                 <Fact label="Store at">{j.location?.name}</Fact>
-                <Fact label="Started">{[when(j.startedAt, zone), j.startedBy].filter(Boolean).join(' · ')}</Fact>
+                <Fact label="Started">{j.status !== 'planned' && [when(j.startedAt, zone), j.startedBy].filter(Boolean).join(' · ')}</Fact>
                 <Fact label="Finished">{j.finishedAt && j.status === 'done' && when(j.finishedAt, zone)}</Fact>
                 <Fact label="Note">{j.note}</Fact>
               </Facts>
@@ -133,7 +147,7 @@ export function JobDetail({ id }: { id: string }) {
       )}
       {box === 'link' && <LinkDialog busy={busy} error={error} onClose={close} onLink={(recordType, recordId) => send('/links', 'Linked. Its steps now follow it.', { recordType, recordId })} />}
       {box === 'cancel' && (
-        <FormDialog title="Cancel this job?" submitLabel="Cancel job" danger onClose={close} onSubmit={() => send('/cancel', 'Job cancelled.', { reason: note })} busy={busy} error={error}>
+        <FormDialog title="Cancel this plan?" submitLabel="Cancel plan" danger onClose={close} onSubmit={() => send('/cancel', 'Plan cancelled.', { reason: note })} busy={busy} error={error}>
           <p className="text-sm text-muted">Its steps stop here. Linked records are not touched. This can&apos;t be undone.</p>
           <Textarea label="Why" required minLength={2} maxLength={500} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
         </FormDialog>
@@ -153,7 +167,7 @@ export function JobDetail({ id }: { id: string }) {
 
 // ------------------------------------------------------------------ the steps
 
-function trackItem(x: JobStep, j: Job, o: { zone: string; canUpdate: boolean; canApprove: boolean; busy: boolean; done: (s: JobStep) => void; ask: (s: JobStep, a: Action) => void }): TrackItem {
+function trackItem(x: PlanStep, j: Plan, o: { zone: string; next: { label: string; href: string } | null; canUpdate: boolean; canApprove: boolean; busy: boolean; done: (s: PlanStep) => void; ask: (s: PlanStep, a: Action) => void }): TrackItem {
   const over = x.status === 'done' || x.status === 'skipped';
   const live = j.status === 'running';
   const took = x.status === 'done' && x.startedAt && x.doneAt ? minutesBetween(x.startedAt, x.doneAt) : null;
@@ -183,6 +197,7 @@ function trackItem(x: JobStep, j: Job, o: { zone: string; canUpdate: boolean; ca
         </div>
         {live && (
           <div className="flex flex-wrap items-center gap-2">
+            {o.next && <NextAction {...o.next} />}
             {x.status === 'active' && !x.doneWhen && o.canUpdate && <Button size="sm" busy={o.busy} onClick={() => o.done(x)}>Mark as done</Button>}
             {x.status === 'checking' && o.canApprove && x.mayCheck && <><Button size="sm" onClick={() => o.ask(x, 'check')}>Check</Button><Button size="sm" variant="secondary" onClick={() => o.ask(x, 'send_back')}>Send back</Button></>}
             {menu.length > 0 && (
@@ -197,10 +212,20 @@ function trackItem(x: JobStep, j: Job, o: { zone: string; canUpdate: boolean; ca
   };
 }
 
+// --------------------------------------------------------------- still needed
+
+/** Only what is ahead: goods that were made need no materials any more. */
+function StillNeeds({ id }: { id: string }) {
+  const { data } = useGet<{ needs: Needs | null }>(`/process-runs/${id}/needs`);
+  const n = data?.needs;
+  if (!n?.goods.length || (!n.materials?.length && !n.load && !n.money && !n.goods.some((g) => g.free !== null || g.hasRecipe === false))) return null;
+  return <Panel title="Still needed"><div className="space-y-4"><NeedsList n={n} /></div></Panel>;
+}
+
 // ------------------------------------------------------- planned and what happened
 
-/** Which figures this job can have, from the records it follows and what has already moved. */
-function measures(j: Job): [key: 'made' | 'received' | 'left' | 'delivered', label: string][] {
+/** Which figures this plan can have, from the records it follows and what has already moved. */
+function measures(j: Plan): [key: 'made' | 'received' | 'left' | 'delivered', label: string][] {
   const follows = new Set(j.steps.map((x) => x.doneWhen));
   const any = (k: 'made' | 'received' | 'left' | 'delivered') => j.goods.some((g) => g[k] > 0);
   const all: [keyof Pick<Goods, 'made' | 'received' | 'left' | 'delivered'>, string, boolean][] = [
@@ -211,7 +236,7 @@ function measures(j: Job): [key: 'made' | 'received' | 'left' | 'delivered', lab
   ];
   return all.filter(([, , on]) => on).map(([k, label]) => [k, label]);
 }
-function PlannedPanel({ job: j }: { job: Job }) {
+function PlannedPanel({ plan: j }: { plan: Plan }) {
   const shown = measures(j);
   const { planned, actual } = j.vehicles;
   if (!j.goods.length && !planned) return null;
@@ -232,7 +257,7 @@ function PlannedPanel({ job: j }: { job: Job }) {
 
 // ------------------------------------------------------------- linked records, sharing
 
-function Linked({ job: j, canChange, onAdd, onRemove }: { job: Job; canChange: boolean; onAdd: () => void; onRemove: (l: Job['links'][number]) => void }) {
+function Linked({ plan: j, canChange, onAdd, onRemove }: { plan: Plan; canChange: boolean; onAdd: () => void; onRemove: (l: Plan['links'][number]) => void }) {
   const types = useRecordTypes();
   if (!types.length && !j.links.length) return null;
   return (
@@ -251,7 +276,7 @@ function Linked({ job: j, canChange, onAdd, onRemove }: { job: Job; canChange: b
 }
 
 function LinkDialog({ onLink, onClose, busy, error }: { onLink: (type: RecordType, id: string) => void; onClose: () => void; busy: boolean; error: string }) {
-  const types = useRecordTypes();
+  const types = useLinkTypes();
   const [type, setType] = useState<RecordType>(types[0]);
   const [record, setRecord] = useState<Option | null>(null);
   return (

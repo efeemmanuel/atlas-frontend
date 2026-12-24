@@ -78,7 +78,7 @@ export function ProcessForm({ process, from, options, onClose, onSaved }: { proc
         </Panel>
       }
     >
-      {process && <Notice tone="info">The process in use stays as it is until somebody approves your change. Jobs already running keep the old steps.</Notice>}
+      {process && <Notice tone="info">The process in use stays as it is until somebody approves your change. Plans already running keep the old steps.</Notice>}
       <FormSection title="What it is">
         <Input label="Name" required minLength={2} maxLength={120} placeholder="Order to delivery" {...bind('name')} />
         <Textarea label="Description" rows={2} maxLength={500} {...bind('description')} />

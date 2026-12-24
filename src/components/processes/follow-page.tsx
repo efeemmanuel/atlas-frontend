@@ -1,4 +1,4 @@
-/** What a customer sees of a job the business shared. No session here; the token is the key. */
+/** What a customer sees of a plan the business shared. No session here; the token is the key. */
 'use client';
 import { Mail, Phone } from 'lucide-react';
 import { useParams } from 'next/navigation';
@@ -10,7 +10,7 @@ import { day, when } from '@/lib/format';
 
 interface Shared {
   business: { name: string; logoUrl: string | null; brandColor: string | null; phone: string | null; email: string | null; timezone: string };
-  number: string; title: string; status: 'running' | 'done' | 'cancelled'; dueOn: string | null;
+  number: string; title: string; status: 'planned' | 'running' | 'done' | 'cancelled'; dueOn: string | null;
   steps: { name: string; status: 'waiting' | 'active' | 'done'; at: string | null }[];
 }
 
@@ -27,6 +27,7 @@ export function FollowPage() {
   const [title, note] =
     x.status === 'done' ? ['All done', 'Thank you.']
     : x.status === 'cancelled' ? ['Cancelled', `Contact ${b.name} if you did not expect this.`]
+    : x.status === 'planned' ? ['Planned', x.dueOn ? `Expected by ${day(x.dueOn)}.` : 'The work starts soon.']
     : [now?.status === 'active' ? now.name : 'In progress', x.dueOn ? `Expected by ${day(x.dueOn)}.` : 'This page changes by itself as the work goes on.'];
   return (
     <div className="space-y-4">

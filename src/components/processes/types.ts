@@ -1,8 +1,8 @@
-/** Processes (how work should go) and jobs (real work that follows one), as the API returns them. */
+/** Processes (how work should go) and plans (real work that follows one), as the API returns them. */
 import { num } from '@/lib/format';
 
 export type Moment = 'order_confirmed' | 'goods_received' | 'goods_made' | 'transfer_sent' | 'transfer_received' | 'driver_assigned' | 'goods_left' | 'goods_delivered';
-export type RecordType = 'order' | 'shipment' | 'transfer' | 'goods_receipt' | 'production';
+export type RecordType = 'order' | 'shipment' | 'transfer' | 'goods_receipt' | 'production' | 'handover';
 
 export interface StepDef { name: string; help: string | null; minutes: number | null; doneWhen: Moment | null; needsCheck: boolean; shared: boolean }
 export interface ProcessRow { id: string; number: string; name: string; description: string | null; isActive: boolean; version: number | null; steps: number; waiting: boolean; running: number; updatedAt: string }
@@ -10,27 +10,42 @@ export interface Version { id: string; version: number; name: string; descriptio
 export interface FullProcess { id: string; number: string; name: string; description: string | null; isActive: boolean; currentVersionId: string | null; versions: Version[]; times: { position: number; minutes: number; times: number }[]; mine: boolean; mayDecide: boolean }
 export interface Options { moments: { key: Moment; name: string }[]; templates: { key: string; name: string; description: string; steps: StepDef[] }[] }
 
-export interface JobRow { id: string; number: string; title: string; status: 'running' | 'done' | 'cancelled'; branchId: string; dueOn: string | null; startedAt: string; finishedAt: string | null; process: string; late: boolean; problem: boolean; checking: boolean; steps: number; finished: number; step: string | null }
-export interface JobStep extends StepDef { id: string; status: 'waiting' | 'active' | 'checking' | 'done' | 'skipped'; plannedAt: string | null; startedAt: string | null; doneAt: string | null; doneBy: string | null; automatic: boolean; problem: string | null; problemAt: string | null; late: boolean; mayCheck: boolean }
-export interface Goods { productId: string | null; name: string; unit: string; planned: number; made: number; received: number; left: number; delivered: number }
-export interface Job {
-  id: string; number: string; title: string; status: 'running' | 'done' | 'cancelled'; branchId: string; dueOn: string | null; note: string | null; startedAt: string; startedBy: string | null; finishedAt: string | null;
+export interface PlanRow { id: string; number: string; title: string; status: 'planned' | 'running' | 'done' | 'cancelled'; branchId: string; startsOn: string; endsOn: string | null; dueOn: string | null; startedAt: string; finishedAt: string | null; process: string; goods: PlannedGoods[]; late: boolean; problem: boolean; checking: boolean; steps: number; finished: number; step: string | null }
+export interface PlanStep extends StepDef { id: string; status: 'waiting' | 'active' | 'checking' | 'done' | 'skipped'; plannedAt: string | null; startedAt: string | null; doneAt: string | null; doneBy: string | null; automatic: boolean; problem: string | null; problemAt: string | null; late: boolean; mayCheck: boolean }
+export interface PlannedGoods { productId: string | null; name: string; unit: string; planned: number }
+export interface Goods extends PlannedGoods { made: number; received: number; left: number; delivered: number }
+export interface Plan {
+  id: string; number: string; title: string; status: 'planned' | 'running' | 'done' | 'cancelled'; branchId: string; startsOn: string | null; dueOn: string | null; note: string | null; startedAt: string; startedBy: string | null; finishedAt: string | null;
   process: { id: string; name: string; version: number };
   location: { id: string; name: string | null } | null;
   vehicles: { planned: number | null; actual: number };
   goods: Goods[];
-  steps: JobStep[];
+  shipments: { id: string; number: string; status: string }[];
+  steps: PlanStep[];
   links: { id: string; recordType: RecordType; recordId: string; label: string }[];
   history: { id: string; kind: string; about: string | null; note: string | null; by: string | null; at: string }[];
   shareUrl: string | null;
 }
 
-/** The records a job can be about: what they need, where they open, and whether the goods can be read from them. */
+/** How a plan can go: one of the business's own processes, or a ready-made one it hasn't used yet. */
+export interface Way { processId: string | null; template: string | null; name: string; description: string | null; steps: StepDef[] }
+/** What an open plan asks for. Null: not known, or not for this person to see. */
+export interface Needs {
+  makes: boolean;
+  goods: (PlannedGoods & { free: number | null; short: number | null; hasRecipe: boolean | null; perDay: number | null; days: number | null })[];
+  materials: { productId: string; name: string; unit: string; needed: number; free: number | null; short: number | null }[] | null;
+  load: { kg: number; unweighed: number; vehicles: number | null; trips: number | null; fleet: number } | null;
+  money: { cost: number | null; costUnknown: number; value: number | null; priceUnknown: number } | null;
+}
+export interface Estimate extends Needs { startsAt: string; endsAt: string | null; dueOn: string | null; spareDays: number | null; steps: (StepDef & { from: 'output' | 'history' | 'process' | null; plannedAt: string | null })[] }
+
+/** The records a plan can be about: what they need, where they open, and whether the goods can be read from them. */
 export const RECORDS: Record<RecordType, { label: string; module: string; permission: string; href: (id: string) => string; goods?: boolean }> = {
   order: { label: 'Order', module: 'orders', permission: 'orders.view', href: (id) => `/orders/${id}`, goods: true },
   shipment: { label: 'Shipment', module: 'shipments', permission: 'shipments.view', href: (id) => `/shipments/${id}`, goods: true },
   transfer: { label: 'Transfer', module: 'transfers', permission: 'transfers.view', href: (id) => `/transfers/${id}`, goods: true },
   goods_receipt: { label: 'Goods receipt', module: 'inventory', permission: 'inventory.view', href: (id) => `/goods-receipts/${id}` },
+  handover: { label: 'Count by two people', module: 'production', permission: 'handovers.make', href: (id) => `/handovers/${id}` },
   production: { label: 'Production', module: 'production', permission: 'production.view', href: (id) => `/production/${id}` },
 };
 

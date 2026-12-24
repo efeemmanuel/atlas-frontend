@@ -3,11 +3,13 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, Banknote, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, HandCoins, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, Banknote, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, HandCoins, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
   href: string;
+  /** Another address that belongs to it: its second tab. */
+  also?: string;
   icon: LucideIcon;
   module?: string;
   /** One key, or several (any one is enough). */
@@ -30,7 +32,7 @@ export const NAV: NavSection[] = [
     icon: Truck,
     items: [
       { label: 'Today', href: '/today', icon: CalendarCheck, module: 'shipments', permission: 'shipments.view' },
-      { label: 'Jobs', href: '/jobs', icon: Workflow, permission: 'processes.view' },
+      { label: 'Plans', href: '/plans', also: '/processes', icon: Workflow, permission: 'processes.view' },
       { label: 'Orders', href: '/orders', icon: ShoppingCart, module: 'orders', permission: 'orders.view' },
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Routes', href: '/routes', icon: Route, module: 'shipments', permission: 'shipments.view' },
@@ -41,7 +43,6 @@ export const NAV: NavSection[] = [
       { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.paperwork' },
       { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
       { label: 'Recipes', href: '/recipes', icon: FlaskConical, module: 'production', permission: 'recipes.view' },
-      { label: 'Processes', href: '/processes', icon: ListChecks, permission: 'processes.view' },
     ],
   },
   {
@@ -121,6 +122,8 @@ export const NAV: NavSection[] = [
 
 /** Pages under a screen that need something else than the screen itself. The API decides whose record it may be. */
 const PAGES: NavItem[] = [
+  { label: 'Plans', href: '/plans/new', icon: Workflow, permission: 'processes.start' },
+  { label: 'Plans', href: '/processes/new', icon: Workflow, permission: 'processes.manage' },
   { label: 'Stock counts', href: '/stock-counts/sheets', icon: ClipboardList, module: 'counts' },
   { label: 'Stock counts', href: '/stock-counts/new', icon: ClipboardList, module: 'counts', permission: 'counts.start' },
   { label: 'Damage & losses', href: '/losses/new', icon: PackageX, module: 'inventory', permission: 'inventory.adjust' },
@@ -169,12 +172,16 @@ export const platformPageNeeds = (path: string) =>
 
 const ALL = [HOME, ...NAV.flatMap((s) => s.items)];
 
+const covers = (i: NavItem, path: string) => [i.href, i.also].some((h) => h && (path === h || path.startsWith(`${h}/`)));
+/** The closest one only: /invoices/payments is Payments, not Invoices too. */
+export const closest = (items: NavItem[], path: string): NavItem | undefined => items.filter((i) => covers(i, path)).sort((a, b) => b.href.length - a.href.length)[0];
+
 /** The menu item a path belongs to (longest match), or undefined for paths not in the menu. */
 export function navItemFor(path: string): NavItem | undefined {
-  return [...ALL, ...PAGES].filter((i) => path === i.href || path.startsWith(i.href + '/')).sort((a, b) => b.href.length - a.href.length)[0];
+  return closest([...ALL, ...PAGES], path);
 }
 
 /** The menu section a screen belongs to (for its header art). */
 export function sectionFor(path: string): string | undefined {
-  return NAV.find((sec) => sec.items.some((i) => path === i.href || path.startsWith(i.href + '/')))?.section;
+  return NAV.find((sec) => sec.items.some((i) => covers(i, path)))?.section;
 }

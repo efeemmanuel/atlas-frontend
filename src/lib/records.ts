@@ -94,6 +94,22 @@ export function useOpenFromAddress<T>(path: string, open: (record: T) => void, f
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** Asks the API to work something out again a moment after the question changed. The last answer stays while a new one is on its way. */
+export function useWorkedOut<T>(path: string, body: object | null) {
+  const key = body && JSON.stringify(body);
+  const [got, setGot] = useState<{ key: string; data?: T; error: string }>();
+  useEffect(() => {
+    if (!key) return;
+    let current = true;
+    const t = setTimeout(() => api<T>(path, { method: 'POST', body: JSON.parse(key) }).then(
+      (data) => current && setGot({ key, data, error: '' }),
+      (e) => current && setGot({ key, error: e.message }),
+    ), 350);
+    return () => { current = false; clearTimeout(t); };
+  }, [path, key]);
+  return { data: key ? got?.data : undefined, error: key ? (got?.error ?? '') : '', busy: !!key && got?.key !== key };
+}
+
 /** Form values, whether they changed, and bind('name') for Input, Select and Textarea. */
 export function useForm<T extends object>(initial: T) {
   const [start] = useState(initial);

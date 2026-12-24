@@ -43,7 +43,7 @@ interface Address { id: string; type: 'billing' | 'delivery'; isDefault: boolean
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const lineTotal = (l: Line) => round2(Number(l.quantity) * Number(l.unitPrice)) || 0;
 
-export function OrderForm({ order: o, start, customer: startWith = null, products = {}, locations = {}, onClose, onSaved }: { order?: FullOrder; start?: OrderStart; customer?: Option | null; products?: Record<string, Named | null>; locations?: Record<string, Named | null>; onClose: () => void; onSaved: (order: FullOrder) => void }) {
+export function OrderForm({ order: o, start, customer: startWith = null, branch: startAt, lines, products = {}, locations = {}, onClose, onSaved }: { order?: FullOrder; start?: OrderStart; customer?: Option | null; branch?: string; lines?: Line[]; products?: Record<string, Named | null>; locations?: Record<string, Named | null>; onClose: () => void; onSaved: (order: FullOrder) => void }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
@@ -54,7 +54,7 @@ export function OrderForm({ order: o, start, customer: startWith = null, product
   const branch = branches.find((b) => b.id === s.branchId) ?? (branches.length === 1 ? branches[0] : undefined);
 
   const { f, set, bind, dirty } = useForm({
-    branchId: o?.branchId ?? branch?.id ?? '',
+    branchId: o?.branchId ?? startAt ?? branch?.id ?? '',
     customer: start?.customer ?? startWith,
     addressId: start?.addressId ?? '',
     contactName: o?.deliveryContactName ?? start?.contactName ?? '',
@@ -70,7 +70,7 @@ export function OrderForm({ order: o, start, customer: startWith = null, product
       from: l.shipFromLocationId ? { id: l.shipFromLocationId, label: locations[l.shipFromLocationId]?.name ?? 'Current warehouse' } : null,
       quantity: String(l.quantity),
       unitPrice: String(l.unitPrice),
-    })) ?? start?.lines ?? [{ key: 1, product: null, from: null, quantity: '', unitPrice: '' }]) as Line[],
+    })) ?? start?.lines ?? lines ?? [{ key: 1, product: null, from: null, quantity: '', unitPrice: '' }]) as Line[],
   });
 
   // The chosen customer's addresses.

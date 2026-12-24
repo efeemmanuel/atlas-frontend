@@ -1,8 +1,8 @@
 'use client';
 import { useParams, useRouter } from 'next/navigation';
-import { JobDetail } from '@/components/processes/job-detail';
+import { PlanDetail } from '@/components/processes/plan-detail';
 
 export default function JobRoute() {
   const { id } = useParams<{ id: string }>();
-  return <JobDetail key={useRouter().bfcacheId} id={id} />;
+  return <PlanDetail key={useRouter().bfcacheId} id={id} />;
 }

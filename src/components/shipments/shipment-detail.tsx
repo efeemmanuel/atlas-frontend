@@ -3,7 +3,7 @@
 import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ShipmentCosts } from '@/components/costs/shipment-costs';
-import { RelatedJobs } from '@/components/processes/job-parts';
+import { RelatedPlans } from '@/components/processes/plan-parts';
 import { RelatedHandovers } from '@/components/handovers/related-handovers';
 import { StartHandover } from '@/components/handovers/start-handover';
 import { period } from '@/components/orders/types';
@@ -129,7 +129,7 @@ export function ShipmentDetail({ id }: { id: string }) {
               </ul>
             </Panel>
             {x.sourceType !== 'transfer' && x.status !== 'cancelled' && <CustomerUpdates key={`told-${x.status}`} shipmentId={x.id} number={x.number} status={x.status} />}
-            <RelatedJobs type="shipment" id={x.id} label={x.number} ended={['delivered', 'cancelled'].includes(x.status)} />
+            <RelatedPlans type="shipment" id={x.id} label={x.number} ended={['delivered', 'cancelled'].includes(x.status)} />
             {counts && x.status !== 'draft' && <RelatedHandovers sourceId={x.id} />}
             {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={s.can('pod.correct')} />}
             {s.moduleOn('costs') && s.can('costs.view') && <ShipmentCosts shipmentId={x.id} branchId={x.branchId} cancelled={x.status === 'cancelled'} />}

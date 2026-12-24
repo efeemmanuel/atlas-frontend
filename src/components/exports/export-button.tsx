@@ -9,7 +9,7 @@ import { useSession } from '@/lib/session';
 /** Each list the API can save, and the area whose "save to a file" permission it needs. */
 const AREAS = {
   products: 'products', customers: 'partners', suppliers: 'partners', locations: 'locations', orders: 'orders', shipments: 'shipments', transfers: 'transfers',
-  stock: 'inventory', 'goods-receipts': 'inventory', drivers: 'drivers', vehicles: 'vehicles', employees: 'employees', 'delivery-costs': 'costs', invoices: 'invoices', routes: 'shipments', analytics: 'analytics',
+  stock: 'inventory', 'goods-receipts': 'inventory', drivers: 'drivers', vehicles: 'vehicles', employees: 'employees', 'delivery-costs': 'costs', invoices: 'invoices', routes: 'shipments', plans: 'processes', analytics: 'analytics',
 };
 
 export function ExportButton({ list, filters, count }: { list: keyof typeof AREAS; filters?: Record<string, string | undefined>; count?: number }) {
