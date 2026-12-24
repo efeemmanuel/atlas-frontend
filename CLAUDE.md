@@ -69,6 +69,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - Staff management (`src/components/staff`, module `staff`) has the same screens for a business and for the Atlas team: `useWorkplace()` gives the API base, the address prefix and `can`;
   never call `useSession()` or `usePlatform()` in there. `/my-space`, `/staff/people/<id>` and `/leave/requests/<id>` need no permission: the API decides whose record it may be. The menu marks My space `own` (hidden from Atlas looking inside).
   After something changes who is in or out, call `staffChanged()`. The bell shows personal notices (`kind: 'notice'`), which go away once read.
+- Stock counts (`src/components/counts`, module `counts`): `CountSheet` is the Excel-like grid (keys, paste, sums, scanner), `useSheetSaver` saves it by itself and keeps unsaved cells on the device.
+  `/stock-counts/sheets/<id>` needs no permission: the API decides who may see it, and leaves out the system's figures for whoever counts blind.
 - `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
   One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.
