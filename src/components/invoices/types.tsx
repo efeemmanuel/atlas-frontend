@@ -23,5 +23,6 @@ export function useInvoiceRights() {
   const s = useSession();
   const on = s.moduleOn('invoices') && s.can('private.prices');
   const view = on && s.can('invoices.view');
-  return { view, make: view && s.can('invoices.manage'), cancel: view && s.can('invoices.void'), pay: view && s.can('payments.record'), reverse: view && s.can('payments.reverse') };
+  // An invoice follows an order. Only a business without orders makes one by itself.
+  return { view, make: view && s.can('invoices.manage'), alone: view && s.can('invoices.manage') && !s.moduleOn('orders'), cancel: view && s.can('invoices.void'), pay: view && s.can('payments.record'), reverse: view && s.can('payments.reverse') };
 }

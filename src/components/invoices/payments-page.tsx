@@ -7,6 +7,7 @@ import { Avatar, Badge, Button, DataTable, EmptyState, FilterButton, FilterDrawe
 import { day, exactMoney } from '@/lib/format';
 import { useList } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { InvoiceTabs } from './invoice-tabs';
 import { PayDialog, ReverseDialog } from './pay-dialog';
 import { SalesPayment, useInvoiceRights } from './types';
 
@@ -22,6 +23,7 @@ export function PaymentsPage() {
   return (
     <div>
       <PageHeader title="Payments" subtitle="Money customers paid you" actions={may.pay && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => setAsking('new')}>Record payment</Button>} />
+      <InvoiceTabs at="payments" />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search number, reference or customer" />}>

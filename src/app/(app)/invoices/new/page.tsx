@@ -7,6 +7,7 @@ import { PageNotFound } from '@/components/ui';
 export default function NewInvoiceRoute() {
   const router = useRouter();
   const order = useSearchParams().get('order') ?? undefined;
-  if (!useInvoiceRights().make) return <PageNotFound />;
+  const may = useInvoiceRights();
+  if (!(order ? may.make : may.alone)) return <PageNotFound />;
   return <InvoiceForm key={`${router.bfcacheId}${order}`} orderId={order} onClose={() => router.replace(order ? `/orders/${order}` : '/invoices')} onSaved={(i) => router.replace(`/invoices/${i.id}`)} />;
 }
