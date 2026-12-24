@@ -151,8 +151,8 @@ export default function DashboardPage() {
       <>
             {d.orders && <StatCard label="Orders" value={num(d.orders.total)} icon={<ShoppingCart />} change={change(d.orders.total, prev?.orders?.total)} hint="vs previous period" href={d.orders.link} />}
             {d.shipments && <StatCard label="Delivered" value={num(d.shipments.deliveredInPeriod)} icon={<PackageCheck />} change={change(d.shipments.deliveredInPeriod, prev?.shipments?.deliveredInPeriod)} hint="vs previous period" href={d.shipments.link} />}
-            {d.onTime && <StatCard label="On-time delivery" value={d.onTime.rate == null ? '—' : `${d.onTime.rate}%`} icon={<Timer />} change={change(d.onTime.rate, prev?.onTime?.rate)} hint={`${d.onTime.late} late`} tone={d.onTime.rate != null && d.onTime.rate < 80 ? 'warn' : undefined} href="/analytics" />}
-            {d.costs && <StatCard label="Cost per delivery" value={d.costs.averagePerDelivery == null ? '—' : money(d.costs.averagePerDelivery, cur)} icon={<CircleDollarSign />} change={change(d.costs.averagePerDelivery, prev?.costs?.averagePerDelivery)} goodWhen="down" hint={`${money(d.costs.total, cur)} total`} href="/analytics" />}
+            {d.onTime && <StatCard label="On-time delivery" about="Deliveries made within the promised time, out of those that had one. Deliveries without a promised time are left out." value={d.onTime.rate == null ? '—' : `${d.onTime.rate}%`} icon={<Timer />} change={change(d.onTime.rate, prev?.onTime?.rate)} hint={`${d.onTime.late} late`} tone={d.onTime.rate != null && d.onTime.rate < 80 ? 'warn' : undefined} href="/analytics" />}
+            {d.costs && <StatCard label="Cost per delivery" about="Costs recorded in this period for delivered shipments, divided by how many shipments that were." value={d.costs.averagePerDelivery == null ? '—' : money(d.costs.averagePerDelivery, cur)} icon={<CircleDollarSign />} change={change(d.costs.averagePerDelivery, prev?.costs?.averagePerDelivery)} goodWhen="down" hint={`${money(d.costs.total, cur)} total`} href="/analytics" />}
       </>
     ),
     deliveries: trend && trend.parts.includes('deliveries') && d.shipments && (

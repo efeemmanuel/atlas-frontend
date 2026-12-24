@@ -27,7 +27,7 @@ export function LossesPage() {
       <PageHeader title="Damage & losses" subtitle="One person reports it, somebody else decides. Only then does stock change." actions={report} />
       <StatStrip>
         <StatCard label="Waiting for you" value={n?.mine ?? '—'} hint="To look at or decide" icon={<UserCheck />} tone={n?.mine ? 'warn' : undefined} />
-        <StatCard label="Not decided yet" value={n?.open ?? '—'} hint="The goods are held meanwhile" icon={<Hourglass />} />
+        <StatCard label="Not decided yet" about="The goods stay in stock but nobody can use them until somebody decides about the report." value={n?.open ?? '—'} hint="The goods are held meanwhile" icon={<Hourglass />} />
         <StatCard label="Losses approved" value={n?.approved ?? '—'} hint={n ? `${n.rejected} refused, in 30 days` : 'In 30 days'} icon={<Ban />} />
         <StatCard label="Second person disagreed" value={n?.doubted ?? '—'} hint="In 30 days" icon={<CircleAlert />} tone={n?.doubted ? 'bad' : undefined} />
       </StatStrip>

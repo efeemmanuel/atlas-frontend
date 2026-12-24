@@ -99,9 +99,9 @@ export function LevelsTab({ onBatch, onMovements, overview, ...filters }: StockF
           { key: 'product', header: 'Product', cell: (r) => <><span className="font-medium">{r.productName}</span><span className="block text-xs text-muted">{r.sku}</span></> },
           { key: 'location', header: 'Warehouse', cell: (r) => r.locationName },
           { key: 'batch', header: 'Batch', cell: (r) => (r.batchNumber ? <>{r.batchNumber}{r.expiresAt && <span className="block text-xs text-muted">Expires {day(r.expiresAt)}</span>}</> : '—') },
-          { key: 'onHand', header: 'On hand', align: 'right', cell: (r) => <span className="tabular-nums">{num(r.onHand)} {r.unitCode}</span> },
-          { key: 'reserved', header: 'Reserved', align: 'right', cell: (r) => <span className="tabular-nums">{num(r.reserved)}</span> },
-          { key: 'available', header: 'Available', align: 'right', cell: (r) => <span className="font-medium tabular-nums">{num(r.available)}</span> },
+          { key: 'onHand', header: 'On hand', about: 'What is in the warehouse now, also what is already promised to an order.', align: 'right', cell: (r) => <span className="tabular-nums">{num(r.onHand)} {r.unitCode}</span> },
+          { key: 'reserved', header: 'Reserved', about: 'Promised to orders or transfers, but not sent yet.', align: 'right', cell: (r) => <span className="tabular-nums">{num(r.reserved)}</span> },
+          { key: 'available', header: 'Available', about: 'On hand less reserved: what you can still promise.', align: 'right', cell: (r) => <span className="font-medium tabular-nums">{num(r.available)}</span> },
           { key: 'flags', header: 'Status', cell: (r) => (r.recalled ? <Badge status="recalled">Recalled</Badge> : r.expired ? <Badge status="expired">Expired</Badge> : r.lowStock ? <Badge status="low">Low</Badge> : <Badge tone="ok">OK</Badge>) },
         ]}
         empty={

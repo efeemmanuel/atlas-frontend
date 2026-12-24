@@ -44,8 +44,8 @@ function Stock({ startProduct, startBatch }: { startProduct: Option | null; star
       <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every warehouse you can see. Pick one to narrow it down.'} actions={<><ExportButton list="stock" filters={{ productId: product?.id, locationId: location?.id }} />{canOpen && <Button variant="secondary" onClick={() => router.push(`/stock-adjustments/opening${startAt(location)}`)}>Opening stock</Button>}</>} />
       <StatStrip>
         <StatCard label="Products in stock" value={overview ? overview.products : '—'} hint="Across your warehouses" icon={<Package />} />
-        <StatCard label="Units on hand" value={overview ? num(overview.units) : '—'} hint="All products together" icon={<Boxes />} />
-        <StatCard label="Low or run out" value={overview ? overview.low : '—'} hint="At or under reorder level" icon={<AlertTriangle />} tone={overview?.low ? 'warn' : undefined} />
+        <StatCard label="Units on hand" about="Everything in the warehouses, also what is already reserved for orders." value={overview ? num(overview.units) : '—'} hint="All products together" icon={<Boxes />} />
+        <StatCard label="Low or run out" about="Products at or under their reorder level. A product without a reorder level never shows here." value={overview ? overview.low : '—'} hint="At or under reorder level" icon={<AlertTriangle />} tone={overview?.low ? 'warn' : undefined} />
         <StatCard label="Expiring in 30 days" value={overview ? overview.expiring : '—'} hint={overview ? `${overview.expired} already expired` : undefined} icon={<CalendarClock />} tone={overview?.expired ? 'bad' : overview?.expiring ? 'warn' : undefined} />
       </StatStrip>
       <Panel pad={false}>

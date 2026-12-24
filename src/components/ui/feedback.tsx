@@ -39,13 +39,20 @@ const STATUS_TONE: Record<string, Tone> = {
   valid: 'info', invalid: 'bad', done: 'ok', skipped: 'neutral', running: 'brand', problem: 'bad', checking: 'warn',
 };
 
+/** What a status means, where its name alone leaves a question. */
+const STATUS_ABOUT: Record<string, string> = {
+  partially_fulfilled: 'Part of the order was delivered. The rest is still to come.', delivery_failed: 'The driver was there, but the goods were not handed over. Try again or bring them back.', returned: 'The goods came back to a warehouse.',
+  awaiting_check: 'Counted once. A second person still has to count it.', recount: 'The two counts differ. Both count again.', needs_supervisor: 'The counts still differ. A supervisor counts and decides.',
+  voided: 'Taken back. It is kept for history and no longer counts in stock.', retired: 'No longer used. It is kept for history.', recalled: 'This batch may not be sent out.',
+};
+
 /** The text colour of a status, for dots and lines that match its Badge. */
 export const statusColour = (status: string) => TONE[STATUS_TONE[status] ?? 'neutral'].split(' ')[1];
 
 export function Badge({ tone, status, children, dot = true }: { tone?: Tone; status?: string; children?: ReactNode; dot?: boolean }) {
   const t = tone ?? (status ? STATUS_TONE[status] : undefined) ?? 'neutral';
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${TONE[t]}`}>
+    <span title={status && STATUS_ABOUT[status]} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${TONE[t]}`}>
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />}
       {children ?? status?.replace(/_/g, ' ')}
     </span>

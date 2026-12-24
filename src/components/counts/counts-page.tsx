@@ -40,7 +40,7 @@ export function CountsPage() {
         <StatCard label="For you to count" value={n?.mine ?? '—'} hint={n?.late ? `${n.late} past the day` : 'Open sheets'} icon={<ClipboardList />} tone={n?.late ? 'warn' : undefined} />
         <StatCard label="For you to approve" value={n?.decide ?? '—'} hint="Counted and sent" icon={<Hourglass />} tone={n?.decide ? 'warn' : undefined} />
         <StatCard label="Being counted" value={n?.counting ?? '—'} hint={n ? `${n.submitted} wait for approval` : undefined} />
-        <StatCard label="Shelf matches system" value={n?.accuracy == null ? '—' : `${num(n.accuracy)}%`} hint={n?.linesChecked ? `${num(n.linesChecked)} lines in 90 days` : 'After the first approval'} icon={<Target />} />
+        <StatCard label="Shelf matches system" about="Of all lines counted and approved in the last 90 days, how many were the same as what the system said." value={n?.accuracy == null ? '—' : `${num(n.accuracy)}%`} hint={n?.linesChecked ? `${num(n.linesChecked)} lines in 90 days` : 'After the first approval'} icon={<Target />} />
       </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>

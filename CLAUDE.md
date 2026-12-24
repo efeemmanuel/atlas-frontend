@@ -40,6 +40,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   bg-brand / text-brand / bg-brand-soft, text-ok / warn / bad / info. Never raw colours like gray-500.
   This keeps every screen right in all five themes (glass, clean, midnight, command, tower), light and dark,
   with each business's own brand colour.
+- Tooltips come by themselves (`<Tooltips>` in the root layout): give an icon button an `aria-label`, anything else a `title`; cut-off text shows itself in full. A figure or column whose name doesn't say how it is worked out gets `about`
+  (`StatCard`, `DataTable` columns), one or two plain sentences that match what the API really counts.
 - Themes are chosen by the business admin (Appearance page); light/dark by each user.
 - A theme is a whole layout, not only colours. `components/frame.tsx` draws the menu and top (glass: side, clean: top, midnight: two-step, command: dock, tower: rail);
   the "layouts" part of `globals.css` arranges the shared parts (`.stats`, `.panel-head`, `.dt`, `.record-…`); the dashboard has an arrangement per theme. Screens themselves never ask which theme it is.

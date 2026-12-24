@@ -121,7 +121,7 @@ export default function ProductsPage() {
             { key: 'unit', header: 'Unit', cell: (p) => units.find((u) => u.code === p.unitCode)?.name ?? p.unitCode },
             ...(seesPrices ? [{ key: 'price', header: 'Price', align: 'right' as const, cell: (p: Product) => (p.price == null ? <span className={s.branding.protection.prices ? 'text-warn' : 'text-muted'}>Not set</span> : <span className="tabular-nums">{exactMoney(p.price, s.branding.currency)}</span>) }] : []),
             { key: 'barcode', header: 'Barcode', cell: (p) => p.barcode ?? '—' },
-            { key: 'reorder', header: 'Reorder level', align: 'right', cell: (p) => (p.reorderLevel == null ? '—' : num(p.reorderLevel)) },
+            { key: 'reorder', header: 'Reorder level', about: 'When stock falls to this number, Atlas says it is low.', align: 'right', cell: (p) => (p.reorderLevel == null ? '—' : num(p.reorderLevel)) },
             { key: 'status', header: 'Status', cell: (p) => <span className="flex flex-wrap gap-1.5"><Badge status={p.status} />{p.isBatchTracked && <Badge tone="info" dot={false}>Batches</Badge>}</span> },
           ]}
           empty={

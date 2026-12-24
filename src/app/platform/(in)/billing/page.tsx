@@ -50,7 +50,7 @@ export default function BillingPage() {
       {!s || !m ? <CatalogError error={error} /> : (
         <>
           <StatStrip>
-            <StatCard label="Income a month" value={cash(m.monthly)} hint="Plans and extras of billed businesses, before tax" icon={<TrendingUp />} />
+            <StatCard label="Income a month" about="What billed businesses pay for their plan and extras. Yearly prices are divided by twelve." value={cash(m.monthly)} hint="Plans and extras of billed businesses, before tax" icon={<TrendingUp />} />
             <StatCard label="Received this month" value={cash(m.received)} hint="Payments recorded" icon={<HandCoins />} />
             <StatCard label="Owed" value={cash(m.owed)} hint={`${num(s.counts.open)} open ${s.counts.open === 1 ? 'invoice' : 'invoices'}`} icon={<CalendarClock />} />
             <StatCard label="Overdue" value={cash(m.late)} hint={`${num(s.counts.overdue)} past the due date`} tone={m.late ? 'bad' : undefined} icon={<AlertTriangle />} />
