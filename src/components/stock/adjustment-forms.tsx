@@ -2,7 +2,7 @@
 'use client';
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, Confirm, FormPage, Input, ListSelect, Notice, Option, SearchSelect, Segmented, Select, Textarea, useToast } from '@/components/ui';
+import { Button, Confirm, FormPage, Input, ListSelect, Notice, Option, SearchSelect, Segmented, Select, Textarea, TextLink, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, num } from '@/lib/format';
 import { text, useForm, useList, useSave } from '@/lib/records';
@@ -27,7 +27,9 @@ export function AdjustmentForm({ location, onClose, onDone }: { location: Option
   const toast = useToast();
   const { busy, error, run } = useSave();
   const [asking, setAsking] = useState(false);
-  const { f, set, bind, dirty } = useForm({ type: 'count' as Type, location, reasonId: '', note: '', lines: [{ key: 1, product: null, batchId: '', quantity: '' }] as Line[] });
+  // With Stock counts on, counting has its own place, where somebody else approves it.
+  const counted = s.moduleOn('counts');
+  const { f, set, bind, dirty } = useForm({ type: (counted ? 'damage' : 'count') as Type, location, reasonId: '', note: '', lines: [{ key: 1, product: null, batchId: '', quantity: '' }] as Line[] });
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [loadError, setLoadError] = useState('');
   useEffect(() => {
@@ -53,8 +55,8 @@ export function AdjustmentForm({ location, onClose, onDone }: { location: Option
     <>
       <FormPage back={BACK} title="Adjust stock" submitLabel="Adjust stock" onClose={onClose} onSubmit={() => setAsking(true)} busy={busy} error={error || loadError} dirty={dirty}>
         <div className="space-y-2">
-          <Segmented label="Type" value={f.type} onChange={(type) => set({ type, lines: f.lines.map((l) => ({ ...l, batchId: '' })) })} items={[{ value: 'count', label: 'Count' }, { value: 'damage', label: 'Damage' }, { value: 'loss', label: 'Loss' }, { value: 'found', label: 'Found' }]} />
-          <p className="text-xs text-muted">{HELP[f.type]}</p>
+          <Segmented label="Type" value={f.type} onChange={(type) => set({ type, lines: f.lines.map((l) => ({ ...l, batchId: '' })) })} items={[...(counted ? [] : [{ value: 'count' as const, label: 'Count' }]), { value: 'damage', label: 'Damage' }, { value: 'loss', label: 'Loss' }, { value: 'found', label: 'Found' }]} />
+          <p className="text-xs text-muted">{HELP[f.type]}{counted && s.can('counts.start') && <> To count stock, <TextLink href="/stock-counts/new">start a stock count</TextLink>.</>}</p>
         </div>
         <SearchSelect label="Warehouse" required placeholder="Search warehouses" value={f.location} onChange={(l) => set({ location: l, lines: f.lines.map((x) => ({ ...x, batchId: '' })) })} url={locationsUrl(s.branchId, true)} toOption={toPlace} />
         <Select label="Reason" required {...bind('reasonId')}>

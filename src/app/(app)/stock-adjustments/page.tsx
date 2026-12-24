@@ -10,7 +10,7 @@ import { Model } from '@/components/three/lazy';
 import { Badge, Button, DataTable, EmptyState, Notice, Option, PageHeader, Pager, Panel, SearchSelect, Select } from '@/components/ui';
 import { api } from '@/lib/api';
 import { when } from '@/lib/format';
-import { useList, useRecords } from '@/lib/records';
+import { useList, useOpenFromAddress, useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 export default function AdjustmentsPage() {
@@ -29,6 +29,7 @@ function Adjustments() {
   const list = useList<Adjustment>('/stock-adjustments', { type, locationId: location?.id ?? '' });
   const seesLocations = s.can('locations.view');
   const locations = useRecords<{ id: string; name: string }>('/locations', seesLocations ? (list.rows ?? []).map((a) => a.locationId) : []);
+  useOpenFromAddress<Adjustment>('/stock-adjustments', setOpen, setReasonError);
   const canWrite = useCanAdjust();
   const canOpen = useCanOpenStock();
   useEffect(() => {

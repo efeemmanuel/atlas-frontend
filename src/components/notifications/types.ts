@@ -31,7 +31,7 @@ export interface FullAlert extends Alert {
 export const ABOUT: Record<Alert['entityType'], { label: string; module: string; permission: string; href: (id: string) => string }> = {
   product: { label: 'See its stock', module: 'inventory', permission: 'inventory.view', href: (id) => `/stock?product=${id}` },
   batch: { label: 'Open the batch', module: 'inventory', permission: 'inventory.view', href: (id) => `/stock?batch=${id}` },
-  stock_adjustment: { label: 'Open the adjustment', module: 'inventory', permission: 'inventory.view', href: (id) => `/stock-adjustments/${id}` },
+  stock_adjustment: { label: 'Open the adjustment', module: 'inventory', permission: 'inventory.view', href: (id) => `/stock-adjustments?open=${id}` },
   shipment: { label: 'Open the shipment', module: 'shipments', permission: 'shipments.view', href: (id) => `/shipments/${id}` },
   vehicle: { label: 'Open the vehicle', module: 'fleet', permission: 'vehicles.view', href: (id) => `/vehicles/${id}` },
   driver: { label: 'Open the driver', module: 'fleet', permission: 'drivers.view', href: (id) => `/drivers/${id}` },
