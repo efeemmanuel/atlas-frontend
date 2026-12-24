@@ -149,7 +149,7 @@ export function SearchSelect<O extends Option>({ label, hideLabel, none, value, 
         {/* Lets the browser say "fill in this field" when a required choice is missing. */}
         {required && !disabled && <input tabIndex={-1} aria-hidden required value={value?.id ?? ''} onChange={() => null} onFocus={() => button.current?.focus()} className="pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-0" />}
         {open && (
-          <div ref={panel} className="panel absolute inset-x-0 z-20 mt-1 min-w-56 scroll-mb-24 overflow-hidden !bg-[linear-gradient(var(--surface),var(--surface)),linear-gradient(var(--bg),var(--bg))] text-sm">
+          <div ref={panel} data-dropdown className="panel absolute inset-x-0 z-20 mt-1 min-w-56 scroll-mb-24 overflow-hidden !bg-[linear-gradient(var(--surface),var(--surface)),linear-gradient(var(--bg),var(--bg))] text-sm">
             <div className="relative border-b border-line p-2">
               <Search className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input

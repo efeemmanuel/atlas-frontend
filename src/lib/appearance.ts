@@ -39,12 +39,14 @@ export function applyMode(mode: Mode) {
   document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && prefersDark()));
 }
 
-export function applyBusiness(a: { theme: Theme; scenePack?: ScenePack; brandColor: string | null; animations: boolean; modules?: string[] }) {
+/** Shows a business's look. `remember: false` is for previews: shown here, not stored for the next page load or other tabs. */
+export function applyBusiness(a: { theme: Theme; scenePack?: ScenePack; brandColor: string | null; animations: boolean; modules?: string[] }, remember = true) {
   const html = document.documentElement;
   html.dataset.theme = a.theme;
   html.dataset.pack = a.scenePack ?? 'city';
   html.classList.toggle('no-motion', !a.animations);
   html.style.setProperty('--brand', a.brandColor ?? DEFAULT_BRAND);
+  if (!remember) return;
   localStorage.setItem('atlas.theme', a.theme);
   localStorage.setItem('atlas.brand', a.brandColor ?? DEFAULT_BRAND);
   localStorage.setItem('atlas.motion', a.animations ? '1' : '0');

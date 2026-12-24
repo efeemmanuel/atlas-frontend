@@ -33,7 +33,7 @@ export default function AppearancePage() {
 
   // Live preview while choosing (only on this screen until saved).
   useEffect(() => {
-    if (valid) applyBusiness({ theme, scenePack, brandColor: color, animations });
+    if (valid) applyBusiness({ theme, scenePack, brandColor: color, animations }, false);
   }, [theme, scenePack, color, animations, valid]);
   // Leaving without saving puts the saved look back.
   useEffect(() => () => applyBusiness(s.branding), [s.branding]);

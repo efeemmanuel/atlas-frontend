@@ -380,3 +380,6 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
 /* The dock is there on phones too. */
 [data-layout="dock"] { --foot: 84px; }
 [data-layout="dock"] .frame-row { padding-bottom: var(--foot); }
+
+/* An open dropdown list lifts its whole section, so the list isn't hidden under a sticky action bar or the next section. */
+.panel:has([data-dropdown]) { position: relative; z-index: 30; }

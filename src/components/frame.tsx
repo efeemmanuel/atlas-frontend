@@ -280,9 +280,9 @@ function useFly(path: string, ref: RefObject<HTMLElement | null>) {
 }
 function Fly({ section, active, onPick, className }: { section: NavSection; active: Nav['active']; onPick: () => void; className: string }) {
   return (
-    <div className={`panel solid rise absolute z-50 p-2 ${className}`} onClick={onPick}>
+    <div className={`panel solid rise absolute z-50 w-max max-w-[calc(100vw-24px)] p-2 ${className}`} onClick={onPick}>
       <p className="px-2 pb-2 pt-1 text-xs font-medium text-muted">{section.section}</p>
-      <ul className={`grid gap-1 ${section.items.length > 4 ? 'grid-cols-2' : ''}`}>
+      <ul className={`grid gap-1 ${section.items.length > 4 ? 'grid-cols-[repeat(2,max-content)]' : ''}`}>
         {section.items.map((i) => (
           <li key={i.href}>
             <Link href={i.href} aria-current={active(i.href) ? 'page' : undefined} className={`flex items-center gap-2.5 whitespace-nowrap rounded-ctl px-2.5 py-2 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${active(i.href) ? 'bg-brand font-medium text-brand-fg' : 'text-fg hover:bg-surface-2'}`}>
