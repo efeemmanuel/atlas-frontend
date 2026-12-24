@@ -64,13 +64,14 @@ export function Dialog({ open, onClose, title, children, footer, width = 'max-w-
   return createPortal(
     <div ref={layer} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`panel rise relative w-full ${width} solid p-6 outline-none`}>
-        <div className="mb-4 flex items-center justify-between">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`panel rise relative flex max-h-[calc(100dvh-2rem)] w-full ${width} flex-col solid p-6 outline-none`}>
+        <div className="mb-4 flex shrink-0 items-center justify-between">
           <h2 className="text-lg font-semibold text-fg">{title}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" data-close icon={<X className="h-4 w-4" />} />
         </div>
-        <div className="space-y-4">{children}</div>
-        {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
+        {/* Only the middle scrolls, so the buttons stay on screen however long the form is. */}
+        <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1">{children}</div>
+        {footer && <div className="mt-6 flex shrink-0 justify-end gap-2">{footer}</div>}
       </div>
     </div>,
     document.body,

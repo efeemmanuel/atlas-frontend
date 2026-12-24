@@ -3,7 +3,7 @@
  * or paste coordinates (as Google Maps copies them: "6.4541, 3.3947").
  */
 'use client';
-import { LocateFixed, X } from 'lucide-react';
+import { LocateFixed, MapPinned, X } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import { Button, Input } from '@/components/ui';
 import { MapView } from './lazy';
@@ -22,6 +22,15 @@ export function PlaceField({ value, onChange, pin, readOnly }: { value: Place | 
   const [focus, setFocus] = useState(value);
   const [problem, setProblem] = useState('');
   const [finding, setFinding] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [coords, setCoords] = useState(false);
+
+  // A pin set from outside (the address search) moves the map there.
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if (value && (value.lat !== focus?.lat || value.lng !== focus?.lng)) { setFocus(value); setTyped(show(value)); }
+  }
 
   const set = (p: Place | null, move: boolean) => {
     const at = p && { lat: round(p.lat), lng: round(p.lng) };
@@ -47,6 +56,7 @@ export function PlaceField({ value, onChange, pin, readOnly }: { value: Place | 
     );
   };
 
+  const mapOpen = !!value || showMap || readOnly;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -54,14 +64,26 @@ export function PlaceField({ value, onChange, pin, readOnly }: { value: Place | 
         {!readOnly && (
           <span className="flex gap-1">
             {value && <Button size="sm" variant="ghost" icon={<X className="h-3.5 w-3.5" />} onClick={() => set(null, false)}>Remove pin</Button>}
+            {!mapOpen && <Button size="sm" variant="ghost" icon={<MapPinned className="h-3.5 w-3.5" />} onClick={() => setShowMap(true)}>Pick on the map</Button>}
             <Button size="sm" variant="secondary" busy={finding} icon={<LocateFixed className="h-3.5 w-3.5" />} onClick={locate}>I am here now</Button>
           </span>
         )}
       </div>
-      <div className="h-56 rounded-ctl border border-line">
-        <MapView gentle focus={focus} pins={value ? [{ id: 'here', ...value, label: 'The chosen place', node: pin }] : []} onPick={readOnly ? undefined : (p) => set(p, false)} />
-      </div>
-      <Input aria-label="Coordinates" placeholder="Click the map, or paste coordinates: 6.4541, 3.3947" value={typed} onChange={(e) => type(e.target.value)} pattern="\s*-?\d+(\.\d+)?[,\s]+-?\d+(\.\d+)?\s*" title="Two numbers with a comma between, e.g. 6.4541, 3.3947" error={problem || undefined} />
+      {mapOpen ? (
+        <>
+          <div className="h-56 rounded-ctl border border-line">
+            <MapView gentle focus={focus} pins={value ? [{ id: 'here', ...value, label: 'The chosen place', node: pin }] : []} onPick={readOnly ? undefined : (p) => set(p, false)} />
+          </div>
+          {!readOnly && <p className="text-xs text-muted">{value ? 'Not quite right? Click the exact spot on the map to move the pin.' : 'Click the map where the place is.'}</p>}
+        </>
+      ) : (
+        <p className="text-xs text-muted">No pin yet. Search the address above, use “I am here now”, or pick it on the map. Drivers use the pin to find the place.</p>
+      )}
+      {!readOnly && (coords || problem ? (
+        <Input aria-label="Coordinates" placeholder="Paste coordinates, e.g. 6.4541, 3.3947" value={typed} onChange={(e) => type(e.target.value)} pattern="\s*-?\d+(\.\d+)?[,\s]+-?\d+(\.\d+)?\s*" title="Two numbers with a comma between, e.g. 6.4541, 3.3947" error={problem || undefined} />
+      ) : (
+        <button type="button" className="text-xs text-muted underline-offset-2 hover:text-fg hover:underline" onClick={() => setCoords(true)}>Enter coordinates instead</button>
+      ))}
     </div>
   );
 }
