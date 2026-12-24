@@ -9,7 +9,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   Approved so far: three, @react-three/fiber, @react-three/drei, recharts, lucide-react, maplibre-gl, qrcode.
 - Plain, short replies. Never fewer checks: run `npx tsc --noEmit`, `npx eslint src` and `npm run build`
   before saying something is done. Say honestly what was and wasn't tested.
-- Work on a branch, never push to `main`. No Claude/AI attribution in commits or PRs.
+- Branches: `dev` is the test line, `main` is production only. Start every feature or fix branch from the latest `dev` and open pull requests against `dev`.
+  Never push, merge or open a pull request to `main`: `dev` moves there only when the owner says it is ready for production. No Claude/AI attribution in commits or PRs.
 - Test data uses human names only (never "Claude", "AI", "test bot").
 - `next.config.ts` says what a page may load (Content-Security-Policy). Something from another address (a map, a font) must be added there, or browsers block it.
 - Never put secrets in code or commits. `.env*` files stay out of git (only `.env.example`).
