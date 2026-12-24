@@ -6,7 +6,7 @@
  */
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
-import { ChevronDown, LifeBuoy, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronDown, CircleUserRound, LifeBuoy, LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageTitleProvider } from '@/lib/page-title';
@@ -14,6 +14,8 @@ import { Mode } from '@/lib/appearance';
 import { HOME, NAV, NavItem, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { Frame } from './frame';
+import { AwayButton } from './staff/away-button';
+import { WorkplaceProvider } from './staff/workplace';
 import { Bell, businessFeed } from './notifications/bell';
 import { AiButton } from './integrations/ai-button';
 import { InsideBar, leaveBusiness } from './platform/inside-bar';
@@ -28,7 +30,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const seesAlerts = s.moduleOn('alerts') && s.can('alerts.view');
   const seesJobs = s.can('processes.view') && (s.can('processes.update') || s.can('processes.approve'));
-  const allowed = (i?: NavItem) => !i || (s.moduleOn(i.module) && s.can(i.permission));
+  const allowed = (i?: NavItem) => !i || (s.moduleOn(i.module) && s.can(i.permission) && !(i.own && s.platform));
+  const staff = s.moduleOn('staff') && !s.platform;
   const home = allowed(HOME) ? HOME : null;
   const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
   const first = home?.href ?? sections[0]?.items[0]?.href;
@@ -56,6 +59,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const branchList = s.branches.length > 1;
 
   return (
+    <WorkplaceProvider value={{ api: '/staff', home: '', atlas: false, me: s.user.id, can: s.can, timezone: s.branding.timezone, branches: s.branches, branchId: s.branchId, show3d: s.branding.show3d, motion: s.motion }}>
     <PageTitleProvider>
     <Toaster>
       <Frame
@@ -79,8 +83,9 @@ export function Shell({ children }: { children: ReactNode }) {
         tools={
           <>
             <AiButton />
+            {staff && <AwayButton />}
             <ModeButton mode={s.mode} setMode={s.setMode} />
-            {(seesAlerts || ((s.can('support.use') || s.can('billing.view')) && !s.platform) || seesJobs) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : !s.platform && s.can('support.use') ? '/support' : !s.platform && s.can('billing.view') ? '/billing' : '/jobs'} motion={s.motion} />}
+            {(seesAlerts || seesJobs || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : !s.platform && s.can('support.use') ? '/support' : !s.platform && s.can('billing.view') ? '/billing' : seesJobs ? '/jobs' : staff ? '/my-space' : undefined} motion={s.motion} />}
             <Menu
               trigger={() => (
                 <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">
@@ -98,6 +103,8 @@ export function Shell({ children }: { children: ReactNode }) {
                 <p className="text-xs text-muted">{s.user.email}</p>
               </div>
               <div className="my-1 h-px bg-line" />
+              <PhoneMode mode={s.mode} setMode={s.setMode} />
+              {staff && <MenuItem icon={<CircleUserRound />} onClick={() => router.push('/my-space')}>My space</MenuItem>}
               {s.can('support.use') && <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>}
               {s.platform
                 ? <MenuItem icon={<LogOut />} onClick={() => leaveBusiness(s.tenant.id)}>Exit {s.tenant.name}</MenuItem>
@@ -117,6 +124,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {searchOpen && <SearchBox sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
     </Toaster>
     </PageTitleProvider>
+    </WorkplaceProvider>
   );
 }
 
@@ -131,16 +139,24 @@ function Logo() {
   );
 }
 
-export function ModeButton({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
-  const I = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor;
+type ModeProps = { mode: Mode; setMode: (m: Mode) => void };
+const ModeItems = ({ mode, setMode }: ModeProps) => (
+  <>
+    <MenuItem icon={<Sun />} onClick={() => setMode('light')}>Light{mode === 'light' && ' ✓'}</MenuItem>
+    <MenuItem icon={<Moon />} onClick={() => setMode('dark')}>Dark{mode === 'dark' && ' ✓'}</MenuItem>
+    <MenuItem icon={<Monitor />} onClick={() => setMode('system')}>Same as device{mode === 'system' && ' ✓'}</MenuItem>
+  </>
+);
+/** A phone has no room for it in the top bar: there the choice sits in the account menu. */
+export function ModeButton(p: ModeProps) {
+  const I = p.mode === 'light' ? Sun : p.mode === 'dark' ? Moon : Monitor;
   return (
-    <Menu trigger={() => <button className="rounded-ctl p-2.5 text-fg hover:bg-surface-2" aria-label="Light or dark"><I className="h-[18px] w-[18px]" /></button>}>
-      <MenuItem icon={<Sun />} onClick={() => setMode('light')}>Light{mode === 'light' && ' ✓'}</MenuItem>
-      <MenuItem icon={<Moon />} onClick={() => setMode('dark')}>Dark{mode === 'dark' && ' ✓'}</MenuItem>
-      <MenuItem icon={<Monitor />} onClick={() => setMode('system')}>Same as device{mode === 'system' && ' ✓'}</MenuItem>
-    </Menu>
+    <div className="hidden sm:block">
+      <Menu trigger={() => <button className="rounded-ctl p-2.5 text-fg hover:bg-surface-2" aria-label="Light or dark"><I className="h-[18px] w-[18px]" /></button>}><ModeItems {...p} /></Menu>
+    </div>
   );
 }
+export const PhoneMode = (p: ModeProps) => <div className="sm:hidden"><ModeItems {...p} /><div className="my-1 h-px bg-line" /></div>;
 
 export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');

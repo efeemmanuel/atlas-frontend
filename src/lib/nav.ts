@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Radar, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Network, Package, PackageCheck, Palette, Plug, Radar, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -12,6 +12,8 @@ export interface NavItem {
   module?: string;
   /** One key, or several (any one is enough). */
   permission?: string | string[];
+  /** For the people who work here: not for someone from Atlas looking inside. */
+  own?: boolean;
 }
 
 export interface NavSection {
@@ -80,6 +82,15 @@ export const NAV: NavSection[] = [
     ],
   },
   {
+    section: 'People',
+    icon: Users,
+    items: [
+      { label: 'My space', href: '/my-space', icon: CircleUserRound, module: 'staff', own: true },
+      { label: 'Staff', href: '/staff', icon: Network, module: 'staff', permission: 'staff.view' },
+      { label: 'Leave', href: '/leave', icon: CalendarDays, module: 'staff', permission: 'leave.view' },
+    ],
+  },
+  {
     section: 'Admin',
     icon: Settings,
     items: [
@@ -95,6 +106,13 @@ export const NAV: NavSection[] = [
   },
 ];
 
+/** Pages under a screen that need something else than the screen itself. The API decides whose record it may be. */
+const PAGES: NavItem[] = [
+  { label: 'Staff', href: '/staff/people', icon: Network, module: 'staff' },
+  { label: 'Leave', href: '/leave/requests', icon: CalendarDays, module: 'staff' },
+  { label: 'Leave', href: '/leave/setup', icon: CalendarDays, module: 'staff', permission: 'leave.setup' },
+];
+
 /** The menu of the people who run Atlas (src/app/platform), each with its platform permission. The API checks the same on every call. */
 export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
   { label: 'Overview', href: '/platform', icon: LayoutDashboard, permission: 'businesses.view' },
@@ -103,12 +121,20 @@ export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
   { label: 'Support', href: '/platform/support', icon: LifeBuoy, permission: 'support.view' },
   { label: 'Sector packs', href: '/platform/packs', icon: Boxes, permission: 'packs.view' },
   { label: 'Plans', href: '/platform/plans', icon: Tags, permission: 'plans.view' },
-  { label: 'Team', href: '/platform/team', icon: Users, permission: 'team.view' },
-  { label: 'Roles', href: '/platform/roles', icon: Shield, permission: 'team.view' },
   { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck, permission: 'activity.view' },
 ];
-/** Pages under those screens that need more than seeing the list. */
+/** The Atlas team itself. My space is for everyone, whatever their role. */
+export const PLATFORM_PEOPLE: NavItem[] = [
+  { label: 'My space', href: '/platform/my-space', icon: CircleUserRound },
+  { label: 'Staff', href: '/platform/staff', icon: Network, permission: 'staff.view' },
+  { label: 'Leave', href: '/platform/leave', icon: CalendarDays, permission: 'leave.view' },
+  { label: 'Sign-ins', href: '/platform/team', icon: Users, permission: 'team.view' },
+  { label: 'Roles', href: '/platform/roles', icon: Shield, permission: 'team.view' },
+];
+/** Pages under those screens that need more than seeing the list, or (empty) nothing at all: the API decides whose record it may be. */
 const PLATFORM_PAGES: [RegExp, string][] = [
+  [/^\/platform\/(my-space|staff\/people\/[^/]+|leave\/requests\/[^/]+)$/, ''],
+  [/^\/platform\/leave\/setup$/, 'leave.setup'],
   [/^\/platform\/tenants\/new$/, 'businesses.create'],
   [/^\/platform\/tenants\/[^/]+\/setup$/, 'businesses.setup'],
   [/^\/platform\/tenants\/[^/]+\/billing$/, 'billing.manage'],
@@ -119,13 +145,13 @@ const PLATFORM_PAGES: [RegExp, string][] = [
 ];
 /** The platform permission an address needs. */
 export const platformPageNeeds = (path: string) =>
-  PLATFORM_PAGES.find(([at]) => at.test(path))?.[1] ?? PLATFORM_NAV.filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.permission;
+  PLATFORM_PAGES.find(([at]) => at.test(path))?.[1] ?? ([...PLATFORM_NAV, ...PLATFORM_PEOPLE].filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.permission as string | undefined);
 
 const ALL = [HOME, ...NAV.flatMap((s) => s.items)];
 
 /** The menu item a path belongs to (longest match), or undefined for paths not in the menu. */
 export function navItemFor(path: string): NavItem | undefined {
-  return ALL.filter((i) => path === i.href || path.startsWith(i.href + '/')).sort((a, b) => b.href.length - a.href.length)[0];
+  return [...ALL, ...PAGES].filter((i) => path === i.href || path.startsWith(i.href + '/')).sort((a, b) => b.href.length - a.href.length)[0];
 }
 
 /** The menu section a screen belongs to (for its header art). */

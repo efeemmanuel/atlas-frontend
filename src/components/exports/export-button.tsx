@@ -12,16 +12,20 @@ const AREAS = {
   stock: 'inventory', 'goods-receipts': 'inventory', drivers: 'drivers', vehicles: 'vehicles', employees: 'employees', 'delivery-costs': 'costs', analytics: 'analytics',
 };
 
-export function ExportButton({ list, filters = {}, count }: { list: keyof typeof AREAS; filters?: Record<string, string | undefined>; count?: number }) {
+export function ExportButton({ list, filters, count }: { list: keyof typeof AREAS; filters?: Record<string, string | undefined>; count?: number }) {
   const s = useSession();
+  return s.can(`${AREAS[list]}.export`) ? <ExportMenu path={`/exports/${list}`} filters={filters} count={count} /> : null;
+}
+
+/** The menu itself, for screens that decide by themselves who may use it. */
+export function ExportMenu({ path, filters = {}, count }: { path: string; filters?: Record<string, string | undefined>; count?: number }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  if (!s.can(`${AREAS[list]}.export`)) return null;
   const save = async (format: 'xlsx' | 'csv') => {
     setBusy(true);
     try {
       const used = Object.fromEntries(Object.entries(filters).filter((e): e is [string, string] => !!e[1]));
-      await download(`/exports/${list}?${new URLSearchParams({ ...used, format })}`);
+      await download(`${path}?${new URLSearchParams({ ...used, format })}`);
       toast('Saved to your downloads.');
     } catch (e) {
       toast((e as Error).message, 'bad');

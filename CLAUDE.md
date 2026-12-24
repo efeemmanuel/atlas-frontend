@@ -66,6 +66,9 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   Pages without a sign-in use `PublicMap`. `/t/<token>` is the customer's tracking page: first name of the driver only, never prices, addresses or other customers.
 - Processes (`src/components/processes`): a business writes its own steps, somebody else approves them, and a job follows the version it started with. Steps move by themselves when the
   linked order, shipment, receipt… moves. `/r/<token>` is the customer's view of a job: only the steps marked for them.
+- Staff management (`src/components/staff`, module `staff`) has the same screens for a business and for the Atlas team: `useWorkplace()` gives the API base, the address prefix and `can`;
+  never call `useSession()` or `usePlatform()` in there. `/my-space`, `/staff/people/<id>` and `/leave/requests/<id>` need no permission: the API decides whose record it may be. The menu marks My space `own` (hidden from Atlas looking inside).
+  After something changes who is in or out, call `staffChanged()`. The bell shows personal notices (`kind: 'notice'`), which go away once read.
 - `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
   One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.
