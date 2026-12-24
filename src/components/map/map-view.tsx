@@ -7,7 +7,7 @@
  */
 'use client';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { AttributionControl, GeoJSONSource, LineLayerSpecification, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, StyleSpecification } from 'maplibre-gl';
+import { AttributionControl, GeoJSONSource, ExpressionSpecification, LineLayerSpecification, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, StyleSpecification } from 'maplibre-gl';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Notice } from '@/components/ui';
@@ -29,6 +29,10 @@ export interface Pin extends Place {
   /** Read out by screen readers and shown when pointed at. */
   label: string;
   node: ReactNode;
+  /** Which way it is heading, in degrees from north: the map turns the picture. Left out = always upright. */
+  heading?: number | null;
+  /** When it was seen here. The pin then takes as long to get here as the vehicle did, so it keeps moving. */
+  seenAt?: string;
   /** Higher ones sit on top. */
   z?: number;
   onClick?: () => void;
@@ -43,7 +47,7 @@ const blank = (): StyleSpecification => ({ version: 8, sources: {}, layers: [{ i
 export interface Sides { left: number; right: number; top: number; bottom: number }
 const NOTHING: Sides = { left: 0, right: 0, top: 0, bottom: 0 };
 
-export function MapView({ pins, line, trail, focus, fit = 0, onPick, gentle, still, buttons = 'top-right', covered = NOTHING }: {
+interface Props {
   pins: Pin[];
   /** Points joined by a dashed line, e.g. a truck and where it is going. */
   line?: Place[] | null;
@@ -63,8 +67,20 @@ export function MapView({ pins, line, trail, focus, fit = 0, onPick, gentle, sti
   buttons?: 'top-right' | 'bottom-left';
   /** How much of each side lies under something else (0 to 1), so pins are shown in the part people can see. */
   covered?: Sides;
-}) {
+  /** How much of the bottom a card hides, in pixels: what it is about stays above it. */
+  under?: number;
+  /** The pin the map drives along with, close to the street and with buildings standing up. */
+  follow?: string | null;
+  /** The person moved the map themselves, so it stops following. */
+  onLeave?: () => void;
+}
+
+export function MapView(props: Props) {
   const { branding, motion } = useSession();
+  return <MapCanvas {...props} country={branding.country} motion={motion} />;
+}
+
+export function MapCanvas({ pins, line, trail, focus, fit = 0, onPick, gentle, still, buttons = 'top-right', covered = NOTHING, under = 0, follow, onLeave, country, motion }: Props & { country: string; motion: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map>();
   /** Goes up each time a style is ready: a new one (light / dark) starts without our lines. */
@@ -72,13 +88,17 @@ export function MapView({ pins, line, trail, focus, fit = 0, onPick, gentle, sti
   const [problem, setProblem] = useState<'' | 'pictures' | 'browser'>('');
   const pick = useRef(onPick);
   const open = useRef(covered);
+  const low = useRef(under);
+  const leave = useRef(onLeave);
   useEffect(() => {
     pick.current = onPick;
     open.current = covered;
+    low.current = under;
+    leave.current = onLeave;
   });
 
   useEffect(() => {
-    const [lng, lat, zoom] = COUNTRY[branding.country] ?? [10, 10, 1.5];
+    const [lng, lat, zoom] = COUNTRY[country] ?? [10, 10, 1.5];
     let m: Map;
     try {
       m = new Map({ container: box.current!, style: isDark() ? DARK : LIGHT, center: [lng, lat], zoom, attributionControl: false, cooperativeGestures: !!gentle, dragRotate: false });
@@ -93,10 +113,13 @@ export function MapView({ pins, line, trail, focus, fit = 0, onPick, gentle, sti
     m.addControl(new NavigationControl({ showCompass: false }), buttons);
     m.on('click', (e) => pick.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
 
+    m.on('dragstart', () => leave.current?.());
+
     // Until the pictures' own style has loaded, an error means they can't be shown.
     let loaded = false;
     m.on('style.load', () => {
       loaded = true;
+      standUp(m);
       setStyled((n) => n + 1);
     });
     m.on('error', () => {
@@ -132,15 +155,23 @@ export function MapView({ pins, line, trail, focus, fit = 0, onPick, gentle, sti
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const c = open.current;
     const padding = { left: 60 + c.left * w, right: 60 + c.right * w, top: 60 + c.top * h, bottom: 60 + c.bottom * h };
-    map.fitBounds(all, { padding, maxZoom: 13, animate: motion && !first });
+    map.fitBounds(all, { padding, maxZoom: 13, pitch: 0, animate: motion && !first });
   }, [map, pins, fit, motion]);
 
   useEffect(() => {
     if (!map || !focus) return;
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const c = open.current;
-    map.easeTo({ center: [focus.lng, focus.lat], offset: [((c.left - c.right) * w) / 2, ((c.top - c.bottom) * h) / 2], zoom: Math.max(map.getZoom(), 11), animate: motion });
+    map.easeTo({ center: [focus.lng, focus.lat], offset: [((c.left - c.right) * w) / 2, ((c.top - c.bottom) * h - low.current) / 2], zoom: Math.max(map.getZoom(), 11), animate: motion });
   }, [map, focus?.lat, focus?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Back to the flat map from above once it stops following.
+  const followed = useRef(false);
+  useEffect(() => {
+    if (!map) return;
+    if (followed.current && !follow) map.easeTo({ pitch: 0, bearing: 0, zoom: 14, padding: { top: 0, bottom: 0, left: 0, right: 0 }, animate: motion });
+    followed.current = !!follow;
+  }, [map, follow, motion]);
 
   useLine(map, styled, 'trip', line, { 'line-color': 'var(--fg)', 'line-width': 2.5, 'line-opacity': 0.7, 'line-dasharray': [1, 2] });
   useLine(map, styled, 'trail', trail, { 'line-color': 'var(--brand)', 'line-width': 4, 'line-opacity': 0.8 });
@@ -148,7 +179,7 @@ export function MapView({ pins, line, trail, focus, fit = 0, onPick, gentle, sti
   return (
     <div className="relative isolate h-full w-full overflow-hidden rounded-[inherit]">
       <div ref={box} className={`h-full w-full ${onPick ? '[&_canvas]:!cursor-crosshair' : ''}`} />
-      {map && pins.map((p) => <MapPin key={p.id} map={map} pin={p} motion={motion && !still} />)}
+      {map && pins.map((p) => <MapPin key={p.id} map={map} pin={p} motion={motion && !still} followed={follow === p.id} under={under} />)}
       {problem && (
         <div className="page-bg absolute m-3 max-w-md rounded-ctl" style={{ left: `${covered.left * 100}%`, top: `${covered.top * 100}%` }}>
           <Notice tone="warn">{problem === 'browser' ? "This browser can't show maps. Try another one." : "The map pictures can't load right now. The pins are still in the right places."}</Notice>
@@ -156,6 +187,13 @@ export function MapView({ pins, line, trail, focus, fit = 0, onPick, gentle, sti
       )}
     </div>
   );
+}
+
+/** Buildings with their height, close up. Some styles bring their own. */
+function standUp(m: Map) {
+  if (!m.getSource('openmaptiles') || m.getStyle().layers.some((l) => l.type === 'fill-extrusion')) return;
+  const height = ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, ['coalesce', ['get', 'render_height'], 6]] as ExpressionSpecification;
+  m.addLayer({ id: 'atlas-buildings', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, paint: { 'fill-extrusion-color': token('--muted'), 'fill-extrusion-height': height, 'fill-extrusion-opacity': 0.35 } });
 }
 
 /** A line on the map, redrawn after every new style. Colours written as var(--name) are read from the theme. */
@@ -173,11 +211,19 @@ function useLine(map: Map | undefined, styled: number, id: string, places: Place
   }, [map, styled, id, points, colour, look]);
 }
 
-/** One pin. When its place changes it glides there, unless animations are off. */
-function MapPin({ map, pin, motion }: { map: Map; pin: Pin; motion: boolean }) {
+const QUICK = 1500;
+/** Turning from 350 to 10 degrees goes 20 one way, not 340 the other. */
+const turn = (from: number, to: number) => ((to - from + 540) % 360) - 180;
+
+/** One pin. When its place changes it glides there, unless animations are off. The followed one takes the map along. */
+function MapPin({ map, pin, motion, followed, under }: { map: Map; pin: Pin; motion: boolean; followed: boolean; under: number }) {
   const [el] = useState(() => document.createElement('div'));
   const marker = useRef<Marker>(undefined);
-  const { lat, lng, z = 0 } = pin;
+  const { lat, lng, z = 0, heading = null, seenAt } = pin;
+  const seen = useRef(seenAt);
+  /** Until when the map is still flying to the pin it began to follow. */
+  const flying = useRef(0);
+  const camera = useRef(false);
 
   useEffect(() => {
     const m = new Marker({ element: el, anchor: 'center' }).setLngLat([lng, lat]).addTo(map);
@@ -189,19 +235,44 @@ function MapPin({ map, pin, motion }: { map: Map; pin: Pin; motion: boolean }) {
   }, [map, el]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    camera.current = followed;
+    if (!followed) return;
+    const at = marker.current?.getLngLat() ?? { lng, lat };
+    flying.current = motion ? performance.now() + QUICK : 0;
+    map.easeTo({ center: [at.lng, at.lat], zoom: 17, pitch: 60, padding: { top: 0, bottom: under, left: 0, right: 0 }, ...(heading !== null && { bearing: heading }), duration: QUICK, animate: motion });
+    return () => {
+      camera.current = false;
+    };
+  }, [map, followed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
     const m = marker.current;
     if (!m) return;
+    const flat = heading === null ? 'viewport' : 'map';
+    m.setRotationAlignment(flat).setPitchAlignment(flat);
     const from = m.getLngLat();
-    if (!motion || (from.lng === lng && from.lat === lat)) return void m.setLngLat([lng, lat]);
+    const turned = m.getRotation();
+    const turning = heading === null ? -turned : turn(turned, heading);
+    const gap = seenAt && seen.current ? Date.parse(seenAt) - Date.parse(seen.current) : 0;
+    seen.current = seenAt;
+    const put = (k: number) => {
+      const at: [number, number] = [from.lng + (lng - from.lng) * k, from.lat + (lat - from.lat) * k];
+      m.setLngLat(at);
+      // It turns into the new direction early, then drives on.
+      m.setRotation(turned + turning * Math.min(1, k * 4));
+      if (camera.current && performance.now() > flying.current) map.jumpTo({ center: at, ...(heading !== null && { bearing: m.getRotation() }) });
+    };
+    if (!motion || (from.lng === lng && from.lat === lat)) return put(1);
+    // Seen ten seconds later: ten seconds to get there. After a long silence it doesn't crawl for minutes.
+    const takes = gap > QUICK && gap <= 60_000 ? Math.min(gap, 20_000) : QUICK;
     const start = performance.now();
     let frame = requestAnimationFrame(function step(now) {
-      const t = Math.min(1, (now - start) / 1500);
-      const k = t * (2 - t);
-      m.setLngLat([from.lng + (lng - from.lng) * k, from.lat + (lat - from.lat) * k]);
+      const t = Math.min(1, Math.max(0, now - start) / takes);
+      put(takes === QUICK ? t * (2 - t) : t);
       if (t < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [lat, lng, motion]);
+  }, [map, lat, lng, heading, seenAt, motion]);
 
   useEffect(() => {
     el.style.zIndex = String(z);

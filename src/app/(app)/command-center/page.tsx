@@ -8,14 +8,14 @@ import { Bell, Clock, Hash, LayoutGrid, Map as MapIcon, Maximize, Minimize, Pack
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AssignDialog } from '@/components/shipments/shipment-actions';
 import { Shipment } from '@/components/shipments/types';
-import { FleetItem, inTrouble, MapPlace, nameOf, troubleFirst, useLive, withQuery } from '@/components/command/data';
+import { ahead, FleetItem, inTrouble, moves, Trip, MapPlace, nameOf, troubleFirst, useLive, withQuery } from '@/components/command/data';
 import { PanelId, USUAL, useLayout } from '@/components/command/layout';
 import { Alerts, Drivers, Late, Numbers, useFigures, Waiting } from '@/components/command/panels';
 import { Held, usePickUp } from '@/components/command/pick-up';
 import { useReplay } from '@/components/command/replay';
 import { Tv } from '@/components/command/tv';
 import { VehicleCard, VehicleList } from '@/components/command/vehicles';
-import { GoalPin, PlacePin, VehiclePin } from '@/components/map/icons';
+import { GoalPin, MovingPin, PlacePin, STATES, VehiclePin } from '@/components/map/icons';
 import { MapView } from '@/components/map/lazy';
 import type { Pin, Place } from '@/components/map/map-view';
 import { Board, BoardPanel, Button, Checkbox, Confirm, Menu, MenuItem, Notice, PageHeader, Skeleton, Tabs, useToast } from '@/components/ui';
@@ -57,6 +57,7 @@ function CommandCenter() {
   const [replaying, setReplaying] = useState(false);
   const [tv, setTv] = useState(false);
   const [full, setFull] = useState(false);
+  const [following, setFollowing] = useState(false);
   const [assign, setAssign] = useState<{ shipment: Shipment; to?: { id: string; label: string } } | null>(null);
   const [asking, setAsking] = useState<'start' | 'clear' | null>(null);
   const [tab, setTab] = useState<PanelId>('vehicles');
@@ -70,14 +71,17 @@ function CommandCenter() {
   const floating = layout.kind === 'floating';
   const choices = allowed.filter((id) => id !== 'map' || !floating);
 
-  const fleet = useLive<{ items: FleetItem[] }>(withQuery('/fleet-map', { branchId: s.branchId }), 15, version);
+  const fleet = useLive<{ items: FleetItem[] }>(withQuery('/fleet-map', { branchId: s.branchId }), following ? 5 : 10, version);
   const places = useLive<{ data: MapPlace[] }>(s.moduleOn('locations') && s.can('locations.view') ? withQuery('/locations/map', { branchId: s.branchId }) : null, 300).data?.data;
   const items = useMemo(() => (fleet.data ? troubleFirst(fleet.data.items) : NO_ITEMS), [fleet.data]);
+  const picking = items.find((i) => i.id === picked);
+  const trip = useLive<Trip>(seesShipments && picking?.shipment ? `/fleet-map/trips/${picking.shipment.id}` : null, 60, version).data;
   const figures = useFigures(fleet.data?.items, version);
   const trouble = items.filter(inTrouble);
 
   // ------------------------------------------------ picking a vehicle, dropping a shipment on one
   const pickItem = useCallback((id: string) => {
+    setFollowing(false);
     setPicked((was) => (was === id ? null : id));
     const p = items.find((i) => i.id === id)?.position;
     if (p) setFocus({ lat: p.latitude, lng: p.longitude });
@@ -123,6 +127,8 @@ function CommandCenter() {
     // Not before the vehicles are known: the map opens on the first pins it gets.
     const pins: Pin[] = (fleet.loading ? [] : (places ?? [])).map((l) => ({ id: l.id, lat: l.latitude, lng: l.longitude, label: l.name, node: <PlacePin type={l.type} inactive={l.status !== 'active'} />, z: 1 }));
     let line: Place[] | null = null;
+    // The road it really takes, when the traffic service knows it; else a straight line to where it is going.
+    const road = !replaying && chosen && at.picked === picked && trip?.route ? ahead(trip.route, chosen.position) : null;
     if (replaying) pins.push(...replay.pins);
     else {
       for (const i of items) {
@@ -130,8 +136,9 @@ function CommandCenter() {
         const free = i.state === 'free';
         const on = at.picked === i.id || over === i.id;
         pins.push({
-          id: i.id, lat: i.position.latitude, lng: i.position.longitude, label: nameOf(i), z: on ? 5 : inTrouble(i) ? 4 : 3, onClick: () => pickItem(i.id), drop: free ? i.id : undefined,
-          node: <VehiclePin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
+          id: i.id, lat: i.position.latitude, lng: i.position.longitude, label: `${nameOf(i)}, ${STATES[i.state].label.toLowerCase()}`, z: on ? 5 : inTrouble(i) ? 4 : 3, onClick: () => pickItem(i.id), drop: free ? i.id : undefined,
+          heading: moves(i) ? i.position.heading : null, seenAt: i.position.seenAt,
+          node: moves(i) ? <MovingPin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} /> : <VehiclePin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
         });
       }
       if (goal?.latitude != null && goal.longitude != null) {
@@ -140,7 +147,7 @@ function CommandCenter() {
         if (chosen?.position) line = [{ lat: chosen.position.latitude, lng: chosen.position.longitude }, there];
       }
     }
-    return <MapView pins={pins} line={line} trail={replaying ? replay.trail : null} focus={at.focus} fit={at.fit} still={replaying} covered={floating && wide && !tv ? covers(layout.places) : undefined} buttons={floating && wide ? 'bottom-left' : 'top-right'} />;
+    return <MapView pins={pins} line={road ? null : line} trail={replaying ? replay.trail : road} follow={following && !replaying && !tv ? at.picked : null} onLeave={() => setFollowing(false)} under={!chosen || replaying || tv ? 0 : following ? 90 : 290} focus={at.focus} fit={at.fit} still={replaying} covered={floating && wide && !tv ? covers(layout.places) : undefined} buttons={floating && wide ? 'bottom-left' : 'top-right'} />;
   };
 
   if (!layout.ready) return <Skeleton className="h-[70vh] w-full" />;
@@ -152,7 +159,7 @@ function CommandCenter() {
     <div className="relative h-full">
       {/* Entering and leaving the replay shows the whole area again. */}
       {map({ picked, focus, fit: replay.ready ? fit + 1000 : fit })}
-      {current && !replaying && <div className="absolute inset-x-3 bottom-3 z-[26] mx-auto w-fit max-w-[calc(100%-1.5rem)]"><VehicleCard key={current.id} item={current} onClose={() => setPicked(null)} /></div>}
+      {current && !replaying && <div className="absolute inset-x-3 bottom-3 z-[26] mx-auto w-fit max-w-[calc(100%-1.5rem)]"><VehicleCard key={current.id} item={current} trip={trip} following={following} onFollow={current.position ? () => setFollowing(!following) : undefined} onClose={() => { setPicked(null); setFollowing(false); }} /></div>}
     </div>
   );
   const about: Record<PanelId, Omit<BoardPanel, 'id'>> = {

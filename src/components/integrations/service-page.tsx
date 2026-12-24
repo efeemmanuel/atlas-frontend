@@ -9,7 +9,7 @@ import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { HealthBadge, UseBadge } from './badges';
 import { ConnectForm } from './connect-form';
-import { FIELDS, FullService, integrationsChanged, KINDS, permissionFor } from './types';
+import { FIELDS, FullService, integrationsChanged, KINDS, permissionFor, WHATSAPP_TEMPLATE } from './types';
 
 const BACK = { href: '/integrations', label: 'Integrations' };
 const SOURCE = { check: 'Checked by Atlas', test: 'Test', use: 'While in use' };
@@ -17,7 +17,7 @@ const CHANGES: Record<string, string> = {
   'integration.connected': 'Connected', 'integration.saved': 'Details saved', 'integration.changed': 'Details changed', 'integration.switched_on': 'Switched on',
   'integration.switched_off': 'Switched off', 'integration.removed': 'Removed',
 };
-const TEST = { email: 'Send a test email', sms: 'Send a test SMS', storage: 'Upload a test picture', ai: 'Ask a test question' };
+const TEST = { email: 'Send a test email', sms: 'Send a test SMS', whatsapp: 'Send a test message', storage: 'Upload a test picture', ai: 'Ask a test question' };
 
 export function ServicePage({ provider }: { provider: string }) {
   const s = useSession();
@@ -65,7 +65,7 @@ export function ServicePage({ provider }: { provider: string }) {
         integrationsChanged();
       }
     });
-  const test = () => (x!.kind === 'sms' ? show('to') : look('test'));
+  const test = () => (x!.kind === 'sms' || x!.kind === 'whatsapp' ? show('to') : look('test'));
 
   const main = !x || !may ? null
     : !c ? { label: `Connect ${x.label}`, go: () => show('form') }
@@ -107,6 +107,18 @@ export function ServicePage({ provider }: { provider: string }) {
         {error && !open && <Notice>{error}</Notice>}
         {noAi && <Notice tone="info">Your business has no AI features yet, so nothing uses this. They come with your sector pack: ask Atlas to add AI orders or AI paperwork.</Notice>}
         {x && !c && <Notice tone="info">{x.atlasDefault ? `Atlas’s own ${x.label} account does this for you now. Connect yours to send under your own name.` : may ? `You need an account with ${x.label}. Copy the key from there, then choose Connect.` : 'Nobody has connected this yet.'}</Notice>}
+        {x?.kind === 'whatsapp' && may && (
+          <Panel title="How to set it up">
+            <ol className="list-decimal space-y-2 pl-5 text-sm text-fg">
+              <li>In Meta Business Manager, add your business phone number to WhatsApp and copy its phone number ID.</li>
+              <li>Create a message template there, kind &quot;Utility&quot;, with exactly these words, and wait until Meta approves it:
+                <p className="mt-2 rounded-ctl bg-surface-2 p-3 text-sm">{WHATSAPP_TEMPLATE}</p>
+              </li>
+              <li>Create a permanent access token for a system user, then connect here and send a test.</li>
+            </ol>
+            <p className="mt-3 text-sm text-muted">WhatsApp only lets businesses write first with approved words. Atlas fills in the name, number and news. Meta charges you for each message.</p>
+          </Panel>
+        )}
         {x && c && (
           <>
             <Panel title="Details">
@@ -137,7 +149,7 @@ export function ServicePage({ provider }: { provider: string }) {
 
       {x && (open === 'form' || open === 'key') && <ConnectForm service={x} onlyKey={open === 'key'} onClose={() => setOpen(null)} onDone={done} />}
       {open === 'to' && (
-        <FormDialog title="Send a test SMS" submitLabel="Send" onClose={() => setOpen(null)} onSubmit={() => look('test', { to })} busy={busy} error={error}>
+        <FormDialog title={x?.kind === 'whatsapp' ? 'Send a test WhatsApp message' : 'Send a test SMS'} submitLabel="Send" onClose={() => setOpen(null)} onSubmit={() => look('test', { to })} busy={busy} error={error}>
           <Input label="Phone number" type="tel" required maxLength={20} placeholder="0803 123 4567" value={to} onChange={(e) => setTo(e.target.value)} />
         </FormDialog>
       )}

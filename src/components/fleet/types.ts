@@ -1,5 +1,5 @@
 /** What the vehicles and drivers API returns, as far as the screens use it. */
-export const VEHICLE_TYPES = ['truck', 'van', 'tanker', 'motorbike', 'car', 'other'];
+export const VEHICLE_TYPES = ['truck', 'van', 'tanker', 'motorbike', 'car', 'bus', 'other'];
 
 export interface Vehicle {
   id: string;

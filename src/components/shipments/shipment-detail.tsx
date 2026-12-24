@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { addressLine, num, when, words } from '@/lib/format';
 import { useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { CustomerUpdates } from './customer-updates';
 import { Proof } from './proof';
 import { Action, actionsFor, ActionDialog, LABELS } from './shipment-actions';
 import { ShipmentForm } from './shipment-form';
@@ -114,6 +115,7 @@ export function ShipmentDetail({ id }: { id: string }) {
                 ))}
               </ul>
             </Panel>
+            {x.sourceType === 'order' && x.status !== 'cancelled' && <CustomerUpdates key={`told-${x.status}`} shipmentId={x.id} number={x.number} status={x.status} />}
             {counts && x.status !== 'draft' && <RelatedHandovers sourceId={x.id} />}
             {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={s.can('pod.correct')} />}
             {s.moduleOn('costs') && s.can('costs.view') && <ShipmentCosts shipmentId={x.id} branchId={x.branchId} cancelled={x.status === 'cancelled'} />}

@@ -10,7 +10,7 @@ export interface FleetItem {
   state: MapState;
   /** Null when a transport company carries the goods. */
   vehicle: { id: string; registrationNumber: string; type: string } | null;
-  position: { latitude: number; longitude: number; accuracyM: number | null; seenAt: string } | null;
+  position: { latitude: number; longitude: number; accuracyM: number | null; heading: number | null; seenAt: string } | null;
   stoppedSince: string | null;
   driver: { id: string; fullName: string; phone: string } | null;
   shipment: {
@@ -24,12 +24,25 @@ export interface FleetItem {
     destination: { name: string | null; latitude: number | null; longitude: number | null };
     kmLeft: number | null;
     minutesLeft: number | null;
+    arrivesAt: string | null;
+    /** The time counts the traffic right now; otherwise it is a rough guess from the distance. */
+    traffic: boolean;
   } | null;
+}
+export interface Trip { goods: { name: string; quantity: number; unit: string }[]; route: [number, number][] | null; trafficMinutes: number | null }
+/** The rest of the road: the route is worked out every few minutes, so what is already behind the vehicle is left off. */
+export function ahead(route: [number, number][], at: { latitude: number; longitude: number } | null) {
+  const points = route.map(([lat, lng]) => ({ lat, lng }));
+  if (!at) return points;
+  const far = points.map((p) => (p.lat - at.latitude) ** 2 + ((p.lng - at.longitude) * Math.cos((at.latitude * Math.PI) / 180)) ** 2);
+  return [{ lat: at.latitude, lng: at.longitude }, ...points.slice(far.indexOf(Math.min(...far)) + 1)];
 }
 export interface MapPlace { id: string; name: string; type: 'warehouse' | 'store' | 'factory_floor' | 'third_party_warehouse'; status: string; latitude: number; longitude: number }
 
 export const nameOf = (i: FleetItem) => i.vehicle?.registrationNumber ?? i.shipment?.provider ?? 'Transport company';
 export const inTrouble = (i: FleetItem) => TROUBLE.includes(i.state);
+/** On its way and heard lately: drawn from above, turned the way it goes. */
+export const moves = (i: FleetItem) => i.position?.heading != null && !!i.shipment && ['on_road', 'late'].includes(i.state) && Date.now() - Date.parse(i.position.seenAt) < 15 * 60_000;
 const order = Object.keys(STATES);
 /** Trouble first, then by name. */
 export const troubleFirst = (items: FleetItem[]) => [...items].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || nameOf(a).localeCompare(nameOf(b)));

@@ -1,7 +1,7 @@
 /** What the integration screens share: the shapes the API sends, and the words for each kind of service. */
-import { Bot, HardDrive, LucideIcon, Mail, MessageSquare } from 'lucide-react';
+import { Bot, HardDrive, LucideIcon, Mail, MessageCircle, MessageSquare } from 'lucide-react';
 
-export type Kind = 'email' | 'sms' | 'storage' | 'ai';
+export type Kind = 'email' | 'sms' | 'whatsapp' | 'storage' | 'ai';
 
 export interface Connection {
   id: string;
@@ -35,12 +35,16 @@ export interface FullService extends Service {
 
 export const KINDS: Record<Kind, { title: string; icon: LucideIcon; usedFor: string }> = {
   ai: { title: 'AI', icon: Bot, usedFor: 'AI orders and AI paperwork' },
-  email: { title: 'Email', icon: Mail, usedFor: 'invitations and password resets' },
-  sms: { title: 'SMS', icon: MessageSquare, usedFor: 'delivery codes for customers' },
+  email: { title: 'Email', icon: Mail, usedFor: 'invitations, password resets and delivery updates' },
+  sms: { title: 'SMS', icon: MessageSquare, usedFor: 'delivery codes and updates for customers' },
+  whatsapp: { title: 'WhatsApp', icon: MessageCircle, usedFor: 'delivery updates for customers' },
   storage: { title: 'File storage', icon: HardDrive, usedFor: 'photos, logos and documents' },
 };
 
-export const FIELDS: Record<string, string> = { fromEmail: 'Send from (email)', fromName: 'Sender name', token: 'Token', apiKey: 'API key', apiSecret: 'API secret', senderId: 'Sender ID', username: 'Username', cloudName: 'Cloud name', folder: 'Folder', model: 'Model' };
+export const FIELDS: Record<string, string> = { fromEmail: 'Send from (email)', fromName: 'Sender name', token: 'Token', apiKey: 'API key', apiSecret: 'API secret', senderId: 'Sender ID', username: 'Username', cloudName: 'Cloud name', folder: 'Folder', model: 'Model', phoneNumberId: 'Phone number ID', templateName: 'Template name', templateLanguage: 'Template language', accessToken: 'Access token' };
+
+/** The message a business gets approved by Meta. The API fills {{1}} to {{5}} in this order. */
+export const WHATSAPP_TEMPLATE = 'Hello {{1}}. News about your delivery {{2}} from {{3}}: {{4}} Follow it here: {{5}} Thank you.';
 
 /** The permission that lets someone change this kind of service. */
 export const permissionFor = (kind: Kind) => (kind === 'ai' ? 'integrations.ai' : 'integrations.manage');

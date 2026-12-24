@@ -1,6 +1,6 @@
 /**
  * On the driver's delivery link: a switch, off until the driver turns it on, that sends this phone's position to the
- * office every half minute while the page is open. It remembers the choice for this one delivery and ends with it.
+ * office while the page is open: every ten seconds on the move, every half minute standing still. It remembers the choice for this one delivery and ends with it.
  */
 'use client';
 import { useEffect, useState } from 'react';
@@ -8,6 +8,9 @@ import { Notice, Panel, Switch } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 
 const EVERY = 30_000;
+const MOVING = 10_000;
+const METRES = 20;
+const metres = (a: GeolocationCoordinates, b: GeolocationCoordinates) => Math.hypot(a.latitude - b.latitude, (a.longitude - b.longitude) * Math.cos((a.latitude * Math.PI) / 180)) * 111_320;
 
 export function SharePosition({ path }: { path: string }) {
   const key = `atlas.share.${path}`;
@@ -37,11 +40,15 @@ export function SharePosition({ path }: { path: string }) {
       return;
     }
     let here: GeolocationPosition | undefined;
+    let before: GeolocationCoordinates | undefined;
     const send = () => {
-      if (!here || Date.now() - last < EVERY - 1000) return;
+      if (!here) return;
+      const { latitude, longitude, accuracy, heading, speed } = here.coords;
+      const moving = before && metres(before, here.coords) > METRES;
+      if (Date.now() - last < (moving ? MOVING : EVERY) - 1000) return;
       last = Date.now();
-      const { latitude, longitude, accuracy } = here.coords;
-      api(`${path}/position`, { method: 'POST', body: { latitude: Number(latitude.toFixed(6)), longitude: Number(longitude.toFixed(6)), accuracy: Math.round(accuracy) } }).then(
+      before = here.coords;
+      api(`${path}/position`, { method: 'POST', body: { latitude: Number(latitude.toFixed(6)), longitude: Number(longitude.toFixed(6)), accuracy: Math.round(accuracy), ...(heading != null && !Number.isNaN(heading) && (speed ?? 0) > 1 && { heading: Math.round(heading) }) } }).then(
         () => {
           if (gone) return;
           setSent(new Date());
@@ -64,7 +71,7 @@ export function SharePosition({ path }: { path: string }) {
         if (e.code === e.PERMISSION_DENIED) stop('Allow location for this page in your browser settings, then turn it on again.');
         else setProblem("Can't find your position right now. Still trying.");
       },
-      { enableHighAccuracy: true, maximumAge: 15_000 },
+      { enableHighAccuracy: true, maximumAge: 5_000 },
     );
     // A phone standing still sends no news, so say so ourselves.
     const timer = setInterval(send, EVERY);
@@ -84,7 +91,7 @@ export function SharePosition({ path }: { path: string }) {
 
   return (
     <Panel>
-      <Switch checked={on} onChange={setOn} label="Share my position with the office" help="They see where you are on their map and how long is left. It works while this page is open and stops when the delivery is done. You can turn it off at any time." />
+      <Switch checked={on} onChange={setOn} label="Share my position" help="The office and the person waiting for this delivery see where you are and how long is left. It works while this page is open and stops when the delivery is done. You can turn it off at any time." />
       {problem ? <div className="mt-3"><Notice tone="warn">{problem}</Notice></div> : on && <p className="mt-3 text-sm text-muted">{sent ? `Sent at ${sent.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Keep this page open.` : 'Finding your position…'}</p>}
     </Panel>
   );

@@ -56,7 +56,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - Side menu groups open and close; keep that structure.
 - Screens people arrange themselves (the command center) use `Board` with `src/lib/board.ts`; what each theme starts with is in
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
-- Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`.
+- Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.
+  Pages without a sign-in use `PublicMap`. `/t/<token>` is the customer's tracking page: first name of the driver only, never prices, addresses or other customers.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
 

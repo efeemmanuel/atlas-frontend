@@ -1,0 +1,99 @@
+/** What a customer sees of their delivery: when it comes, where it is, and who to call. No session here; the token is the key. */
+'use client';
+import { Mail, Phone } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { ahead, useLive } from '@/components/command/data';
+import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
+import { PublicMap } from '@/components/map/lazy';
+import type { Pin } from '@/components/map/map-view';
+import { EmptyState, Notice, Panel, Skeleton, Steps } from '@/components/ui';
+import { DEFAULT_BRAND } from '@/lib/appearance';
+import { ago, day } from '@/lib/format';
+
+interface Tracked {
+  business: { name: string; logoUrl: string | null; brandColor: string | null; phone: string | null; email: string | null; timezone: string; country: string };
+  number: string;
+  status: string;
+  dueBy: string | null;
+  deliveredAt: string | null;
+  carrier: { driver: string | null; vehicleType: string | null; registrationNumber: string | null } | null;
+  arrival: { from: string; to: string; traffic: boolean; trafficMinutes: number; otherStops: number } | null;
+  position: { latitude: number; longitude: number; heading: number | null; seenAt: string } | null;
+  destination: { latitude: number; longitude: number } | null;
+  route: [number, number][] | null;
+}
+const STAGE: Record<string, number> = { dispatched: 1, in_transit: 1, delivery_failed: 1, returned: 1, delivered: 2 };
+const VEHICLE: Record<string, string> = { motorbike: 'motorbike', car: 'car', van: 'van', bus: 'bus', truck: 'truck', tanker: 'tanker' };
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function TrackPage() {
+  const { token } = useParams<{ token: string }>();
+  const { data: x, error } = useLive<Tracked>(`/track/${token}`, 10);
+  const calm = useSyncExternalStore(() => () => {}, still, () => true);
+  const brand = x?.business.brandColor;
+  useEffect(() => {
+    if (x) document.documentElement.style.setProperty('--brand', brand ?? DEFAULT_BRAND);
+  }, [x, brand]);
+  const pins = useMemo(() => {
+    const list: Pin[] = [];
+    if (x?.destination) list.push({ id: 'goal', lat: x.destination.latitude, lng: x.destination.longitude, label: 'Where it is delivered', node: <GoalPin />, z: 1 });
+    if (x?.position) {
+      const { latitude, longitude, heading, seenAt } = x.position;
+      const type = x.carrier?.vehicleType ?? 'truck';
+      list.push({ id: 'vehicle', lat: latitude, lng: longitude, heading, seenAt, label: 'Your delivery', z: 2, node: heading === null ? <VehiclePin type={type} state="on_road" selected /> : <MovingPin type={type} state="on_road" selected /> });
+    }
+    return list;
+  }, [x]);
+
+  if (!x) return error ? <Panel><EmptyState title="Can't show this delivery">{error}</EmptyState></Panel> : <Panel><Skeleton className="h-64 w-full" /></Panel>;
+
+  const b = x.business;
+  const clock = (d: string) => new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: b.timezone }).format(new Date(d));
+  const failed = ['delivery_failed', 'returned', 'cancelled'].includes(x.status);
+  const a = x.arrival;
+  const [title, note] =
+    x.status === 'delivered' ? ['Delivered', x.deliveredAt ? `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: b.timezone }).format(new Date(x.deliveredAt))}, ${clock(x.deliveredAt)}` : 'Thank you.']
+    : x.status === 'cancelled' ? ['Cancelled', `Contact ${b.name} if you did not expect this.`]
+    : failed ? ["We couldn't deliver it", `${b.name} will contact you about what happens next.`]
+    : a?.otherStops ? [`From ${clock(a.from)}`, `There ${a.otherStops === 1 ? 'is 1 other delivery' : `are ${a.otherStops} other deliveries`} on the same trip, so it may be later.`]
+    : a ? [`${clock(a.from)} to ${clock(a.to)}`, a.traffic ? (a.trafficMinutes >= 5 ? `Traffic is adding about ${a.trafficMinutes} minutes.` : 'With the traffic right now.') : 'Our best guess. It gets better as it comes closer.']
+    : STAGE[x.status] === 1 ? ['On the way', x.dueBy ? `Expected by ${day(x.dueBy)}.` : 'The time shows here as soon as we know it.']
+    : ['Getting ready', x.dueBy ? `Expected by ${day(x.dueBy)}.` : 'It has not left yet.'];
+  const who = x.carrier && [x.carrier.driver && `${x.carrier.driver} is bringing it`, x.carrier.vehicleType && VEHICLE[x.carrier.vehicleType] && `by ${VEHICLE[x.carrier.vehicleType]}`, x.carrier.registrationNumber && `(${x.carrier.registrationNumber})`].filter(Boolean).join(' ');
+
+  return (
+    <div className="space-y-4">
+      <header className="flex items-center gap-3">
+        {/* The business's own logo, from wherever they keep it. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {b.logoUrl ? <img src={b.logoUrl} alt="" className="h-10 w-10 rounded-ctl object-contain" /> : <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-ctl bg-brand font-semibold text-brand-fg">{b.name.slice(0, 1)}</span>}
+        <div className="min-w-0"><p className="truncate font-semibold text-fg">{b.name}</p><p className="text-sm text-muted">Delivery {x.number}</p></div>
+      </header>
+      {error && <Notice tone="warn">No connection right now. This is the last we heard.</Notice>}
+      <Panel>
+        <div aria-live="polite">
+          {a && <p className="text-sm text-muted">Arriving</p>}
+          <h1 className="text-3xl font-semibold tracking-tight text-fg">{title}</h1>
+          <p className="mt-1 text-sm text-muted">{note}</p>
+        </div>
+        <div className="mt-6"><Steps label="Delivery progress" current={STAGE[x.status] ?? 0} finished={x.status === 'delivered'} failed={failed} items={[{ label: 'Getting ready' }, { label: 'On the way' }, { label: 'Delivered' }]} /></div>
+      </Panel>
+      {x.position && (
+        <Panel pad={false}>
+          <div className="h-80 sm:h-96"><PublicMap gentle country={b.country} motion={!calm} pins={pins} trail={x.route && ahead(x.route, x.position)} /></div>
+          <p className="px-4 py-3 text-xs text-muted">Seen here {ago(x.position.seenAt)}. It moves by itself; no need to reload.</p>
+        </Panel>
+      )}
+      {who && <Panel><p className="text-sm text-fg">{who}.</p></Panel>}
+      {(b.phone || b.email) && (
+        <Panel title="Questions?">
+          <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {b.phone && <a href={`tel:${b.phone}`} className="inline-flex items-center gap-2 font-medium text-fg hover:underline"><Phone className="h-4 w-4 text-muted" />{b.phone}</a>}
+            {b.email && <a href={`mailto:${b.email}`} className="inline-flex items-center gap-2 font-medium text-fg hover:underline"><Mail className="h-4 w-4 text-muted" />{b.email}</a>}
+          </p>
+        </Panel>
+      )}
+    </div>
+  );
+}

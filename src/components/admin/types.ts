@@ -42,5 +42,5 @@ export interface Organisation {
   country: string;
   currency: string;
   timezone: string;
-  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number };
+  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; customerUpdates: boolean; customerUpdatesBy: 'email' | 'sms' | 'whatsapp'; customerUpdatesWhen: string[] };
 }

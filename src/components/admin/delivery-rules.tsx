@@ -1,15 +1,18 @@
 /** How a delivery is proved, and how long delivery links work. */
 'use client';
 import { useState } from 'react';
-import { Button, Input, Notice, Panel, Select, Switch, useToast } from '@/components/ui';
+import { CHANNELS, MOMENTS } from '@/components/shipments/customer-updates';
+import { Button, Checkbox, Input, Notice, Panel, Select, Switch, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSave } from '@/lib/records';
 import { Organisation } from './types';
 
+const WHEN: Record<keyof typeof MOMENTS, string> = { on_the_way: 'It leaves, with the time it should arrive', delayed: 'It will be more than half an hour later than they were told', nearby: 'It is about 15 minutes away', delivered: 'It is delivered', failed: "It couldn't be delivered" };
+
 export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: boolean }) {
   const toast = useToast();
   const { busy, error, run } = useSave();
-  const start = { proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours) };
+  const start = { proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? 'email') as string, customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(MOMENTS) };
   const [saved, setSaved] = useState(start);
   const [f, setF] = useState(start);
   const save = () =>
@@ -31,6 +34,22 @@ export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: 
               <option value="both">Code and signature</option>
             </Select>
             <Input label="Delivery links work for (hours)" type="number" required min={1} max={720} value={f.deliveryLinkHours} onChange={(e) => setF({ ...f, deliveryLinkHours: e.target.value })} help="Applies to new links" />
+          </div>
+          <div className="space-y-5 border-t border-line pt-5">
+            <Switch checked={f.customerUpdates} onChange={(v) => setF({ ...f, customerUpdates: v })} label="Tell customers about their deliveries" help="Atlas sends each message by itself, once, with a link where they can follow it live." />
+            {f.customerUpdates && (
+              <>
+                <div className="sm:w-72">
+                  <Select label="Usually by" value={f.customerUpdatesBy} onChange={(e) => setF({ ...f, customerUpdatesBy: e.target.value })} help="A customer's own choice comes first. The service must be connected under Integrations.">
+                    {Object.entries(CHANNELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </Select>
+                </div>
+                <div role="group" aria-label="When to tell them" className="space-y-2.5">
+                  <p className="text-sm font-medium text-fg">When</p>
+                  {Object.entries(WHEN).map(([k, v]) => <Checkbox key={k} label={v} checked={f.customerUpdatesWhen.includes(k)} onChange={(e) => setF({ ...f, customerUpdatesWhen: Object.keys(MOMENTS).filter((m) => (m === k ? e.target.checked : f.customerUpdatesWhen.includes(m))) })} />)}
+                </div>
+              </>
+            )}
           </div>
           {!readOnly && <div className="flex justify-end"><Button type="submit" busy={busy} disabled={JSON.stringify(f) === JSON.stringify(saved)}>Save</Button></div>}
         </fieldset>

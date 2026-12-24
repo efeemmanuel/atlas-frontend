@@ -1,13 +1,13 @@
 /** The vehicles in the command center: the list, and the card of the one that is picked. */
 'use client';
-import { ExternalLink, Phone, Truck, X } from 'lucide-react';
+import { ExternalLink, Navigation, Phone, Truck, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { STATES, VEHICLE_ICON } from '@/components/map/icons';
-import { Badge, EmptyState, Notice, QuickFilters, SearchBox, Skeleton, TextLink } from '@/components/ui';
-import { ago, day } from '@/lib/format';
+import { Badge, Button, EmptyState, Notice, QuickFilters, SearchBox, Skeleton, TextLink } from '@/components/ui';
+import { ago, day, num } from '@/lib/format';
 import { useSession } from '@/lib/session';
-import { FleetItem, inTrouble, nameOf, span } from './data';
+import { FleetItem, inTrouble, nameOf, span, Trip } from './data';
 
 /** What to know about it in one line: why it needs attention, or how far it still has to go. */
 function news(i: FleetItem) {
@@ -76,11 +76,25 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
 }
 
 /** The picked vehicle, over the map. `big` is for a TV across the room. */
-export function VehicleCard({ item: i, onClose, big }: { item: FleetItem; onClose?: () => void; big?: boolean }) {
+export function VehicleCard({ item: i, trip, onClose, big, following, onFollow }: { item: FleetItem; trip?: Trip; onClose?: () => void; big?: boolean; following?: boolean; onFollow?: () => void }) {
   const s = useSession();
   const x = i.shipment;
   const line = news(i);
+  const goods = trip?.goods ?? [];
+  const arrives = x?.arrivesAt ? new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: s.branding.timezone }).format(new Date(x.arrivesAt)) : null;
   const I = VEHICLE_ICON[i.vehicle?.type ?? 'truck'] ?? Truck;
+  // While the map drives along, only what fits in one line: the street is what counts.
+  if (following)
+    return (
+      <section aria-label={nameOf(i)} className="panel solid flex max-w-full items-center gap-3 p-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-brand text-brand-fg"><I className="h-5 w-5" /></span>
+        <div className="min-w-0">
+          <h2 className="truncate text-sm font-semibold text-fg">{[nameOf(i), i.driver?.fullName].filter(Boolean).join(' · ')}</h2>
+          <p className="truncate text-xs text-muted">{arrives ? `Arrives about ${arrives}, ${x!.kmLeft} km left` : (line ?? STATES[i.state].label)}</p>
+        </div>
+        <Button size="sm" variant="secondary" onClick={onFollow}>Stop following</Button>
+      </section>
+    );
   return (
     <section aria-label={nameOf(i)} className={`panel solid rise w-full ${big ? 'max-w-2xl p-6' : 'max-w-sm p-4'}`}>
       <header className="flex items-center gap-3">
@@ -97,8 +111,15 @@ export function VehicleCard({ item: i, onClose, big }: { item: FleetItem; onClos
       )}
       {!big && (
         <>
+          {(arrives || goods.length > 0) && (
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-sm">
+              {arrives && <><dt className="text-muted">Arrives</dt><dd className="text-fg"><span className="font-semibold tabular-nums">about {arrives}</span><span className="block text-xs text-muted">{x!.traffic ? (trip?.trafficMinutes ? `${trip.trafficMinutes} min of it is traffic` : 'With the traffic right now') : 'A rough guess, traffic not counted'}</span></dd></>}
+              {goods.length > 0 && <><dt className="text-muted">Goods</dt><dd className="text-fg">{goods.slice(0, 3).map((g) => `${num(g.quantity)} ${g.unit} ${g.name}`).join(', ')}{goods.length > 3 && ` and ${goods.length - 3} more`}</dd></>}
+            </dl>
+          )}
           <p className="mt-1.5 text-xs text-muted">{i.position ? `Seen here ${ago(i.position.seenAt)}` : 'Not on the map yet. It shows once a driver shares their position from the delivery link.'}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            {onFollow && <Button size="sm" icon={<Navigation className="h-3.5 w-3.5" />} onClick={onFollow}>Follow</Button>}
             {i.driver && <a href={`tel:${i.driver.phone}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline"><Phone className="h-3.5 w-3.5 text-muted" />{i.driver.fullName}</a>}
             {x && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the shipment</TextLink>}
             {i.vehicle && <Link href={`/vehicles/${i.vehicle.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Vehicle</Link>}

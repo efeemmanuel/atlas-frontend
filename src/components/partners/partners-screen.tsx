@@ -18,6 +18,10 @@ import { Model } from '@/components/three/lazy';
 import { ImportButton } from '@/components/imports/import-button';
 import { ActiveFilters, Avatar, ChoiceChips, FilterButton, FilterDrawer, FilterSection, QuickFilters, SavedViews, SearchBox, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
 import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, ListSelect, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
+import { GoalPin } from '@/components/map/icons';
+import type { Place } from '@/components/map/map-view';
+import { PlaceField } from '@/components/map/place-field';
+import { CHANNELS } from '@/components/shipments/customer-updates';
 import { api, ApiError } from '@/lib/api';
 import { addressLine, day, exactMoney, words } from '@/lib/format';
 import { text, useForm, useList, useSave } from '@/lib/records';
@@ -40,6 +44,7 @@ interface Partner {
   isSupplier: boolean;
   tier: keyof typeof TIERS | null;
   contactPerson: string | null;
+  updatesBy: 'email' | 'sms' | 'whatsapp' | 'none' | null;
   email: string | null;
   phone: string | null;
   taxId: string | null;
@@ -52,6 +57,8 @@ interface Address {
   type: 'billing' | 'delivery';
   label: string | null;
   line1: string;
+  latitude: number | null;
+  longitude: number | null;
   line2: string | null;
   city: string | null;
   state: string | null;
@@ -189,6 +196,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
             {c.contactPerson || c.phone || c.email || c.taxId || c.notes || c.branchId ? (
               <Facts>
                 <Fact label="Contact person">{c.contactPerson}</Fact>
+                <Fact label="Delivery updates">{c.updatesBy && (c.updatesBy === 'none' ? 'No messages' : CHANNELS[c.updatesBy])}</Fact>
                 <Fact label="Phone">{c.phone && <TextLink href={`tel:${c.phone}`}>{c.phone}</TextLink>}</Fact>
                 <Fact label="Email">{c.email && <TextLink href={`mailto:${c.email}`}>{c.email}</TextLink>}</Fact>
                 <Fact label="Tax ID">{c.taxId}</Fact>
@@ -246,12 +254,14 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
     phone: c?.phone ?? '',
     email: c?.email ?? '',
     taxId: c?.taxId ?? '',
+    updatesBy: c?.updatesBy ?? '',
     branchId: c ? (c.branchId ?? '') : (s.branches.find((b) => b.id === s.branchId)?.id ?? ''),
     notes: c?.notes ?? '',
     alsoOther: (kind === 'customer' ? c?.isSupplier : c?.isCustomer) ?? false,
     line1: '',
     city: '',
     state: '',
+    place: null as Place | null,
   });
 
   const save = (confirmDuplicate = false) =>
@@ -264,11 +274,12 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
         phone: text(f.phone),
         email: text(f.email),
         taxId: text(f.taxId),
+        ...(kind === 'customer' && { updatesBy: f.updatesBy || null }),
         branchId: text(f.branchId),
         notes: text(f.notes),
         [other === 'supplier' ? 'isSupplier' : 'isCustomer']: f.alsoOther,
         ...(!c && { [kind === 'customer' ? 'isCustomer' : 'isSupplier']: true }),
-        ...(!c && f.line1.trim() && { addresses: [{ type: kind === 'customer' ? 'delivery' : 'billing', line1: f.line1, city: text(f.city), state: text(f.state) }] }),
+        ...(!c && f.line1.trim() && { addresses: [{ type: kind === 'customer' ? 'delivery' : 'billing', line1: f.line1, city: text(f.city), state: text(f.state), ...(f.place && { latitude: f.place.lat, longitude: f.place.lng }) }] }),
         ...(confirmDuplicate && { confirmDuplicate }),
       };
       let saved: Partner;
@@ -310,6 +321,15 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
           <Input label="Phone" type="tel" maxLength={25} {...bind('phone')} />
           <Input label="Email" type="email" {...bind('email')} />
           <Input label="Tax ID" maxLength={50} {...bind('taxId')} />
+          {kind === 'customer' && s.moduleOn('shipments') && (
+            <Select label="Delivery updates by" help="Tells them when it leaves, runs late and arrives." {...bind('updatesBy')}>
+              <option value="">Your usual way</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="sms">SMS</option>
+              <option value="email">Email</option>
+              <option value="none">No messages</option>
+            </Select>
+          )}
         </div>
         {s.moduleOn('branches') && s.branches.length > 0 && (
           <ListSelect label="Home branch" none="None" help="For filtering only. Every branch can use them." options={s.branches.filter((b) => b.status === 'active' || b.id === c?.branchId).map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />
@@ -323,6 +343,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
               <Input label="City" maxLength={100} disabled={!f.line1.trim()} {...bind('city')} />
               <Input label="State" maxLength={100} disabled={!f.line1.trim()} {...bind('state')} />
             </div>
+            {f.line1.trim() && <PlaceField value={f.place} onChange={(place) => set({ place })} pin={<GoalPin />} />}
           </>
         )}
       </FormPage>
@@ -372,6 +393,7 @@ function Addresses({ partnerId, hint, readOnly }: { partnerId: string; hint: str
               {a.isDefault && <Badge dot={false}>Default</Badge>}
             </div>
             <p className="text-fg">{addressLine(a)}</p>
+            {a.type === 'delivery' && a.latitude == null && <p className="text-xs text-warn">Not on the map yet, so arrival times can&apos;t be worked out for it.</p>}
             {(a.contactName || a.contactPhone) && <p className="text-xs text-muted">{[a.contactName, a.contactPhone].filter(Boolean).join(' · ')}</p>}
           </div>
           {!readOnly && (
@@ -406,6 +428,7 @@ function AddressForm({ partnerId, address: a, onClose, onDone }: { partnerId: st
     contactName: a?.contactName ?? '',
     contactPhone: a?.contactPhone ?? '',
     isDefault: a?.isDefault ?? false,
+    place: a?.latitude != null && a.longitude != null ? { lat: a.latitude, lng: a.longitude } : (null as Place | null),
   });
   const save = () =>
     run(async () => {
@@ -419,6 +442,8 @@ function AddressForm({ partnerId, address: a, onClose, onDone }: { partnerId: st
         contactName: text(f.contactName),
         contactPhone: text(f.contactPhone),
         isDefault: f.isDefault,
+        latitude: f.place?.lat ?? null,
+        longitude: f.place?.lng ?? null,
       };
       await api(`/partners/${partnerId}/addresses${a ? `/${a.id}` : ''}`, { method: a ? 'PATCH' : 'POST', body });
       toast(a ? 'Address saved.' : 'Address added.');
@@ -444,6 +469,7 @@ function AddressForm({ partnerId, address: a, onClose, onDone }: { partnerId: st
           <Input label="Contact name" maxLength={150} {...bind('contactName')} />
           <Input label="Contact phone" type="tel" maxLength={25} {...bind('contactPhone')} />
         </div>
+        <PlaceField value={f.place} onChange={(place) => set({ place })} pin={<GoalPin />} />
         <Switch label="Default address" help={a?.isDefault ? 'To change it, make another address the default.' : 'Used unless another is chosen.'} disabled={a?.isDefault} checked={f.isDefault} onChange={(on) => set({ isDefault: on })} />
       </form>
     </Dialog>
