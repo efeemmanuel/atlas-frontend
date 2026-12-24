@@ -202,12 +202,18 @@ function useLine(map: Map | undefined, styled: number, id: string, places: Place
   const { 'line-color': colour, ...rest } = paint;
   const look = JSON.stringify(rest);
   useEffect(() => {
+    // Mid style swap (theme change, or falling back after the pictures failed) a line can't be added yet;
+    // the next 'style.load' bumps `styled` and this runs again.
     if (!map || !styled) return;
     const data = { type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: JSON.parse(points as string) as [number, number][] } };
-    const source = map.getSource<GeoJSONSource>(id);
-    if (source) return void source.setData(data);
-    map.addSource(id, { type: 'geojson', data });
-    map.addLayer({ id, type: 'line', source: id, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { ...JSON.parse(look), 'line-color': token(String(colour).slice(4, -1)) } });
+    try {
+      const source = map.getSource<GeoJSONSource>(id);
+      if (source) return void source.setData(data);
+      map.addSource(id, { type: 'geojson', data });
+      map.addLayer({ id, type: 'line', source: id, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { ...JSON.parse(look), 'line-color': token(String(colour).slice(4, -1)) } });
+    } catch {
+      // "Style is not done loading": skipped; the coming 'style.load' redraws it.
+    }
   }, [map, styled, id, points, colour, look]);
 }
 
