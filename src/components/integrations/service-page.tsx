@@ -79,11 +79,11 @@ export function ServicePage({ provider }: { provider: string }) {
       <RecordPage
         back={BACK}
         title={x?.label ?? 'Integration'}
-        badge={x && <><UseBadge service={x} />{c && <HealthBadge connection={c} />}</>}
+        badge={x && <><UseBadge service={x} idle={noAi} />{c && <HealthBadge connection={c} />}</>}
         subtitle={kind && `${kind.title}. Used for: ${kind.usedFor}`}
         error={loadError}
         loading={!x}
-        steps={x && <Steps label="Set-up progress" current={!c ? 0 : c.live ? 2 : 1} finished={!!c?.live && c.lastTestOk !== false} failed={!!c && c.lastTestOk === false} items={[{ label: 'Connect' }, { label: 'Test' }, { label: 'In use' }]} />}
+        steps={x && <Steps label="Set-up progress" current={!c ? 0 : c.live ? 2 : 1} finished={!!c?.live && c.lastTestOk !== false} failed={!!c && c.lastTestOk === false} items={[{ label: 'Connect' }, { label: 'Test' }, { label: noAi ? 'Ready' : 'In use' }]} />}
         actions={may && x && (
           <>
             {c && (
@@ -105,7 +105,7 @@ export function ServicePage({ provider }: { provider: string }) {
         )}
       >
         {error && !open && <Notice>{error}</Notice>}
-        {noAi && <Notice tone="info">Your business has no AI features yet, so nothing uses this. They come with your sector pack: ask Atlas to add AI orders or AI paperwork.</Notice>}
+        {noAi && <Notice tone="info">It&apos;s ready, but your business has no AI features yet, so nothing uses it. AI orders, AI paperwork and Ask Atlas come with your sector pack: ask Atlas to switch them on.</Notice>}
         {x && !c && <Notice tone="info">{x.atlasDefault ? `Atlas’s own ${x.label} account does this for you now. Connect yours to send under your own name.` : may ? `You need an account with ${x.label}. Copy the key from there, then choose Connect.` : 'Nobody has connected this yet.'}</Notice>}
         {x?.kind === 'whatsapp' && may && (
           <Panel title="How to set it up">
