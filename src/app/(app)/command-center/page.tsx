@@ -8,7 +8,7 @@ import { Bell, Clock, Hash, LayoutGrid, Map as MapIcon, Maximize, Minimize, Pack
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AssignDialog } from '@/components/shipments/shipment-actions';
 import { Shipment } from '@/components/shipments/types';
-import { ahead, FleetItem, inTrouble, moves, Trip, MapPlace, nameOf, troubleFirst, useLive, withQuery } from '@/components/command/data';
+import { age, ahead, behind, FleetItem, freshness, inTrouble, moves, span, Trip, MapPlace, nameOf, troubleFirst, useLive, useNow, withQuery } from '@/components/command/data';
 import { PanelId, USUAL, useLayout } from '@/components/command/layout';
 import { Alerts, Drivers, Late, Numbers, useFigures, Waiting } from '@/components/command/panels';
 import { Held, usePickUp } from '@/components/command/pick-up';
@@ -48,6 +48,7 @@ export default function CommandCenterPage() {
 
 function CommandCenter() {
   const s = useSession();
+  const now = useNow(5_000);
   const toast = useToast();
   const wide = useWide();
   const [version, setVersion] = useState(0);
@@ -128,7 +129,10 @@ function CommandCenter() {
     const pins: Pin[] = (fleet.loading ? [] : (places ?? [])).map((l) => ({ id: l.id, lat: l.latitude, lng: l.longitude, label: l.name, node: <PlacePin type={l.type} inactive={l.status !== 'active'} />, z: 1 }));
     let line: Place[] | null = null;
     // The road it really takes, when the traffic service knows it; else a straight line to where it is going.
-    const road = !replaying && chosen && at.picked === picked && trip?.route ? ahead(trip.route, chosen.position) : null;
+    const mine = !replaying && chosen && at.picked === picked;
+    const road = mine && trip?.route ? ahead(trip.route, chosen.position) : null;
+    // The road already driven, solid, up to the vehicle; the road left, dashed, from it.
+    const driven = mine && trip?.driven?.length ? behind(trip.driven, chosen.position) : null;
     if (replaying) pins.push(...replay.pins);
     else {
       for (const i of items) {
@@ -138,7 +142,23 @@ function CommandCenter() {
         pins.push({
           id: i.id, lat: i.position.latitude, lng: i.position.longitude, label: `${nameOf(i)}, ${STATES[i.state].label.toLowerCase()}`, z: on ? 5 : inTrouble(i) ? 4 : 3, onClick: () => pickItem(i.id), drop: free ? i.id : undefined,
           heading: moves(i) ? i.position.heading : null, seenAt: i.position.seenAt,
-          node: moves(i) ? <MovingPin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} /> : <VehiclePin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
+          node: moves(i) ? <MovingPin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} fresh={freshness(i.position.seenAt, now)} /> : <VehiclePin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
+        });
+      }
+      // Under the chosen vehicle, upright whichever way it turns: what is left of the trip, and how fresh the position is.
+      if (chosen?.position && chosen.shipment && !tv) {
+        const { kmLeft, minutesLeft } = chosen.shipment;
+        const fresh = freshness(chosen.position.seenAt, now);
+        pins.push({
+          id: 'tag', lat: chosen.position.latitude, lng: chosen.position.longitude, seenAt: chosen.position.seenAt, z: 6,
+          label: `${kmLeft != null ? `${kmLeft.toFixed(kmLeft < 10 ? 1 : 0)} km left, ` : ''}seen ${age(chosen.position.seenAt, now)} ago`,
+          node: (
+            <span className="pointer-events-none mt-24 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-fg shadow-md">
+              {kmLeft != null && <span className="tabular-nums">{kmLeft.toFixed(kmLeft < 10 ? 1 : 0)} km</span>}
+              {minutesLeft != null && <span className="tabular-nums text-muted">· {span(minutesLeft)}</span>}
+              <span className={`tabular-nums ${fresh === 'live' ? 'text-muted' : fresh === 'late' ? 'text-warn' : 'text-muted line-through decoration-muted/50'}`}>{kmLeft != null || minutesLeft != null ? '· ' : ''}seen {age(chosen.position.seenAt, now)} ago</span>
+            </span>
+          ),
         });
       }
       if (goal?.latitude != null && goal.longitude != null) {
@@ -147,7 +167,7 @@ function CommandCenter() {
         if (chosen?.position) line = [{ lat: chosen.position.latitude, lng: chosen.position.longitude }, there];
       }
     }
-    return <MapView pins={pins} line={road ? null : line} trail={replaying ? replay.trail : road} follow={following && !replaying && !tv ? at.picked : null} onLeave={() => setFollowing(false)} under={!chosen || replaying || tv ? 0 : following ? 90 : 290} focus={at.focus} fit={at.fit} still={replaying} covered={floating && wide && !tv ? covers(layout.places) : undefined} buttons={floating && wide ? 'bottom-left' : 'top-right'} />;
+    return <MapView pins={pins} line={road ?? line} trail={replaying ? replay.trail : driven} follow={following && !replaying && !tv ? at.picked : null} onLeave={() => setFollowing(false)} under={!chosen || replaying || tv ? 0 : following ? 90 : 290} focus={at.focus} fit={at.fit} still={replaying} covered={floating && wide && !tv ? covers(layout.places) : undefined} buttons={floating && wide ? 'bottom-left' : 'top-right'} />;
   };
 
   if (!layout.ready) return <Skeleton className="h-[70vh] w-full" />;

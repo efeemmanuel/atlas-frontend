@@ -7,7 +7,7 @@ import { STATES, VEHICLE_ICON } from '@/components/map/icons';
 import { Badge, Button, EmptyState, Notice, QuickFilters, SearchBox, Skeleton, TextLink } from '@/components/ui';
 import { ago, day, isHidden, num } from '@/lib/format';
 import { useSession } from '@/lib/session';
-import { FleetItem, inTrouble, driverOf, nameOf, typeOf, span, Trip } from './data';
+import { FleetItem, freshness, inTrouble, driverOf, nameOf, typeOf, span, Trip } from './data';
 
 /** What to know about it in one line: why it needs attention, or how far it still has to go. */
 function news(i: FleetItem) {
@@ -118,7 +118,7 @@ export function VehicleCard({ item: i, trip, onClose, big, following, onFollow }
               {goods.length > 0 && <><dt className="text-muted">Goods</dt><dd className="text-fg">{goods.slice(0, 3).map((g) => `${num(g.quantity)} ${g.unit} ${g.name}`).join(', ')}{goods.length > 3 && ` and ${goods.length - 3} more`}</dd></>}
             </dl>
           )}
-          <p className="mt-1.5 text-xs text-muted">{i.position ? `Seen here ${ago(i.position.seenAt)}` : 'Not on the map yet. It shows once a driver shares their position from the delivery link.'}</p>
+          <p className={`mt-1.5 text-xs ${i.position && freshness(i.position.seenAt) === 'late' ? 'text-warn' : 'text-muted'}`}>{i.position ? `Seen here ${ago(i.position.seenAt)}` : 'Not on the map yet. It shows once a driver shares their position from the delivery link.'}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {onFollow && <Button size="sm" icon={<Navigation className="h-3.5 w-3.5" />} onClick={onFollow}>Follow</Button>}
             {who && (!who.phone || isHidden(who.phone)) && <span className="font-medium text-fg">{who.name}</span>}
