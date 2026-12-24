@@ -2,6 +2,7 @@
 'use client';
 import { MoreHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { RelatedJobs } from '@/components/processes/job-parts';
 import { RelatedHandovers } from '@/components/handovers/related-handovers';
 import { toProduct } from '@/components/stock/pickers';
 import { Badge, Button, Fact, Facts, Menu, MenuItem, Notice, Panel, RecordPage, Steps, TextLink } from '@/components/ui';
@@ -120,6 +121,7 @@ export function TransferDetail({ id }: { id: string }) {
                 ))}
               </ul>
             </Panel>
+            <RelatedJobs type="transfer" id={t.id} label={t.number} ended={['received', 'cancelled'].includes(t.status)} />
             {(checks.transferDispatch || checks.transferReceive) && ['confirmed', 'dispatched', 'received'].includes(t.status) && <RelatedHandovers sourceId={t.id} />}
           </>
         )}

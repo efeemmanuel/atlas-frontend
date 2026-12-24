@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Radar, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, ListChecks, LucideIcon, MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Radar, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -27,6 +27,7 @@ export const NAV: NavSection[] = [
     section: 'Operations',
     icon: Truck,
     items: [
+      { label: 'Jobs', href: '/jobs', icon: Workflow, permission: 'processes.view' },
       { label: 'Orders', href: '/orders', icon: ShoppingCart, module: 'orders', permission: 'orders.view' },
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Transfers', href: '/transfers', icon: ArrowLeftRight, module: 'transfers', permission: 'transfers.view' },
@@ -35,6 +36,7 @@ export const NAV: NavSection[] = [
       { label: 'AI orders', href: '/ai-orders', icon: MessageSquareText, module: 'ai_orders', permission: 'ai.orders' },
       { label: 'AI paperwork', href: '/ai-paperwork', icon: ScanText, module: 'ai_paperwork', permission: 'ai.paperwork' },
       { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
+      { label: 'Processes', href: '/processes', icon: ListChecks, permission: 'processes.view' },
     ],
   },
   {

@@ -40,6 +40,7 @@ export function Shell({ children }: { children: ReactNode }) {
   };
 
   const seesAlerts = s.moduleOn('alerts') && s.can('alerts.view');
+  const seesJobs = s.can('processes.view') && (s.can('processes.update') || s.can('processes.approve'));
   const allowed = (i?: NavItem) => !i || (s.moduleOn(i.module) && s.can(i.permission));
   const home = allowed(HOME) ? HOME : null;
   const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -128,7 +129,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-1">
               <AiButton />
               <ModeButton mode={s.mode} setMode={s.setMode} />
-              {(seesAlerts || ((s.can('support.use') || s.can('billing.view')) && !s.platform)) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : s.can('support.use') ? '/support' : '/billing'} motion={s.motion} />}
+              {(seesAlerts || ((s.can('support.use') || s.can('billing.view')) && !s.platform) || seesJobs) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : !s.platform && s.can('support.use') ? '/support' : !s.platform && s.can('billing.view') ? '/billing' : '/jobs'} motion={s.motion} />}
               <Menu
                 trigger={() => (
                   <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">

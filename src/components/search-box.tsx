@@ -1,6 +1,6 @@
 /** Ctrl+K: jump to a screen, or find a record by its number, name, code or phone. Only what this user may open. */
 'use client';
-import { ArrowLeftRight, Building2, Factory, Handshake, LucideIcon, Package, PackageCheck, Search, ShoppingCart, Truck, UserRound, Users, Warehouse } from 'lucide-react';
+import { ArrowLeftRight, Building2, Factory, Handshake, LucideIcon, Package, PackageCheck, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
@@ -23,6 +23,7 @@ const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string
   driver: { label: 'Driver', icon: UserRound, href: (id) => `/drivers/${id}` },
   goods_receipt: { label: 'Goods receipt', icon: PackageCheck, href: (id) => `/goods-receipts/${id}` },
   production: { label: 'Production', icon: Factory, href: (id) => `/production/${id}` },
+  job: { label: 'Job', icon: Workflow, href: (id) => `/jobs/${id}` },
   employee: { label: 'Employee', icon: Users, href: (id) => `/employees/${id}` },
 };
 

@@ -36,7 +36,7 @@ const STATUS_TONE: Record<string, Tone> = {
   critical: 'bad', warning: 'warn', info: 'info',
   acknowledged: 'info', closed: 'neutral', opened: 'warn', resolved: 'ok',
   review: 'warn', saved: 'ok', unreadable: 'bad', discarded: 'neutral',
-  valid: 'info', invalid: 'bad', done: 'ok', skipped: 'neutral',
+  valid: 'info', invalid: 'bad', done: 'ok', skipped: 'neutral', running: 'brand', problem: 'bad', checking: 'warn',
 };
 
 /** The text colour of a status, for dots and lines that match its Badge. */
