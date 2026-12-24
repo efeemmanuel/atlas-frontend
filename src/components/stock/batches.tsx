@@ -1,7 +1,7 @@
 /** Batches, earliest expiry first. A batch opens its full history, and can be recalled there. */
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, DataTable, Dialog, Drawer, EmptyState, Fact, Facts, Notice, Option, Pager, SearchSelect, Select, Skeleton, Textarea, useToast } from '@/components/ui';
+import { Badge, Button, DataTable, Dialog, Drawer, EmptyState, Fact, Facts, Notice, Option, Pager, SearchSelect, Select, Skeleton, Textarea, TextLink, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, daysBack, num, signed, when, words } from '@/lib/format';
 import { useList, useSave } from '@/lib/records';
@@ -115,6 +115,7 @@ export function BatchDrawer({ id, onClose, onRecalled }: { id: string; onClose: 
               <Fact label="Made on">{t.batch.manufacturedAt ? day(t.batch.manufacturedAt) : '—'}</Fact>
               <Fact label="Expires on">{t.batch.expiresAt ? day(t.batch.expiresAt) : '—'}</Fact>
             </Facts>
+            {s.can('chain.view') && <TextLink href={`/goods-matching/batches/${id}`}>See its whole journey and what is missing</TextLink>}
             <section className="border-t border-line pt-4">
               <h3 className="mb-2 text-sm font-semibold text-fg">Every movement</h3>
               <ol className="divide-y divide-line text-sm">
