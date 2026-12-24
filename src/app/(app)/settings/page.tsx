@@ -1,5 +1,6 @@
 /** Settings: the business's details, its plan and features (set by Atlas), how deliveries are proved, and which steps two people check. Looks are on Appearance. */
 'use client';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BusinessForm } from '@/components/admin/business-form';
 import { DeliveryRules } from '@/components/admin/delivery-rules';
@@ -10,9 +11,15 @@ import { Notice, PageHeader, Skeleton, Tabs } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
+const TABS = ['business', 'modules', 'deliveries', 'checks'] as const;
+type Tab = (typeof TABS)[number];
+
 export default function SettingsPage() {
   const s = useSession();
-  const [tab, setTab] = useState<'business' | 'modules' | 'deliveries' | 'checks'>('business');
+  // Notices link straight to a tab.
+  const asked = useSearchParams().get('tab');
+  const [picked, setTab] = useState<Tab>();
+  const tab = picked ?? TABS.find((t) => t === asked) ?? 'business';
   const [org, setOrg] = useState<Organisation>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -27,14 +34,14 @@ export default function SettingsPage() {
     <div className="max-w-3xl">
       <PageHeader title="Settings" subtitle="How Atlas works for everyone in your business" />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
-      <div className="mb-4"><Tabs value={now} onChange={setTab} items={[{ value: 'business', label: 'Business' }, { value: 'modules', label: 'Plan & features' }, ...(deliveries ? [{ value: 'deliveries' as const, label: 'Deliveries' }] : []), ...(checks ? [{ value: 'checks' as const, label: 'Checks' }] : [])]} /></div>
+      <div className="mb-4"><Tabs value={now} onChange={setTab} items={[{ value: 'business', label: 'Business' }, { value: 'modules', label: 'Plan & features' }, ...(deliveries ? [{ value: 'deliveries' as const, label: 'Deliveries' }] : []), ...(checks ? [{ value: 'checks' as const, label: 'Counting' }] : [])]} /></div>
       {!org && !error && <Skeleton className="h-64 w-full" />}
       {org && (
         <>
           {/* Kept while on another tab, so typed changes aren't lost. */}
           <div hidden={now !== 'business'}><BusinessForm org={org} readOnly={readOnly} /></div>
           {deliveries && <div hidden={now !== 'deliveries'}><DeliveryRules org={org} readOnly={readOnly} /></div>}
-          {now === 'checks' && <HandoverChecks readOnly={readOnly} />}
+          {now === 'checks' && <HandoverChecks org={org} onSaved={setOrg} readOnly={readOnly} />}
           {now === 'modules' && <Modules />}
         </>
       )}

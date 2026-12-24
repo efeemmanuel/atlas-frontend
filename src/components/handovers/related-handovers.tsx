@@ -8,7 +8,7 @@ import { Handover, STAGES } from './types';
 
 export function RelatedHandovers({ sourceId }: { sourceId: string }) {
   const s = useSession();
-  if (!s.moduleOn('inventory') || !s.can(['handovers.make', 'handovers.check'])) return null;
+  if (!s.moduleOn('inventory') || !s.can(['handovers.make', 'handovers.check', 'handovers.decide'])) return null;
   return (
     <RelatedList<Handover>
       title="Handovers"

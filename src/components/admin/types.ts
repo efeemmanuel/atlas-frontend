@@ -33,6 +33,13 @@ export interface Assignment {
   scopeType: 'tenant' | 'branches';
   branchIds: string[];
 }
+/** Counting by two people: the steps, and how it is done. */
+export interface CountingRules {
+  checkProduction: boolean; checkTransferDispatch: boolean; checkTransferReceive: boolean; checkShipmentLoading: boolean;
+  countStagesApart: boolean; pickChecker: boolean; repickMinutes: number;
+  /** A supervisor settles it after so many differences; 0 = never. */
+  supervisorAfter: number;
+}
 export interface Organisation {
   tradingName: string;
   legalName: string | null;
@@ -42,5 +49,5 @@ export interface Organisation {
   country: string;
   currency: string;
   timezone: string;
-  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; customerUpdates: boolean; customerUpdatesBy: 'email' | 'sms' | 'whatsapp'; customerUpdatesWhen: string[] };
+  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; customerUpdates: boolean; customerUpdatesBy: 'email' | 'sms' | 'whatsapp'; customerUpdatesWhen: string[] } & CountingRules;
 }

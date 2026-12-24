@@ -74,6 +74,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   `/stock-counts/sheets/<id>` needs no permission: the API decides who may see it, and leaves out the system's figures for whoever counts blind.
 - Goods matching (`src/components/matching`, permission `chain.view`): what came in = in warehouses + on the road + delivered + damaged + missing, per product and per batch, each number opening its records.
   `OrderJourney` and `BatchJourney` show every pair of hands. Never call anyone a thief: show what happened, where and who recorded it.
+- Counting by two people (`src/components/handovers`, rules under Settings, Counting): a handover answers what this user can do in `you` (count as maker, checker or supervisor, ask for somebody else, cancel);
+  never work it out in the screen. The maker isn't told who Atlas picked: show "Picked by Atlas". Any new step that moves goods offers a handover when `branding.checks` asks for it.
 - `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
   One driver can carry many of these on the same vehicle.
 - Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.

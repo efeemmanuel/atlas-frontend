@@ -1,7 +1,6 @@
 /** Handovers: steps where two people count the goods separately, starting with the ones waiting for this user. */
 'use client';
 import { useState } from 'react';
-import { usePeople } from '@/components/handovers/people';
 import { Handover, STAGES } from '@/components/handovers/types';
 import { Model } from '@/components/three/lazy';
 import { Badge, DataTable, EmptyState, Notice, PageHeader, Pager, Panel, Select, Tabs } from '@/components/ui';
@@ -9,7 +8,7 @@ import { when, words } from '@/lib/format';
 import { useList, useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
-type Tab = 'mine' | '' | 'awaiting_check' | 'recount' | 'confirmed' | 'cancelled';
+type Tab = 'mine' | '' | 'awaiting_check' | 'recount' | 'needs_supervisor' | 'confirmed' | 'cancelled';
 
 export default function HandoversPage() {
   const s = useSession();
@@ -20,7 +19,6 @@ export default function HandoversPage() {
   const list = useList<Handover>('/handovers', { stage, ...(mine ? { mine: 'true' } : { status: tab }) }, mine ? 200 : 20);
   const locations = useRecords<{ id: string; name: string }>('/locations', s.can('locations.view') ? (list.rows ?? []).map((h) => h.locationId) : []);
   const products = useRecords<{ id: string; name: string }>('/products', s.can('products.view') ? (list.rows ?? []).map((h) => h.lines[0]?.productId) : []);
-  const person = usePeople((list.rows ?? []).map((h) => h.makerId));
   const { checks } = s.branding;
   const anyOn = Object.values(checks).some(Boolean);
   const goods = (h: Handover) => {
@@ -35,7 +33,7 @@ export default function HandoversPage() {
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <div className="px-4 pt-2">
-          <Tabs value={tab} onChange={setTab} items={[{ value: 'mine', label: 'Waiting for me' }, { value: '', label: 'All' }, { value: 'awaiting_check', label: 'Awaiting check' }, { value: 'recount', label: 'Recount' }, { value: 'confirmed', label: 'Confirmed' }, { value: 'cancelled', label: 'Cancelled' }]} />
+          <Tabs value={tab} onChange={setTab} items={[{ value: 'mine', label: 'Waiting for me' }, { value: '', label: 'All' }, { value: 'awaiting_check', label: 'Awaiting check' }, { value: 'recount', label: 'Recount' }, ...(s.branding.counting.supervisor ? [{ value: 'needs_supervisor' as const, label: 'For a supervisor' }] : []), { value: 'confirmed', label: 'Confirmed' }, { value: 'cancelled', label: 'Cancelled' }]} />
         </div>
         <div className="border-b border-line p-4">
           <div className="w-56">
@@ -54,12 +52,12 @@ export default function HandoversPage() {
             { key: 'number', header: 'Handover', cell: (h) => <><span className="font-medium">{h.number}</span><span className="block text-xs text-muted">{STAGES[h.stage]}</span></> },
             { key: 'goods', header: 'Goods', cell: goods },
             { key: 'where', header: 'Where', cell: (h) => (h.locationId && locations[h.locationId]?.name) || '—' },
-            { key: 'who', header: 'First count', cell: (h) => <>{person(h.makerId)}<span className="block whitespace-nowrap text-xs text-muted">{when(h.createdAt, s.branding.timezone)}</span></> },
+            { key: 'who', header: 'First count', cell: (h) => <>{h.makerId === s.user.id ? 'You' : (h.makerName ?? 'A colleague')}<span className="block whitespace-nowrap text-xs text-muted">{when(h.createdAt, s.branding.timezone)}</span></> },
             { key: 'status', header: 'Status', cell: (h) => <Badge status={h.status}>{words(h.status)}</Badge> },
           ]}
           empty={
             !anyOn && !stage && (mine || !tab) ? (
-              <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No step needs two counts">{s.can('settings.manage') ? 'Choose which steps need a second person under Settings, Checks.' : 'An administrator can switch this on in Settings.'}</EmptyState>
+              <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No step needs two counts">{s.can('settings.manage') ? 'Choose which steps need a second person under Settings, Counting.' : 'An administrator can switch this on in Settings.'}</EmptyState>
             ) : mine ? (
               <EmptyState title="Nothing is waiting for you">Handovers show here when it is your turn to count.</EmptyState>
             ) : tab || stage ? (

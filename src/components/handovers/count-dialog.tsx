@@ -1,7 +1,7 @@
 /** Type in what you counted. Never shows what is expected or what the other person counted. */
 'use client';
 import { useState } from 'react';
-import { FormDialog, Input } from '@/components/ui';
+import { FormDialog, Input, Textarea } from '@/components/ui';
 import { useSave } from '@/lib/records';
 import { CountedLine, Stage } from './types';
 
@@ -13,12 +13,13 @@ export interface CountRow {
   sent?: number;
 }
 
-export function CountDialog({ title, intro, submitLabel, stage, rows, onClose, send }: { title: string; intro: string; submitLabel: string; stage: Stage; rows: CountRow[]; onClose: () => void; send: (lines: CountedLine[]) => Promise<void> }) {
+export function CountDialog({ title, intro, submitLabel, stage, rows, note, onClose, send }: { title: string; intro: string; submitLabel: string; stage: Stage; rows: CountRow[]; /** Also ask what they found: it settles a difference. */ note?: boolean; onClose: () => void; send: (lines: CountedLine[], note: string) => Promise<void> }) {
   const { busy, error, run } = useSave();
+  const [found, setFound] = useState('');
   const [typed, setTyped] = useState<Record<string, { quantity: string; reason: string }>>({});
   const of = (key: string) => typed[key] ?? { quantity: '', reason: '' };
   const set = (key: string, c: Partial<{ quantity: string; reason: string }>) => setTyped((t) => ({ ...t, [key]: { ...of(key), ...t[key], ...c } }));
-  const submit = () => run(() => send(rows.map((r) => ({ key: r.key, quantity: Number(of(r.key).quantity), ...(of(r.key).reason.trim() && { reason: of(r.key).reason }) }))));
+  const submit = () => run(() => send(rows.map((r) => ({ key: r.key, quantity: Number(of(r.key).quantity), ...(of(r.key).reason.trim() && { reason: of(r.key).reason }) })), found));
   return (
     <FormDialog title={title} submitLabel={submitLabel} onClose={onClose} onSubmit={submit} busy={busy} error={error}>
       <p className="text-sm text-muted">{intro}</p>
@@ -37,6 +38,7 @@ export function CountDialog({ title, intro, submitLabel, stage, rows, onClose, s
           );
         })}
       </ul>
+      {note && <Textarea label="What did you find?" required maxLength={500} placeholder="One carton was behind the pallet" value={found} onChange={(e) => setFound(e.target.value)} />}
     </FormDialog>
   );
 }
