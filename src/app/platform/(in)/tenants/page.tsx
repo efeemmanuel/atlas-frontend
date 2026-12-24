@@ -14,7 +14,7 @@ import { useList } from '@/lib/records';
 
 export default function TenantsPage() {
   const router = useRouter();
-  const { motion } = usePlatform();
+  const { motion, can } = usePlatform();
   const F = useUrlFilters({ q: '', status: '', packId: '', planId: '', sort: 'newest', limit: '20' });
   const v = F.values;
   const [panel, setPanel] = useState(false);
@@ -28,7 +28,7 @@ export default function TenantsPage() {
   ];
   return (
     <div>
-      <PageHeader title="Businesses" subtitle="Everyone on Atlas" actions={<Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/platform/tenants/new')}>Bring in a business</Button>} />
+      <PageHeader title="Businesses" subtitle="Everyone on Atlas" actions={can('businesses.create') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/platform/tenants/new')}>Bring in a business</Button>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search business, person or email" />}>

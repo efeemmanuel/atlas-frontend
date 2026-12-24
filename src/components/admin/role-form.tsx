@@ -1,32 +1,45 @@
-/** Add, edit or read a role on its own page: its name and the permissions it gives, grouped by area. */
+/**
+ * Add, edit or read a role on its own page: its name and the permissions it gives, grouped by area.
+ * For a business's roles, and (with `at`) for the roles of the people who run Atlas.
+ */
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button, Checkbox, Confirm, FormPage, Input, Notice, RecordPage, SearchBox, Skeleton, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useForm, useSave } from '@/lib/records';
-import { useSession } from '@/lib/session';
 import { Role } from './types';
 
 interface Area { area: string; permissions: { key: string; name: string; description: string }[] }
-const BACK = { href: '/roles', label: 'Roles' };
+/** Whose roles: where they live, and what the person looking may do with them. */
+export interface RolesAt {
+  /** The page of the list; also the address on the API. */
+  path: string;
+  permissions: string;
+  edit: boolean;
+  remove: boolean;
+  /** Where people are given a role. */
+  given: string;
+  example: string;
+  /** Set when a person can only tick what they have themselves. */
+  mine?: string[];
+}
 
 /** Loads the role first, so the form starts from what is saved. */
-export function RolePage({ id }: { id: string }) {
+export function RolePage({ id, at }: { id: string; at: RolesAt }) {
   const router = useRouter();
   const [role, setRole] = useState<Role>();
   const [error, setError] = useState('');
   useEffect(() => {
-    api(`/roles/${id}`).then(setRole, (e) => setError(e.message));
-  }, [id]);
-  if (!role) return <RecordPage back={BACK} title="Role" error={error} loading />;
-  return <RoleForm role={role} onClose={() => router.push('/roles')} onDone={() => router.replace('/roles')} />;
+    api(`${at.path}/${id}`).then(setRole, (e) => setError(e.message));
+  }, [id, at.path]);
+  if (!role) return <RecordPage back={{ href: at.path, label: 'Roles' }} title="Role" error={error} loading />;
+  return <RoleForm role={role} at={at} onClose={() => router.push(at.path)} onDone={() => router.replace(at.path)} />;
 }
 
 const viewOf = (key: string) => `${key.split('.')[0]}.view`;
 
-export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose: () => void; onDone: () => void }) {
-  const s = useSession();
+export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at: RolesAt; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
   const { busy, error, run } = useSave();
   const removal = useSave();
@@ -35,10 +48,11 @@ export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose
   const [areas, setAreas] = useState<Area[]>();
   const [loadError, setLoadError] = useState('');
   const { f, set, bind, dirty } = useForm({ name: role?.name ?? '', description: role?.description ?? '', permissions: role?.permissions ?? [] });
-  const readOnly = !s.can('roles.manage') || !!role?.isSystem;
+  const outOfReach = (key: string) => !!at.mine && !at.mine.includes(key);
+  const readOnly = !at.edit || !!role?.isSystem || !!role?.permissions.some(outOfReach);
   useEffect(() => {
-    api('/permissions').then(setAreas, (e) => setLoadError(e.message));
-  }, []);
+    api(at.permissions).then(setAreas, (e) => setLoadError(e.message));
+  }, [at.permissions]);
 
   const shown = areas?.flatMap((a) => a.permissions.map((p) => p.key)) ?? [];
   // Search looks at the area, the names and the descriptions; a matching area shows whole.
@@ -58,13 +72,13 @@ export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose
   const save = () =>
     run(async () => {
       if (!f.permissions.length) throw new Error('Tick at least one permission.');
-      await api(role ? `/roles/${role.id}` : '/roles', { method: role ? 'PATCH' : 'POST', body: f });
-      toast(role ? `${f.name} saved. It applies to everyone with this role.` : `${f.name} added. Give it to people on the Employees screen.`);
+      await api(role ? `${at.path}/${role.id}` : at.path, { method: role ? 'PATCH' : 'POST', body: f });
+      toast(role ? `${f.name} saved. It applies to everyone with this role.` : `${f.name} added. Give it to people on the ${at.given} screen.`);
       onDone();
     });
   const remove = () =>
     removal.run(async () => {
-      await api(`/roles/${role!.id}`, { method: 'DELETE' });
+      await api(`${at.path}/${role!.id}`, { method: 'DELETE' });
       toast(`${role!.name} deleted.`);
       onDone();
     });
@@ -72,7 +86,7 @@ export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose
   return (
     <>
       <FormPage
-        back={BACK}
+        back={{ href: at.path, label: 'Roles' }}
         title={role ? role.name : 'Add role'}
         submitLabel={role ? 'Save' : 'Add role'}
         onClose={onClose}
@@ -81,10 +95,11 @@ export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose
         error={error || loadError}
         dirty={dirty}
         readOnly={readOnly}
-        actions={role && !role.isSystem && s.can('roles.delete') && <Button variant="ghost" onClick={() => { removal.setError(''); setDeleting(true); }}>Delete</Button>}
+        actions={role && !role.isSystem && at.remove && !role.permissions.some(outOfReach) && <Button variant="ghost" onClick={() => { removal.setError(''); setDeleting(true); }}>Delete</Button>}
       >
         {role?.isSystem && <Notice tone="info">This role always has every permission and can&apos;t be changed.</Notice>}
-        <Input label="Name" required maxLength={80} placeholder="Dispatcher" {...bind('name')} />
+        {at.edit && !role?.isSystem && role?.permissions.some(outOfReach) && <Notice tone="info">This role can do things you can&apos;t, so someone with more access has to change it.</Notice>}
+        <Input label="Name" required maxLength={80} placeholder={at.example} {...bind('name')} />
         <Input label="Description" maxLength={300} {...bind('description')} />
         {areas && (
           <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
@@ -99,8 +114,8 @@ export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose
         {!areas && !loadError && <Skeleton className="h-40 w-full" />}
         <div className="grid items-start gap-4 md:grid-cols-2">
           {matching.map(({ area, permissions }) => {
-            const keys = permissions.map((p) => p.key);
-            const all = keys.every((k) => f.permissions.includes(k));
+            const keys = permissions.map((p) => p.key).filter((k) => !outOfReach(k));
+            const all = keys.length > 0 && keys.every((k) => f.permissions.includes(k));
             return (
               <section key={area} aria-label={area} className="rounded-ctl border border-line p-3">
                 <div className="mb-2 flex items-center justify-between gap-3">
@@ -108,7 +123,7 @@ export function RoleForm({ role, onClose, onDone }: { role: Role | null; onClose
                   {!readOnly && keys.length > 1 && <Button size="sm" variant="ghost" aria-label={`${all ? 'Clear' : 'Tick all'}: ${area}`} onClick={() => toggleArea(keys, !all)}>{all ? 'Clear' : 'Tick all'}</Button>}
                 </div>
                 <div className="space-y-2.5">
-                  {permissions.map((p) => <Checkbox key={p.key} label={p.name} help={p.description} checked={f.permissions.includes(p.key)} onChange={(e) => toggle(p.key, e.target.checked)} />)}
+                  {permissions.map((p) => <Checkbox key={p.key} disabled={outOfReach(p.key)} label={p.name} help={p.description} checked={f.permissions.includes(p.key)} onChange={(e) => toggle(p.key, e.target.checked)} />)}
                 </div>
               </section>
             );

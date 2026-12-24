@@ -84,7 +84,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <Toaster>
       {/* --bar: the height the platform admin's bar takes, which everything that sticks to the top makes room for. */}
       <div style={{ '--bar': s.platform ? '44px' : '0px' } as CSSProperties}>
-      {s.platform && <InsideBar id={s.tenant.id} name={s.tenant.name} />}
+      {s.platform && <InsideBar id={s.tenant.id} name={s.tenant.name} changes={s.can('settings.manage')} />}
       <div className="flex min-h-[calc(100vh-var(--bar))] gap-0 md:gap-3 md:p-3">
         {/* desktop menu */}
         <aside className="panel sticky top-[calc(12px+var(--bar))] hidden h-[calc(100vh-24px-var(--bar))] shrink-0 overflow-hidden !bg-sidebar md:block">{sidebar(collapsed)}</aside>

@@ -34,12 +34,13 @@ export function BusinessSwitcher({ current }: { current?: { id: string; name: st
 
 export const STATES = { active: 'Active', quiet: 'Quiet', waiting: 'Waiting to join', suspended: 'Suspended' };
 
-export function InsideBar({ id, name }: { id: string; name: string }) {
+/** changes: their platform role lets them change things here, not only look. */
+export function InsideBar({ id, name, changes }: { id: string; name: string; changes: boolean }) {
   const toast = useToast();
   return (
     <div role="region" aria-label="Platform admin" className="sticky top-0 z-40 flex h-11 items-center gap-3 bg-fg px-3 text-sm text-bg md:px-5">
       <ShieldCheck aria-hidden className="h-4 w-4 shrink-0" />
-      <p className="min-w-0 flex-1 truncate"><span className="hidden sm:inline">You are in </span><b className="font-semibold">{name}</b><span className="hidden lg:inline"> as a platform admin. What you do here is recorded under your name.</span></p>
+      <p className="min-w-0 flex-1 truncate"><span className="hidden sm:inline">You are in </span><b className="font-semibold">{name}</b><span className="hidden lg:inline"> {changes ? 'as a platform admin. What you do here is recorded under your name.' : 'to look around. Your role does not change anything here.'}</span></p>
       <div className="hidden w-60 text-fg sm:block [&_button[role=combobox]]:h-8"><BusinessSwitcher current={{ id, name }} /></div>
       <button type="button" onClick={() => leaveBusiness(id).catch((e) => toast(e.message, 'bad'))} className="flex h-8 shrink-0 items-center gap-1.5 rounded-ctl border border-bg/30 px-3 text-xs font-medium outline-none hover:bg-bg/15 focus-visible:ring-2 focus-visible:ring-bg">
         <LogOut aria-hidden className="h-3.5 w-3.5" /> Exit

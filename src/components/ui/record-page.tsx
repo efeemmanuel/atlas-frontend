@@ -19,9 +19,9 @@ export interface Back {
   label: string;
 }
 
-/** The header card of a record or form page: title, status, actions and progress. Flat and calm. */
+/** The header card of a record or form page: title, status, actions and progress. Flat and calm. Above what follows, so its menus open over it. */
 function Hero({ children }: { children: ReactNode }) {
-  return <section className="panel rise relative mb-5 p-5 sm:p-6">{children}</section>;
+  return <section className="panel rise relative z-10 mb-5 p-5 sm:p-6">{children}</section>;
 }
 
 export function RecordPage({ back, title, badge, subtitle, actions, error, loading, steps, side, children }: {

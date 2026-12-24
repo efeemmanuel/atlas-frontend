@@ -5,7 +5,9 @@ import { api } from '@/lib/api';
 import { applyBusiness, applyMode, Mode, motionAllowed, Theme } from '@/lib/appearance';
 
 interface PlatformSession {
-  admin: { id: string; fullName: string; email: string };
+  admin: { id: string; fullName: string; email: string; roles: string[]; isSuper: boolean; can: string[] };
+  /** Whether their platform roles allow this (keys from GET /platform/permissions). */
+  can: (permission: string) => boolean;
   mode: Mode;
   setMode: (m: Mode) => void;
   theme: Theme;
@@ -50,6 +52,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider
       value={{
         admin,
+        can: (k) => admin.can.includes(k),
         mode,
         setMode: setModeState,
         theme,

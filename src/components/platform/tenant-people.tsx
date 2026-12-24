@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { ago, when } from '@/lib/format';
 import { useForm, useSave } from '@/lib/records';
 import { Invited, InviteLink } from './invite-result';
+import { usePlatform } from './session';
 import { TenantDetail, useGet } from './types';
 
 interface Person { id: string; fullName: string; email: string; status: string; isOwner: boolean; lastLoginAt: string | null; locked: boolean; roles: string }
@@ -14,6 +15,7 @@ interface Invitation { id: string; fullName: string; email: string; expiresAt: s
 
 export function TenantPeople({ tenant: t, onChanged }: { tenant: TenantDetail; onChanged: () => void }) {
   const toast = useToast();
+  const helps = usePlatform().can('businesses.people');
   const base = `/platform/tenants/${t.id}`;
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -52,7 +54,7 @@ export function TenantPeople({ tenant: t, onChanged }: { tenant: TenantDetail; o
             columns={[
               { key: 'who', header: 'Invited', cell: (i) => <><span className="font-medium">{i.fullName}</span><span className="block text-xs text-muted">{i.email}</span></> },
               { key: 'expires', header: 'Link', cell: (i) => (i.expired ? <Badge status="expired" /> : `Works until ${when(i.expiresAt)}`) },
-              { key: 'do', header: '', align: 'right', cell: (i) => (
+              { key: 'do', header: '', align: 'right', cell: (i) => helps && (
                 <span className="flex justify-end gap-1">
                   <Button size="sm" variant="ghost" disabled={busy} aria-label={`Resend to ${i.fullName}`} onClick={() => resend(i)}>Resend</Button>
                   <Button size="sm" variant="ghost" disabled={busy} aria-label={`Cancel invitation for ${i.fullName}`} onClick={() => { setError(''); setCancelling(i); }}>Cancel</Button>
@@ -64,7 +66,7 @@ export function TenantPeople({ tenant: t, onChanged }: { tenant: TenantDetail; o
       )}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search name or email" />}>
-          <Button variant="secondary" icon={<MailPlus className="h-4 w-4" />} onClick={() => setInviting(true)}>Invite an admin</Button>
+          {helps && <Button variant="secondary" icon={<MailPlus className="h-4 w-4" />} onClick={() => setInviting(true)}>Invite an admin</Button>}
         </Toolbar>
         <DataTable
           rows={list.data?.data}
@@ -75,7 +77,7 @@ export function TenantPeople({ tenant: t, onChanged }: { tenant: TenantDetail; o
             { key: 'roles', header: 'Role', cell: (p) => p.roles || (p.isOwner ? 'Owner' : 'None') },
             { key: 'last', header: 'Last signed in', className: 'whitespace-nowrap', cell: (p) => (p.lastLoginAt ? ago(p.lastLoginAt) : 'Never') },
             { key: 'status', header: 'Status', cell: (p) => (p.locked ? <Badge tone="bad">Locked</Badge> : <Badge status={p.status} />) },
-            { key: 'do', header: '', align: 'right', cell: (p) => (p.status === 'active' || p.locked) && (
+            { key: 'do', header: '', align: 'right', cell: (p) => helps && (p.status === 'active' || p.locked) && (
               <Menu trigger={() => <Button size="icon" variant="ghost" aria-label={`Help ${p.fullName} sign in`} icon={<MoreVertical className="h-4 w-4" />} />}>
                 {p.status === 'active' && <MenuItem icon={<KeyRound />} onClick={() => reset(p)}>Email a new-password link</MenuItem>}
                 {p.locked && <MenuItem icon={<LockOpen />} onClick={() => unlock(p)}>Unlock now</MenuItem>}

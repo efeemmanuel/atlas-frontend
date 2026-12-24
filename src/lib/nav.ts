@@ -91,15 +91,28 @@ export const NAV: NavSection[] = [
   },
 ];
 
-/** The platform admin's own menu (src/app/platform). Not part of any business; the API checks the platform session on every call. */
-export const PLATFORM_NAV: NavItem[] = [
-  { label: 'Overview', href: '/platform', icon: LayoutDashboard },
-  { label: 'Businesses', href: '/platform/tenants', icon: Building2 },
-  { label: 'Support', href: '/platform/support', icon: LifeBuoy },
-  { label: 'Sector packs', href: '/platform/packs', icon: Boxes },
-  { label: 'Plans', href: '/platform/plans', icon: Tags },
-  { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck },
+/** The menu of the people who run Atlas (src/app/platform), each with its platform permission. The API checks the same on every call. */
+export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
+  { label: 'Overview', href: '/platform', icon: LayoutDashboard, permission: 'businesses.view' },
+  { label: 'Businesses', href: '/platform/tenants', icon: Building2, permission: 'businesses.view' },
+  { label: 'Support', href: '/platform/support', icon: LifeBuoy, permission: 'support.view' },
+  { label: 'Sector packs', href: '/platform/packs', icon: Boxes, permission: 'packs.view' },
+  { label: 'Plans', href: '/platform/plans', icon: Tags, permission: 'plans.view' },
+  { label: 'Team', href: '/platform/team', icon: Users, permission: 'team.view' },
+  { label: 'Roles', href: '/platform/roles', icon: Shield, permission: 'team.view' },
+  { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck, permission: 'activity.view' },
 ];
+/** Pages under those screens that need more than seeing the list. */
+const PLATFORM_PAGES: [RegExp, string][] = [
+  [/^\/platform\/tenants\/new$/, 'businesses.create'],
+  [/^\/platform\/tenants\/[^/]+\/setup$/, 'businesses.setup'],
+  [/^\/platform\/packs\/.+/, 'packs.manage'],
+  [/^\/platform\/plans\/.+/, 'plans.manage'],
+  [/^\/platform\/roles\/new$/, 'team.roles'],
+];
+/** The platform permission an address needs. */
+export const platformPageNeeds = (path: string) =>
+  PLATFORM_PAGES.find(([at]) => at.test(path))?.[1] ?? PLATFORM_NAV.filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.permission;
 
 const ALL = [HOME, ...NAV.flatMap((s) => s.items)];
 

@@ -27,6 +27,15 @@ const DID: Record<string, string> = {
   'platform.plan_created': 'Made a plan',
   'platform.plan_changed': 'Changed a plan',
   'platform.plan_deleted': 'Deleted a plan',
+  'platform.member_added': 'Added someone to the Atlas team',
+  'platform.member_renamed': 'Changed a name on the team',
+  'platform.member_roles_changed': 'Changed what someone on the team can do',
+  'platform.member_reset': 'Reset the sign-in of someone on the team',
+  'platform.member_turned_off': 'Turned off an account on the team',
+  'platform.member_turned_on': 'Turned an account on the team back on',
+  'platform.role_created': 'Made a platform role',
+  'platform.role_changed': 'Changed a platform role',
+  'platform.role_deleted': 'Deleted a platform role',
   'support.request_sent': 'Started a support conversation',
   'support.replied': 'Replied to a support request',
   'support.solved': 'Marked a support request as solved',
@@ -37,8 +46,8 @@ const DID: Record<string, string> = {
 /** The one detail worth reading: a name, a number, an email or a reason. */
 const about = (d: Entry['details']) => ['name', 'number', 'email', 'reason'].map((k) => d?.[k]).find((v) => typeof v === 'string') as string | undefined;
 
-export function ActivityList({ tenantId }: { tenantId?: string }) {
-  const list = useList<Entry>('/platform/activity', tenantId ? { tenantId } : {}, 25);
+export function ActivityList({ tenantId, adminId }: { tenantId?: string; adminId?: string }) {
+  const list = useList<Entry>('/platform/activity', { tenantId: tenantId ?? '', adminId: adminId ?? '' }, 25);
   return (
     <section className="panel">
       {list.error && <div className="p-4"><Notice>{list.error}</Notice></div>}
@@ -49,7 +58,7 @@ export function ActivityList({ tenantId }: { tenantId?: string }) {
         columns={[
           { key: 'did', header: 'What', cell: (e) => <><span className="font-medium">{DID[e.action] ?? words(e.action)}</span>{about(e.details) && <span className="block text-xs text-muted">{about(e.details)}</span>}</> },
           ...(tenantId ? [] : [{ key: 'tenant', header: 'Business', cell: (e: Entry) => (e.tenantId && e.tenant ? <TextLink href={`/platform/tenants/${e.tenantId}`}>{e.tenant}</TextLink> : '—') }]),
-          { key: 'who', header: 'Who', cell: (e) => e.admin },
+          ...(adminId ? [] : [{ key: 'who', header: 'Who', cell: (e: Entry) => e.admin }]),
           { key: 'at', header: 'When', className: 'whitespace-nowrap', cell: (e) => when(e.at) },
         ]}
         empty={<EmptyState title="Nothing yet">What platform admins do shows here.</EmptyState>}

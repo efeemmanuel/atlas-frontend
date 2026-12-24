@@ -9,13 +9,15 @@ import { when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { KINDS, Side, STATUS, SupportFull } from './types';
 
-export function Conversation({ path, side, me, timeZone, back, about }: {
+export function Conversation({ path, side, me, timeZone, back, about, readOnly }: {
   /** Its address in the API. */
   path: string;
   side: Side;
   me: string;
   timeZone?: string;
   back: { href: string; label: string };
+  /** They may read it but not answer. */
+  readOnly?: boolean;
   /** More facts for the side panel. */
   about?: (r: SupportFull) => ReactNode;
 }) {
@@ -64,7 +66,7 @@ export function Conversation({ path, side, me, timeZone, back, about }: {
       subtitle={r && `${r.number}. ${KINDS[r.kind]}`}
       error={r ? '' : loadError}
       loading={!r}
-      actions={r && r.status !== 'solved' && <Button variant="secondary" busy={busy} icon={<Check className="h-4 w-4" />} onClick={solve}>Mark as solved</Button>}
+      actions={r && !readOnly && r.status !== 'solved' && <Button variant="secondary" busy={busy} icon={<Check className="h-4 w-4" />} onClick={solve}>Mark as solved</Button>}
       side={r && (
         <Panel title="About this request">
           <Facts>
@@ -94,11 +96,11 @@ export function Conversation({ path, side, me, timeZone, back, about }: {
               );
             })}
           </ol>
-          <form onSubmit={send} className="mt-6 space-y-3 border-t border-line pt-5">
+          {!readOnly && <form onSubmit={send} className="mt-6 space-y-3 border-t border-line pt-5">
             {error && <Notice>{error}</Notice>}
             <Textarea label={r.status === 'solved' ? 'Still need help? Write here to open it again' : 'Reply'} required rows={3} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} />
             <div className="flex justify-end"><Button type="submit" busy={busy} disabled={!text.trim()} icon={<Send className="h-4 w-4" />}>Send</Button></div>
-          </form>
+          </form>}
         </Panel>
       )}
     </RecordPage>

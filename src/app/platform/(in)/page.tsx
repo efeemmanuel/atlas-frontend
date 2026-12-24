@@ -3,6 +3,7 @@
 import { Building2, CirclePause, Moon, Plus, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { ChartPanel, CountBars } from '@/components/charts';
+import { usePlatform } from '@/components/platform/session';
 import { PackDots, StateBadge, TenantMark } from '@/components/platform/tenant-bits';
 import { CatalogError } from '@/components/platform/setup-fields';
 import { Tenant, useGet } from '@/components/platform/types';
@@ -14,11 +15,12 @@ const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateStrin
 
 export default function OverviewPage() {
   const router = useRouter();
+  const { can } = usePlatform();
   const { data: o, error } = useGet<Overview>('/platform/overview');
   const months = o?.months.map((m) => ({ ...m, label: monthName(m.month) })) ?? [];
   return (
     <div>
-      <PageHeader title="Overview" subtitle="Every business on Atlas" actions={<Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/platform/tenants/new')}>Bring in a business</Button>} />
+      <PageHeader title="Overview" subtitle="Every business on Atlas" actions={can('businesses.create') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/platform/tenants/new')}>Bring in a business</Button>} />
       {!o ? <CatalogError error={error} /> : (
         <>
           <StatStrip>

@@ -9,6 +9,7 @@ import { ago, num, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { ActivityList } from './activity-list';
 import { enterBusiness } from './inside-bar';
+import { usePlatform } from './session';
 import { PackDots, StateBadge } from './tenant-bits';
 import { TenantPeople } from './tenant-people';
 import { priceOf, TenantDetail, useGet } from './types';
@@ -18,6 +19,7 @@ type Tab = 'about' | 'people' | 'activity';
 
 export function TenantPage({ id }: { id: string }) {
   const router = useRouter();
+  const { can } = usePlatform();
   const toast = useToast();
   const { data: t, error, loading, reload, set } = useGet<TenantDetail>(`/platform/tenants/${id}`);
   const [tab, setTab] = useState<Tab>('about');
@@ -57,16 +59,16 @@ export function TenantPage({ id }: { id: string }) {
         loading={loading}
         actions={t && (
           <>
-            {t.state === 'suspended' ? <Button variant="secondary" onClick={() => ask('reactivate')}>Reactivate</Button> : <Button variant="ghost" onClick={() => ask('suspend')}>Suspend</Button>}
-            <Button variant="secondary" icon={<SlidersHorizontal className="h-4 w-4" />} onClick={() => router.push(`/platform/tenants/${id}/setup`)}>Packs & plan</Button>
-            <Button icon={<LogIn className="h-4 w-4" />} busy={entering} onClick={enter}>Go in</Button>
+            {can('businesses.suspend') && (t.state === 'suspended' ? <Button variant="secondary" onClick={() => ask('reactivate')}>Reactivate</Button> : <Button variant="ghost" onClick={() => ask('suspend')}>Suspend</Button>)}
+            {can('businesses.setup') && <Button variant="secondary" icon={<SlidersHorizontal className="h-4 w-4" />} onClick={() => router.push(`/platform/tenants/${id}/setup`)}>Packs & plan</Button>}
+            {can('businesses.enter') && <Button icon={<LogIn className="h-4 w-4" />} busy={entering} onClick={enter}>Go in</Button>}
           </>
         )}
       >
         {t && (
           <>
-            {t.state === 'suspended' && <Notice tone="warn" title={`Suspended${t.suspendedAt ? ` ${ago(t.suspendedAt)}` : ''}`}>{t.suspendedReason && <p>“{t.suspendedReason}”</p>}<p>Nobody there can sign in. You can still go in.</p></Notice>}
-            <Tabs value={tab} onChange={setTab} items={[{ value: 'about', label: 'About' }, { value: 'people', label: 'People', count: t.people }, { value: 'activity', label: 'Platform activity' }]} />
+            {t.state === 'suspended' && <Notice tone="warn" title={`Suspended${t.suspendedAt ? ` ${ago(t.suspendedAt)}` : ''}`}>{t.suspendedReason && <p>“{t.suspendedReason}”</p>}<p>Nobody there can sign in.{can('businesses.enter') && ' You can still go in.'}</p></Notice>}
+            <Tabs value={tab} onChange={setTab} items={[{ value: 'about', label: 'About' }, { value: 'people', label: 'People', count: t.people }, ...(can('activity.view') ? [{ value: 'activity' as const, label: 'Platform activity' }] : [])]} />
             {tab === 'about' && (
               <>
                 <StatStrip>
@@ -81,7 +83,7 @@ export function TenantPage({ id }: { id: string }) {
                     <Fact label="Owner's email">{t.owner && <TextLink href={`mailto:${t.owner.email}`}>{t.owner.email}</TextLink>}</Fact>
                     <Fact label="Owner's phone">{t.owner?.phone && <TextLink href={`tel:${t.owner.phone}`}>{t.owner.phone}</TextLink>}</Fact>
                     <Fact label="Country">{new Intl.DisplayNames('en', { type: 'region' }).of(t.country)}</Fact>
-                    <Fact label="Support"><TextLink href={`/platform/support?tenantId=${id}`}>See its requests</TextLink></Fact>
+                    {can('support.view') && <Fact label="Support"><TextLink href={`/platform/support?tenantId=${id}`}>See its requests</TextLink></Fact>}
                     <Fact label="Last active">{t.lastActive ? ago(t.lastActive) : 'Never'}</Fact>
                   </Facts>
                 </Panel>
