@@ -15,10 +15,10 @@ import { Panel } from './ui';
 /** Status colours for charts (validated defaults). */
 export const STATUS = { good: '#0aac23', serious: '#f18a59' };
 
-const axis = { stroke: 'var(--muted)', fontSize: 11, tickLine: false, axisLine: false } as const;
+export const axis = { stroke: 'var(--muted)', fontSize: 11, tickLine: false, axisLine: false } as const;
 const grid = <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="0" />;
 
-function Tip({ active, payload, label, format }: any) {
+export function Tip({ active, payload, label, format }: any) {
   if (!active || !payload?.length) return null;
   return (
     <div className="panel solid px-3 py-2 text-xs shadow-lg">
@@ -63,12 +63,12 @@ export function ChartPanel({ title, subtitle, table, children, action }: { title
 }
 
 /** Axis ticks stay short: "₦40,000" becomes "₦40K" (the tooltip shows the full amount). */
-const short = (label: string) => label.replace(/([\d,]+)(\.\d+)?/, (m, whole: string) => {
+export const short = (label: string) => label.replace(/([\d,]+)(\.\d+)?/, (m, whole: string) => {
   const n = Number(whole.replace(/,/g, ''));
   return n >= 1000 ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n) : m;
 });
 
-const shortDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+export const shortDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 /** One measure over time, as a soft area in the brand colour. */
 export function TrendArea({ data, dataKey, name, format, height = 220 }: { data: any[]; dataKey: string; name: string; format?: (n: number) => string; height?: number }) {
@@ -93,12 +93,12 @@ export function TrendArea({ data, dataKey, name, format, height = 220 }: { data:
 }
 
 /** Deliveries per day, split on time / late (stacked; status colours with a legend). */
-export function OnTimeBars({ data, height = 220 }: { data: any[]; height?: number }) {
+export function OnTimeBars({ data, height = 220, name = shortDate }: { data: any[]; height?: number; /** What a point is called when it isn't a day. */ name?: (date: string) => string }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barCategoryGap="28%">
         {grid}
-        <XAxis dataKey="date" tickFormatter={shortDate} {...axis} minTickGap={24} />
+        <XAxis dataKey={(r) => name(r.date)} {...axis} minTickGap={24} />
         <YAxis {...axis} allowDecimals={false} width={56} />
         <Tooltip content={<Tip />} cursor={{ fill: 'var(--surface-2)' }} />
         <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, color: 'var(--muted)' }} />
@@ -127,7 +127,9 @@ export function CountBars({ data, dataKey, name, label, height = 220, format }: 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const HOURS = [...Array(24).keys()];
 /** How busy each hour of the week is: the darker, the busier. `day` is 1 (Monday) to 7. */
-export function WeekHours({ data, name }: { data: { day: number; hour: number; count: number }[]; name: string }) {
+export function WeekHours({ data, name, strength, say = (n) => `${n} ${name}`, hint = 'Darker is busier. Point at an hour to see its count.' }: {
+  data: { day: number; hour: number; count: number }[]; name: string; /** 0 to 1: how dark an hour is. Left out: by its count. */ strength?: (n: number) => number; say?: (n: number) => string; hint?: string;
+}) {
   const at = new Map(data.map((d) => [`${d.day}-${d.hour}`, d.count]));
   const top = Math.max(1, ...data.map((d) => d.count));
   const [on, setOn] = useState<{ day: number; hour: number } | null>(null);
@@ -139,13 +141,13 @@ export function WeekHours({ data, name }: { data: { day: number; hour: number; c
           <span key={d} className="self-center text-[11px] text-muted">{d}</span>,
           ...HOURS.map((h) => {
             const n = at.get(`${i + 1}-${h}`) ?? 0;
-            return <span key={`${d}${h}`} onMouseEnter={() => setOn({ day: i + 1, hour: h })} className="h-5 rounded-[3px]" style={{ background: n ? `color-mix(in srgb, var(--brand) ${Math.round(20 + (n / top) * 80)}%, transparent)` : 'color-mix(in srgb, var(--muted) 12%, transparent)' }} />;
+            return <span key={`${d}${h}`} onMouseEnter={() => setOn({ day: i + 1, hour: h })} className="h-5 rounded-[3px]" style={{ background: n ? `color-mix(in srgb, var(--brand) ${Math.round(20 + (strength ? strength(n) : n / top) * 80)}%, transparent)` : 'color-mix(in srgb, var(--muted) 12%, transparent)' }} />;
           }),
         ])}
         <span />
         {HOURS.map((h) => <span key={h} className="overflow-visible whitespace-nowrap text-[10px] text-muted">{h % 6 === 0 ? h : ''}</span>)}
       </div>
-      <p className="mt-2 text-xs text-muted" aria-live="off">{on ? <><b className="font-medium text-fg">{DAYS[on.day - 1]}, {clock(on.hour)}</b>: {at.get(`${on.day}-${on.hour}`) ?? 0} {name}</> : 'Darker is busier. Point at an hour to see its count.'}</p>
+      <p className="mt-2 text-xs text-muted" aria-live="off">{on ? <><b className="font-medium text-fg">{DAYS[on.day - 1]}, {clock(on.hour)}</b>: {say(at.get(`${on.day}-${on.hour}`) ?? 0)}</> : hint}</p>
     </div>
   );
 }

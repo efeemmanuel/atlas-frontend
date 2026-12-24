@@ -1,10 +1,16 @@
 /** Tabs (quiet pill chips) and a segmented switch (pill style). */
 'use client';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: string; icon?: ReactNode; count?: number }[] }) {
+  // On a phone the chosen one may lie outside the row.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = row.current, on = el?.querySelector<HTMLElement>('[aria-selected=true]');
+    if (el && on) el.scrollLeft = on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  }, [value, items.length]);
   return (
-    <div role="tablist" className="tabs no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
+    <div ref={row} role="tablist" className="tabs no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
       {items.map((i) => (
         <button
           type="button"
