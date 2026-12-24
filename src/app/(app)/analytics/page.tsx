@@ -1,6 +1,7 @@
 /** Analytics: everything the business did, compared, side by side and ahead. Which tabs and figures show depends on the person's rights. */
 'use client';
 import { AheadTab } from '@/components/analytics/ahead';
+import { ProcessesTab } from '@/components/analytics/processes';
 import { MoneyTab, OverviewTab, SalesTab, StockTab } from '@/components/analytics/tabs';
 import { FleetTab, RoadsTab } from '@/components/analytics/trips';
 import { Overview, TabKey } from '@/components/analytics/types';
@@ -12,11 +13,12 @@ import { EmptyState, ListSelect, Notice, PageHeader, Panel, Segmented, Skeleton,
 import { day } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
-const TABS: { value: TabKey; label: string; show: (d: Overview) => boolean; body: typeof OverviewTab }[] = [
+const TABS: { value: TabKey; label: string; show: (d: Overview, s: ReturnType<typeof useSession>) => boolean; body: typeof OverviewTab }[] = [
   { value: 'overview', label: 'Overview', show: () => true, body: OverviewTab },
   { value: 'money', label: 'Money', show: (d) => d.now.invoiced !== undefined, body: MoneyTab },
   { value: 'sales', label: 'Sales', show: (d) => d.parts.includes('sales'), body: SalesTab },
   { value: 'stock', label: 'Stock and losses', show: (d) => d.parts.includes('stock'), body: StockTab },
+  { value: 'processes', label: 'Processes', show: (_, s) => s.moduleOn('plans') && s.can('processes.view'), body: ProcessesTab },
   { value: 'fleet', label: 'Drivers and vehicles', show: (d) => d.parts.includes('deliveries') || d.parts.includes('costs'), body: FleetTab },
   { value: 'roads', label: 'Roads', show: (d) => d.parts.includes('deliveries'), body: RoadsTab },
   { value: 'ahead', label: 'What is ahead', show: (d) => d.parts.length > 0, body: AheadTab },
@@ -30,7 +32,7 @@ export default function AnalyticsPage() {
   const period = preset === 'custom' && v.from && v.to ? { preset, from: v.from, to: v.to } : periodFor(preset === 'custom' ? '30' : preset, s.branding.timezone);
   const filters = { branchId: s.branchId, from: period.from, to: period.to, by: v.by, against: v.against };
   const { data: d, error } = useGet<Overview>(withQuery('/analytics', filters));
-  const tabs = d ? TABS.filter((t) => t.show(d)) : [];
+  const tabs = d ? TABS.filter((t) => t.show(d, s)) : [];
   const tab = tabs.find((t) => t.value === v.tab) ?? tabs[0];
   const Body = tab?.body;
   return (

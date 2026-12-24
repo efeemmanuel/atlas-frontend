@@ -15,6 +15,7 @@ import { NextAction, useNextAction } from './next-action';
 import { NeedsList } from './needs';
 import { PlanForm, recordsUrl, toRecord, useLinkTypes, useRecordTypes } from './plan-form';
 import { STATUS } from './plan-parts';
+import { WatchPanel } from './watch-panel';
 import { Goods, Plan, PlanStep, minutesBetween, MOMENT_TEXT, Needs, RECORDS, RecordType, span } from './types';
 
 type Action = 'done' | 'check' | 'send_back' | 'skip' | 'reopen' | 'problem' | 'solved' | 'note';
@@ -128,6 +129,7 @@ export function PlanDetail({ id }: { id: string }) {
             {j.status === 'planned' && j.startsOn && <Notice tone="info">{!c ? `This starts by itself on ${day(j.startsOn)}.` : c.you.open ? 'A draft. Look at the goods, the warehouse and the steps, then open it.' : c.you.ownDraft ? 'A draft. Somebody else has to look at it and open it.' : 'A draft. Somebody who may open processes has to open it first.'}</Notice>}
             {running && c && at < 0 && <Notice tone="ok" title="Every step is finished">{c.you.close ? 'Look at what is missing and what is left, then close it.' : 'It can be closed now.'}</Notice>}
             {j.status === 'cancelled' && <Notice tone="neutral" title="Cancelled">{j.history.findLast((h) => h.kind === 'cancelled')?.note}</Notice>}
+            {j.status !== 'planned' && j.status !== 'cancelled' && <WatchPanel key={`${j.id}${finished}${c?.sheets.map((x) => x.status)}`} id={j.id} />}
             <Panel title="Steps">
               <Track label="Steps" items={j.steps.map((x) => trackItem(x, j, { zone, next: next(x), canUpdate, canApprove, busy, done, ask }))} />
             </Panel>
