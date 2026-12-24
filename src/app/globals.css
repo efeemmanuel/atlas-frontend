@@ -183,3 +183,11 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
 *::-webkit-scrollbar-track { background: transparent; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Command center map marks */
+.cc-veh { width: 22px; height: 22px; border-radius: 9999px; background: color-mix(in oklab, var(--tone) 28%, transparent); display: grid; place-items: center; cursor: pointer; border: 0; padding: 0; }
+.cc-veh span { width: 12px; height: 12px; border-radius: 9999px; background: var(--tone); box-shadow: 0 0 0 2px #fff; }
+.cc-veh:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.cc-loc { padding: 2px 6px; border-radius: 6px; background: #111827; color: #fff; font: 600 10px/1.4 ui-sans-serif, system-ui; box-shadow: 0 0 0 2px #fff; }
+.cc-dest { width: 10px; height: 10px; transform: rotate(45deg); background: #3b82f6; box-shadow: 0 0 0 2px #fff; }
+.maplibregl-popup-content { font: 12px/1.5 ui-sans-serif, system-ui; color: #111827; border-radius: 10px; }
