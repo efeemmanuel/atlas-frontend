@@ -28,12 +28,15 @@ export function Shell({ children }: { children: ReactNode }) {
   const [mobileOpenAt, setMobileOpenAt] = useState<string | null>(null);
   const mobileOpen = mobileOpenAt === path;
   const setMobileOpen = (open: boolean) => setMobileOpenAt(open ? path : null);
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('atlas.menu') === 'small');
+  // Control Tower starts with the slim menu, to leave room for the map. Whoever opens or closes it has the last word.
+  const [menu, setMenu] = useState(() => localStorage.getItem('atlas.menu'));
+  const collapsed = menu ? menu === 'small' : s.branding.theme === 'tower';
   const [searchOpen, setSearchOpen] = useState(false);
 
   const toggleCollapsed = () => {
-    localStorage.setItem('atlas.menu', collapsed ? 'big' : 'small');
-    setCollapsed(!collapsed);
+    const next = collapsed ? 'big' : 'small';
+    localStorage.setItem('atlas.menu', next);
+    setMenu(next);
   };
 
   const seesAlerts = s.moduleOn('alerts') && s.can('alerts.view');

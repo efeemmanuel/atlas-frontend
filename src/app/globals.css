@@ -4,7 +4,7 @@
  * Atlas design tokens.
  *
  * Three things combine on <html>:
- *   data-theme="glass|clean|midnight|command"  chosen by the business admin (everyone sees it)
+ *   data-theme="glass|clean|midnight|command|tower"  chosen by the business admin (everyone sees it)
  *   class="dark"                                 each user's light / dark / follow-device choice
  *   --brand                                      the business's colour (Atlas default below)
  * Screens never use raw colours: only the tokens below, through Tailwind
@@ -102,6 +102,28 @@
   --sidebar: #0a0b0f;
 }
 
+/* Control Tower: a control room. Square corners, thin lines and a fine grid; made for dark, with a daylight version. */
+[data-theme="tower"] {
+  --bg: #e7ebee;
+  --grid: color-mix(in srgb, var(--fg) 5%, transparent);
+  --bg-art: repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 48px), repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 48px);
+  --surface: #fafbfc;
+  --surface-2: #eef1f4;
+  --line: #ccd4da;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --shadow: none;
+  --sidebar: #0a1014;
+}
+.dark[data-theme="tower"] {
+  --bg: #05090c;
+  --surface: #0b1115;
+  --surface-2: #121b21;
+  --line: #22303a;
+  --fg: #e8eff2;
+  --muted: #8d9da6;
+}
+
 @theme inline {
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
@@ -171,8 +193,13 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
   border-radius: var(--radius-sm);
 }
 
-/* Midnight's dark side menu, even in light mode. */
-[data-theme="midnight"] .menu-dark {
+/* Panels lying over a map: a little of it shows through. */
+.panel.floats { background: linear-gradient(var(--surface), var(--surface)), color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px) saturate(1.3); }
+[data-theme="tower"] .panel.floats { background: color-mix(in srgb, var(--surface) 86%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / 0.25), inset 0 2px 0 -1px color-mix(in srgb, var(--brand) 70%, var(--line)); }
+
+/* The dark side menu of Midnight and Control Tower, even in light mode. */
+[data-theme="midnight"] .menu-dark,
+[data-theme="tower"] .menu-dark {
   --fg: #f5f5f6;
   --muted: #8b90a0;
   --surface-2: #1a1d24;
@@ -188,10 +215,10 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* Command center map marks */
-.cc-veh { width: 22px; height: 22px; border-radius: 9999px; background: color-mix(in oklab, var(--tone) 28%, transparent); display: grid; place-items: center; cursor: pointer; border: 0; padding: 0; }
-.cc-veh span { width: 12px; height: 12px; border-radius: 9999px; background: var(--tone); box-shadow: 0 0 0 2px #fff; }
-.cc-veh:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
-.cc-loc { padding: 2px 6px; border-radius: 6px; background: #111827; color: #fff; font: 600 10px/1.4 ui-sans-serif, system-ui; box-shadow: 0 0 0 2px #fff; }
-.cc-dest { width: 10px; height: 10px; transform: rotate(45deg); background: #3b82f6; box-shadow: 0 0 0 2px #fff; }
-.maplibregl-popup-content { font: 12px/1.5 ui-sans-serif, system-ui; color: #111827; border-radius: 10px; }
+/* The map's own buttons and credits, in the theme's colours. */
+.maplibregl-ctrl-group { background: var(--bg) !important; border: 1px solid var(--line); border-radius: var(--radius-sm) !important; box-shadow: none !important; overflow: hidden; }
+.maplibregl-ctrl-group button + button { border-top-color: var(--line) !important; }
+.dark .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--bg) 80%, transparent) !important; color: var(--muted) !important; border-radius: var(--radius-sm) !important; }
+.maplibregl-ctrl-attrib a { color: var(--muted) !important; }
+.dark .maplibregl-ctrl-attrib-button { filter: invert(1); }

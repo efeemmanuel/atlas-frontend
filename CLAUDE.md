@@ -35,7 +35,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   EmptyState, Skeleton, toast). Add a new shared part there rather than one-off styling in a screen.
 - Colours ONLY through theme tokens: bg-bg, bg-surface, bg-surface-2, border-line, text-fg, text-muted,
   bg-brand / text-brand / bg-brand-soft, text-ok / warn / bad / info. Never raw colours like gray-500.
-  This keeps every screen right in all four themes (glass, clean, midnight, command), light and dark,
+  This keeps every screen right in all five themes (glass, clean, midnight, command, tower), light and dark,
   with each business's own brand colour.
 - Themes are chosen by the business admin (Appearance page); light/dark by each user.
 - 3D and animation are optional per business: use `<Model>` / scenes from `src/components/three/lazy`,
@@ -54,6 +54,9 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   results at most. Never load a whole list to fill a drop-down. Lists already in the browser (branches, roles, units) use
   `ListSelect`, which looks the same. A plain `Select` is only for short fixed choices (status, type).
 - Side menu groups open and close; keep that structure.
+- Screens people arrange themselves (the command center) use `Board` with `src/lib/board.ts`; what each theme starts with is in
+  `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
+- Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`.
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
 
 ## Charts

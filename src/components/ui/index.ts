@@ -1,4 +1,5 @@
 /** The shared parts. Screens build only from these, so the whole app stays consistent. */
+export * from './board';
 export * from './button';
 export * from './facts';
 export * from './feedback';

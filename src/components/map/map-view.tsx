@@ -7,8 +7,8 @@
  */
 'use client';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { AttributionControl, FullscreenControl, GeoJSONSource, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, StyleSpecification } from 'maplibre-gl';
-import { ReactNode, RefObject, useEffect, useRef, useState } from 'react';
+import { AttributionControl, GeoJSONSource, LineLayerSpecification, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, StyleSpecification } from 'maplibre-gl';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Notice } from '@/components/ui';
 import { useSession } from '@/lib/session';
@@ -32,32 +32,49 @@ export interface Pin extends Place {
   /** Higher ones sit on top. */
   z?: number;
   onClick?: () => void;
+  /** Things can be dropped on this pin: the page finds it by this name (data-drop). */
+  drop?: string;
 }
 
 const isDark = () => document.documentElement.classList.contains('dark');
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const blank = (): StyleSpecification => ({ version: 8, sources: {}, layers: [{ id: 'blank', type: 'background', paint: { 'background-color': token('--bg') } }] });
 
-export function MapView({ pins, line, focus, onPick, gentle, fullscreen }: {
+export interface Sides { left: number; right: number; top: number; bottom: number }
+const NOTHING: Sides = { left: 0, right: 0, top: 0, bottom: 0 };
+
+export function MapView({ pins, line, trail, focus, fit = 0, onPick, gentle, still, buttons = 'top-right', covered = NOTHING }: {
   pins: Pin[];
-  /** Two points joined by a dashed line, e.g. a truck and where it is going. */
-  line?: [Place, Place] | null;
+  /** Points joined by a dashed line, e.g. a truck and where it is going. */
+  line?: Place[] | null;
+  /** Points joined by a solid line in the brand colour: the way already driven. */
+  trail?: Place[] | null;
   /** Moves the map here when it changes. */
   focus?: Place | null;
+  /** Shows every pin again when this number changes. */
+  fit?: number;
   /** Called with the place that was clicked. */
   onPick?: (at: Place) => void;
   /** Inside a form: scrolling the page doesn't zoom or drag the map. */
   gentle?: boolean;
-  /** Adds a full-screen button for this part of the page. */
-  fullscreen?: RefObject<HTMLElement | null>;
+  /** Pins jump to a new place instead of gliding there (the replay moves them many times a second). */
+  still?: boolean;
+  /** Where the zoom buttons go. */
+  buttons?: 'top-right' | 'bottom-left';
+  /** How much of each side lies under something else (0 to 1), so pins are shown in the part people can see. */
+  covered?: Sides;
 }) {
   const { branding, motion } = useSession();
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map>();
+  /** Goes up each time a style is ready: a new one (light / dark) starts without our lines. */
+  const [styled, setStyled] = useState(0);
   const [problem, setProblem] = useState<'' | 'pictures' | 'browser'>('');
   const pick = useRef(onPick);
+  const open = useRef(covered);
   useEffect(() => {
     pick.current = onPick;
+    open.current = covered;
   });
 
   useEffect(() => {
@@ -71,13 +88,17 @@ export function MapView({ pins, line, focus, onPick, gentle, fullscreen }: {
     }
     m.touchZoomRotate.disableRotation();
     m.addControl(new AttributionControl({ compact: true }), 'bottom-right');
-    m.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-    if (fullscreen?.current) m.addControl(new FullscreenControl({ container: fullscreen.current }), 'top-right');
+    // On a small map the credits start folded behind their (i) button, so they don't cover it.
+    if (box.current!.clientWidth < 640) m.once('load', () => box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
+    m.addControl(new NavigationControl({ showCompass: false }), buttons);
     m.on('click', (e) => pick.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
 
     // Until the pictures' own style has loaded, an error means they can't be shown.
     let loaded = false;
-    m.on('style.load', () => (loaded = true));
+    m.on('style.load', () => {
+      loaded = true;
+      setStyled((n) => n + 1);
+    });
     m.on('error', () => {
       if (loaded) return;
       loaded = true;
@@ -101,45 +122,55 @@ export function MapView({ pins, line, focus, onPick, gentle, fullscreen }: {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Show every pin the first time there are some.
-  const fitted = useRef<Map>(undefined);
+  // Show every pin the first time there are some, and whenever `fit` changes.
+  const fitted = useRef<{ map: Map; fit: number }>(undefined);
   useEffect(() => {
-    if (!map || !pins.length || fitted.current === map) return;
-    fitted.current = map;
+    if (!map || !pins.length || (fitted.current?.map === map && fitted.current.fit === fit)) return;
+    const first = fitted.current?.map !== map;
+    fitted.current = { map, fit };
     const all = pins.reduce((b, p) => b.extend([p.lng, p.lat]), new LngLatBounds());
-    map.fitBounds(all, { padding: 60, maxZoom: 13, animate: false });
-  }, [map, pins]);
+    const { clientWidth: w, clientHeight: h } = map.getContainer();
+    const c = open.current;
+    const padding = { left: 60 + c.left * w, right: 60 + c.right * w, top: 60 + c.top * h, bottom: 60 + c.bottom * h };
+    map.fitBounds(all, { padding, maxZoom: 13, animate: motion && !first });
+  }, [map, pins, fit, motion]);
 
   useEffect(() => {
-    if (map && focus) map.easeTo({ center: [focus.lng, focus.lat], zoom: Math.max(map.getZoom(), 11), animate: motion });
+    if (!map || !focus) return;
+    const { clientWidth: w, clientHeight: h } = map.getContainer();
+    const c = open.current;
+    map.easeTo({ center: [focus.lng, focus.lat], offset: [((c.left - c.right) * w) / 2, ((c.top - c.bottom) * h) / 2], zoom: Math.max(map.getZoom(), 11), animate: motion });
   }, [map, focus?.lat, focus?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [ax, ay, bx, by] = line ? [line[0].lng, line[0].lat, line[1].lng, line[1].lat] : [];
-  useEffect(() => {
-    if (!map) return;
-    const draw = () => {
-      const data = { type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: ax === undefined ? [] : [[ax, ay!], [bx!, by!]] } };
-      const source = map.getSource<GeoJSONSource>('trip');
-      if (source) return void source.setData(data);
-      map.addSource('trip', { type: 'geojson', data });
-      map.addLayer({ id: 'trip', type: 'line', source: 'trip', layout: { 'line-cap': 'round' }, paint: { 'line-color': token('--fg'), 'line-width': 2.5, 'line-opacity': 0.7, 'line-dasharray': [1, 2] } });
-    };
-    if (map.isStyleLoaded()) draw();
-    map.on('style.load', draw); // a new style (light / dark) starts without it
-    return () => void map.off('style.load', draw);
-  }, [map, ax, ay, bx, by]);
+  useLine(map, styled, 'trip', line, { 'line-color': 'var(--fg)', 'line-width': 2.5, 'line-opacity': 0.7, 'line-dasharray': [1, 2] });
+  useLine(map, styled, 'trail', trail, { 'line-color': 'var(--brand)', 'line-width': 4, 'line-opacity': 0.8 });
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
+    <div className="relative isolate h-full w-full overflow-hidden rounded-[inherit]">
       <div ref={box} className={`h-full w-full ${onPick ? '[&_canvas]:!cursor-crosshair' : ''}`} />
-      {map && pins.map((p) => <MapPin key={p.id} map={map} pin={p} motion={motion} />)}
+      {map && pins.map((p) => <MapPin key={p.id} map={map} pin={p} motion={motion && !still} />)}
       {problem && (
-        <div className="page-bg absolute left-3 top-3 max-w-[calc(100%-5rem)] rounded-ctl">
+        <div className="page-bg absolute m-3 max-w-md rounded-ctl" style={{ left: `${covered.left * 100}%`, top: `${covered.top * 100}%` }}>
           <Notice tone="warn">{problem === 'browser' ? "This browser can't show maps. Try another one." : "The map pictures can't load right now. The pins are still in the right places."}</Notice>
         </div>
       )}
     </div>
   );
+}
+
+/** A line on the map, redrawn after every new style. Colours written as var(--name) are read from the theme. */
+function useLine(map: Map | undefined, styled: number, id: string, places: Place[] | null | undefined, paint: LineLayerSpecification['paint'] & { 'line-color': string }) {
+  const points = JSON.stringify(places?.map((p) => [p.lng, p.lat]) ?? []);
+  const { 'line-color': colour, ...rest } = paint;
+  const look = JSON.stringify(rest);
+  useEffect(() => {
+    if (!map || !styled) return;
+    const data = { type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: JSON.parse(points as string) as [number, number][] } };
+    const source = map.getSource<GeoJSONSource>(id);
+    if (source) return void source.setData(data);
+    map.addSource(id, { type: 'geojson', data });
+    map.addLayer({ id, type: 'line', source: id, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { ...JSON.parse(look), 'line-color': token(String(colour).slice(4, -1)) } });
+  }, [map, styled, id, points, colour, look]);
 }
 
 /** One pin. When its place changes it glides there, unless animations are off. */
@@ -178,7 +209,7 @@ function MapPin({ map, pin, motion }: { map: Map; pin: Pin; motion: boolean }) {
 
   return createPortal(
     pin.onClick ? (
-      <button type="button" title={pin.label} aria-label={pin.label} className="block cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand" onClick={(e) => { e.stopPropagation(); pin.onClick!(); }}>{pin.node}</button>
+      <button type="button" title={pin.label} aria-label={pin.label} data-drop={pin.drop} className="block cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand" onClick={(e) => { e.stopPropagation(); pin.onClick!(); }}>{pin.node}</button>
     ) : (
       <span title={pin.label} role="img" aria-label={pin.label}>{pin.node}</span>
     ),

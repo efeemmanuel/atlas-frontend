@@ -1,0 +1,110 @@
+/** The vehicles in the command center: the list, and the card of the one that is picked. */
+'use client';
+import { ExternalLink, Phone, Truck, X } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { STATES, VEHICLE_ICON } from '@/components/map/icons';
+import { Badge, EmptyState, Notice, QuickFilters, SearchBox, Skeleton, TextLink } from '@/components/ui';
+import { ago, day } from '@/lib/format';
+import { useSession } from '@/lib/session';
+import { FleetItem, inTrouble, nameOf, span } from './data';
+
+/** What to know about it in one line: why it needs attention, or how far it still has to go. */
+function news(i: FleetItem) {
+  if (i.state === 'failed') return 'The delivery failed and the goods are still on it';
+  if (i.state === 'stopped' && i.stoppedSince) return `Standing still ${ago(i.stoppedSince).replace(' ago', '')}`;
+  if (i.state === 'silent') return i.position ? `Last heard ${ago(i.position.seenAt)}` : "The driver isn't sharing a position";
+  if (i.shipment?.minutesLeft != null) return `${i.shipment.kmLeft} km left, about ${span(i.shipment.minutesLeft)}${i.state === 'late' ? '. It is past its delivery date' : ''}`;
+  if (i.state === 'late') return 'Past its delivery date';
+  return null;
+}
+
+export function VehicleList({ items, loading, error, picked, onPick, dropping, over }: {
+  items: FleetItem[];
+  loading: boolean;
+  error: string;
+  picked: string | null;
+  onPick: (id: string) => void;
+  /** A shipment is being carried: free vehicles light up. */
+  dropping: boolean;
+  over: string | null;
+}) {
+  const [q, setQ] = useState('');
+  const [show, setShow] = useState('');
+  const groups: Record<string, (i: FleetItem) => boolean> = { '': () => true, trouble: inTrouble, road: (i) => ['failed', 'late', 'stopped', 'silent', 'on_road'].includes(i.state), free: (i) => i.state === 'free' };
+  const count = (k: string) => items.filter(groups[k]).length;
+  const found = items.filter((i) => groups[show](i) && (!q || `${nameOf(i)} ${i.driver?.fullName ?? ''} ${i.shipment?.number ?? ''} ${i.shipment?.destination.name ?? ''}`.toLowerCase().includes(q.toLowerCase())));
+
+  if (loading) return <div className="space-y-2 p-3">{[1, 2, 3].map((k) => <Skeleton key={k} className="h-14 w-full" />)}</div>;
+  if (!items.length) return error ? <div className="p-3"><Notice>{error}</Notice></div> : <EmptyState title="No vehicles yet">Vehicles you add show here and on the map.</EmptyState>;
+  return (
+    <div className="flex h-full flex-col">
+      {items.length > 8 && <div className="flex px-3 pb-2.5"><SearchBox value={q} onChange={setQ} placeholder="Vehicle, driver or shipment" /></div>}
+      <QuickFilters value={show} onChange={setShow} items={[
+        { value: '', label: 'All', count: count('') },
+        { value: 'trouble', label: 'Need attention', count: count('trouble'), tone: 'warn' },
+        { value: 'road', label: 'On the road', count: count('road') },
+        { value: 'free', label: 'Free', count: count('free') },
+      ]} />
+      {error && <div className="px-3 pb-2"><Notice tone="warn">{error}</Notice></div>}
+      <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto border-t border-line">
+        {!found.length && <li className="p-6 text-center text-sm text-muted">No vehicles match.</li>}
+        {found.map((i) => {
+          const I = VEHICLE_ICON[i.vehicle?.type ?? 'truck'] ?? Truck;
+          const { label, tone } = STATES[i.state];
+          const free = i.state === 'free';
+          const line = news(i);
+          return (
+            <li key={i.id} data-drop={free ? i.id : undefined} className={`transition ${dropping ? (free ? (over === i.id ? 'bg-brand-soft ring-2 ring-inset ring-brand' : 'bg-brand-soft/50') : 'opacity-40') : ''}`}>
+              <button type="button" aria-pressed={picked === i.id} onClick={() => onPick(i.id)} className={`flex w-full items-start gap-3 px-3.5 py-2.5 text-left outline-none transition hover:bg-surface-2 focus-visible:bg-surface-2 ${picked === i.id ? 'bg-surface-2' : ''}`}>
+                <I className={`mt-0.5 h-4 w-4 shrink-0 ${inTrouble(i) ? 'text-warn' : 'text-muted'}`} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-medium text-fg">{nameOf(i)}</span>
+                    <Badge tone={tone === 'brand' ? undefined : tone}>{label}</Badge>
+                  </span>
+                  {(i.driver || i.shipment) && <span className="mt-0.5 block truncate text-xs text-muted">{[i.driver?.fullName, i.shipment?.number, i.shipment?.destination.name].filter(Boolean).join(' · ')}</span>}
+                  {line && <span className={`mt-0.5 block truncate text-xs ${inTrouble(i) ? 'text-warn' : 'text-fg'}`}>{line}</span>}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** The picked vehicle, over the map. `big` is for a TV across the room. */
+export function VehicleCard({ item: i, onClose, big }: { item: FleetItem; onClose?: () => void; big?: boolean }) {
+  const s = useSession();
+  const x = i.shipment;
+  const line = news(i);
+  const I = VEHICLE_ICON[i.vehicle?.type ?? 'truck'] ?? Truck;
+  return (
+    <section aria-label={nameOf(i)} className={`panel solid rise w-full ${big ? 'max-w-2xl p-6' : 'max-w-sm p-4'}`}>
+      <header className="flex items-center gap-3">
+        <span className={`flex shrink-0 items-center justify-center rounded-ctl bg-brand text-brand-fg ${big ? 'h-14 w-14' : 'h-9 w-9'}`}><I className={big ? 'h-7 w-7' : 'h-5 w-5'} /></span>
+        <h2 className={`min-w-0 flex-1 truncate font-semibold tracking-tight text-fg ${big ? 'text-3xl' : 'text-base'}`}>{nameOf(i)}</h2>
+        <span className={big ? 'origin-right scale-150' : ''}><Badge tone={STATES[i.state].tone === 'brand' ? undefined : (STATES[i.state].tone as 'ok')}>{STATES[i.state].label}</Badge></span>
+        {onClose && <button type="button" onClick={onClose} aria-label="Close" className="rounded-ctl p-1 text-muted outline-none hover:bg-surface-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-brand"><X className="h-4 w-4" /></button>}
+      </header>
+      {line && <p className={`mt-3 ${big ? 'text-xl' : 'text-sm'} ${inTrouble(i) ? 'font-medium text-warn' : 'text-fg'}`}>{line}.</p>}
+      {x && (
+        <p className={`mt-1.5 text-muted ${big ? 'text-lg' : 'text-sm'}`}>
+          {[x.number, x.receiver, x.destination.name].filter(Boolean).join(' · ')}{x.dueBy ? `. Due ${day(x.dueBy)}` : ''}
+        </p>
+      )}
+      {!big && (
+        <>
+          <p className="mt-1.5 text-xs text-muted">{i.position ? `Seen here ${ago(i.position.seenAt)}` : 'Not on the map yet. It shows once a driver shares their position from the delivery link.'}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            {i.driver && <a href={`tel:${i.driver.phone}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline"><Phone className="h-3.5 w-3.5 text-muted" />{i.driver.fullName}</a>}
+            {x && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the shipment</TextLink>}
+            {i.vehicle && <Link href={`/vehicles/${i.vehicle.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Vehicle</Link>}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

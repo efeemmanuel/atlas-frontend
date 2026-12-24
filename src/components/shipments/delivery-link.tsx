@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { addressLine, words } from '@/lib/format';
 import { text, useSave } from '@/lib/records';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
+import { SharePosition } from './share-position';
 
 interface Opened {
   role: 'driver' | 'receiver';
@@ -62,6 +63,7 @@ export function DeliveryLink() {
           <Fact label="Expected">{period(x)}</Fact>
         </Facts>
       </Panel>
+      {role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} />}
       {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the load' }, { value: 'handover', label: 'Hand over' }]} />}
       {now === 'load' && <ConfirmLoad path={path} rows={rows} onDone={() => (canReceive ? setStep('handover') : setDone({ title: 'Load confirmed', text: 'Open this same link again when you reach the receiver.' }))} />}
       {now === 'handover' && <Receive path={path} rows={rows} proof={got.proof} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}

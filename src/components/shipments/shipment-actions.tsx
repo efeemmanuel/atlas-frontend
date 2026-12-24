@@ -11,7 +11,7 @@ import { text, useForm, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { driverCount } from './proof';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
-import { FullShipment, ShipmentReason } from './types';
+import { FullShipment, Shipment, ShipmentReason } from './types';
 
 export const LABELS = {
   assign: 'Assign',
@@ -93,7 +93,7 @@ export function ActionDialog({ action, rows, delayReasons, ...p }: Props & { act
 }
 
 /** Posts one step, says so, and closes. */
-function useStep({ shipment, onDone }: Props) {
+function useStep({ shipment, onDone }: { shipment: Shipment; onDone: () => void }) {
   const toast = useToast();
   const save = useSave();
   const post = (path: string, body: object, said: string) =>
@@ -124,7 +124,8 @@ function NoteDialog({ action, ...p }: Props & { action: keyof typeof NOTES }) {
   );
 }
 
-function AssignDialog(p: Props) {
+/** `to`: the vehicle already chosen, e.g. the one the shipment was dropped on. */
+export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => void; onDone: () => void; to?: Option }) {
   const s = useSession();
   const x = p.shipment;
   const { busy, error, post } = useStep(p);
@@ -132,9 +133,9 @@ function AssignDialog(p: Props) {
   const drivers = useRecords<Driver>('/drivers', [ownPossible ? x.driverId : null]);
   const vehicles = useRecords<Vehicle>('/vehicles', [ownPossible ? x.vehicleId : null]);
   const { f, set, bind } = useForm({
-    provision: (ownPossible ? (x.provision ?? 'internal') : 'external') as 'internal' | 'external',
+    provision: (ownPossible ? ((!to && x.provision) || 'internal') : 'external') as 'internal' | 'external',
     driver: undefined as Option | null | undefined, // undefined = whoever has it now
-    vehicle: undefined as Option | null | undefined,
+    vehicle: to as Option | null | undefined,
     providerName: x.providerName ?? '',
     providerContact: x.providerContact ?? '',
     providerReference: x.providerReference ?? '',
@@ -154,7 +155,7 @@ function AssignDialog(p: Props) {
       : post('assign', { provision: 'external', providerName: f.providerName, providerContact: text(f.providerContact), providerReference: text(f.providerReference) }, 'assigned');
 
   return (
-    <FormDialog title={`Who carries ${x.number}?`} submitLabel="Assign" onClose={p.onClose} onSubmit={save} busy={busy} error={error}>
+    <FormDialog title={to ? `Put ${x.number} on ${to.label}?` : `Who carries ${x.number}?`} submitLabel="Assign" onClose={p.onClose} onSubmit={save} busy={busy} error={error}>
       {ownPossible && <Segmented label="Carried by" value={f.provision} onChange={(provision) => set({ provision })} items={[{ value: 'internal', label: 'Our driver' }, { value: 'external', label: 'Transport company' }]} />}
       {f.provision === 'internal' && (
         <>

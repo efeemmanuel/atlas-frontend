@@ -1,129 +1,244 @@
 /**
- * Command center: the fleet on one map, refreshed every 30 seconds.
- * Positions come from shipment updates that carried a location (no GPS feed yet).
+ * Command center: the fleet on one map, with panels people arrange themselves. The theme decides how it starts:
+ * panels side by side, or floating over a map that fills the screen (src/components/command/layout.ts).
+ * Vehicles that need attention come first. A waiting shipment dropped on a free vehicle opens the assign form.
  */
 'use client';
-import { MapPin, Navigation, PauseCircle, RefreshCw, Truck } from 'lucide-react';
-import dynamic from 'next/dynamic';
-import Link from 'next/link';
+import { Bell, Clock, Hash, LayoutGrid, Map as MapIcon, Maximize, Minimize, PackageOpen, RotateCcw, Rewind, Truck, Tv as TvIcon, UserRound, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CcLocation, CcVehicle } from '@/components/fleet/command-map';
-import { Badge, Notice, PageHeader, Panel, QuickFilters, SearchBox, StatCard, StatStrip } from '@/components/ui';
-import { api } from '@/lib/api';
-import { ago, words } from '@/lib/format';
+import { AssignDialog } from '@/components/shipments/shipment-actions';
+import { Shipment } from '@/components/shipments/types';
+import { FleetItem, inTrouble, MapPlace, nameOf, troubleFirst, useLive, withQuery } from '@/components/command/data';
+import { PanelId, USUAL, useLayout } from '@/components/command/layout';
+import { Alerts, Drivers, Late, Numbers, useFigures, Waiting } from '@/components/command/panels';
+import { Held, usePickUp } from '@/components/command/pick-up';
+import { useReplay } from '@/components/command/replay';
+import { Tv } from '@/components/command/tv';
+import { VehicleCard, VehicleList } from '@/components/command/vehicles';
+import { GoalPin, PlacePin, VehiclePin } from '@/components/map/icons';
+import { MapView } from '@/components/map/lazy';
+import type { Pin, Place } from '@/components/map/map-view';
+import { Board, BoardPanel, Button, Checkbox, Confirm, Menu, MenuItem, Notice, PageHeader, Skeleton, Tabs, useToast } from '@/components/ui';
+import { add, covers, remove } from '@/lib/board';
 import { useSession } from '@/lib/session';
 
-const CommandMap = dynamic(() => import('@/components/fleet/command-map').then((m) => m.CommandMap), { ssr: false });
-const EVERY = 30_000;
+const NO_ITEMS: FleetItem[] = [];
+
+function useWide() {
+  const [wide, setWide] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 768px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
 
 export default function CommandCenterPage() {
   const s = useSession();
-  const [data, setData] = useState<{ vehicles: CcVehicle[]; locations: CcLocation[] }>();
-  const [error, setError] = useState('');
-  const [at, setAt] = useState<Date>();
-  const [q, setQ] = useState('');
-  const [chip, setChip] = useState('');
-  const [focus, setFocus] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    api<{ vehicles: CcVehicle[]; locations: CcLocation[] }>(`/vehicles/command-center${s.branchId ? `?branchId=${s.branchId}` : ''}`)
-      .then((d) => { setData(d); setError(''); setAt(new Date()); })
-      .catch((e) => setError(e.message));
-  }, [s.branchId]);
-
-  useEffect(() => {
-    load();
-    const t = setInterval(() => { if (!document.hidden) load(); }, EVERY);
-    return () => clearInterval(t);
-  }, [load]);
-
-  const all = useMemo(() => data?.vehicles ?? [], [data]);
-  const count = (k: string) => all.filter((v) => v.availability === k).length;
-  const located = all.filter((v) => v.position).length;
-  const shown = all.filter(
-    (v) =>
-      (!chip || (chip === 'no_position' ? !v.position : v.availability === chip)) &&
-      (!q || `${v.registration} ${v.code} ${v.name ?? ''} ${v.driverName ?? ''} ${v.shipment?.number ?? ''}`.toLowerCase().includes(q.toLowerCase())),
+  return (
+    <>
+      <PageHeader title="Command center" subtitle="Your vehicles and deliveries, live" />
+      {/* Each theme has its own layout, so changing the theme starts afresh. */}
+      <CommandCenter key={s.branding.theme} />
+    </>
   );
-  const pick = useCallback((id: string) => setFocus(id), []);
+}
+
+function CommandCenter() {
+  const s = useSession();
+  const toast = useToast();
+  const wide = useWide();
+  const [version, setVersion] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [focus, setFocus] = useState<Place | null>(null);
+  const [fit, setFit] = useState(0);
+  const [replaying, setReplaying] = useState(false);
+  const [tv, setTv] = useState(false);
+  const [full, setFull] = useState(false);
+  const [assign, setAssign] = useState<{ shipment: Shipment; to?: { id: string; label: string } } | null>(null);
+  const [asking, setAsking] = useState<'start' | 'clear' | null>(null);
+  const [tab, setTab] = useState<PanelId>('vehicles');
+
+  // ------------------------------------------------ what this person may see
+  const seesShipments = s.moduleOn('shipments') && s.can('shipments.view');
+  const mayAssign = seesShipments && s.can('shipments.assign');
+  const mayDrop = mayAssign && s.can('drivers.view');
+  const allowed: PanelId[] = ['map', 'vehicles', 'numbers', ...(seesShipments ? (['waiting', 'late'] as const) : []), ...(s.moduleOn('alerts') && s.can('alerts.view') ? (['alerts'] as const) : []), ...(s.can('drivers.view') ? (['drivers'] as const) : [])];
+  const layout = useLayout(s.branding.theme, allowed);
+  const floating = layout.kind === 'floating';
+  const choices = allowed.filter((id) => id !== 'map' || !floating);
+
+  const fleet = useLive<{ items: FleetItem[] }>(withQuery('/fleet-map', { branchId: s.branchId }), 15, version);
+  const places = useLive<{ data: MapPlace[] }>(s.moduleOn('locations') && s.can('locations.view') ? withQuery('/locations/map', { branchId: s.branchId }) : null, 300).data?.data;
+  const items = useMemo(() => (fleet.data ? troubleFirst(fleet.data.items) : NO_ITEMS), [fleet.data]);
+  const figures = useFigures(fleet.data?.items, version);
+  const trouble = items.filter(inTrouble);
+
+  // ------------------------------------------------ picking a vehicle, dropping a shipment on one
+  const pickItem = useCallback((id: string) => {
+    setPicked((was) => (was === id ? null : id));
+    const p = items.find((i) => i.id === id)?.position;
+    if (p) setFocus({ lat: p.latitude, lng: p.longitude });
+  }, [items]);
+  const carry = usePickUp<Shipment>((shipment, id) => {
+    const i = items.find((v) => v.id === id);
+    if (i) setAssign({ shipment, to: { id: i.vehicle!.id, label: nameOf(i) } });
+  });
+  const over = carry.held?.over ?? null;
+
+  // ------------------------------------------------ full screen
+  const enter = (forTv: boolean) => {
+    setFull(true);
+    setTv(forTv);
+    setReplaying(false);
+    // Some phones can't fill the screen; the page still fills the window.
+    document.documentElement.requestFullscreen?.().catch(() => null);
+  };
+  const leave = useCallback(() => {
+    setFull(false);
+    setTv(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => null);
+  }, []);
+  useEffect(() => {
+    if (!full) return;
+    const changed = () => !document.fullscreenElement && leave();
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && !document.fullscreenElement && !document.querySelector('[role="dialog"], [role="menu"]') && leave();
+    document.addEventListener('fullscreenchange', changed);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('fullscreenchange', changed);
+      document.removeEventListener('keydown', key);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => null);
+    };
+  }, [full, leave]);
+
+  // ------------------------------------------------ the map
+  const pickInReplay = useCallback((id: string) => setPicked((was) => (was === id ? null : id)), []);
+  const replay = useReplay(replaying, picked, pickInReplay);
+  const map = (at: { picked: string | null; focus: Place | null; fit: number }) => {
+    const chosen = items.find((i) => i.id === at.picked);
+    const goal = chosen?.shipment?.destination;
+    // Not before the vehicles are known: the map opens on the first pins it gets.
+    const pins: Pin[] = (fleet.loading ? [] : (places ?? [])).map((l) => ({ id: l.id, lat: l.latitude, lng: l.longitude, label: l.name, node: <PlacePin type={l.type} inactive={l.status !== 'active'} />, z: 1 }));
+    let line: Place[] | null = null;
+    if (replaying) pins.push(...replay.pins);
+    else {
+      for (const i of items) {
+        if (!i.position) continue;
+        const free = i.state === 'free';
+        const on = at.picked === i.id || over === i.id;
+        pins.push({
+          id: i.id, lat: i.position.latitude, lng: i.position.longitude, label: nameOf(i), z: on ? 5 : inTrouble(i) ? 4 : 3, onClick: () => pickItem(i.id), drop: free ? i.id : undefined,
+          node: <VehiclePin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
+        });
+      }
+      if (goal?.latitude != null && goal.longitude != null) {
+        const there = { lat: goal.latitude, lng: goal.longitude };
+        pins.push({ id: 'goal', ...there, label: goal.name ?? 'Going here', node: <GoalPin />, z: 2 });
+        if (chosen?.position) line = [{ lat: chosen.position.latitude, lng: chosen.position.longitude }, there];
+      }
+    }
+    return <MapView pins={pins} line={line} trail={replaying ? replay.trail : null} focus={at.focus} fit={at.fit} still={replaying} covered={floating && wide && !tv ? covers(layout.places) : undefined} buttons={floating && wide ? 'bottom-left' : 'top-right'} />;
+  };
+
+  if (!layout.ready) return <Skeleton className="h-[70vh] w-full" />;
+
+  if (tv) return <div className="page-bg fixed inset-0 z-[35] p-2"><Tv items={items} figures={figures} map={map} onExit={leave} /></div>;
+
+  const current = items.find((i) => i.id === picked);
+  const mapWithCard = (
+    <div className="relative h-full">
+      {/* Entering and leaving the replay shows the whole area again. */}
+      {map({ picked, focus, fit: replay.ready ? fit + 1000 : fit })}
+      {current && !replaying && <div className="absolute inset-x-3 bottom-3 z-[26] mx-auto w-fit max-w-[calc(100%-1.5rem)]"><VehicleCard key={current.id} item={current} onClose={() => setPicked(null)} /></div>}
+    </div>
+  );
+  const about: Record<PanelId, Omit<BoardPanel, 'id'>> = {
+    map: { title: 'Map', icon: <MapIcon />, body: mapWithCard },
+    vehicles: {
+      title: 'Vehicles', icon: <Truck />,
+      body: <VehicleList items={items} loading={fleet.loading} error={fleet.error} picked={picked} onPick={pickItem} dropping={!!carry.held} over={over} />,
+    },
+    numbers: { title: 'Right now', icon: <Hash />, body: <Numbers figures={figures} /> },
+    waiting: { title: 'Waiting for a vehicle', icon: <PackageOpen />, body: <Waiting version={version} pick={mayDrop ? carry.pick : () => () => {}} onAssign={mayAssign ? (shipment) => setAssign({ shipment }) : undefined} held={carry.held?.item.id} /> },
+    late: { title: 'Late deliveries', icon: <Clock />, body: <Late version={version} /> },
+    alerts: { title: 'Notifications', icon: <Bell />, body: <Alerts /> },
+    drivers: { title: 'Drivers', icon: <UserRound />, body: <Drivers /> },
+  };
+  const panels: BoardPanel[] = choices.map((id) => ({ id, ...about[id] }));
+  const showing = (id: PanelId) => layout.places.some((p) => p.id === id);
+
+  const save = async (work: () => Promise<void>, said: string) => {
+    setAsking(null);
+    try {
+      await work();
+      toast(said);
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    }
+  };
+
+  const toolbar = (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="flex items-center gap-2 text-sm text-muted">
+        <span aria-hidden className={`h-2 w-2 rounded-full ${replaying ? 'bg-info' : fleet.error ? 'bg-bad' : 'bg-ok'}`} />
+        {replaying ? 'Replay' : fleet.at ? `Live, updated ${new Intl.DateTimeFormat('en-GB', { timeStyle: 'medium', timeZone: s.branding.timezone }).format(fleet.at)}` : 'Loading'}
+      </span>
+      {trouble.length > 0 && !replaying && <Button size="sm" variant="secondary" icon={<span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warn" />} onClick={() => { const next = trouble[(trouble.findIndex((i) => i.id === picked) + 1) % trouble.length]; if (next.id !== picked) pickItem(next.id); }}>{trouble.length} {trouble.length === 1 ? 'needs' : 'need'} attention</Button>}
+      <div className="ml-auto flex items-center gap-1">
+        <Button size="sm" variant="ghost" onClick={() => setFit((n) => n + 1)}>Show all</Button>
+        {wide && (
+          <Menu trigger={() => <Button size="sm" variant="ghost" icon={<LayoutGrid className="h-4 w-4" />}>Panels</Button>}>
+            <div className="w-64" onClick={(e) => e.stopPropagation()}>
+              <div className="space-y-2.5 px-3 py-2">
+                {choices.map((id) => <Checkbox key={id} label={about[id].title} checked={showing(id)} onChange={() => layout.set(showing(id) ? remove(layout.places, layout.kind, id) : add(layout.places, layout.kind, USUAL[id]))} />)}
+              </div>
+              <div className="my-1 h-px bg-line" />
+              <MenuItem icon={<RotateCcw />} onClick={layout.reset}>Reset my layout</MenuItem>
+              {s.can('appearance.manage') && <MenuItem icon={<Users />} onClick={() => setAsking('start')}>Make this everyone&apos;s start</MenuItem>}
+              {s.can('appearance.manage') && layout.hasStart && <MenuItem icon={<RotateCcw />} onClick={() => setAsking('clear')}>Back to the Atlas start</MenuItem>}
+            </div>
+          </Menu>
+        )}
+        <Button size="sm" variant="ghost" aria-pressed={replaying} icon={<Rewind className="h-4 w-4" />} onClick={() => setReplaying(!replaying)}>Replay</Button>
+        {wide && <Button size="sm" variant="ghost" icon={<TvIcon className="h-4 w-4" />} onClick={() => enter(true)}>TV</Button>}
+        <Button size="sm" variant="ghost" aria-label={full ? 'Leave full screen' : 'Full screen'} title={full ? 'Leave full screen' : 'Full screen'} icon={full ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />} onClick={() => (full ? leave() : enter(false))} />
+      </div>
+    </div>
+  );
+
+  const dialogs = (
+    <>
+      {assign && <AssignDialog key={assign.shipment.id + (assign.to?.id ?? '')} shipment={assign.shipment} to={assign.to} onClose={() => setAssign(null)} onDone={() => { setAssign(null); setVersion((n) => n + 1); }} />}
+      <Confirm open={asking === 'start'} onClose={() => setAsking(null)} onConfirm={() => save(layout.makeStart, "Saved. This is everyone's start now.")} title="Make this everyone's start?" confirmLabel="Save for everyone">
+        Everyone in the business starts from this layout. People who arranged their own keep theirs until they reset it.
+      </Confirm>
+      <Confirm open={asking === 'clear'} onClose={() => setAsking(null)} onConfirm={() => save(layout.clearStart, 'Back to the layout Atlas comes with.')} title="Go back to the Atlas layout?" confirmLabel="Go back">
+        The start you saved for everyone is removed. People who arranged their own keep theirs.
+      </Confirm>
+      {carry.held && <Held x={carry.held.x} y={carry.held.y} ready={!!over}><PackageOpen className="h-4 w-4 text-muted" />{carry.held.item.number}</Held>}
+    </>
+  );
 
   return (
-    <div>
-      <PageHeader
-        title="Command center"
-        subtitle="Your fleet on the map"
-        actions={
-          <button type="button" onClick={load} className="flex items-center gap-2 rounded-ctl border border-line px-3 py-2 text-xs text-muted hover:text-fg">
-            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-ok" /></span>
-            {at ? `Updated ${at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : 'Loading'}
-            <RefreshCw className="h-3.5 w-3.5" />
-          </button>
-        }
-      />
-      <StatStrip>
-        <StatCard label="On a trip" value={data ? count('on_trip') : '—'} hint="Out on shipments now" icon={<Navigation />} />
-        <StatCard label="Available" value={data ? count('available') : '—'} hint="Ready for the next trip" icon={<Truck />} />
-        <StatCard label="Unavailable" value={data ? count('unavailable') : '—'} hint="Off the road" icon={<PauseCircle />} tone={count('unavailable') ? 'warn' : undefined} />
-        <StatCard label="On the map" value={data ? `${located}/${all.length}` : '—'} hint="Have a reported position" icon={<MapPin />} />
-      </StatStrip>
-      {error && <div className="mb-4"><Notice>{error}</Notice></div>}
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Panel pad={false}>
-          <div className="h-[calc(100vh-330px)] min-h-[420px]">
-            <CommandMap vehicles={all} locations={data?.locations ?? []} focus={focus} onPick={pick} />
-          </div>
-          <div className="flex flex-wrap gap-4 border-t border-line px-4 py-2.5 text-[11px] text-muted">
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#3b82f6]" />On a trip</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" />Available</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#94a3b8]" />Unavailable</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rotate-45 bg-[#3b82f6]" />Delivery address</span>
-            <span className="flex items-center gap-1.5"><span className="rounded bg-[#111827] px-1 text-[9px] font-semibold text-white">WH</span>Warehouse</span>
-            <span className="ml-auto">Positions come from drivers’ shipment updates. Live GPS comes later.</span>
-          </div>
-        </Panel>
-
-        <Panel pad={false} className="flex max-h-[calc(100vh-280px)] min-h-[420px] flex-col">
-          <div className="p-4 pb-3"><SearchBox value={q} onChange={setQ} placeholder="Registration, driver or shipment" /></div>
-          <QuickFilters
-            value={chip}
-            onChange={setChip}
-            items={[
-              { value: '', label: 'All', count: data ? all.length : null },
-              { value: 'on_trip', label: 'On a trip', count: data ? count('on_trip') : null, tone: 'info' },
-              { value: 'available', label: 'Available', count: data ? count('available') : null },
-              { value: 'unavailable', label: 'Unavailable', count: data ? count('unavailable') : null, tone: 'warn' },
-              { value: 'no_position', label: 'Not on map', count: data ? all.length - located : null },
-            ]}
-          />
-          <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto border-t border-line">
-            {data && shown.length === 0 && <li className="p-6 text-center text-sm text-muted">No vehicles match.</li>}
-            {shown.map((v) => (
-              <li key={v.id}>
-                <button
-                  type="button"
-                  disabled={!v.position}
-                  onClick={() => setFocus(v.id)}
-                  className={`w-full px-4 py-3 text-left transition enabled:hover:bg-surface-2 ${focus === v.id ? 'bg-surface-2' : ''}`}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-fg">{v.registration}</span>
-                    <Badge status={v.availability}>{words(v.availability)}</Badge>
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-muted">{[v.name, v.driverName].filter(Boolean).join(' · ') || v.code}</span>
-                  {v.shipment && (
-                    <span className="mt-1 block truncate text-xs text-fg">
-                      <Link href={`/shipments/${v.shipment.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">{v.shipment.number}</Link>
-                      {' · '}{words(v.shipment.status)}{v.shipment.receiverName ? ` · ${v.shipment.receiverName}` : ''}
-                    </span>
-                  )}
-                  <span className="mt-1 block text-[11px] text-muted">{v.position ? `Last seen ${ago(v.position.at)}` : 'No position reported yet'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      </div>
+    <div className={`flex flex-col gap-3 ${full ? 'page-bg fixed inset-0 z-[35] p-3' : wide ? 'h-[calc(100dvh-var(--bar)-112px)] min-h-[560px]' : ''} ${full && !wide ? 'overflow-y-auto' : ''}`}>
+      {toolbar}
+      {replaying && replay.bar(() => setReplaying(false))}
+      {fleet.error && !fleet.data && <Notice>{fleet.error}</Notice>}
+      {wide ? (
+        <div className={`min-h-0 flex-1 ${floating ? 'overflow-hidden rounded-panel border border-line' : 'p-0'}`}>
+          <Board kind={layout.kind} panels={panels} places={layout.places} onChange={layout.set} back={floating ? mapWithCard : undefined} />
+        </div>
+      ) : (
+        <>
+          <div className="h-[46dvh] shrink-0 overflow-hidden rounded-panel border border-line">{mapWithCard}</div>
+          <Tabs value={tab} onChange={setTab} items={choices.filter((id) => id !== 'map').map((id) => ({ value: id, label: about[id].title }))} />
+          <div className="panel overflow-hidden pt-3">{about[tab].body}</div>
+        </>
+      )}
+      {dialogs}
     </div>
   );
 }
