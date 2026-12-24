@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Badge, Button, Confirm, Dialog, Fact, Facts, Notice, Panel, RecordPage, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { day, num, words } from '@/lib/format';
+import { day, exactMoney, num, words } from '@/lib/format';
 import { text, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { toProduct, useCanWriteReceipts } from './pickers';
@@ -94,7 +94,7 @@ export function ReceiptDetail({ id }: { id: string }) {
                       {products[l.productId]?.name ?? `Line ${l.lineNumber}`}
                       {l.batchNumber && <span className="block text-xs text-muted">Batch {l.batchNumber}{l.expiresAt && ` · expires ${day(l.expiresAt)}`}</span>}
                     </span>
-                    <span className="shrink-0 tabular-nums text-fg">{num(l.quantity)} {products[l.productId]?.unitCode}</span>
+                    <span className="shrink-0 tabular-nums text-fg">{num(l.quantity)} {products[l.productId]?.unitCode}{l.unitCost !== null && <span className="block text-right text-xs text-muted">at {exactMoney(l.unitCost, s.branding.currency)}</span>}</span>
                   </li>
                 ))}
               </ul>

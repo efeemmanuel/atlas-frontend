@@ -2,7 +2,7 @@
 import { Badge } from '@/components/ui';
 import { exactMoney } from '@/lib/format';
 
-export interface BillLine { text: string; amount: number }
+export interface BillLine { text: string; amount: number; quantity?: number; unitPrice?: number }
 export interface PaidNotice { at: string; amount: number; paidOn: string; reference: string; note: string }
 export interface InvoiceRow {
   id: string; number: string; tenantId: string; tenant: string; billTo: string; status: 'open' | 'paid' | 'void'; overdue: boolean; currency: string; total: number; paid: number;

@@ -1,6 +1,6 @@
 /** Ctrl+K: jump to a screen, or find a record by its number, name, code or phone. Only what this user may open. */
 'use client';
-import { ArrowLeftRight, Building2, Factory, Handshake, LucideIcon, Package, PackageCheck, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, Building2, Factory, Handshake, LucideIcon, Package, PackageCheck, ReceiptText, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
@@ -13,6 +13,7 @@ interface Hit { type: string; id: string; title: string; note: string | null }
 /** How each kind of record the API finds is named, and where it opens. */
 const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string) => string }> = {
   order: { label: 'Order', icon: ShoppingCart, href: (id) => `/orders/${id}` },
+  invoice: { label: 'Invoice', icon: ReceiptText, href: (id) => `/invoices/${id}` },
   shipment: { label: 'Shipment', icon: Truck, href: (id) => `/shipments/${id}` },
   transfer: { label: 'Transfer', icon: ArrowLeftRight, href: (id) => `/transfers/${id}` },
   customer: { label: 'Customer', icon: Handshake, href: (id) => `/customers/${id}` },

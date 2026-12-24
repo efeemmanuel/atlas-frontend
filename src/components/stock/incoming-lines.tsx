@@ -5,7 +5,8 @@ import { Button, Input, SearchSelect } from '@/components/ui';
 import { ReadHint } from '@/components/captures/parts';
 import type { Reading } from '@/components/captures/types';
 import { api } from '@/lib/api';
-import { text } from '@/lib/records';
+import { number, text } from '@/lib/records';
+import { useSession } from '@/lib/session';
 import { activeProductsUrl, ProductOption, toProduct } from './pickers';
 
 export interface IncomingLine {
@@ -15,6 +16,8 @@ export interface IncomingLine {
   batchNumber: string;
   manufacturedAt: string;
   expiresAt: string;
+  /** What one unit cost; only for who may see costs. */
+  unitCost?: string;
   /** What was read from the supplier's paper, when the receipt starts from one. */
   read?: Reading;
 }
@@ -25,6 +28,7 @@ export const incomingBody = (lines: IncomingLine[]) =>
   lines.map((l) => ({
     productId: l.product?.id,
     quantity: Number(l.quantity),
+    ...(l.unitCost !== undefined && { unitCost: number(l.unitCost) }),
     ...(l.product?.isBatchTracked && { batchNumber: l.batchNumber, manufacturedAt: text(l.manufacturedAt), expiresAt: text(l.expiresAt) }),
   }));
 
@@ -45,6 +49,7 @@ export function IncomingFields({ line: l, onChange }: { line: IncomingLine; onCh
 }
 
 export function IncomingLines({ lines, onChange }: { lines: IncomingLine[]; onChange: (lines: IncomingLine[]) => void }) {
+  const s = useSession();
   const change = (key: number, c: Partial<IncomingLine>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...c } : l)));
   return (
     <section className="space-y-3 border-t border-line pt-4">
@@ -60,6 +65,7 @@ export function IncomingLines({ lines, onChange }: { lines: IncomingLine[]; onCh
           {/* The full product says whether it needs a batch. If it can't be fetched, the search box above still works. */}
           <ReadHint reading={l.read} chosen={!!l.product} onPick={(id) => api(`/products/${id}`).then((p) => change(l.key, { product: toProduct(p) }), () => undefined)} />
           <IncomingFields line={l} onChange={(c) => change(l.key, c)} />
+          {s.can('private.costs') && <Input label={`Cost of one${l.product ? ` ${l.product.unitCode}` : ''} (${s.branding.currency})`} type="number" min={0} step="0.0001" inputMode="decimal" help="Used to work out profit. Leave it empty when you don't know." value={l.unitCost ?? ''} onChange={(e) => change(l.key, { unitCost: e.target.value })} />}
         </div>
       ))}
       <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => onChange([...lines, blankLine(Math.max(...lines.map((l) => l.key)) + 1)])}>Add product</Button>

@@ -4,7 +4,7 @@ import { BellOff, CalendarClock, Layers, Package, Plus, Tags } from 'lucide-reac
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { StatusAction } from '@/components/status-action';
-import { useCanSetPrices } from '@/components/products/prices';
+import { useCanSetCosts, useCanSetPrices } from '@/components/products/prices';
 import { inTreeOrder, TreeCategory } from '@/components/products/categories';
 import { Model } from '@/components/three/lazy';
 import { ImportButton } from '@/components/imports/import-button';
@@ -31,14 +31,16 @@ interface Product {
   volumeM3: number | null;
   /** Null: not set, or not theirs to see. */
   price: number | null;
+  /** Null: not known, or hidden. */
+  costPrice: number | null;
   kind: 'goods' | 'material';
   status: 'active' | 'inactive';
 }
 interface Unit { code: string; name: string }
 
-type Summary = { total: number; active: number; inactive: number; batch: number; expiry: number; no_reorder: number; no_price: number };
+type Summary = { total: number; active: number; inactive: number; batch: number; expiry: number; no_reorder: number; no_price: number; no_cost: number };
 const KINDS = [{ value: '', label: 'Any' }, { value: 'goods', label: 'Goods' }, { value: 'material', label: 'Raw materials' }];
-const TRAITS = [{ value: '', label: 'Any' }, { value: 'batch', label: 'Batch-tracked' }, { value: 'expiry', label: 'Has expiry dates' }, { value: 'no_reorder', label: 'No reorder level' }, { value: 'no_price', label: 'No price' }];
+const TRAITS = [{ value: '', label: 'Any' }, { value: 'batch', label: 'Batch-tracked' }, { value: 'expiry', label: 'Has expiry dates' }, { value: 'no_reorder', label: 'No reorder level' }, { value: 'no_price', label: 'No price' }, { value: 'no_cost', label: 'No cost price' }];
 
 export default function ProductsPage() {
   const s = useSession();
@@ -68,6 +70,7 @@ export default function ProductsPage() {
   const canAdd = s.can('products.create');
   const seesPrices = s.can('private.prices');
   const setsPrices = useCanSetPrices();
+  const setsCosts = useCanSetCosts();
   const done = () => {
     setOpen(null);
     list.reload();
@@ -82,7 +85,7 @@ export default function ProductsPage() {
 
   return (
     <div>
-      <PageHeader title="Products" subtitle="Everything your business stocks and sells" actions={<><ImportButton kind="products" /><ExportButton list="products" filters={filters} count={list.total} />{setsPrices && <Button variant="secondary" icon={<Tags className="h-4 w-4" />} onClick={() => router.push('/products/prices')}>Prices</Button>}{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add product</Button>}</>} />
+      <PageHeader title="Products" subtitle="Everything your business stocks and sells" actions={<><ImportButton kind="products" /><ExportButton list="products" filters={filters} count={list.total} />{(setsPrices || setsCosts) && <Button variant="secondary" icon={<Tags className="h-4 w-4" />} onClick={() => router.push('/products/prices')}>Prices</Button>}{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setOpen('new')}>Add product</Button>}</>} />
       <StatStrip>
         <StatCard label="Active products" value={summary?.active ?? '—'} hint={summary ? `${summary.total} in total` : undefined} icon={<Package />} />
         <StatCard label="Batch-tracked" value={summary?.batch ?? '—'} hint="Stock kept by batch" icon={<Layers />} />
@@ -147,7 +150,7 @@ export default function ProductsPage() {
             </FilterSection>
             <FilterSection title="Tracking" hint="How stock of the product is kept.">
               <ChoiceChips label="Kind" value={d.kind} onChange={(kind) => set({ kind })} items={KINDS} />
-              <ChoiceChips label="Tracking" value={d.trait} onChange={(trait) => set({ trait })} items={seesPrices ? TRAITS : TRAITS.filter((t) => t.value !== 'no_price')} />
+              <ChoiceChips label="Tracking" value={d.trait} onChange={(trait) => set({ trait })} items={TRAITS.filter((t) => (t.value !== 'no_price' || seesPrices) && (t.value !== 'no_cost' || s.can('private.costs')))} />
             </FilterSection>
           </>
         )}
@@ -176,10 +179,12 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
     weightKg: p?.weightKg?.toString() ?? '',
     volumeM3: p?.volumeM3?.toString() ?? '',
     price: p?.price?.toString() ?? '',
+    cost: p?.costPrice?.toString() ?? '',
     kind: p?.kind ?? 'goods',
   });
   // A price has its own permission, and is saved on its own.
   const setsPrices = useCanSetPrices();
+  const setsCosts = useCanSetCosts();
 
   const save = () =>
     run(async () => {
@@ -200,6 +205,8 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
       const saved = readOnly && p ? p : await api<Product>(p ? `/products/${p.id}` : '/products', { method: p ? 'PATCH' : 'POST', body });
       const price = number(f.price) ?? null;
       if (setsPrices && price !== (p?.price ?? null)) await api('/products/prices', { method: 'PUT', body: { prices: [{ id: saved.id, price }] } });
+      const cost = number(f.cost);
+      if (setsCosts && cost !== (p?.costPrice ?? null)) await api('/products/costs', { method: 'PUT', body: { costs: [{ id: saved.id, cost }] } });
       toast(p ? `${f.name} saved.` : `${f.name} added.`);
       onDone();
     });
@@ -227,6 +234,7 @@ function ProductForm({ product: p, categories, units, onClose, onDone }: { produ
       </div>
       <Select label="What it is" help="Raw materials include packaging and labels" {...bind('kind')}><option value="goods">Goods for sale</option><option value="material">Raw material</option></Select>
       {f.kind === 'material' ? null : setsPrices ? <Input label={`Price (${s.branding.currency})`} type="number" min={0} step="0.01" help="What one unit sells for" {...bind('price')} /> : s.can('private.prices') && p?.price != null && <p className="text-sm text-muted">Sells for <span className="font-medium tabular-nums text-fg">{exactMoney(p.price, s.branding.currency)}</span></p>}
+      {setsCosts ? <Input label={`Cost price (${s.branding.currency})`} type="number" min={0} step="0.0001" help="What one unit costs you. Receiving goods at a known cost keeps this up to date." {...bind('cost')} /> : p?.costPrice != null && <p className="text-sm text-muted">Costs you <span className="font-medium tabular-nums text-fg">{exactMoney(p.costPrice, s.branding.currency)}</span></p>}
       <Textarea label="Description" maxLength={1000} {...bind('description')} />
       <Switch label="Track batches" help="Record a batch number each time stock comes in." disabled={readOnly} checked={f.isBatchTracked} onChange={(on) => set({ isBatchTracked: on, ...(!on && { hasExpiry: false }) })} />
       <Switch label="Has expiry dates" help={f.isBatchTracked ? 'The oldest expiry ships first.' : 'Turn on batch tracking first.'} disabled={readOnly || !f.isBatchTracked} checked={f.hasExpiry} onChange={(on) => set({ hasExpiry: on })} />

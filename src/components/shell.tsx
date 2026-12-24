@@ -55,7 +55,9 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('keydown', k);
   }, []);
 
-  const active = (href: string) => path === href || path.startsWith(`${href}/`);
+  // The closest one only: /invoices/payments is Payments, not Invoices too.
+  const at = [...(home ? [home] : []), ...sections.flatMap((x) => x.items)].filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const active = (href: string) => href === at;
   const branchList = s.branches.length > 1;
 
   return (

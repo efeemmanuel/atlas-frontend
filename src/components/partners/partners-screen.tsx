@@ -4,6 +4,7 @@
  * Their branch is only a "home" branch for filtering; every branch can use them.
  */
 'use client';
+import { CustomerMoney } from '@/components/invoices/panels';
 import { ExportButton } from '@/components/exports/export-button';
 import { toBranch } from '@/components/fleet/branch-field';
 import { Layers, Pencil, Plus, Trash2, UserCheck, Users, UserX } from 'lucide-react';
@@ -196,6 +197,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
     >
       {c && (
         <>
+          {c.isCustomer && <CustomerMoney id={c.id} name={c.name} />}
           {c.isCustomer && <PhoneChanges key={c.phone} partnerId={c.id} name={c.name} />}
           <Panel title="Contact">
             {c.contactPerson || c.phone || c.email || c.taxId || c.notes || c.branchId ? (
