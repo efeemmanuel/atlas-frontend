@@ -12,12 +12,12 @@ const WHEN: Record<keyof typeof MOMENTS, string> = { on_the_way: 'It leaves, wit
 export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: boolean }) {
   const toast = useToast();
   const { busy, error, run } = useSave();
-  const start = { proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? 'email') as string, customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(MOMENTS) };
+  const start = { proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours), lostSignalHours: String(org.settings.lostSignalHours ?? 2), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? 'email') as string, customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(MOMENTS) };
   const [saved, setSaved] = useState(start);
   const [f, setF] = useState(start);
   const save = () =>
     run(async () => {
-      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...f, deliveryLinkHours: Number(f.deliveryLinkHours) } } });
+      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...f, deliveryLinkHours: Number(f.deliveryLinkHours), lostSignalHours: Number(f.lostSignalHours) } } });
       setSaved(f);
       toast('Delivery settings saved.');
     });
@@ -33,7 +33,8 @@ export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: 
               <option value="signature">Name and signature</option>
               <option value="both">Code and signature</option>
             </Select>
-            <Input label="Delivery links work for (hours)" type="number" required min={1} max={720} value={f.deliveryLinkHours} onChange={(e) => setF({ ...f, deliveryLinkHours: e.target.value })} help="Applies to new links" />
+            <Input label="Delivery links work for (hours)" type="number" required min={1} max={720} value={f.deliveryLinkHours} onChange={(e) => setF({ ...f, deliveryLinkHours: e.target.value })} help="Applies to new links. A driver who shares their position on the road keeps theirs open." />
+            <Input label="Warn when nothing is heard for (hours)" type="number" required min={0} max={72} value={f.lostSignalHours} onChange={(e) => setF({ ...f, lostSignalHours: e.target.value })} help="For loads on the road that you track. 0 turns it off." />
           </div>
           <div className="space-y-5 border-t border-line pt-5">
             <Switch checked={f.customerUpdates} onChange={(v) => setF({ ...f, customerUpdates: v })} label="Tell customers about their deliveries" help="Atlas sends each message by itself, once, with a link where they can follow it live." />

@@ -1,0 +1,48 @@
+/** For somebody who goes along with a load: which ones, whom to call, and one switch that shares where they are. */
+'use client';
+import { useGet } from '@/components/platform/types';
+import { Badge, EmptyState, Fact, Facts, Notice, PageHeader, Panel, Skeleton, TextLink } from '@/components/ui';
+import { day, words } from '@/lib/format';
+import { useSession } from '@/lib/session';
+import { SharePosition } from './share-position';
+
+interface Load { id: string; number: string; status: string; dueBy: string | null; receiver: string | null; provider: string | null; plate: string | null; driver: string | null; driverPhone: string | null; destination: string | null; seenAt: string | null }
+const LEFT = ['dispatched', 'in_transit', 'delivery_failed'];
+
+export function FollowingPage() {
+  const s = useSession();
+  const { data, error } = useGet<{ data: Load[] }>('/following');
+  const loads = data?.data;
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <PageHeader title="Loads you go along with" subtitle="Share where you are, so the office sees the goods" />
+      {error && <Notice>{error}</Notice>}
+      {!loads && !error && <Panel><Skeleton className="h-40 w-full" /></Panel>}
+      {loads && !loads.length && <Panel><EmptyState title="Nothing right now">When the office asks you to go along with a load, it shows here.</EmptyState></Panel>}
+      {!!loads?.length && (loads.some((l) => LEFT.includes(l.status))
+        ? <SharePosition path="/following" who="The office sees" />
+        : <Notice tone="info">Nothing has left yet. You can share your place from here once the goods are on the road.</Notice>)}
+      {loads?.map((l) => (
+        <Panel key={l.id} title={l.number} action={<Badge status={l.status}>{words(l.status)}</Badge>}>
+          <Facts>
+            {l.destination && <Fact label="Going to">{l.destination}</Fact>}
+            {l.receiver && <Fact label="Receiver">{l.receiver}</Fact>}
+            {l.dueBy && <Fact label="Expected by">{day(l.dueBy)}</Fact>}
+            {l.driver && <Fact label="Driver">{l.driver}{l.driverPhone && <> · <TextLink href={`tel:${l.driverPhone}`}>{l.driverPhone}</TextLink></>}</Fact>}
+            {(l.plate || l.provider) && <Fact label="Truck">{[l.plate, l.provider !== l.driver && l.provider].filter(Boolean).join(' · ')}</Fact>}
+          </Facts>
+          {s.can('shipments.view') && <p className="mt-3 text-sm"><TextLink href={`/shipments/${l.id}`}>Open the shipment</TextLink></p>}
+        </Panel>
+      ))}
+    </div>
+  );
+}
+
+/** On the dashboard, only for whoever goes along with something now. */
+export function FollowingBar() {
+  const s = useSession();
+  const { data } = useGet<{ data: Load[] }>(s.moduleOn('shipments') && !s.platform ? '/following' : null);
+  const n = data?.data.length;
+  if (!n) return null;
+  return <Notice tone="info" title={n === 1 ? `You go along with ${data.data[0].number}` : `You go along with ${n} loads`}><TextLink href="/following">Share where you are</TextLink></Notice>;
+}

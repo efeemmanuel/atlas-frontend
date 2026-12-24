@@ -1,7 +1,7 @@
 /** How vehicles, warehouses and delivery points look on a map. */
 'use client';
 import type { ReactNode } from 'react';
-import { Bus, Car, CircleX, Clock, CirclePause, Factory, Flag, Fuel, Handshake, LucideIcon, Motorbike, Store, Truck, Van, Warehouse, WifiOff } from 'lucide-react';
+import { Bus, Car, CircleX, Clock, CirclePause, Factory, Flag, Fuel, Handshake, LucideIcon, Motorbike, Store, Truck, UserRound, Van, Warehouse, WifiOff } from 'lucide-react';
 
 export const VEHICLE_ICON: Record<string, LucideIcon> = { truck: Truck, van: Van, bus: Bus, tanker: Fuel, motorbike: Motorbike, car: Car, other: Truck };
 
@@ -72,4 +72,6 @@ export function PlacePin({ type, inactive, selected }: { type: PlaceType; inacti
 }
 
 /** Where a delivery is going. */
+/** Whoever goes along with a load. */
+export const PersonPin = () => <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-brand bg-bg text-fg shadow"><UserRound className="h-3.5 w-3.5" /></span>;
 export const GoalPin = () => <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-fg bg-bg text-fg shadow"><Flag className="h-3.5 w-3.5" /></span>;

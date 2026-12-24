@@ -29,6 +29,13 @@ export interface Shipment {
   providerName: string | null;
   providerContact: string | null;
   providerReference: string | null;
+  /** A rented truck, and who drives it. */
+  truckPlate: string | null;
+  truckType: string | null;
+  truckDriver: string | null;
+  truckDriverPhone: string | null;
+  /** The user who goes along with the load. */
+  followedBy: string | null;
   plannedDispatchAt: string | null;
   expectedDeliveryFrom: string | null;
   expectedDeliveryTo: string | null;

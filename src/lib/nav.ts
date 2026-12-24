@@ -125,6 +125,7 @@ const PAGES: NavItem[] = [
   { label: 'Stock levels', href: '/stock-adjustments/opening', icon: Boxes, module: 'inventory', permission: 'inventory.opening' },
   { label: 'Damage & losses', href: '/losses/new', icon: PackageX, module: 'stock_records', permission: 'inventory.adjust' },
   { label: 'Recipes', href: '/recipes/new', icon: FlaskConical, module: 'production', permission: 'recipes.manage' },
+  { label: 'Shipments', href: '/following', icon: Truck, module: 'shipments' },
   { label: 'Routes', href: '/routes/suggest', icon: Route, module: 'shipments', permission: 'shipments.assign' },
   { label: 'Routes', href: '/routes/new', icon: Route, module: 'shipments', permission: 'shipments.assign' },
   { label: 'Invoices', href: '/invoices/new', icon: ReceiptText, module: 'invoices', permission: 'invoices.manage' },

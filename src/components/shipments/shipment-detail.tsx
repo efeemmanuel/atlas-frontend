@@ -9,7 +9,7 @@ import { StartHandover } from '@/components/handovers/start-handover';
 import { period } from '@/components/orders/types';
 import { Badge, Button, Fact, Facts, Menu, MenuItem, Notice, Panel, RecordPage, Steps, TextLink, Timeline } from '@/components/ui';
 import { api } from '@/lib/api';
-import { addressLine, num, when, words } from '@/lib/format';
+import { addressLine, isHidden, num, when, words } from '@/lib/format';
 import { useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { CustomerUpdates } from './customer-updates';
@@ -18,6 +18,7 @@ import { Proof } from './proof';
 import { Action, actionsFor, ActionDialog, LABELS } from './shipment-actions';
 import { ShipmentForm } from './shipment-form';
 import { FullShipment, ShipmentLine, ShipmentReason } from './types';
+import { WhereItIs } from './where-it-is';
 
 type Named = { id: string; name: string; unitCode?: string };
 
@@ -28,6 +29,7 @@ export function ShipmentDetail({ id }: { id: string }) {
   const [loadError, setLoadError] = useState('');
   const [reasons, setReasons] = useState<ShipmentReason[]>([]);
   const [action, setAction] = useState<Action | null>(null);
+  const [version, setVersion] = useState(0);
   const load = useCallback(() => api(`/shipments/${id}`).then(setShipment, (e) => setLoadError(e.message)), [id]);
   useEffect(() => {
     load();
@@ -103,7 +105,11 @@ export function ShipmentDetail({ id }: { id: string }) {
                 <Fact label="Going to">{x.destinationAddress ? addressLine(x.destinationAddress) : ((x.destinationLocationId && locations[x.destinationLocationId]?.name) || '—')}</Fact>
                 <Fact label="Receiver">{[x.receiverName, x.receiverPhone, x.receiverEmail].filter(Boolean).join(' · ') || '—'}</Fact>
                 {x.provision === 'external' ? (
-                  <Fact label="Transport company">{[x.providerName, x.providerContact, x.providerReference].filter(Boolean).join(' · ')}</Fact>
+                  <>
+                    {x.truckDriver && <Fact label="Rented truck driver">{x.truckDriver}{x.truckDriverPhone && <> · {isHidden(x.truckDriverPhone) ? x.truckDriverPhone : <TextLink href={`tel:${x.truckDriverPhone}`}>{x.truckDriverPhone}</TextLink>}</>}</Fact>}
+                    {(x.truckPlate || x.truckType) && <Fact label="Rented truck">{[x.truckPlate, x.truckType && words(x.truckType)].filter(Boolean).join(' · ')}</Fact>}
+                    {(x.providerName !== x.truckDriver || x.providerContact || x.providerReference) && <Fact label="Company or owner">{[x.providerName, x.providerContact, x.providerReference].filter(Boolean).join(' · ')}</Fact>}
+                  </>
                 ) : (
                   <>
                     <Fact label="Driver">{driver ? <><TextLink href={`/drivers/${driver.id}`}>{driver.fullName}</TextLink> · <TextLink href={`tel:${driver.phone}`}>{driver.phone}</TextLink></> : x.driverId ? 'Assigned' : 'Not assigned'}</Fact>
@@ -115,6 +121,7 @@ export function ShipmentDetail({ id }: { id: string }) {
                 {x.note && <Fact label="Note">{x.note}</Fact>}
               </Facts>
             </Panel>
+            {['assigned', 'ready', 'dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <WhereItIs key={`where-${x.status}`} shipment={x} driver={driver ? { name: driver.fullName, phone: driver.phone } : { name: x.truckDriver, phone: x.truckDriverPhone }} onLink={can.links ? () => setAction('driverLink') : undefined} version={version} />}
             <Panel title={direct ? 'Items' : 'Products'}>
               <ul className="divide-y divide-line text-sm">
                 {x.lines.map((l) => (
@@ -137,7 +144,7 @@ export function ShipmentDetail({ id }: { id: string }) {
         )}
       </RecordPage>
       {x && action === 'dispatch' && counts && <StartHandover stage="shipment_loading" source={{ shipmentId: x.id }} title={`Count the load for ${x.number}`} rows={rows.map((r) => ({ key: r.id, label: r.label, unit: r.unit }))} onClose={() => setAction(null)} />}
-      {x && action && !(action === 'dispatch' && counts) && <ActionDialog action={action} shipment={x} rows={rows} delayReasons={reasons} onClose={() => setAction(null)} onDone={() => { setAction(null); load(); }} />}
+      {x && action && !(action === 'dispatch' && counts) && <ActionDialog action={action} shipment={x} rows={rows} delayReasons={reasons} onClose={() => { setAction(null); setVersion(version + 1); }} onDone={() => { setAction(null); setVersion(version + 1); load(); }} />}
     </>
   );
 }

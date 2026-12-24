@@ -67,6 +67,11 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
     set({ order: next });
   };
   const save = () => run(async () => {
+    // Without all of these there is nothing to send, and the API could only complain about the first field it misses.
+    if (!startId) throw new Error('Choose the warehouse this route starts at.');
+    if (!ids.length) throw new Error('Choose at least one shipment for this route.');
+    if (f.day < today) throw new Error('Choose today or a later day.');
+    if (!ask) throw new Error('Enter the time it leaves.');
     const { id } = await api<{ id: string }>(route ? `/routes/${route.id}` : '/routes', { method: route ? 'PUT' : 'POST', body: { ...ask, driverId: f.driver?.id, vehicleId: f.vehicle?.id, ...(f.note.trim() && { note: f.note }) } });
     toast(route ? 'Route changed.' : 'Route planned.');
     onSaved(id);

@@ -55,7 +55,7 @@ export default function ShipmentsPage() {
 
   const tags = [
     ...(v.statuses && !v.chip ? [{ key: 'st', label: `Status: ${v.statuses.split(',').map(words).join(', ')}`, onRemove: () => F.set({ statuses: '' }) }] : []),
-    ...(v.carrier ? [{ key: 'carrier', label: v.carrier === 'internal' ? 'Own fleet' : 'Transport provider', onRemove: () => F.set({ carrier: '' }) }] : []),
+    ...(v.carrier ? [{ key: 'carrier', label: v.carrier === 'internal' ? 'Own fleet' : 'Rented truck or company', onRemove: () => F.set({ carrier: '' }) }] : []),
     ...(v.driverId ? [{ key: 'driver', label: `Driver: ${drivers[v.driverId]?.fullName ?? '…'}`, onRemove: () => F.set({ driverId: '' }) }] : []),
     ...(v.vehicleId ? [{ key: 'vehicle', label: `Vehicle: ${vehicles[v.vehicleId]?.registrationNumber ?? '…'}`, onRemove: () => F.set({ vehicleId: '' }) }] : []),
     ...(when ? [{ key: 'when', label: `Created: ${presetLabel(when, v.from, v.to)}`, onRemove: () => F.set({ when: '', from: '', to: '' }) }] : []),
@@ -104,7 +104,7 @@ export default function ShipmentsPage() {
             { key: 'number', header: 'Shipment', cell: (x) => <><span className="font-medium">{x.number}</span><span className="block text-xs text-muted">{x.orderId ? (orders[x.orderId]?.number ?? 'Order') : x.sourceType === 'direct' ? 'Delivery' : 'Transfer'}</span></> },
             { key: 'to', header: 'Going to', cell: (x) => <>{x.receiverName ?? '—'}<span className="block max-w-56 truncate text-xs text-muted">{x.destinationAddress ? addressLine(x.destinationAddress) : x.destinationLocationId && locations[x.destinationLocationId]?.name}</span></> },
             { key: 'by', header: 'Carried by', cell: (x) => {
-              const name = x.providerName ?? (x.driverId ? drivers[x.driverId]?.fullName : null);
+              const name = x.truckDriver ?? x.providerName ?? (x.driverId ? drivers[x.driverId]?.fullName : null);
               return name ? <span className="flex items-center gap-2"><Avatar name={name} size="sm" />{name}</span> : <span className="text-muted">Not assigned</span>;
             } },
             { key: 'expected', header: 'Expected delivery', cell: (x) => period(x) },
@@ -128,7 +128,7 @@ export default function ShipmentsPage() {
               <MultiChips label="Status" value={d.statuses} onChange={(statuses) => set({ statuses })} items={STATUSES.map((k) => ({ value: k, label: words(k) }))} />
             </FilterSection>
             <FilterSection title="Carrier" hint="Who takes it.">
-              <ChoiceChips label="Carrier" value={d.carrier} onChange={(carrier) => set({ carrier })} items={[{ value: '', label: 'Anyone' }, { value: 'internal', label: 'Own fleet' }, { value: 'external', label: 'Transport provider' }]} />
+              <ChoiceChips label="Carrier" value={d.carrier} onChange={(carrier) => set({ carrier })} items={[{ value: '', label: 'Anyone' }, { value: 'internal', label: 'Own fleet' }, { value: 'external', label: 'Rented truck or company' }]} />
               {seesDrivers && <SearchSelect label="Driver" none="Any driver" placeholder="Search drivers" url={(q) => `/drivers?q=${q}`} toOption={(x: { id: string; fullName: string; code: string }) => ({ id: x.id, label: x.fullName, note: x.code })} value={d.driverId ? { id: d.driverId, label: drivers[d.driverId]?.fullName ?? '…' } : null} onChange={(o) => set({ driverId: o?.id ?? '' })} />}
               {seesVehicles && <SearchSelect label="Vehicle" none="Any vehicle" placeholder="Search vehicles" url={(q) => `/vehicles?q=${q}`} toOption={(x: { id: string; registrationNumber: string; code: string }) => ({ id: x.id, label: x.registrationNumber, note: x.code })} value={d.vehicleId ? { id: d.vehicleId, label: vehicles[d.vehicleId]?.registrationNumber ?? '…' } : null} onChange={(o) => set({ vehicleId: o?.id ?? '' })} />}
             </FilterSection>

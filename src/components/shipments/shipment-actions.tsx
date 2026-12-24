@@ -1,18 +1,20 @@
 /** The steps a shipment can take from its current status, each with its own short form. */
 'use client';
-import { Copy } from 'lucide-react';
+import { Copy, MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Dialog, FormDialog, Input, Notice, Option, SearchSelect, Segmented, Select, Skeleton, Textarea, useToast } from '@/components/ui';
-import { Driver, Vehicle } from '@/components/fleet/types';
+import { Driver, Vehicle, VEHICLE_TYPES } from '@/components/fleet/types';
+import { useGet } from '@/components/platform/types';
 import { locationsUrl, toPlace } from '@/components/stock/pickers';
 import { api } from '@/lib/api';
-import { daysBack, when } from '@/lib/format';
+import { daysBack, when, words } from '@/lib/format';
 import { text, useForm, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { driverCount } from './proof';
 import { RiderPicks } from './rider-picks';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
 import { FullShipment, Shipment, ShipmentReason } from './types';
+import { Where, whatsapp } from './where-it-is';
 
 export const LABELS = {
   assign: 'Assign',
@@ -20,6 +22,7 @@ export const LABELS = {
   ready: 'Mark ready',
   dispatch: 'Dispatch',
   'in-transit': 'Mark in transit',
+  truck: 'Truck and who goes along',
   receiverLink: 'Receiver link',
   driverLink: 'Driver link',
   deliver: 'Mark delivered',
@@ -34,7 +37,7 @@ export type Action = keyof typeof LABELS;
 
 export interface ShipmentRights { assign: boolean; dispatch: boolean; deliver: boolean; cancel: boolean; links: boolean; /** Every delivery needs the customer's code, except between own warehouses. */ code?: boolean; /** ... unless this person may do without. */ noCode?: boolean }
 const NEEDS: Record<Action, keyof ShipmentRights> = {
-  assign: 'assign', reassign: 'assign', ready: 'dispatch', dispatch: 'dispatch', 'in-transit': 'dispatch', receiverLink: 'links', driverLink: 'links',
+  assign: 'assign', reassign: 'assign', truck: 'assign', ready: 'dispatch', dispatch: 'dispatch', 'in-transit': 'dispatch', receiverLink: 'links', driverLink: 'links',
   deliver: 'deliver', noCode: 'noCode', fail: 'deliver', retry: 'deliver', return: 'deliver', delay: 'deliver', cancel: 'cancel',
 };
 
@@ -54,12 +57,12 @@ export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime' | 
       return { main: may('dispatch')[0], more: [...link, ...may('reassign'), ...delay, ...may('cancel')] };
     case 'dispatched':
     case 'in_transit': {
-      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...(coded ? [] : may('deliver')), ...link, ...(x.status === 'dispatched' ? may('in-transit') : []), ...delay, ...may('fail'), ...(coded ? may('noCode') : [])];
+      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...(coded ? [] : may('deliver')), ...link, ...(x.status === 'dispatched' ? may('in-transit') : []), ...may('truck'), ...delay, ...may('fail'), ...(coded ? may('noCode') : [])];
       return { main: all[0], more: all.slice(1) };
     }
     case 'delivery_failed':
       // A transfer that comes back is received on the transfer itself.
-      return { main: may('retry')[0], more: [...(x.sourceType === 'transfer' ? [] : may('return')), ...delay] };
+      return { main: may('retry')[0], more: [...(x.sourceType === 'transfer' ? [] : may('return')), ...may('truck'), ...delay] };
     default:
       return { more: delay };
   }
@@ -76,6 +79,8 @@ export function ActionDialog({ action, rows, delayReasons, ...p }: Props & { act
     case 'assign':
     case 'reassign':
       return <AssignDialog {...p} />;
+    case 'truck':
+      return <TruckDialog {...p} />;
     case 'driverLink':
       return <LinkDialog role="driver" {...p} />;
     case 'receiverLink':
@@ -144,7 +149,10 @@ export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => 
     providerName: x.providerName ?? '',
     providerContact: x.providerContact ?? '',
     providerReference: x.providerReference ?? '',
+    ...truckOf(x),
   });
+  const follower = useFollower(x);
+  const goes = f.follower === undefined ? follower : f.follower;
   // Licence and documents must be valid on the day it's delivered, or today if that has passed.
   const today = daysBack(0);
   const date = x.expectedDeliveryFrom && x.expectedDeliveryFrom > today ? x.expectedDeliveryFrom : today;
@@ -156,12 +164,12 @@ export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => 
 
   const save = () =>
     f.provision === 'internal'
-      ? post('assign', { provision: 'internal', driverId: driver?.id, vehicleId: vehicle?.id }, 'assigned')
-      : post('assign', { provision: 'external', providerName: f.providerName, providerContact: text(f.providerContact), providerReference: text(f.providerReference) }, 'assigned');
+      ? post('assign', { provision: 'internal', driverId: driver?.id, vehicleId: vehicle?.id, followedBy: goes?.id ?? null }, 'assigned')
+      : post('assign', { provision: 'external', providerName: text(f.providerName) ?? undefined, ...truckBody(f), followedBy: goes?.id ?? null, providerContact: text(f.providerContact), providerReference: text(f.providerReference) }, 'assigned');
 
   return (
     <FormDialog title={to ? `Put ${x.number} on ${to.label}?` : `Who carries ${x.number}?`} submitLabel="Assign" onClose={p.onClose} onSubmit={save} busy={busy} error={error}>
-      {ownPossible && <Segmented label="Carried by" value={f.provision} onChange={(provision) => set({ provision })} items={[{ value: 'internal', label: 'Our driver' }, { value: 'external', label: 'Transport company' }]} />}
+      {ownPossible && <Segmented label="Carried by" value={f.provision} onChange={(provision) => set({ provision })} items={[{ value: 'internal', label: 'Our driver' }, { value: 'external', label: 'Rented truck or company' }]} />}
       {f.provision === 'internal' && (
         <>
           {x.sourceType === 'direct' && <RiderPicks chosen={driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />}
@@ -171,11 +179,64 @@ export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => 
       )}
       {f.provision === 'external' && (
         <>
-          <Input label="Transport company" required maxLength={150} {...bind('providerName')} />
-          <Input label="Contact" maxLength={150} {...bind('providerContact')} />
-          <Input label="Their reference" maxLength={100} {...bind('providerReference')} />
+          <TruckFields f={f} set={set} />
+          <Input label="Company or owner" required={!f.truckDriver.trim()} help="Leave it empty if you hired the driver directly." maxLength={150} {...bind('providerName')} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Their contact" maxLength={150} {...bind('providerContact')} />
+            <Input label="Their reference" maxLength={100} {...bind('providerReference')} />
+          </div>
         </>
       )}
+      <Follower value={goes} onChange={(follower) => set({ follower })} />
+    </FormDialog>
+  );
+}
+
+const truckOf = (x: Shipment) => ({ truckDriver: x.truckDriver ?? '', truckDriverPhone: x.truckDriverPhone ?? '', truckPlate: x.truckPlate ?? '', truckType: x.truckType ?? '', follower: undefined as Option | null | undefined });
+type TruckForm = ReturnType<typeof truckOf>;
+const truckBody = (f: TruckForm) => ({ truckDriver: text(f.truckDriver), truckDriverPhone: text(f.truckDriverPhone), truckPlate: text(f.truckPlate), truckType: text(f.truckType) });
+
+/** Who goes along now, by name. */
+function useFollower(x: Shipment): Option | null {
+  const { data } = useGet<Where>(x.followedBy ? `/shipments/${x.id}/where` : null);
+  return x.followedBy ? { id: x.followedBy, label: data?.follower?.name ?? 'Somebody' } : null;
+}
+
+function TruckFields({ f, set }: { f: TruckForm; set: (v: Partial<TruckForm>) => void }) {
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input label="Driver's name" maxLength={150} value={f.truckDriver} onChange={(e) => set({ truckDriver: e.target.value })} />
+        <Input label="Driver's phone" type="tel" maxLength={20} placeholder="0803 123 4567" value={f.truckDriverPhone} onChange={(e) => set({ truckDriverPhone: e.target.value })} />
+        <Input label="Plate number" maxLength={20} value={f.truckPlate} onChange={(e) => set({ truckPlate: e.target.value.toUpperCase() })} />
+        <Select label="Kind of vehicle" value={f.truckType} onChange={(e) => set({ truckType: e.target.value })}>
+          <option value="">Not known</option>
+          {VEHICLE_TYPES.map((t) => <option key={t} value={t}>{words(t)}</option>)}
+        </Select>
+      </div>
+      <p className="text-sm text-muted">With a name and phone you can send the driver a link, and see where the goods are.</p>
+    </>
+  );
+}
+
+const Follower = ({ value, onChange }: { value: Option | null; onChange: (v: Option | null) => void }) => (
+  <SearchSelect label="Who goes along? (optional)" none="Nobody" placeholder="Search your people" value={value} onChange={onChange} url={(q) => `/following/people?q=${encodeURIComponent(q)}`} toOption={(p: { id: string; name: string }) => ({ id: p.id, label: p.name })} />
+);
+
+/** On the road: the truck broke down, or somebody else goes along. */
+function TruckDialog(p: Props) {
+  const x = p.shipment;
+  const { busy, error, post } = useStep(p);
+  const { f, set } = useForm({ ...truckOf(x), note: '' });
+  const now = useFollower(x);
+  const goes = f.follower === undefined ? now : f.follower;
+  const rented = x.provision === 'external';
+  return (
+    <FormDialog title={rented ? `Truck and who goes along with ${x.number}` : `Who goes along with ${x.number}?`} submitLabel="Save" onClose={p.onClose} onSubmit={() => post('truck', { ...(rented && truckBody(f)), followedBy: goes?.id ?? null, note: text(f.note) ?? undefined }, 'saved')} busy={busy} error={error}>
+      {rented && <TruckFields f={f} set={set} />}
+      {rented && <p className="text-sm text-muted">A new driver needs a new link: the old one stops working.</p>}
+      <Follower value={goes} onChange={(follower) => set({ follower })} />
+      <Textarea label="What happened?" maxLength={300} placeholder="The first truck broke down at Ore" value={f.note} onChange={(e) => set({ note: e.target.value })} />
     </FormDialog>
   );
 }
@@ -282,7 +343,7 @@ function ReturnDialog(p: Props) {
 }
 
 const LINK_TEXT = {
-  driver: 'The driver opens it on a phone, without signing in, to check the load and hand the goods over.',
+  driver: 'The driver opens it on a phone, without signing in, to check the load, share where they are and hand the goods over.',
   receiver: 'The receiver opens it on a phone, without signing in, to confirm what arrived. That marks the shipment delivered.',
 };
 
@@ -293,6 +354,11 @@ function LinkDialog({ role, shipment, onClose }: Props & { role: 'driver' | 'rec
   const [link, setLink] = useState<{ url: string; expiresAt: string }>();
   const [copied, setCopied] = useState('');
   const create = () => run(async () => setLink(await api(`/shipments/${shipment.id}/links`, { method: 'POST', body: { role } })));
+  const own = useRecords<Driver>('/drivers', [role === 'driver' && s.can('drivers.view') ? shipment.driverId : null])[shipment.driverId ?? ''];
+  const phone = role === 'receiver' ? shipment.receiverPhone : shipment.driverId ? own?.phone : shipment.truckDriverPhone;
+  const message = role === 'driver'
+    ? `${s.branding.name}, delivery ${shipment.number}. Open this link, check the load, and turn on "Share my position" when you leave: ${link?.url}`
+    : `${s.branding.name}, delivery ${shipment.number}. Open this link when your goods arrive, count them and confirm: ${link?.url}`;
   const copy = () => navigator.clipboard.writeText(link!.url).then(() => setCopied('Copied'), () => setCopied('Select the link and copy it'));
 
   if (!link)
@@ -310,6 +376,7 @@ function LinkDialog({ role, shipment, onClose }: Props & { role: 'driver' | 'rec
         <Button icon={<Copy className="h-4 w-4" />} onClick={copy}>Copy</Button>
       </div>
       <p role="status" className="text-xs text-muted">{copied ? `${copied}. ` : ''}Works until {when(link.expiresAt, s.branding.timezone)}.</p>
+      <Button icon={<MessageCircle className="h-4 w-4" />} onClick={() => whatsapp(phone, message)}>Send from my WhatsApp</Button>
     </Dialog>
   );
 }
