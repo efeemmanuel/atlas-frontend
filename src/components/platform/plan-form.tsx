@@ -1,7 +1,9 @@
 'use client';
 import { useRouter } from 'next/navigation';
+import { ThemeTicks } from '@/components/theme-choice';
 import { FormPage, FormSection, Input, Select, Switch, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
+import { THEMES } from '@/lib/appearance';
 import { number, useForm } from '@/lib/records';
 import { FeatureTicks } from './feature-ticks';
 import { PlanCard } from './plan-card';
@@ -22,6 +24,7 @@ export function PlanForm({ plan, from, features }: { plan?: Plan; from?: Plan; f
     currency: base?.currency ?? 'NGN',
     period: base?.period ?? ('monthly' as Plan['period']),
     features: base ? base.features : null,
+    themes: base ? base.themes : null,
     maxUsers: `${base?.maxUsers ?? ''}`,
     maxBranches: `${base?.maxBranches ?? ''}`,
   });
@@ -48,6 +51,10 @@ export function PlanForm({ plan, from, features }: { plan?: Plan; from?: Plan; f
           <Input label="Most people" type="number" min={1} step={1} inputMode="numeric" {...bind('maxUsers')} placeholder="No limit" />
           <Input label="Most branches" type="number" min={1} step={1} inputMode="numeric" {...bind('maxBranches')} placeholder="No limit" />
         </div>
+      </FormSection>
+      <FormSection title="Themes it allows" hint="Leave the best ones out of a cheaper plan to make them premium. You can also give one business its own under Packs & plan.">
+        <Switch label="Every theme" help="Also themes added to Atlas later." checked={f.themes === null} onChange={(all) => set({ themes: all ? null : THEMES.map((t) => t.key) })} />
+        {f.themes && <ThemeTicks value={f.themes} onChange={(themes) => set({ themes })} />}
       </FormSection>
       <FormSection title="Features it allows" hint="A business gets what its packs give, as far as its plan allows it.">
         <Switch label="Every feature" help="Also features added to Atlas later." checked={f.features === null} onChange={(all) => set({ features: all ? null : features.map((x) => x.key) })} />

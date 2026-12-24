@@ -1,23 +1,53 @@
-/** The looks as small pictures, to choose one. */
+/** The looks as small pictures, to choose one, or to tick several. */
 'use client';
-import { Check } from 'lucide-react';
-import { Theme, THEMES } from '@/lib/appearance';
+import { Check, Lock } from 'lucide-react';
+import { DEFAULT_BRAND, Theme, THEMES } from '@/lib/appearance';
 
-export function ThemeChoice({ value, onChange, color }: { value: Theme; onChange: (t: Theme) => void; color: string }) {
+const CARD = 'group relative rounded-panel border-2 p-2 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-brand';
+
+/** One theme. Those outside `allowed` carry a lock: they can be tried, but saving is up to the screen. */
+export function ThemeChoice({ value, onChange, color, allowed }: { value: Theme; onChange: (t: Theme) => void; color: string; allowed?: string[] }) {
   return (
     <div role="radiogroup" aria-label="Theme" className="grid gap-4 sm:grid-cols-2">
-      {THEMES.map((t) => (
-        <button key={t.key} type="button" role="radio" aria-checked={value === t.key} onClick={() => onChange(t.key)} className={`group rounded-panel border-2 p-2 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${value === t.key ? 'border-brand' : 'border-transparent hover:border-line'}`}>
-          <ThemePreview theme={t.key} color={color} />
-          <div className="flex items-center justify-between px-1 pt-3">
-            <div>
-              <p className="text-sm font-semibold text-fg">{t.name}</p>
-              <p className="text-xs text-muted">{t.about}</p>
-            </div>
-            {value === t.key && <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-brand-fg"><Check className="h-3.5 w-3.5" /></span>}
-          </div>
-        </button>
-      ))}
+      {THEMES.map((t) => {
+        const locked = !!allowed && !allowed.includes(t.key);
+        return (
+          <button key={t.key} type="button" role="radio" aria-checked={value === t.key} onClick={() => onChange(t.key)} className={`${CARD} ${value === t.key ? 'border-brand' : 'border-transparent hover:border-line'}`}>
+            <ThemePreview theme={t.key} color={color} />
+            {locked && <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-xs font-medium text-fg shadow-sm"><Lock aria-hidden className="h-3 w-3" />Not in your plan</span>}
+            <Caption theme={t} on={value === t.key} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Any number of themes, for what a plan or a business may use. */
+export function ThemeTicks({ value, onChange }: { value: string[]; onChange: (t: string[]) => void }) {
+  return (
+    <div role="group" aria-label="Themes" className="grid gap-4 sm:grid-cols-2">
+      {THEMES.map((t) => {
+        const on = value.includes(t.key);
+        return (
+          <button key={t.key} type="button" role="checkbox" aria-checked={on} onClick={() => onChange(THEMES.map((x) => x.key).filter((k) => (k === t.key ? !on : value.includes(k))))} className={`${CARD} ${on ? 'border-brand' : 'border-transparent opacity-60 hover:border-line hover:opacity-100'}`}>
+            <ThemePreview theme={t.key} color={DEFAULT_BRAND} />
+            <Caption theme={t} on={on} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Caption({ theme: t, on }: { theme: (typeof THEMES)[number]; on: boolean }) {
+  return (
+    <div className="flex items-center justify-between px-1 pt-3">
+      <div>
+        <p className="text-sm font-semibold text-fg">{t.name}</p>
+        <p className="text-xs text-muted">{t.about}</p>
+      </div>
+      {on && <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-brand-fg"><Check className="h-3.5 w-3.5" /></span>}
     </div>
   );
 }

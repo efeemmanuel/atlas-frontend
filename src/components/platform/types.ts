@@ -11,6 +11,8 @@ export interface Plan {
   id: string; name: string; description: string; price: number; currency: string; period: 'monthly' | 'yearly';
   /** null = every feature */
   features: string[] | null;
+  /** null = every theme */
+  themes: string[] | null;
   /** null = no limit */
   maxUsers: number | null; maxBranches: number | null;
   status: 'active' | 'retired'; tenants: number;
@@ -27,7 +29,7 @@ export interface Setup {
   /** Left over from when a pack changed for new businesses only: what this one keeps. Not set by hand. */
   features: Record<string, boolean>;
   /** What is here wins over the plan; null = no limit. */
-  limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number };
+  limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number; themes?: string[] | null };
 }
 export interface Resolved { key: string; name: string; on: boolean; why: 'pack' | 'added' | 'needed' | 'removed' | 'plan' | 'needs' | 'none' }
 export interface TenantDetail extends Tenant {

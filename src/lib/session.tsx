@@ -25,6 +25,8 @@ export interface Branding {
   /** Steps that need two people's counts (a handover) instead of one click. */
   checks: { production: boolean; transferDispatch: boolean; transferReceive: boolean; shipmentLoading: boolean };
   theme: Theme;
+  /** Themes its plan allows. */
+  themes: string[];
   show3d: boolean;
   animations: boolean;
 }

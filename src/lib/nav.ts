@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Radar, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Warehouse } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, ClipboardCheck, CloudOff, Factory, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageSquareText, Package, PackageCheck, Palette, Plug, Radar, Receipt, ScanText, Settings, Shield, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -86,6 +86,7 @@ export const NAV: NavSection[] = [
       { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'appearance.manage' },
       { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.view' },
       { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view' },
+      { label: 'Atlas bills', href: '/billing', icon: Wallet, permission: 'billing.view' },
       { label: 'Support', href: '/support', icon: LifeBuoy, permission: 'support.use' },
     ],
   },
@@ -95,6 +96,7 @@ export const NAV: NavSection[] = [
 export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
   { label: 'Overview', href: '/platform', icon: LayoutDashboard, permission: 'businesses.view' },
   { label: 'Businesses', href: '/platform/tenants', icon: Building2, permission: 'businesses.view' },
+  { label: 'Billing', href: '/platform/billing', icon: Wallet, permission: 'billing.view' },
   { label: 'Support', href: '/platform/support', icon: LifeBuoy, permission: 'support.view' },
   { label: 'Sector packs', href: '/platform/packs', icon: Boxes, permission: 'packs.view' },
   { label: 'Plans', href: '/platform/plans', icon: Tags, permission: 'plans.view' },
@@ -106,6 +108,8 @@ export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
 const PLATFORM_PAGES: [RegExp, string][] = [
   [/^\/platform\/tenants\/new$/, 'businesses.create'],
   [/^\/platform\/tenants\/[^/]+\/setup$/, 'businesses.setup'],
+  [/^\/platform\/tenants\/[^/]+\/billing$/, 'billing.manage'],
+  [/^\/platform\/billing\/(new|[^/]+\/edit)$/, 'billing.manage'],
   [/^\/platform\/packs\/.+/, 'packs.manage'],
   [/^\/platform\/plans\/.+/, 'plans.manage'],
   [/^\/platform\/roles\/new$/, 'team.roles'],

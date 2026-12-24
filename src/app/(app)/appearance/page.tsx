@@ -8,7 +8,7 @@ import { ImageUp, Monitor, Moon, RotateCcw, Sun } from 'lucide-react';
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Model } from '@/components/three/lazy';
 import { ThemeChoice } from '@/components/theme-choice';
-import { Button, Input, Notice, PageHeader, Panel, Segmented, Switch, useToast } from '@/components/ui';
+import { Button, Input, Notice, PageHeader, Panel, Segmented, Switch, TextLink, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { applyBusiness, DEFAULT_BRAND, SWATCHES, Theme } from '@/lib/appearance';
 import { useSession } from '@/lib/session';
@@ -35,13 +35,14 @@ export default function AppearancePage() {
   // Leaving without saving puts the saved look back.
   useEffect(() => () => applyBusiness(s.branding), [s.branding]);
 
+  const locked = !b.themes.includes(theme);
   const dirty = theme !== b.theme || color !== (b.brandColor ?? DEFAULT_BRAND) || logoUrl !== (b.logoUrl ?? '') || show3d !== b.show3d || animations !== b.animations;
 
   async function save() {
     setBusy(true);
     setError('');
     try {
-      await api('/settings/appearance', { method: 'PATCH', body: { theme, brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null, show3d, animations } });
+      await api('/settings/appearance', { method: 'PATCH', body: { ...(theme !== b.theme && { theme }), brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null, show3d, animations } });
       await s.reloadBranding();
       toast('Appearance saved. Everyone in your business will see it.');
     } catch (e) {
@@ -70,7 +71,7 @@ export default function AppearancePage() {
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
         <div className="space-y-4">
           <Panel title="Theme">
-            <ThemeChoice value={theme} onChange={setTheme} color={valid ? color : DEFAULT_BRAND} />
+            <ThemeChoice value={theme} onChange={setTheme} color={valid ? color : DEFAULT_BRAND} allowed={b.themes} />
           </Panel>
 
           <Panel title="Effects">
@@ -138,10 +139,10 @@ export default function AppearancePage() {
       {/* save bar */}
       <div className={`fixed inset-x-3 bottom-3 z-30 transition md:left-auto md:right-6 md:w-[480px] ${dirty ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}>
         <div className="panel flex items-center justify-between gap-3 solid p-3 pl-4 shadow-xl">
-          <span className="text-sm text-fg">You have unsaved changes.</span>
+          <span className="text-sm text-fg">{locked ? <>You are trying a theme your plan doesn&apos;t have. {s.can('support.use') ? <TextLink href="/support">Ask Atlas for it</TextLink> : 'Ask Atlas support for it.'}</> : 'You have unsaved changes.'}</span>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => { setTheme(b.theme); setColor(b.brandColor ?? DEFAULT_BRAND); setLogoUrl(b.logoUrl ?? ''); setShow3d(b.show3d); setAnimations(b.animations); }}>Discard</Button>
-            <Button onClick={save} busy={busy} disabled={!valid}>Save for everyone</Button>
+            {!locked && <Button onClick={save} busy={busy} disabled={!valid}>Save for everyone</Button>}
           </div>
         </div>
       </div>

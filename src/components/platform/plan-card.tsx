@@ -1,6 +1,7 @@
 /** A plan as a card: its price, limits and what it allows. */
-import { Building2, Layers, Users } from 'lucide-react';
+import { Building2, Layers, Palette, Users } from 'lucide-react';
 import { ReactNode } from 'react';
+import { THEMES } from '@/lib/appearance';
 import { exactMoney, num } from '@/lib/format';
 import { businesses, Feature, Plan } from './types';
 
@@ -10,6 +11,7 @@ export function PlanCard({ plan, features, menu }: { plan: Omit<Plan, 'id' | 'te
     [Users, upTo(plan.maxUsers, 'person', 'people')],
     [Building2, upTo(plan.maxBranches, 'branch', 'branches')],
     [Layers, plan.features ? `${plan.features.length} of ${features.length} features` : 'Every feature'],
+    [Palette, plan.themes ? THEMES.filter((t) => plan.themes!.includes(t.key)).map((t) => t.name).join(', ') || 'No theme yet' : 'Every theme'],
   ] as const;
   return (
     <article aria-label={plan.name} className={`panel rise relative flex flex-col p-5 ${plan.status === 'retired' ? 'opacity-70' : ''}`}>

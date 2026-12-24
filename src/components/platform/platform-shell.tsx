@@ -2,7 +2,7 @@
 'use client';
 import { Check, ChevronDown, LogOut, Menu as MenuIcon, Palette, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { initials, ModeButton, NavLink, TopTitle } from '@/components/shell';
 import { Bell, platformFeed } from '@/components/notifications/bell';
 import { EmptyState, Menu, MenuItem, PageNotFound, Toaster } from '@/components/ui';
@@ -18,6 +18,8 @@ export function PlatformShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [openAt, setOpenAt] = useState<string | null>(null); // the phone menu closes by itself on the next page
   const seen = PLATFORM_NAV.filter((i) => p.can(i.permission));
+  const [support, billing] = [p.can('support.view'), p.can('billing.view')];
+  const feed = useMemo(() => platformFeed({ support, billing }), [support, billing]);
   const needs = platformPageNeeds(path);
   const allowed = !needs || p.can(needs);
   // Someone without the Overview starts on the first screen they do have.
@@ -63,7 +65,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
               <button className="rounded-ctl p-2 text-fg hover:bg-surface-2 md:hidden" onClick={() => setOpenAt(path)} aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>
               <TopTitle />
               <div className="ml-auto hidden w-60 sm:block">{p.can('businesses.enter') && <BusinessSwitcher />}</div>
-              {p.can('support.view') && <Bell load={platformFeed} allHref="/platform/support" motion={p.motion} />}
+              {(support || billing) && <Bell load={feed} allHref={support ? '/platform/support' : '/platform/billing?status=notice'} motion={p.motion} />}
               <ModeButton mode={p.mode} setMode={p.setMode} />
               <Menu
                 trigger={() => (

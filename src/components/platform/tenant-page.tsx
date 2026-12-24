@@ -3,7 +3,7 @@
 import { LogIn, SlidersHorizontal } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Badge, Button, Confirm, Fact, Facts, FormDialog, Notice, Panel, RecordPage, StatCard, StatStrip, Tabs, Textarea, TextLink, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, Fact, Facts, FormDialog, Notice, Panel, RecordPage, StatCard, StatStrip, Tabs, Textarea, TextLink, useToast, useUrlFilters } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ago, num, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
@@ -11,18 +11,21 @@ import { ActivityList } from './activity-list';
 import { enterBusiness } from './inside-bar';
 import { usePlatform } from './session';
 import { PackDots, StateBadge } from './tenant-bits';
+import { TenantBilling } from './tenant-billing';
 import { TenantPeople } from './tenant-people';
 import { priceOf, TenantDetail, useGet } from './types';
 
 const BACK = { href: '/platform/tenants', label: 'Businesses' };
-type Tab = 'about' | 'people' | 'activity';
+type Tab = 'about' | 'people' | 'billing' | 'activity';
 
 export function TenantPage({ id }: { id: string }) {
   const router = useRouter();
   const { can } = usePlatform();
   const toast = useToast();
   const { data: t, error, loading, reload, set } = useGet<TenantDetail>(`/platform/tenants/${id}`);
-  const [tab, setTab] = useState<Tab>('about');
+  const F = useUrlFilters({ tab: 'about' });
+  const tab = (F.values.tab === 'billing' && !can('billing.view') ? 'about' : F.values.tab) as Tab;
+  const setTab = (t: Tab) => F.set({ tab: t });
   const [asking, setAsking] = useState<'suspend' | 'reactivate' | null>(null);
   const [reason, setReason] = useState('');
   const [entering, setEntering] = useState(false);
@@ -68,7 +71,7 @@ export function TenantPage({ id }: { id: string }) {
         {t && (
           <>
             {t.state === 'suspended' && <Notice tone="warn" title={`Suspended${t.suspendedAt ? ` ${ago(t.suspendedAt)}` : ''}`}>{t.suspendedReason && <p>“{t.suspendedReason}”</p>}<p>Nobody there can sign in.{can('businesses.enter') && ' You can still go in.'}</p></Notice>}
-            <Tabs value={tab} onChange={setTab} items={[{ value: 'about', label: 'About' }, { value: 'people', label: 'People', count: t.people }, ...(can('activity.view') ? [{ value: 'activity' as const, label: 'Platform activity' }] : [])]} />
+            <Tabs value={tab} onChange={setTab} items={[{ value: 'about', label: 'About' }, { value: 'people', label: 'People', count: t.people }, ...(can('billing.view') ? [{ value: 'billing' as const, label: 'Billing' }] : []), ...(can('activity.view') ? [{ value: 'activity' as const, label: 'Platform activity' }] : [])]} />
             {tab === 'about' && (
               <>
                 <StatStrip>
@@ -99,6 +102,7 @@ export function TenantPage({ id }: { id: string }) {
               </>
             )}
             {tab === 'people' && <TenantPeople tenant={t} onChanged={reload} />}
+            {tab === 'billing' && <TenantBilling id={id} />}
             {tab === 'activity' && <ActivityList tenantId={id} />}
           </>
         )}

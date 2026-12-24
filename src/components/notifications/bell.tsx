@@ -1,15 +1,15 @@
 /** The bell in the top bar: how many things wait, the newest ones, and a shake and a chime when one comes in. */
 'use client';
-import { Bell as BellIcon, LifeBuoy, TriangleAlert } from 'lucide-react';
+import { Bell as BellIcon, LifeBuoy, TriangleAlert, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Menu, Switch } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ago } from '@/lib/format';
+import { ago, exactMoney } from '@/lib/format';
 import { chime, readySound, useSound } from './sound';
 import { onAlertsChanged } from './types';
 
-export interface BellItem { id: string; kind: 'alert' | 'support'; title: string; detail: string; urgent: boolean; at: string; href: string }
+export interface BellItem { id: string; kind: 'alert' | 'support' | 'bill'; title: string; detail: string; urgent: boolean; at: string; href: string }
 export interface Feed { count: number; items: BellItem[] }
 
 const RUNG = 'atlas.rung';
@@ -66,11 +66,11 @@ export function Bell({ load, allHref, motion }: { /** Keep this outside the comp
         </div>
         <ul className="max-h-[min(24rem,60vh)] overflow-y-auto">
           {feed?.items.map((i) => {
-            const Icon = i.kind === 'support' ? LifeBuoy : TriangleAlert;
+            const Icon = { support: LifeBuoy, bill: Wallet, alert: TriangleAlert }[i.kind];
             return (
               <li key={i.id}>
                 <Link href={i.href} className="flex gap-3 rounded-ctl px-3 py-2.5 outline-none hover:bg-surface-2 focus-visible:bg-surface-2">
-                  <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${i.urgent ? 'text-bad' : i.kind === 'support' ? 'text-info' : 'text-warn'}`} aria-hidden />
+                  <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${i.urgent ? 'text-bad' : i.kind === 'alert' ? 'text-warn' : 'text-info'}`} aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium text-fg">{i.title}</span>
                     <span className="block truncate text-xs text-muted">{i.detail}</span>
@@ -93,11 +93,18 @@ export function Bell({ load, allHref, motion }: { /** Keep this outside the comp
 /** A business's own feed. */
 export const businessFeed = async (): Promise<Feed> => {
   const r = await api<{ count: number; items: { id: string; kind: BellItem['kind']; title: string; detail: string; severity: string; at: string }[] }>('/notifications');
-  return { count: r.count, items: r.items.map((i) => ({ ...i, urgent: i.severity === 'critical', href: i.kind === 'support' ? `/support/${i.id}` : `/notifications?open=${i.id}` })) };
+  return { count: r.count, items: r.items.map((i) => ({ ...i, urgent: i.severity === 'critical', href: { support: `/support/${i.id}`, bill: `/billing/${i.id}`, alert: `/notifications?open=${i.id}` }[i.kind] })) };
 };
 
-/** For the people who run Atlas: requests waiting for an answer. */
-export const platformFeed = async (): Promise<Feed> => {
-  const r = await api<{ open: number; newest: { id: string; number: string; subject: string; urgent: boolean; at: string; tenant: string }[] }>('/platform/support/summary');
-  return { count: r.open, items: r.newest.map((i) => ({ id: i.id, kind: 'support', title: `${i.tenant}: ${i.subject}`, detail: i.urgent ? `${i.number}, urgent` : i.number, urgent: i.urgent, at: i.at, href: `/platform/support/${i.id}` })) };
+/** For the people who run Atlas: requests waiting for an answer, and businesses that say they paid. Only what they may see. */
+export const platformFeed = (sees: { support: boolean; billing: boolean }) => async (): Promise<Feed> => {
+  const [asked, told] = await Promise.all([
+    sees.support ? api<{ open: number; newest: { id: string; number: string; subject: string; urgent: boolean; at: string; tenant: string }[] }>('/platform/support/summary') : null,
+    sees.billing ? api<{ counts: { notice: number }; told: { id: string; number: string; tenant: string; at: string; amount: number; currency: string }[] }>('/platform/billing/summary') : null,
+  ]);
+  const items: BellItem[] = [
+    ...(asked?.newest ?? []).map((i) => ({ id: i.id, kind: 'support' as const, title: `${i.tenant}: ${i.subject}`, detail: i.urgent ? `${i.number}, urgent` : i.number, urgent: i.urgent, at: i.at, href: `/platform/support/${i.id}` })),
+    ...(told?.told ?? []).map((i) => ({ id: i.id, kind: 'bill' as const, title: `${i.tenant} says it paid ${exactMoney(i.amount, i.currency)}`, detail: i.number, urgent: false, at: i.at, href: `/platform/billing/${i.id}` })),
+  ];
+  return { count: (asked?.open ?? 0) + (told?.counts.notice ?? 0), items: items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8) };
 };

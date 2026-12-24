@@ -128,7 +128,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-1">
               <AiButton />
               <ModeButton mode={s.mode} setMode={s.setMode} />
-              {(seesAlerts || (s.can('support.use') && !s.platform)) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : '/support'} motion={s.motion} />}
+              {(seesAlerts || ((s.can('support.use') || s.can('billing.view')) && !s.platform)) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : s.can('support.use') ? '/support' : '/billing'} motion={s.motion} />}
               <Menu
                 trigger={() => (
                   <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">

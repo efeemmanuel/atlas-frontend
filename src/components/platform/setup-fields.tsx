@@ -4,8 +4,10 @@
  */
 'use client';
 import { useEffect, useState } from 'react';
+import { ThemeTicks } from '@/components/theme-choice';
 import { Button, FormSection, Input, Notice, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
+import { THEMES } from '@/lib/appearance';
 import { useDebounced } from '@/lib/records';
 import { PackCard } from './pack-card';
 import { Catalog, Plan, priceOf, Resolved, Setup } from './types';
@@ -72,7 +74,7 @@ export function SetupFields({ value, onChange, catalog, had }: {
         )}
       </FormSection>
 
-      <FormSection title="Plan" hint="The price, the limits, and which features may be used.">
+      <FormSection title="Plan" hint="The price, the limits, and which features and themes may be used.">
         {plans.length ? (
           <Select label="Plan" value={value.planId ?? ''} onChange={(e) => set({ planId: e.target.value || null })} help={plan ? plan.description : 'Without a plan there is no price and no limit.'}>
             <option value="">No plan</option>
@@ -84,6 +86,7 @@ export function SetupFields({ value, onChange, catalog, had }: {
           <Limit label="Branches" name="maxBranches" value={value} plan={plan} onChange={onChange} />
           {plan && <Input label={`Own price (${plan.currency})`} type="number" min={0} step="0.01" inputMode="decimal" placeholder={`${plan.price}`} help="Leave empty for the plan's price." value={value.limits.price ?? ''} onChange={(e) => set({ limits: { ...value.limits, price: e.target.value === '' ? undefined : Number(e.target.value) } })} />}
         </div>
+        <OwnThemes value={value} plan={plan} onChange={onChange} />
       </FormSection>
     </>
   );
@@ -103,6 +106,24 @@ function Limit({ label, name, value, plan, onChange }: { label: string; name: 'm
         <option value="own">Own limit</option>
       </Select>
       {kind === 'own' && <Input aria-label={`Most ${label.toLowerCase()}`} type="number" min={1} step={1} required value={Number.isNaN(own) ? '' : own!} onChange={(e) => put(e.target.value === '' ? NaN : Number(e.target.value))} />}
+    </div>
+  );
+}
+
+/** The themes of its plan, or a choice of its own (a premium one as an extra, for example). */
+function OwnThemes({ value, plan, onChange }: { value: Setup; plan?: Plan; onChange: (s: Setup) => void }) {
+  const own = value.limits.themes;
+  const put = (themes: string[] | null | undefined) => onChange({ ...value, limits: { ...value.limits, themes } });
+  const planned = THEMES.filter((t) => !plan?.themes || plan.themes.includes(t.key));
+  const kind = own === undefined ? 'plan' : own === null ? 'all' : 'own';
+  return (
+    <div className="space-y-4">
+      <Select label="Themes" value={kind} onChange={(e) => put(e.target.value === 'plan' ? undefined : e.target.value === 'all' ? null : planned.map((t) => t.key))} help={kind === 'plan' && plan?.themes ? planned.map((t) => t.name).join(', ') : undefined}>
+        <option value="plan">{plan?.themes ? `As in the plan (${planned.length} of ${THEMES.length})` : 'Every theme'}</option>
+        {plan?.themes && <option value="all">Every theme</option>}
+        <option value="own">Own choice</option>
+      </Select>
+      {own && <ThemeTicks value={own} onChange={put} />}
     </div>
   );
 }

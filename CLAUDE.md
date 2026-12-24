@@ -26,7 +26,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 
 - The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in
   (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`, each screen with its platform permission; hide buttons with `usePlatform().can('perm')`) and shared parts in `src/components/platform`. Only they set a
-  business's sector packs, plan and limits; the packs decide its features (no switches per business). The business sees them read-only in Settings. Inside a business they use the
+  business's sector packs, plan and limits; the packs decide its features (no switches per business). The business sees them read-only in Settings. A plan (or one business's own setup) also says which themes may be used. Inside a business they use the
   ordinary screens (`useSession().platform` is true) under a bar that names it.
 
 ## Look and feel (the "UI rules")
@@ -57,6 +57,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - Screens people arrange themselves (the command center) use `Board` with `src/lib/board.ts`; what each theme starts with is in
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`.
+- Atlas's bills to businesses live in `src/components/billing` (both sides share `InvoicePaper`). Something printable gets the class `paper`: printing prints only that.
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
 
 ## Charts

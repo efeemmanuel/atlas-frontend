@@ -222,3 +222,14 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
 .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--bg) 80%, transparent) !important; color: var(--muted) !important; border-radius: var(--radius-sm) !important; }
 .maplibregl-ctrl-attrib a { color: var(--muted) !important; }
 .dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
+
+/* Printing a page that has a paper on it prints only the paper, dark on white whatever the theme. */
+@media print {
+  html:has(.paper) { background: #fff !important; color-scheme: light !important; }
+  body:has(.paper) *:not(:has(.paper)):not(.paper):not(.paper *) { display: none !important; }
+  body:has(.paper), body:has(.paper) *:has(.paper) { display: block !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: #fff !important; box-shadow: none !important; max-width: none !important; min-height: 0 !important; }
+  .paper {
+    --fg: #101828; --muted: #475467; --line: #d0d5dd; --surface: #ffffff; --surface-2: #f5f6f8;
+    color: var(--fg); background: #fff !important; border: 0 !important; box-shadow: none !important; animation: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}
