@@ -87,7 +87,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   With `code`, "Mark delivered" gives way to "Deliver without the code" (not for transfers). Prices are set at `/products/prices` (`useCanSetPrices()`).
 - Recipes (`src/components/recipes`, permissions `recipes.view/manage/approve`): a change is a new version that somebody else approves. The production form shows `Materials`: amounts nobody touched aren't sent, so the API
   follows the recipe. Products are goods or raw materials (`kind`); raw materials need no price.
-- Invoices to customers (`src/components/invoices`, module `invoices`, `useInvoiceRights()`): for an order, prices and what is left come from the API; a service has free lines. Not to be confused with Atlas's own bills (`components/billing`);
+- Invoices to customers (`src/components/invoices`, module `invoices`, `useInvoiceRights()`): for an order, prices and what is left come from the API; a service has free lines, only for a business without orders (`alone`). Payments are its second tab. Not to be confused with Atlas's own bills (`components/billing`);
   both share `InvoicePaper`. Cost prices need `private.costs`: what goods cost, and so profit, is left out for everybody else.
 - Routes (`src/components/routes`, planned with `shipments.assign`): the API gives the order, times, load and warnings (`usePreview`); the screen never works them out. Always say where the times come from (`SOURCE`).
 - `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).

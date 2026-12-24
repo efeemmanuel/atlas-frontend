@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, HandCoins, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -77,7 +77,6 @@ export const NAV: NavSection[] = [
     items: [
       { label: 'Customers', href: '/customers', icon: Handshake, module: 'customers', permission: 'partners.view' },
       { label: 'Invoices', href: '/invoices', icon: ReceiptText, module: 'invoices', permission: 'invoices.view' },
-      { label: 'Payments', href: '/invoices/payments', icon: HandCoins, module: 'invoices', permission: 'invoices.view' },
     ],
   },
   {
@@ -172,7 +171,7 @@ export const platformPageNeeds = (path: string) =>
 const ALL = [HOME, ...NAV.flatMap((s) => s.items)];
 
 const covers = (i: NavItem, path: string) => [i.href, i.also].some((h) => h && (path === h || path.startsWith(`${h}/`)));
-/** The closest one only: /invoices/payments is Payments, not Invoices too. */
+/** The closest one only: an address inside another belongs to the longer one. */
 export const closest = (items: NavItem[], path: string): NavItem | undefined => items.filter((i) => covers(i, path)).sort((a, b) => b.href.length - a.href.length)[0];
 
 /** The menu item a path belongs to (longest match), or undefined for paths not in the menu. */

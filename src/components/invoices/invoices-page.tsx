@@ -10,6 +10,7 @@ import { Avatar, Button, DataTable, EmptyState, Notice, PageHeader, Pager, Panel
 import { day, exactMoney, money } from '@/lib/format';
 import { useList } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { InvoiceTabs } from './invoice-tabs';
 import { PayDialog } from './pay-dialog';
 import { MoneySummary, SalesBadge, SalesInvoice, ToInvoice, useInvoiceRights } from './types';
 
@@ -34,11 +35,12 @@ export function InvoicesPage() {
 
   return (
     <div>
-      <PageHeader title="Invoices" subtitle="What customers owe you" actions={<>
+      <PageHeader title="Invoices" subtitle="Who has paid, and who still owes you" actions={<>
         <ExportButton list="invoices" filters={{ search: q, status: waiting ? '' : show, ...branch }} count={waiting ? undefined : list.total} />
-        {may.pay && <Button variant="secondary" icon={<HandCoins className="h-4 w-4" />} onClick={() => setPaying(true)}>Record payment</Button>}
-        {may.make && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/invoices/new')}>New invoice</Button>}
+        {may.pay && <Button variant={may.alone ? 'secondary' : 'primary'} icon={<HandCoins className="h-4 w-4" />} onClick={() => setPaying(true)}>Record payment</Button>}
+        {may.alone && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/invoices/new')}>New invoice</Button>}
       </>} />
+      <InvoiceTabs at="invoices" />
       <StatStrip>
         <StatCard label="Owed to you" value={t ? money(t.owed, cur) : '—'} hint={t ? many(t.open, 'open invoice') : ' '} icon={<ReceiptText />} />
         <StatCard label="Late" value={t ? money(t.late, cur) : '—'} hint={t ? (t.lateCount ? many(t.lateCount, 'invoice') + ' past the date' : 'Nothing late') : ' '} icon={<AlarmClock />} />
@@ -75,7 +77,7 @@ export function InvoicesPage() {
               { key: 'status', header: 'Status', cell: (i) => <SalesBadge invoice={i} /> },
             ]}
             empty={q || show ? <EmptyState title="No invoices match" action={<Button variant="secondary" onClick={() => F.reset(['limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
-              : <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No invoices yet">{may.make ? 'Make one from an order, or for a service.' : 'Invoices appear here once someone makes them.'}</EmptyState>}
+              : <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No invoices yet">{may.alone ? 'Make the first one.' : may.make ? 'Make one from an order: open the order, or look under “Delivered, not invoiced”.' : 'Invoices appear here once someone makes them.'}</EmptyState>}
           />
         )}
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} onLimit={(l) => F.set({ limit: String(l) })} />
