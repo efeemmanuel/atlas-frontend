@@ -11,5 +11,5 @@ export interface Receipt {
   voidReason: string | null;
 }
 export interface FullReceipt extends Receipt {
-  lines: { id: string; lineNumber: number; productId: string; quantity: number; batchNumber: string | null; manufacturedAt: string | null; expiresAt: string | null }[];
+  lines: { id: string; lineNumber: number; productId: string; quantity: number; /** Null: not known, or hidden. */ unitCost: number | null; batchNumber: string | null; manufacturedAt: string | null; expiresAt: string | null }[];
 }

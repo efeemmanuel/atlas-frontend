@@ -36,7 +36,7 @@ export function ReceiptForm({ receipt: r, start, products = {}, location, suppli
     receivedAt: r?.receivedAt ?? (start?.receivedAt || latest),
     reference: r?.reference ?? start?.reference ?? '',
     note: r?.note ?? '',
-    lines: r?.lines.map((l) => ({ key: l.lineNumber, product: products[l.productId] ?? null, quantity: String(l.quantity), batchNumber: l.batchNumber ?? '', manufacturedAt: l.manufacturedAt ?? '', expiresAt: l.expiresAt ?? '' })) ?? start?.lines ?? [blankLine()],
+    lines: r?.lines.map((l) => ({ key: l.lineNumber, product: products[l.productId] ?? null, quantity: String(l.quantity), ...(l.unitCost !== null && { unitCost: String(l.unitCost) }), batchNumber: l.batchNumber ?? '', manufacturedAt: l.manufacturedAt ?? '', expiresAt: l.expiresAt ?? '' })) ?? start?.lines ?? [blankLine()],
   });
 
   const save = () =>

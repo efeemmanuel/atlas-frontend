@@ -5,3 +5,8 @@ export function useCanSetPrices() {
   const s = useSession();
   return s.can('products.prices') && s.can('private.prices');
 }
+/** And what they cost. */
+export function useCanSetCosts() {
+  const s = useSession();
+  return s.can('products.prices') && s.can('private.costs');
+}

@@ -1,10 +1,12 @@
 /** The invoice as it looks on paper. Printing the page prints only this (see .paper in globals.css). */
-import { day, exactMoney } from '@/lib/format';
+import { day, exactMoney, num } from '@/lib/format';
 import { BillLine, Invoice, leftOf } from './types';
 
 const STAMP = { paid: ['PAID', 'text-ok'], void: ['CANCELLED', 'text-muted'], open: null } as const;
 
-export function InvoicePaper({ invoice: i }: { invoice: Invoice }) {
+type OnPaper = Pick<Invoice, 'number' | 'status' | 'billTo' | 'issuedOn' | 'dueOn' | 'periodFrom' | 'periodTo' | 'currency' | 'lines' | 'taxName' | 'taxRate' | 'subtotal' | 'tax' | 'total' | 'paid' | 'note' | 'seller'>;
+
+export function InvoicePaper({ invoice: i }: { invoice: OnPaper }) {
   const s = i.seller;
   const cash = (n: number) => exactMoney(n, i.currency);
   const stamp = STAMP[i.status];
@@ -23,7 +25,7 @@ export function InvoicePaper({ invoice: i }: { invoice: Invoice }) {
       </header>
       <dl className="mt-8 grid gap-5 border-y border-line py-5 text-sm sm:grid-cols-4">
         {[['Billed to', i.billTo], ['Invoice date', day(i.issuedOn)], ['Pay by', day(i.dueOn)], ['For', i.periodFrom && i.periodTo ? `${day(i.periodFrom)} to ${day(i.periodTo)}` : '']].filter(([, v]) => v).map(([k, v]) => (
-          <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="mt-1 font-medium text-fg">{v}</dd></div>
+          <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="mt-1 whitespace-pre-line font-medium text-fg">{v}</dd></div>
         ))}
       </dl>
       <div className="relative">
@@ -53,7 +55,7 @@ export function Lines({ lines, subtotal, tax, total, taxName, taxRate, currency,
     <table className="mt-5 w-full text-sm">
       <thead className="sr-only"><tr><th>What</th><th>Amount</th></tr></thead>
       <tbody>
-        {lines.map((l, n) => <tr key={n} className="border-b border-line/60"><td className="break-words py-3 pr-4 text-fg">{l.text || '…'}</td><td className="whitespace-nowrap py-3 text-right tabular-nums text-fg">{cash(l.amount || 0)}</td></tr>)}
+        {lines.map((l, n) => <tr key={n} className="border-b border-line/60"><td className="break-words py-3 pr-4 text-fg">{l.text || '…'}{l.quantity !== undefined && l.quantity !== 1 && <span className="block text-xs text-muted">{num(l.quantity)} × {cash(l.unitPrice ?? 0)}</span>}</td><td className="whitespace-nowrap py-3 text-right tabular-nums text-fg">{cash(l.amount || 0)}</td></tr>)}
       </tbody>
       <tfoot>
         {foot.map(([k, v, strong]) => <tr key={k} className={strong ? 'font-semibold text-fg' : 'text-muted'}><td className="pt-3 text-right">{k}</td><td className={`whitespace-nowrap pl-6 pt-3 text-right tabular-nums ${strong ? 'text-base' : ''}`}>{cash(v)}</td></tr>)}
