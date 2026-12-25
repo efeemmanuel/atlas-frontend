@@ -35,7 +35,7 @@ export function CountsPage() {
 
   return (
     <div>
-      <PageHeader title="Stock counts" subtitle="Counted by one person, approved by another. Only then does stock change." actions={<>{s.can('counts.export') && <ExportMenu path="/stock-counts/file" filters={filters} count={list.total} />}{canStart && start}</>} />
+      <PageHeader title="Stock counts" subtitle="One person counts, another approves" actions={<>{s.can('counts.export') && <ExportMenu path="/stock-counts/file" filters={filters} count={list.total} />}{canStart && start}</>} />
       <StatStrip>
         <StatCard label="For you to count" value={n?.mine ?? '—'} hint={n?.late ? `${n.late} past the day` : 'Open sheets'} icon={<ClipboardList />} tone={n?.late ? 'warn' : undefined} />
         <StatCard label="For you to approve" value={n?.decide ?? '—'} hint="Counted and sent" icon={<Hourglass />} tone={n?.decide ? 'warn' : undefined} />

@@ -173,7 +173,7 @@ function FigureForm({ d, filters, figure, onClose, onSaved }: { d: Overview; fil
         <Textarea ref={box} label="Formula" required rows={3} maxLength={300} value={f.formula} onChange={(e) => setF({ ...f, formula: e.target.value })} placeholder="{deliveryCosts} / {delivered}" help="Tap a figure to put it in, then + − × ÷ and numbers. Brackets work." />
         <div className="flex flex-wrap gap-1.5">
           {['+', '-', '*', '/', '(', ')', '100'].map((o) => (
-            <button key={o} type="button" onClick={() => insert(o === '100' ? ' 100' : ` ${o} `)} className="rounded-ctl border border-line bg-surface px-2.5 py-1 font-mono text-sm hover:bg-surface-2">{o === '*' ? '×' : o === '/' ? '÷' : o === '-' ? '−' : o}</button>
+            <button key={o} type="button" onClick={() => insert(o === '100' ? ' 100' : ` ${o} `)} className="rounded-ctl border border-edge bg-surface px-2.5 py-1 font-mono text-sm hover:bg-surface-2">{o === '*' ? '×' : o === '/' ? '÷' : o === '-' ? '−' : o}</button>
           ))}
         </div>
         <div role="group" aria-label="Figures you can use" className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">

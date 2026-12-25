@@ -40,7 +40,7 @@ export function CatalogMenu({ kind, row, shown, rows, onRows, reload }: { kind: 
 
   return (
     <>
-      <Menu trigger={() => <button className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-fg shadow-sm outline-none backdrop-blur hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-fg" aria-label={`Actions for ${row.name}`}><MoreVertical className="h-4 w-4" /></button>}>
+      <Menu trigger={() => <button className="flex h-9 w-9 items-center justify-center rounded-full border border-edge bg-surface text-fg shadow-sm outline-none backdrop-blur hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-fg" aria-label={`Actions for ${row.name}`}><MoreVertical className="h-4 w-4" /></button>}>
         <MenuItem icon={<Pencil />} onClick={() => router.push(`/platform/${kind}/${row.id}`)}>Edit</MenuItem>
         <MenuItem icon={<Copy />} onClick={() => router.push(`/platform/${kind}/new?copy=${row.id}`)}>Copy</MenuItem>
         {at > 0 && <MenuItem icon={<ArrowLeft />} onClick={() => move(-1)}>Move earlier</MenuItem>}

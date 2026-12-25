@@ -51,7 +51,7 @@ export function CountPage({ id }: { id: string }) {
 
   return (
     <RecordPage
-      back={BACK} title={c.name ?? c.number} wide
+      back={BACK} title={c.name ?? c.number}
       badge={<Badge tone={STATUS_TONES[c.status]}>{STATUS_WORDS[c.status]}</Badge>}
       subtitle={`${c.name ? `${c.number}, ` : ''}${c.location.name}${c.dueOn && c.status === 'counting' ? `, due ${day(c.dueOn)}` : ''}`}
       steps={<Steps label="How far this count is" current={step} finished={c.status === 'approved'} failed={c.status === 'cancelled'} items={[

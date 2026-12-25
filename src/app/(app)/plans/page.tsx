@@ -27,7 +27,7 @@ export default function JobsPage() {
   const canStart = s.can('processes.start');
   return (
     <div>
-      <PageHeader title="Processes" subtitle="Your goods from the day they come in to the day they leave, and how far each one is" actions={<><ExportButton list="plans" filters={filters} count={list.total} /><ExportButton list="process-counts" label="Counts and gaps" filters={filters} />{canStart && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/plans/new')}>New process</Button>}</>} />
+      <PageHeader title="Processes" subtitle="Your goods, from coming in to going out" actions={<><ExportButton list="plans" filters={filters} count={list.total} /><ExportButton list="process-counts" label="Counts and gaps" filters={filters} />{canStart && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/plans/new')}>New process</Button>}</>} />
       <PlanTabs at="plans" />
       <StatStrip>
         <StatCard label="Open" value={n?.running ?? '—'} hint={n?.planned ? `${n.planned} in draft` : 'Right now'} icon={<Workflow />} />

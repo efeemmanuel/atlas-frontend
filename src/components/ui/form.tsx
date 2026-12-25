@@ -4,7 +4,7 @@ import { isHidden } from '@/lib/format';
 import { forwardRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, useId } from 'react';
 
 export const CONTROL =
-  'w-full rounded-ctl border border-line bg-surface px-3 text-sm text-fg placeholder:text-muted outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-soft disabled:opacity-60 aria-[invalid=true]:border-bad';
+  'w-full rounded-ctl border border-edge bg-surface px-3 text-sm text-fg placeholder:text-muted outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-soft disabled:opacity-60 aria-[invalid=true]:border-bad';
 
 interface Wrap {
   label?: string;

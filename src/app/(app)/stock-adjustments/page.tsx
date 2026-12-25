@@ -47,7 +47,7 @@ function Adjustments() {
       {(list.error || reasonError) && <div className="mb-4"><Notice>{list.error || reasonError}</Notice></div>}
       <Panel pad={false}>
         <div className="flex flex-wrap gap-3 border-b border-line p-4">
-          {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="Warehouse" hideLabel none="All warehouses" placeholder="All warehouses" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
+          {seesLocations && <div className="min-w-52 flex-1 sm:max-w-72"><SearchSelect label="Warehouse" hideLabel none="All warehouses" placeholder="All warehouses" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
           <div className="w-44">
             <Select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
               <option value="">All types</option>

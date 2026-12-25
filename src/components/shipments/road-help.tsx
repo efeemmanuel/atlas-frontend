@@ -69,7 +69,7 @@ export function RoadHelp({ path, office }: { path: string; office: { phone: stri
           {error && <Notice>{error} Call instead.</Notice>}
           <p className="text-sm text-muted">{sent ? 'They know who you are and, if your phone could tell, where you are. If you are in danger, call too.' : 'The office is told at once, with where you are.'}</p>
           {!sent && <Button size="lg" variant="danger" className="w-full" busy={busy} icon={<Siren className="h-4 w-4" />} onClick={sos}>Send SOS</Button>}
-          {calls.map((c) => <a key={c.to} href={`tel:${c.to}`} className="flex h-12 items-center justify-center gap-2 rounded-ctl border border-line bg-surface font-medium text-fg hover:bg-surface-2"><Phone className="h-4 w-4" aria-hidden />{c.label}</a>)}
+          {calls.map((c) => <a key={c.to} href={`tel:${c.to}`} className="flex h-12 items-center justify-center gap-2 rounded-ctl border border-edge bg-surface font-medium text-fg hover:bg-surface-2"><Phone className="h-4 w-4" aria-hidden />{c.label}</a>)}
         </div>
       </Dialog>
       {open === 'report' && (

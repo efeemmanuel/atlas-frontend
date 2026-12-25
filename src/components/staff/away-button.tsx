@@ -24,7 +24,7 @@ export function AwayButton() {
     <>
       <Menu
         trigger={() => (
-          <button className="flex h-9 items-center gap-2 whitespace-nowrap rounded-ctl border border-line px-2.5 text-xs font-medium text-fg hover:bg-surface-2" aria-label={out ? 'Out of office' : covering.length ? `In the office, covering for ${covering.length}` : 'In the office'}>
+          <button className="flex h-9 items-center gap-2 whitespace-nowrap rounded-ctl border border-edge px-2.5 max-sm:border-0 max-sm:px-2 text-xs font-medium text-fg hover:bg-surface-2" aria-label={out ? 'Out of office' : covering.length ? `In the office, covering for ${covering.length}` : 'In the office'}>
             <span className="relative">
               <I aria-hidden className="h-4 w-4" />
               <span aria-hidden className={`absolute -right-1 -top-1 h-2 w-2 rounded-full ${out ? 'bg-warn' : covering.length ? 'bg-info' : 'bg-ok'}`} />

@@ -167,7 +167,7 @@ function CommandCenter() {
           id: 'tag', lat: chosen.position.latitude, lng: chosen.position.longitude, seenAt: chosen.position.seenAt, z: 6,
           label: `${kmLeft != null ? `${kmLeft.toFixed(kmLeft < 10 ? 1 : 0)} km left, ` : ''}seen ${age(chosen.position.seenAt, now)} ago`,
           node: (
-            <span className="pointer-events-none mt-24 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-fg shadow-md">
+            <span className="pointer-events-none mt-24 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-edge bg-surface px-2.5 py-1 text-xs font-medium text-fg shadow-md">
               {kmLeft != null && <span className="tabular-nums">{kmLeft.toFixed(kmLeft < 10 ? 1 : 0)} km</span>}
               {minutesLeft != null && <span className="tabular-nums text-muted">· {span(minutesLeft)}</span>}
               <span className={`tabular-nums ${fresh === 'live' ? 'text-muted' : fresh === 'late' ? 'text-warn' : 'text-muted line-through decoration-muted/50'}`}>{kmLeft != null || minutesLeft != null ? '· ' : ''}seen {age(chosen.position.seenAt, now)} ago</span>

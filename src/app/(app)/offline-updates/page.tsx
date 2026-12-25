@@ -21,7 +21,7 @@ export default function OfflineUpdatesPage() {
 
   return (
     <div>
-      <PageHeader title="Offline updates" subtitle="Work done without a connection that Atlas could not accept when it arrived" />
+      <PageHeader title="Offline updates" subtitle="Work sent later that Atlas could not accept" />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       {(rows || !error) && (
         <Panel pad={false}>

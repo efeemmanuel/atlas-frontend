@@ -33,7 +33,7 @@ export function PhotoPicker({ label, help, max, photos, onChange, upload, requir
           <div key={p.id} className="relative size-24">
             {/* eslint-disable-next-line @next/next/no-img-element -- held in this page, nothing to optimise */}
             <img src={p.url} alt={`Photo ${i + 1}`} className="size-24 rounded-ctl border border-line object-cover" />
-            <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => { URL.revokeObjectURL(p.url); onChange((all) => all.filter((x) => x.id !== p.id)); }} className="absolute -right-2 -top-2 grid size-7 place-items-center rounded-full border border-line bg-surface text-fg shadow-sm hover:bg-surface-2"><X className="size-4" /></button>
+            <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => { URL.revokeObjectURL(p.url); onChange((all) => all.filter((x) => x.id !== p.id)); }} className="absolute -right-2 -top-2 grid size-7 place-items-center rounded-full border border-edge bg-surface text-fg shadow-sm hover:bg-surface-2"><X className="size-4" /></button>
           </div>
         ))}
         {Array.from({ length: busy }, (_, i) => <Skeleton key={i} className="size-24" />)}

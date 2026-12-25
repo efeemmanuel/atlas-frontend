@@ -42,6 +42,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   bg-brand / text-brand / bg-brand-soft, text-ok / warn / bad / info. Never raw colours like gray-500.
   This keeps every screen right in all five themes (glass, clean, midnight, command, tower), light and dark,
   with each business's own brand colour.
+- Anything to type in or press gets `border-edge` (dividers and panels keep `border-line`). `text-ok/warn/bad/info/brand` are darker or lighter inks of the same colours, made to be read; `bg-…` keeps the bright one.
+- A page's title shows once: the top bar has it for lists and forms, a record's own card for records (`own` in `lib/page-title.tsx`). A subtitle fits on one line. Parts the Atlas team's screens also use never call `useSession()`.
 - Tooltips come by themselves (`<Tooltips>` in the root layout): give an icon button an `aria-label`, anything else a `title`; cut-off text shows itself in full. A figure or column whose name doesn't say how it is worked out gets `about`
   (`StatCard`, `DataTable` columns), one or two plain sentences that match what the API really counts.
 - Themes are chosen by the business admin (Appearance page); light/dark by each user.

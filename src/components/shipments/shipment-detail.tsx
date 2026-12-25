@@ -126,7 +126,7 @@ export function ShipmentDetail({ id }: { id: string }) {
               </Facts>
             </Panel>
             {['assigned', 'ready', 'dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <WhereItIs key={`where-${x.status}`} shipment={x} driver={driver ? { name: driver.fullName, phone: driver.phone } : { name: x.truckDriver, phone: x.truckDriverPhone }} onLink={can.links ? () => setAction('driverLink') : undefined} version={version} />}
-            {x.status !== 'draft' && <TripPanel key={`trip-${x.status}-${version}`} shipmentId={x.id} own={x.provision === 'internal'} onChanged={() => setSpent(spent + 1)} />}
+            {x.status !== 'draft' && <TripPanel key={`trip-${x.status}-${version}`} shipmentId={x.id} own={x.provision === 'internal'} cancelled={x.status === 'cancelled'} onChanged={() => setSpent(spent + 1)} />}
             <Panel title={direct ? 'Items' : 'Products'}>
               <ul className="divide-y divide-line text-sm">
                 {x.lines.map((l) => (

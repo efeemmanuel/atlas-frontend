@@ -80,7 +80,7 @@ export function Shell({ children }: { children: ReactNode }) {
         onSearch={() => setSearchOpen(true)}
         picker={branchList && <div className="relative" aria-busy={switching}><ListSelect label="Branch" hideLabel none="All my branches" placeholder="Search branches" options={s.branches.map(toBranch)} value={s.branchId} onChange={switchBranch} />{switching && <Loader2 className="pointer-events-none absolute right-9 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-brand" aria-label="Loading the branch" />}</div>}
         phonePicker={branchList && (
-          <select value={s.branchId} disabled={switching} onChange={(e) => switchBranch(e.target.value)} className="h-10 w-full rounded-ctl border border-line bg-surface px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-brand-soft" aria-label="Branch">
+          <select value={s.branchId} disabled={switching} onChange={(e) => switchBranch(e.target.value)} className="h-10 w-full rounded-ctl border border-edge bg-surface px-3 text-sm text-fg outline-none focus:ring-2 focus:ring-brand-soft" aria-label="Branch">
             <option value="">All my branches</option>
             {s.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>

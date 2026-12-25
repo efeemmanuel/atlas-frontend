@@ -37,7 +37,7 @@ export function CheckForm<T>({ path, items, odometer, onClose, onDone }: FormPro
             <span role="radiogroup" aria-label={i.name} className="flex shrink-0 gap-2">
               {([[true, 'OK', Check], [false, 'Not OK', X]] as const).map(([ok, label, Icon]) => (
                 <button key={label} type="button" role="radio" aria-checked={answers[i.name] === ok} onClick={() => { setAnswers({ ...answers, [i.name]: ok }); setError(''); }}
-                  className={`inline-flex h-10 items-center gap-1.5 rounded-ctl border px-3 text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${answers[i.name] === ok ? (ok ? 'border-ok bg-ok/12 text-ok' : 'border-bad bg-bad/12 text-bad') : 'border-line bg-surface text-fg hover:bg-surface-2'}`}>
+                  className={`inline-flex h-10 items-center gap-1.5 rounded-ctl border px-3 text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${answers[i.name] === ok ? (ok ? 'border-ok bg-ok/12 text-ok' : 'border-bad bg-bad/12 text-bad') : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}>
                   <Icon className="h-4 w-4" aria-hidden />{label}
                 </button>
               ))}

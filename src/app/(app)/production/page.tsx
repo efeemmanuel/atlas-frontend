@@ -37,8 +37,8 @@ function ProductionList() {
         <div className="px-4 pt-2"><Tabs value={status} onChange={setStatus} items={[{ value: '', label: 'All' }, { value: 'posted', label: 'Posted' }, { value: 'voided', label: 'Voided' }]} /></div>
         {(seesLocations || seesProducts) && (
           <div className="flex flex-wrap gap-3 border-b border-line p-4">
-            {seesProducts && <div className="min-w-52 flex-1"><SearchSelect label="Product" hideLabel none="All products" placeholder="Search name, SKU or barcode" value={product} onChange={setProduct} url={productsUrl} toOption={toProduct} /></div>}
-            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="Warehouse" hideLabel none="All warehouses" placeholder="Search warehouses" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
+            {seesProducts && <div className="min-w-52 flex-1 sm:max-w-72"><SearchSelect label="Product" hideLabel none="All products" placeholder="Search name, SKU or barcode" value={product} onChange={setProduct} url={productsUrl} toOption={toProduct} /></div>}
+            {seesLocations && <div className="min-w-52 flex-1 sm:max-w-72"><SearchSelect label="Warehouse" hideLabel none="All warehouses" placeholder="Search warehouses" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
           </div>
         )}
         <DataTable

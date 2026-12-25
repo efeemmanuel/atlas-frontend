@@ -32,7 +32,7 @@ function Status({ connects }: { connects: boolean }) {
   if (!ai) return null;
   const bad = ai.connected && ai.working === false;
   const text = !ai.connected ? 'AI not connected' : bad ? 'AI not working' : 'AI connected';
-  const look = `flex h-9 items-center gap-2 whitespace-nowrap rounded-ctl border border-line px-2.5 text-xs font-medium text-fg hover:bg-surface-2`;
+  const look = `flex h-9 items-center gap-2 whitespace-nowrap rounded-ctl border border-edge px-2.5 max-sm:border-0 max-sm:px-2 text-xs font-medium text-fg hover:bg-surface-2`;
   const inside = (
     <>
       <span className="relative">

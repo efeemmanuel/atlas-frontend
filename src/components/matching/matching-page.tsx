@@ -31,7 +31,7 @@ export function MatchingPage() {
 
   return (
     <div>
-      <PageHeader title="Goods matching" subtitle="Everything that came in must be somewhere: in a warehouse, on the road, delivered, damaged, or missing." actions={s.can('chain.export') && <ExportMenu path="/matching/file" filters={filters} count={list.total} />} />
+      <PageHeader title="Goods matching" subtitle="Where everything that came in is now" actions={s.can('chain.export') && <ExportMenu path="/matching/file" filters={filters} count={list.total} />} />
       <div className="flex flex-wrap items-start justify-between gap-x-4">
         <When value={v} onChange={(x) => F.set({ period: x.period, from: x.from, to: x.to })} />
         {seesPlaces && <div className="mb-4 w-full sm:w-64"><SearchSelect label="Warehouse" hideLabel none="Every warehouse" placeholder="Every warehouse" value={at} onChange={(o) => { setName(o?.label ?? ''); F.set({ locationId: o?.id ?? '' }); }} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}

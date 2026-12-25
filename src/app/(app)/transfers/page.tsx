@@ -35,8 +35,8 @@ export default function TransfersPage() {
         <div className="px-4 pt-2"><Tabs value={status} onChange={setStatus} items={[{ value: '', label: 'All' }, ...STATUSES.map((k) => ({ value: k as string, label: words(k) }))]} /></div>
         {(seesLocations || limited) && (
           <div className="flex flex-wrap gap-3 border-b border-line p-4">
-            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="From" hideLabel none="From any warehouse" placeholder="Search warehouses" value={from} onChange={setFrom} url={locationsUrl('')} toOption={toPlace} /></div>}
-            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="To" hideLabel none="To any warehouse" placeholder="Search warehouses" value={to} onChange={setTo} url={locationsUrl('')} toOption={toPlace} /></div>}
+            {seesLocations && <div className="min-w-52 flex-1 sm:max-w-72"><SearchSelect label="From" hideLabel none="From any warehouse" placeholder="Search warehouses" value={from} onChange={setFrom} url={locationsUrl('')} toOption={toPlace} /></div>}
+            {seesLocations && <div className="min-w-52 flex-1 sm:max-w-72"><SearchSelect label="To" hideLabel none="To any warehouse" placeholder="Search warehouses" value={to} onChange={setTo} url={locationsUrl('')} toOption={toPlace} /></div>}
             {limited && (
               <div className="w-44">
                 <Select aria-label="Direction" value={direction} onChange={(e) => setDirection(e.target.value)}>

@@ -22,7 +22,7 @@ function NewProcess() {
   if (options && from !== undefined) return <ProcessForm from={from} options={options} onClose={() => setFrom(undefined)} onSaved={(p) => router.replace(`/processes/${p.id}`)} />;
   return (
     <div>
-      <PageHeader back={{ href: '/processes', label: 'Processes' }} title="New process" actions={<Button variant="secondary" disabled={!options} onClick={() => setFrom(null)}>Start with nothing</Button>} />
+      <PageHeader back={{ href: '/processes', label: 'Processes' }} title="New template" actions={<Button variant="secondary" disabled={!options} onClick={() => setFrom(null)}>Start with nothing</Button>} />
       <p className="mb-5 text-sm text-muted">Pick one that is close to how you work. You can change every step before saving.</p>
       {error && <Notice>{error}</Notice>}
       {!options && !error && <Skeleton className="h-64 w-full" />}

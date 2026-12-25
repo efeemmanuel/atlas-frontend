@@ -42,8 +42,8 @@ function GoodsReceipts() {
         <div className="px-4 pt-2"><Tabs value={status} onChange={setStatus} items={[{ value: '', label: 'All' }, ...['draft', 'posted', 'voided'].map((k) => ({ value: k, label: words(k) }))]} /></div>
         {(seesLocations || seesSuppliers) && (
           <div className="flex flex-wrap gap-3 border-b border-line p-4">
-            {seesLocations && <div className="min-w-52 flex-1"><SearchSelect label="Warehouse" hideLabel none="All warehouses" placeholder="All warehouses" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
-            {seesSuppliers && <div className="min-w-52 flex-1"><SearchSelect label="Supplier" hideLabel none="All suppliers" placeholder="All suppliers" value={supplier} onChange={setSupplier} url={suppliersUrl} toOption={toPlace} /></div>}
+            {seesLocations && <div className="min-w-52 flex-1 sm:max-w-72"><SearchSelect label="Warehouse" hideLabel none="All warehouses" placeholder="All warehouses" value={location} onChange={setLocation} url={locationsUrl(s.branchId)} toOption={toPlace} /></div>}
+            {seesSuppliers && <div className="min-w-52 flex-1 sm:max-w-72"><SearchSelect label="Supplier" hideLabel none="All suppliers" placeholder="All suppliers" value={supplier} onChange={setSupplier} url={suppliersUrl} toOption={toPlace} /></div>}
           </div>
         )}
         <DataTable

@@ -15,22 +15,27 @@ const AREAS = {
 
 export function ExportButton({ list, filters, count, label }: { list: keyof typeof AREAS; label?: string; filters?: Record<string, string | undefined>; count?: number }) {
   const s = useSession();
-  return s.can(`${AREAS[list]}.export`) ? <ExportMenu path={`/exports/${list}`} filters={filters} count={count} label={label} /> : null;
+  const [scheduling, setScheduling] = useState(false);
+  if (!s.can(`${AREAS[list]}.export`)) return null;
+  const name = label ?? list.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  return (
+    <>
+      {scheduling && <ScheduleForm list={list} title={`${name}, ${new Date().toLocaleDateString('en-GB', { weekday: 'long' })}s`} filters={chosen(filters)} onClose={() => setScheduling(false)} />}
+      <ExportMenu path={`/exports/${list}`} filters={filters} count={count} label={label} onSchedule={s.moduleOn('reports') && s.can('reports.schedule') ? () => setScheduling(true) : undefined} />
+    </>
+  );
 }
 
-/** The menu itself, for screens that decide by themselves who may use it. */
-export function ExportMenu({ path, filters = {}, count, label = 'Export' }: { path: string; label?: string; filters?: Record<string, string | undefined>; count?: number }) {
+const chosen = (filters: Record<string, string | undefined> = {}) => Object.fromEntries(Object.entries(filters).filter((e): e is [string, string] => !!e[1]));
+
+/** The menu itself, for screens that decide by themselves who may use it. The Atlas team's screens use it too, so no useSession() in here. */
+export function ExportMenu({ path, filters, count, label = 'Export', onSchedule }: { path: string; onSchedule?: () => void; label?: string; filters?: Record<string, string | undefined>; count?: number }) {
   const toast = useToast();
-  const s = useSession();
   const [busy, setBusy] = useState(false);
-  const [scheduling, setScheduling] = useState(false);
-  const list = path.replace(/^\/exports\//, '');
-  const canSchedule = s.moduleOn('reports') && s.can('reports.schedule');
   const save = async (format: 'xlsx' | 'csv') => {
     setBusy(true);
     try {
-      const used = Object.fromEntries(Object.entries(filters).filter((e): e is [string, string] => !!e[1]));
-      await download(`${path}?${new URLSearchParams({ ...used, format })}`);
+      await download(`${path}?${new URLSearchParams({ ...chosen(filters), format })}`);
       toast('Saved to your downloads.');
     } catch (e) {
       toast((e as Error).message, 'bad');
@@ -38,15 +43,11 @@ export function ExportMenu({ path, filters = {}, count, label = 'Export' }: { pa
     setBusy(false);
   };
   const lines = count == null ? '' : `, ${count === 1 ? '1 line' : `${count.toLocaleString('en-NG')} lines`}`;
-  const used = Object.fromEntries(Object.entries(filters).filter((e): e is [string, string] => !!e[1]));
   return (
-    <>
-    {scheduling && <ScheduleForm list={list} title={`${label === 'Export' ? list.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : label}, ${new Date().toLocaleDateString('en-GB', { weekday: 'long' })}s`} filters={used} onClose={() => setScheduling(false)} />}
     <Menu trigger={() => <Button variant="secondary" busy={busy} icon={<Download className="h-4 w-4" />}>{label} <ChevronDown className="h-4 w-4" /></Button>}>
       <MenuItem icon={<FileSpreadsheet />} onClick={() => save('xlsx')}>Excel{lines}</MenuItem>
       <MenuItem icon={<FileText />} onClick={() => save('csv')}>CSV{lines}</MenuItem>
-      {canSchedule && <MenuItem icon={<CalendarClock />} onClick={() => setScheduling(true)}>Send it regularly…</MenuItem>}
+      {onSchedule && <MenuItem icon={<CalendarClock />} onClick={onSchedule}>Send it regularly…</MenuItem>}
     </Menu>
-    </>
   );
 }

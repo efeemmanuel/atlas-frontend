@@ -26,7 +26,7 @@ export function ImportPage({ kind }: { kind: ImportKind }) {
   const k = IMPORTS[kind];
   const open = (id: string | null) => router.replace(`${k.list}/import${id ? `?job=${id}` : ''}`);
   return (
-    <div className="max-w-5xl space-y-4">
+    <div className="form-page mx-auto max-w-5xl space-y-4">
       <PageHeader back={{ href: k.list, label: k.title }} title={`Import ${k.title.toLowerCase()}`} />
       {job ? <Review key={job} kind={kind} id={job} onAgain={() => open(null)} /> : <Upload key={router.bfcacheId} kind={kind} onReady={open} />}
     </div>

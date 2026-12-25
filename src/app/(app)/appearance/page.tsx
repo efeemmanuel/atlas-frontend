@@ -78,7 +78,7 @@ export default function AppearancePage() {
 
   return (
     <div className="pb-24">
-      <PageHeader title="Appearance" subtitle="How Atlas looks for everyone in your business. Your brand colour carries through every theme." />
+      <PageHeader title="Appearance" subtitle="How Atlas looks for everyone in your business" />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
 
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">

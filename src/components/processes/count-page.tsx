@@ -121,7 +121,6 @@ function CountRecord({ j, c: first }: { j: Plan; c: Sheet }) {
             {c.you.approve && <Button onClick={() => open('approve')}>Approve</Button>}
           </>
         )}
-        wide
       >
         {error && !box && <Notice>{error}</Notice>}
         {c.you.knows && <Notice tone="info">{c.kind === 'in' ? 'You wrote down how many should come' : 'You counted these goods when they left'}, so somebody else has to count.</Notice>}

@@ -39,7 +39,7 @@ export function ProductMatchPage({ id }: { id: string }) {
   const p = data?.product;
   return (
     <RecordPage
-      wide back={{ href: '/goods-matching', label: 'Goods matching' }} title={p?.name ?? 'Product'} subtitle={p?.sku} error={x.error} loading={!data}
+      back={{ href: '/goods-matching', label: 'Goods matching' }} title={p?.name ?? 'Product'} subtitle={p?.sku} error={x.error} loading={!data}
       badge={data && <MatchBadge r={data.sum} />} actions={s.can('chain.export') && (batches.total > 0 || q) && <ExportMenu path="/matching/file" filters={x.filters} count={batches.total} />}
     >
       {data && p && (
