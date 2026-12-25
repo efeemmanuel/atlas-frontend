@@ -6,10 +6,14 @@ import { ChangeEvent, useState } from 'react';
 import { Button, Confirm, FormPage, FormSection, Input, Notice, Panel, Segmented, Switch, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { DEFAULT_BRAND } from '@/lib/appearance';
+
+/** The brand colour on screen now (the business's own, or Atlas's), for a colour picker to start from. */
+const brandNow = () => (typeof document === 'undefined' ? '' : getComputedStyle(document.documentElement).getPropertyValue('--brand').trim());
 import { useSave, useWorkedOut } from '@/lib/records';
 import { BlockEditor, DesignLook } from './blocks';
 import { FieldText } from './field-text';
 import { MessagePreview } from './preview';
+import { CantSend, SwitchedOff } from './ready';
 import { Block, Design, FREE, Kind, Preview, Template, useTemplates } from './types';
 
 const BLANK: Design = { page: '#f2f4f7', card: '#ffffff', ink: '#101828', accent: null, font: 'Arial', blocks: [{ type: 'logo' }, { type: 'text', text: 'Write here.' }] };
@@ -82,6 +86,8 @@ export function TemplateEditor({ kind: k, from, id }: { kind: Kind; /** The temp
         </Panel>
       }
     >
+      <CantSend ready={k.ready} channel={k.channel} />
+      <SwitchedOff why={k.off} />
       <FormSection title="Template" hint={k.key === FREE ? 'You send it yourself, on any day.' : `${k.when} Goes to: ${k.to.toLowerCase()}.`}>
         <Input label="Name" value={f.name} onChange={(e) => set({ name: e.target.value })} required minLength={2} maxLength={100} placeholder="For example: Christmas" help="Only you and your colleagues see it." />
         {!sms && <FieldText label="Subject" value={f.subject} onChange={(subject) => set({ subject })} fields={k.fields.filter((x) => x.type === 'text')} maxLength={200} />}
@@ -102,7 +108,7 @@ export function TemplateEditor({ kind: k, from, id }: { kind: Kind; /** The temp
               </>
             )}
           </FormSection>
-          {f.mode === 'blocks' && f.design && <FormSection title="Colours and font"><DesignLook design={f.design} onChange={(design) => set({ design })} brand={DEFAULT_BRAND} /></FormSection>}
+          {f.mode === 'blocks' && f.design && <FormSection title="Colours and font"><DesignLook design={f.design} onChange={(design) => set({ design })} brand={/^#[0-9a-f]{6}$/i.test(brandNow()) ? brandNow() : DEFAULT_BRAND} /></FormSection>}
         </>
       )}
       <Confirm open={back} onClose={() => setBack(false)} onConfirm={() => { set({ mode: 'blocks' }); setBack(false); }} title="Go back to blocks?" confirmLabel="Use blocks">

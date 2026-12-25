@@ -6,14 +6,15 @@ import { useGet } from '@/components/platform/types';
 import { Badge, Button, DataTable, EmptyState, Notice, PageHeader, Pager, SearchBox, Tabs, useUrlFilters } from '@/components/ui';
 import { when } from '@/lib/format';
 import { useList } from '@/lib/records';
-import { AUDIENCES, FREE, KindRow, Sent, SENT_WORDS, TemplateRow, useTemplates } from './types';
+import { CantSend } from './ready';
+import { AUDIENCES, FREE, KindRow, Ready, Sent, SENT_WORDS, TemplateRow, useTemplates } from './types';
 
 export function TemplatesPage() {
   const t = useTemplates();
   const router = useRouter();
   const F = useUrlFilters({ tab: '', q: '' });
   const { tab, q } = F.values;
-  const { data, error } = useGet<{ kinds: KindRow[]; own: TemplateRow[] }>(t.api);
+  const { data, error } = useGet<{ kinds: KindRow[]; own: TemplateRow[]; ready?: Ready }>(t.api);
   const has = (...x: (string | undefined)[]) => x.join(' ').toLowerCase().includes(q.toLowerCase());
   // A business sorts them by how they go out, the Atlas team by whom they are from.
   const second = t.atlas ? 'business' : 'sms';
@@ -26,6 +27,7 @@ export function TemplatesPage() {
       <PageHeader title="Message templates" subtitle={t.atlas ? 'The words and look of every email Atlas sends, and what businesses start with' : 'The words and look of every email and SMS your business sends'}
         actions={t.manage && <Button icon={<Plus className="h-4 w-4" />} onClick={add}>Write your own</Button>} />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
+      {data?.ready && <div className="mb-4 empty:hidden"><CantSend ready={data.ready} channel={tab === 'sms' ? 'sms' : tab === '' || tab === 'own' || tab === 'sent' || t.atlas ? 'email' : undefined} /></div>}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs value={tab} onChange={(x) => F.set({ tab: x, q: '' })} items={[
           { value: '', label: t.atlas ? 'From Atlas' : 'Emails' }, { value: second, label: t.atlas ? 'Standard for businesses' : 'SMS' }, { value: 'own', label: 'Your own' }, { value: 'sent', label: 'Sent' },
@@ -51,7 +53,12 @@ export function TemplatesPage() {
               { key: 'area', header: 'About', cell: (k) => k.area },
               { key: 'to', header: 'Goes to', cell: (k) => k.to },
               { key: 'count', header: 'Templates', align: 'right', cell: (k) => k.templates || <span className="text-muted">None</span> },
-              { key: 'status', header: 'In use', cell: (k) => (k.inUse ? <Badge tone="ok">{k.inUse.name}</Badge> : <Badge tone="neutral">Standard</Badge>) },
+              { key: 'status', header: 'In use', cell: (k) => (
+                <span className="flex flex-wrap items-center gap-1.5">
+                  {k.inUse ? <Badge tone="ok">{k.inUse.name}</Badge> : <Badge tone="neutral">Standard</Badge>}
+                  {k.off && <span title={k.off}><Badge tone="warn">Switched off</Badge></span>}
+                </span>
+              ) },
             ]} />
         </div>
       )}
