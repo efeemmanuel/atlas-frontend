@@ -20,6 +20,8 @@ export interface Column<T> {
   cell: (row: T) => ReactNode;
   align?: 'left' | 'right';
   className?: string;
+  /** Shown on a laptop too, however many columns there are. */
+  keep?: boolean;
 }
 
 export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loading, empty }: { columns: Column<T>[]; rows: T[] | undefined; rowKey: (r: T) => string; rowHref?: (r: T) => string; onRowClick?: (r: T) => void; loading?: boolean; empty?: ReactNode }) {
@@ -31,7 +33,7 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
   const tiles = useListView() === 'tiles' && !!open;
   const [first, ...rest] = columns;
   // Many columns on a laptop: the middle text ones wait for wide screens (phones show all, as cards).
-  const minor = (c: Column<T>, i: number) => columns.length > 5 && i >= 3 && c.align !== 'right' && !/status/i.test(c.key) && i < columns.length - 1;
+  const minor = (c: Column<T>, i: number) => columns.length > 5 && i >= 3 && !c.keep && c.align !== 'right' && !/status/i.test(c.key) && i < columns.length - 1;
   const hide = (c: Column<T>, i: number) => (minor(c, i) ? 'hidden 2xl:table-cell' : '');
   const corner = rest.length > 1 && /status/i.test(rest[rest.length - 1].key) ? rest[rest.length - 1] : null;
   const body = corner ? rest.slice(0, -1) : rest;

@@ -1,13 +1,15 @@
 /** Vehicles: cards, chips (incl. what is due soon), search, filters, saved views, sort and paging. */
 'use client';
 import { CircleCheck, Plus, Route, Truck, Wrench } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
 import { DueTab } from '@/components/fleet/due';
 import { makeAndModel, Vehicle, VEHICLE_TYPES, vehicleState } from '@/components/fleet/types';
+import { OutWith } from '@/components/fleet/out-now';
 import { VehicleForm } from '@/components/fleet/vehicle-form';
 import { ImportButton } from '@/components/imports/import-button';
+import { VEHICLE_ICON } from '@/components/map/icons';
 import { Model } from '@/components/three/lazy';
 import {
   ActiveFilters, Badge, Button, ChoiceChips, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Notice, PageHeader, Pager, Panel, QuickFilters, SavedViews, SearchBox,
@@ -26,7 +28,7 @@ export default function VehiclesPage() {
   const F = useUrlFilters({ q: '', chip: '', type: '', state: '', sort: 'registration', limit: '20' }, 'vehicles');
   const v = F.values;
   const [panel, setPanel] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(useSearchParams().get('open') === 'new');
   const state = v.chip && v.chip !== 'due' ? v.chip : v.state;
   // "In maintenance" and "Retired" are statuses; the others only mean something for active vehicles.
   const isStatus = state === 'in_maintenance' || state === 'retired';
@@ -45,7 +47,7 @@ export default function VehiclesPage() {
 
   return (
     <div>
-      <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Your trucks, vans and bikes'} actions={<><ImportButton kind="vehicles" /><ExportButton list="vehicles" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add vehicle</Button>}</>} />
+      <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Every vehicle, who has it and where it stands'} actions={<><ImportButton kind="vehicles" /><ExportButton list="vehicles" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add vehicle</Button>}</>} />
       <StatStrip>
         <StatCard label="In the fleet" value={summary ? summary.total - st('retired') : '—'} hint="Not retired" icon={<Truck />} />
         <StatCard label="Available" value={summary ? a('available') : '—'} hint="Ready for a trip" icon={<CircleCheck />} />
@@ -87,9 +89,11 @@ export default function VehiclesPage() {
               rowKey={(x) => x.id}
               rowHref={(x) => `/vehicles/${x.id}`}
               columns={[
-                { key: 'reg', header: 'Vehicle', cell: (x) => <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand-soft text-fg"><Truck className="h-4 w-4" /></span><span><span className="font-medium">{x.registrationNumber}</span><span className="block text-xs text-muted">{x.code}</span></span></span> },
+                { key: 'reg', header: 'Vehicle', cell: (x) => <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand-soft text-fg"><TypeIcon type={x.type} /></span><span><span className="font-medium">{x.registrationNumber}</span><span className="block text-xs text-muted">{x.code}</span></span></span> },
                 { key: 'type', header: 'Type', cell: (x) => <>{words(x.type)}{makeAndModel(x) && <span className="block text-xs text-muted">{makeAndModel(x)}</span>}</> },
                 ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (x: Vehicle) => s.branches.find((b) => b.id === x.branchId)?.name ?? '—' }] : []),
+                ...(s.can('drivers.view') ? [{ key: 'assigned', header: 'Assigned to', keep: true, about: 'The driver who has this vehicle from day to day.', cell: (x: Vehicle) => x.assigned?.name ?? <span className="text-muted">Nobody</span> }] : []),
+                ...(s.moduleOn('shipments') && (s.can('drivers.view') || s.can('shipments.view')) ? [{ key: 'now', header: 'Out now', keep: true, about: 'Who has it on the road right now, and for which client.', cell: (x: Vehicle) => <OutWith now={x.now} show="driver" /> }] : []),
                 { key: 'capacity', header: 'Capacity', align: 'right', cell: (x) => (x.capacity == null ? '—' : `${num(x.capacity)} ${x.capacityUnit ?? ''}`) },
                 { key: 'odometer', header: 'Odometer', align: 'right', cell: (x) => <span className="tabular-nums">{num(x.odometerKm)} km</span> },
                 { key: 'status', header: 'Status', cell: (x) => <Badge status={vehicleState(x)}>{words(vehicleState(x))}</Badge> },
@@ -118,7 +122,12 @@ export default function VehiclesPage() {
           </>
         )}
       </FilterDrawer>
-      {adding && <VehicleForm vehicle={null} onClose={() => setAdding(false)} onSaved={(id) => { setAdding(false); router.push(`/vehicles/${id}`); }} />}
+      {adding && canAdd && <VehicleForm vehicle={null} onClose={() => setAdding(false)} onSaved={(id) => { setAdding(false); router.push(`/vehicles/${id}`); }} />}
     </div>
   );
+}
+
+function TypeIcon({ type }: { type: string }) {
+  const Icon = VEHICLE_ICON[type] ?? Truck;
+  return <Icon className="h-4 w-4" />;
 }

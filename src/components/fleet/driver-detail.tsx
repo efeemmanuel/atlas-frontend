@@ -10,7 +10,9 @@ import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { DriverForm } from './driver-form';
 import { DriverScore } from './driver-score';
-import { Driver, driverState } from './types';
+import { AssignedPanel } from './assigned';
+import { OutPanel } from './out-now';
+import { Driver, driverState, employmentOf } from './types';
 
 /** A licence date, marked when it has expired or will within 30 days. */
 export function LicenceDate({ date }: { date: string }) {
@@ -35,7 +37,8 @@ export function DriverDetail({ id }: { id: string }) {
 
   const act = (path: string, said: string, body?: object) =>
     run(async () => {
-      setDriver(await api(`/drivers/${id}/${path}`, { method: 'POST', body }));
+      await api(`/drivers/${id}/${path}`, { method: 'POST', body });
+      await load();
       toast(`${d!.fullName} ${said}.`);
       setAsking(null);
     });
@@ -74,12 +77,14 @@ export function DriverDetail({ id }: { id: string }) {
         {d && (
           <>
             {d.suspensionReason && <Notice title="Suspended">{d.suspensionReason}</Notice>}
+            <AssignedPanel driver={d} onChanged={load} />
+            <OutPanel now={d.now} show="vehicle" />
             <Panel title="Details">
               <Facts>
                 <Fact label="Code">{d.code}</Fact>
                 <Fact label="Phone"><TextLink href={`tel:${d.phone}`}>{d.phone}</TextLink></Fact>
                 <Fact label="Email">{d.email ?? '—'}</Fact>
-                <Fact label="Employment">{words(d.employmentType)}</Fact>
+                <Fact label="Works as">{employmentOf(d.employmentType)}</Fact>
                 <Fact label="Licence number">{d.licenceNumber}{d.licenceClass && ` (class ${d.licenceClass})`}</Fact>
                 <Fact label="Licence expires"><LicenceDate date={d.licenceExpiresAt} /></Fact>
                 {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === d.branchId)?.name ?? '—'}</Fact>}

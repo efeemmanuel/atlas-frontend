@@ -35,7 +35,7 @@ export function useNextAction(plan: Plan | undefined) {
       case 'transfer_received': return has('transfer') ? open('transfer') : make(may.transfers, 'Make the transfer', '/transfers');
       case 'driver_assigned':
       case 'goods_left': {
-        if (waiting.some((k) => k.status === 'draft') && s.can('shipments.assign')) return { label: 'Plan the route', href: `/routes/new?shipments=${waiting.map((k) => k.id).join(',')}` };
+        if (waiting.some((k) => k.status === 'draft') && s.moduleOn('routes') && s.can('shipments.assign')) return { label: 'Plan the route', href: `/routes/new?shipments=${waiting.map((k) => k.id).join(',')}` };
         if (waiting.length) return { label: `Open ${waiting[0].number}`, href: `/shipments/${waiting[0].id}` };
         return has('order') ? open('order') : has('transfer') ? open('transfer') : make(may.orders, 'Make the order', '/orders');
       }

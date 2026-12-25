@@ -7,6 +7,8 @@ import { api } from '@/lib/api';
 import { num, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { AssignedPanel } from './assigned';
+import { OutPanel } from './out-now';
 import { makeAndModel, Vehicle, vehicleState } from './types';
 import { VehicleDocuments } from './vehicle-documents';
 import { VehicleForm } from './vehicle-form';
@@ -28,7 +30,8 @@ export function VehicleDetail({ id }: { id: string }) {
 
   const act = (path: string, said: string, body?: object) =>
     run(async () => {
-      setVehicle(await api(`/vehicles/${id}/${path}`, { method: 'POST', body }));
+      await api(`/vehicles/${id}/${path}`, { method: 'POST', body });
+      await load();
       toast(`${v!.registrationNumber} ${said}.`);
       setRetiring(false);
     });
@@ -78,6 +81,8 @@ export function VehicleDetail({ id }: { id: string }) {
         {error && !retiring && <Notice>{error}</Notice>}
         {v && (
           <>
+            <AssignedPanel vehicle={v} onChanged={load} />
+            <OutPanel now={v.now} show="driver" />
             {s.moduleOn('costs') && s.can('costs.view') && <VehicleResults id={v.id} />}
             <VehicleDocuments vehicle={v} canManage={may('documents')} />
             <VehicleServicing vehicle={v} canManage={may('maintenance')} onChanged={load} />

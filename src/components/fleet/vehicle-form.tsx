@@ -14,7 +14,7 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
   const { f, set, bind, dirty } = useForm({
     branchId: v?.branchId ?? first,
     registrationNumber: v?.registrationNumber ?? '',
-    type: v?.type ?? 'truck',
+    type: v?.type ?? '',
     make: v?.make ?? '',
     model: v?.model ?? '',
     year: v?.year?.toString() ?? '',
@@ -48,8 +48,8 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
   return (
     <FormDrawer title={v ? `Edit ${v.registrationNumber}` : 'Add vehicle'} submitLabel={v ? 'Save' : 'Add vehicle'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input label="Registration" required maxLength={20} placeholder="KJA-123-XY" {...bind('registrationNumber')} />
-        <Select label="Type" {...bind('type')}>{VEHICLE_TYPES.map((k) => <option key={k} value={k}>{words(k)}</option>)}</Select>
+        <Input label="Registration" required maxLength={20} placeholder="KJA-123-XY" help={f.type === 'bicycle' ? 'No plate? Give it a name of your own' : undefined} {...bind('registrationNumber')} />
+        <Select label="Type" required {...bind('type')}><option value="" disabled>Choose…</option>{VEHICLE_TYPES.map((k) => <option key={k} value={k}>{words(k)}</option>)}</Select>
       </div>
       <BranchField current={v?.branchId} value={f.branchId} onChange={(branchId) => set({ branchId })} />
       <div className="grid gap-4 sm:grid-cols-2">

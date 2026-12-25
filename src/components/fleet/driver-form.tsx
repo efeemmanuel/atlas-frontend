@@ -4,7 +4,7 @@ import { FormDrawer, Input, Select, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { text, useForm, useSave } from '@/lib/records';
 import { BranchField, useFirstBranch } from './branch-field';
-import { Driver } from './types';
+import { Driver, EMPLOYMENT } from './types';
 
 export function DriverForm({ driver: d, onClose, onSaved }: { driver: Driver | null; onClose: () => void; onSaved: (id: string) => void }) {
   const toast = useToast();
@@ -53,11 +53,10 @@ export function DriverForm({ driver: d, onClose, onSaved }: { driver: Driver | n
         <Input label="Licence class" maxLength={20} {...bind('licenceClass')} />
         <Input label="Licence issued" type="date" {...bind('licenceIssuedAt')} />
         <Input label="Licence expires" type="date" required {...bind('licenceExpiresAt')} />
-        <Select label="Employment" {...bind('employmentType')}>
-          <option value="employee">Employee</option>
-          <option value="contractor">Contractor</option>
-        </Select>
       </div>
+      <Select label="Works with you as" help={EMPLOYMENT.find((e) => e.value === f.employmentType)?.about} {...bind('employmentType')}>
+        {EMPLOYMENT.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
+      </Select>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Emergency contact" maxLength={150} {...bind('emergencyContactName')} />
         <Input label="Emergency phone" type="tel" maxLength={25} {...bind('emergencyContactPhone')} />

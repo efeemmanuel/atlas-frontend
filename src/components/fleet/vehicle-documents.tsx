@@ -2,16 +2,19 @@
 'use client';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, FormDialog, Input, Notice, Panel, Select, Skeleton, useToast } from '@/components/ui';
+import { Badge, Button, Checkbox, FormDialog, Input, Notice, Panel, Select, Skeleton, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
+import { useSession } from '@/lib/session';
 import { DocumentType, Vehicle, VehicleDocument } from './types';
 
 export function VehicleDocuments({ vehicle, canManage }: { vehicle: Vehicle; canManage: boolean }) {
   const [got, setGot] = useState<{ docs: VehicleDocument[]; types: DocumentType[] }>();
   const [error, setError] = useState('');
   const [open, setOpen] = useState<VehicleDocument | 'new' | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const canChoose = useSession().can('settings.lists');
   const load = useCallback(
     () => Promise.all([api(`/vehicles/${vehicle.id}/documents`), api('/vehicle-document-types')]).then(([docs, types]) => setGot({ docs, types }), (e) => setError(e.message)),
     [vehicle.id],
@@ -21,10 +24,16 @@ export function VehicleDocuments({ vehicle, canManage }: { vehicle: Vehicle; can
   }, [load]);
   if (error) return <Notice>{error}</Notice>;
   if (!got) return <Skeleton className="h-24 w-full" />;
-  const missing = got.types.filter((t) => t.isRequired && !got.docs.some((d) => d.documentTypeId === t.id && d.status === 'current'));
+  // A bicycle has no papers; the API lets it go out without.
+  const missing = got.types.filter((t) => vehicle.type !== 'bicycle' && t.isRequired && !got.docs.some((d) => d.documentTypeId === t.id && d.status === 'current'));
 
   return (
-    <Panel title="Documents" action={canManage && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setOpen('new')}>Add document</Button>}>
+    <Panel title="Documents" action={
+      <span className="flex flex-wrap items-center gap-2">
+        {canChoose && <Button size="sm" variant="ghost" onClick={() => setChoosing(true)}>What is required</Button>}
+        {canManage && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setOpen('new')}>Add document</Button>}
+      </span>
+    }>
       {missing.length > 0 && vehicle.status !== 'retired' && <Notice tone="warn" title="Can't take trips yet">Missing: {missing.map((t) => t.name).join(', ')}.</Notice>}
       <ul className="divide-y divide-line text-sm">
         {got.docs.map((d) => (
@@ -41,8 +50,33 @@ export function VehicleDocuments({ vehicle, canManage }: { vehicle: Vehicle; can
         ))}
       </ul>
       {!got.docs.length && <p className="pt-3 text-sm text-muted">No documents yet.</p>}
+      {choosing && <RequiredPapers types={got.types} onClose={() => setChoosing(false)} onDone={() => { setChoosing(false); load(); }} />}
       {open && <DocumentForm vehicleId={vehicle.id} renew={open === 'new' ? null : open} types={got.types} firstType={missing[0]?.id ?? ''} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); }} />}
     </Panel>
+  );
+}
+
+/** Which papers every vehicle of the business must have before it goes out. */
+function RequiredPapers({ types, onClose, onDone }: { types: DocumentType[]; onClose: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const { busy, error, run } = useSave();
+  const [on, setOn] = useState(() => new Set(types.filter((t) => t.isRequired).map((t) => t.id)));
+  const [another, setAnother] = useState('');
+  const save = () =>
+    run(async () => {
+      for (const t of types.filter((x) => x.isRequired !== on.has(x.id))) await api(`/vehicle-document-types/${t.id}`, { method: 'PATCH', body: { isRequired: on.has(t.id) } });
+      if (another.trim()) await api('/vehicle-document-types', { method: 'POST', body: { name: another, isRequired: true } });
+      toast('Saved.');
+      onDone();
+    });
+  return (
+    <FormDialog title="Papers a vehicle needs" submitLabel="Save" onClose={onClose} onSubmit={save} busy={busy} error={error}>
+      <p className="text-sm text-muted">This counts for all your vehicles. One without a valid paper ticked here can&apos;t go out. Bicycles need none.</p>
+      {types.map((t) => (
+        <Checkbox key={t.id} label={t.name} checked={on.has(t.id)} onChange={(e) => { const next = new Set(on); if (e.target.checked) next.add(t.id); else next.delete(t.id); setOn(next); }} />
+      ))}
+      <Input label="Another one" maxLength={80} placeholder="Hackney permit" help="Leave empty if you don't need it" value={another} onChange={(e) => setAnother(e.target.value)} />
+    </FormDialog>
   );
 }
 

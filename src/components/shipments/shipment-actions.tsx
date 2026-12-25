@@ -173,8 +173,8 @@ export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => 
       {f.provision === 'internal' && (
         <>
           {x.sourceType === 'direct' && <RiderPicks chosen={driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />}
-          <SearchSelect label="Driver" required placeholder="Search name, code or phone" empty="No driver is free with a valid licence." value={driver} onChange={(driver) => set({ driver })} url={(q) => `/drivers/assignable?date=${date}&q=${q}`} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: `${d.code}${branch(d.branchId)}` })} />
-          <SearchSelect label="Vehicle" required placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={vehicle} onChange={(vehicle) => set({ vehicle })} url={(q) => `/vehicles/assignable?date=${date}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: `${v.code}${branch(v.branchId)}` })} />
+          <SearchSelect label="Driver" required placeholder="Search name, code or phone" empty="No driver is free with a valid licence." value={driver} onChange={(d) => set({ driver: d, ...(d?.own && !to && { vehicle: d.own }) })} url={(q) => `/drivers/assignable?date=${date}&q=${q}`} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: `${d.code}${branch(d.branchId)}`, own: d.assigned ? { id: d.assigned.id, label: d.assigned.registration } : undefined })} />
+          <SearchSelect label="Vehicle" required placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={vehicle} onChange={(v) => set({ vehicle: v, ...(v?.own && !driver && { driver: v.own }) })} url={(q) => `/vehicles/assignable?date=${date}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: `${v.code}${branch(v.branchId)}`, own: v.assigned ? { id: v.assigned.id, label: v.assigned.name } : undefined })} />
         </>
       )}
       {f.provision === 'external' && (

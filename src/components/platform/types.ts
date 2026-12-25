@@ -5,6 +5,8 @@ import { api } from '@/lib/api';
 import { exactMoney } from '@/lib/format';
 
 export interface Feature { key: string; name: string; requires: string[] }
+/** A kind of business inside a pack: what it can't do without, and what can be ticked. */
+export interface Model { key: string; pack: NonNullable<Pack['key']>; name: string; description: string; always: string[]; features: { key: string; on: boolean; about: string; without?: string }[] }
 export type Art = 'truck' | 'van' | 'warehouse' | 'store' | 'parcel';
 export interface Pack { id: string; key?: 'logistics' | 'supply_chain' | 'analytics' | null; name: string; description: string; art: Art; color: string; features: string[]; status: 'active' | 'retired'; tenants: number }
 export interface Plan {
@@ -24,13 +26,15 @@ export interface Plan {
 export type State = 'active' | 'quiet' | 'waiting' | 'suspended';
 export interface Tenant {
   id: string; name: string; country: string; state: State; createdAt: string; suspendedReason: string | null; suspendedAt: string | null;
-  brandColor: string | null; logoUrl: string | null; packs: { id: string; name: string; color: string }[]; plan: string | null; planId: string | null;
+  brandColor: string | null; logoUrl: string | null; packs: { id: string; name: string; color: string }[]; /** Its kind of business, by key. */ model: string | null; modelName: string | null; plan: string | null; planId: string | null;
   price: number | null; currency: string | null; period: string | null; people: number; lastActive: string | null;
 }
 export interface Setup {
   packIds: string[];
+  /** null = everything in its packs */
+  model: string | null;
   planId: string | null;
-  /** Left over from when a pack changed for new businesses only: what this one keeps. Not set by hand. */
+  /** With a model: what was ticked or unticked. Without one: left over from when a pack changed for new businesses only, not set by hand. */
   features: Record<string, boolean>;
   /** What is here wins over the plan; null = no limit. */
   limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number; themes?: string[] | null; scenePacks?: string[] | null; /** On top of the plan, at its price. */ extras?: string[] };
@@ -87,7 +91,8 @@ export function useCatalog() {
   const packs = useGet<Pack[]>('/platform/packs');
   const plans = useGet<Plan[]>('/platform/plans');
   const features = useGet<Feature[]>('/platform/features');
-  const ready = packs.data && plans.data && features.data;
-  return { catalog: ready ? { packs: packs.data!, plans: plans.data!, features: features.data! } : undefined, error: packs.error || plans.error || features.error };
+  const models = useGet<Model[]>('/platform/models');
+  const ready = packs.data && plans.data && features.data && models.data;
+  return { catalog: ready ? { packs: packs.data!, plans: plans.data!, features: features.data!, models: models.data! } : undefined, error: packs.error || plans.error || features.error || models.error };
 }
 export type Catalog = NonNullable<ReturnType<typeof useCatalog>['catalog']>;

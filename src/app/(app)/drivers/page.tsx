@@ -1,12 +1,13 @@
 /** Drivers: cards, chips, search, filters, saved views, sort and paging. Drivers are records, not logins. */
 'use client';
 import { BadgeAlert, CircleCheck, Plus, Route, UsersRound } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
 import { LicenceDate } from '@/components/fleet/driver-detail';
 import { DriverForm } from '@/components/fleet/driver-form';
-import { Driver, driverState } from '@/components/fleet/types';
+import { OutWith } from '@/components/fleet/out-now';
+import { Driver, driverState, EMPLOYMENT, employmentOf } from '@/components/fleet/types';
 import { ImportButton } from '@/components/imports/import-button';
 import { Model } from '@/components/three/lazy';
 import {
@@ -26,7 +27,6 @@ const ACTIVITY = [{ value: '', label: 'Any' }, { value: 'week', label: 'Drove th
 const TRIPS = [{ value: '', label: 'Any number' }, { value: 'busy', label: '20 or more' }, { value: 'light', label: '3 or fewer' }, { value: 'none', label: 'None' }, { value: 'custom', label: 'Between…' }];
 const ON_TIME = [{ value: '', label: 'Any' }, { value: '95', label: 'Below 95%' }, { value: '90', label: 'Below 90%' }, { value: '80', label: 'Below 80%' }];
 const FAILED = [{ value: '', label: 'Any' }, { value: '1', label: '1 or more' }, { value: '3', label: '3 or more' }, { value: '5', label: '5 or more' }];
-const EMPLOYMENT = [{ value: 'employee', label: 'Employee' }, { value: 'contractor', label: 'Contractor' }];
 const label = (items: { value: string; label: string }[], v: string) => items.find((x) => x.value === v)?.label ?? v;
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 /** What the drawer keeps in the address, and what each means when empty. */
@@ -40,7 +40,7 @@ export default function DriversPage() {
   const allBranches = !s.branchId && s.branches.length > 1;
   const v = F.values;
   const [panel, setPanel] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(useSearchParams().get('open') === 'new');
   const state = v.chip && v.chip !== 'licence' ? v.chip : v.state;
   const licence = v.chip === 'licence' ? '30' : v.licence;
   const isStatus = state === 'suspended' || state === 'inactive';
@@ -65,7 +65,7 @@ export default function DriversPage() {
     ...tag('state', !!v.state && !v.chip, `Status: ${words(v.state)}`, { state: '' }),
     ...tag('states', !!v.states && !v.chip, `Status: ${list2(v.states, words)}`, { states: '' }),
     ...tag('branches', allBranches && !!v.branches, `Branch: ${list2(v.branches, (id) => s.branches.find((b) => b.id === id)?.name ?? '…')}`, { branches: '' }),
-    ...tag('employment', !!v.employment, `Employment: ${list2(v.employment, (x) => label(EMPLOYMENT, x))}`, { employment: '' }),
+    ...tag('employment', !!v.employment, `Works as: ${list2(v.employment, (x) => label(EMPLOYMENT, x))}`, { employment: '' }),
     ...tag('classes', !!v.classes, `Licence class: ${v.classes.replaceAll(',', ', ')}`, { classes: '' }),
     ...tag('licence', !!v.licence && v.chip !== 'licence', v.licence === 'custom' ? `Licence expires ${v.licenceFrom || '…'} to ${v.licenceTo || '…'}` : `Licence: ${label(LICENCE, v.licence)}`, { licence: '', licenceFrom: '', licenceTo: '' }),
     ...tag('added', !!v.added, v.added === 'custom' ? `Added ${v.addedFrom || '…'} to ${v.addedTo || '…'}` : `Added: ${label(ADDED, v.added)}`, { added: '', addedFrom: '', addedTo: '' }),
@@ -77,7 +77,7 @@ export default function DriversPage() {
 
   return (
     <div>
-      <PageHeader title="Drivers" subtitle={branch ? `Drivers of ${branch.name}` : 'The people who take your goods out'} actions={<><ImportButton kind="drivers" /><ExportButton list="drivers" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add driver</Button>}</>} />
+      <PageHeader title="Drivers" subtitle={branch ? `Drivers of ${branch.name}` : 'Everyone who drives: what they have now, and how they do'} actions={<><ImportButton kind="drivers" /><ExportButton list="drivers" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add driver</Button>}</>} />
       <StatStrip>
         <StatCard label="Active drivers" value={summary ? st('active') : '—'} hint={summary ? `${summary.total} in total` : undefined} icon={<UsersRound />} />
         <StatCard label="Available" value={summary ? a('available') : '—'} hint="Free for a trip" icon={<CircleCheck />} />
@@ -110,11 +110,13 @@ export default function DriversPage() {
           rowKey={(d) => d.id}
           rowHref={(d) => `/drivers/${d.id}`}
           columns={[
-            { key: 'name', header: 'Driver', cell: (d) => <span className="flex items-center gap-3"><Avatar name={d.fullName} /><span><span className="font-medium">{d.fullName}</span><span className="block text-xs text-muted">{d.code}</span></span></span> },
-            { key: 'phone', header: 'Phone', cell: (d) => d.phone },
+            { key: 'name', header: 'Driver', cell: (d) => <span className="flex items-center gap-3"><Avatar name={d.fullName} /><span><span className="font-medium">{d.fullName}</span><span className="block text-xs text-muted">{d.code} · {d.phone}</span></span></span> },
+            { key: 'employment', header: 'Works as', cell: (d) => employmentOf(d.employmentType) },
+            ...(s.can('vehicles.view') ? [{ key: 'assigned', header: 'Assigned vehicle', keep: true, about: 'The vehicle they have from day to day.', cell: (d: Driver) => (d.assigned ? <>{d.assigned.registration}<span className="block text-xs text-muted">{words(d.assigned.type)}</span></> : <span className="text-muted">None</span>) }] : []),
+            ...(s.moduleOn('shipments') && (s.can('vehicles.view') || s.can('shipments.view')) ? [{ key: 'now', header: 'Out now', keep: true, about: 'The vehicle they have on the road right now, and for which client.', cell: (d: Driver) => <OutWith now={d.now} show="vehicle" /> }] : []),
             ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (d: Driver) => s.branches.find((b) => b.id === d.branchId)?.name ?? '—' }] : []),
             { key: 'licence', header: 'Licence expires', cell: (d) => <LicenceDate date={d.licenceExpiresAt} /> },
-            { key: 'work', header: 'Last 30 days', cell: (d) => <Work d={d} /> },
+            { key: 'work', header: 'Last 30 days', align: 'right', cell: (d) => <Work d={d} /> },
             { key: 'last', header: 'Last trip', cell: (d) => (d.work?.lastTripAt ? ago(d.work.lastTripAt) : <span className="text-muted">Never</span>) },
             { key: 'status', header: 'Status', cell: (d) => <Badge status={driverState(d)}>{words(driverState(d))}</Badge> },
           ]}
@@ -164,8 +166,8 @@ export default function DriversPage() {
               )}
               {classes.length > 0 && <MultiChips label="Licence class" value={d.classes} onChange={(c: string) => set({ classes: c })} items={classes.map((c) => ({ value: c, label: `Class ${c}` }))} />}
             </FilterSection>
-            <FilterSection title="Employment">
-              <MultiChips label="Employment" value={d.employment} onChange={(employment) => set({ employment })} items={EMPLOYMENT} />
+            <FilterSection title="Works with you as">
+              <MultiChips label="Works with you as" value={d.employment} onChange={(employment) => set({ employment })} items={EMPLOYMENT} />
             </FilterSection>
             <FilterSection title="Added">
               <ChoiceChips label="Added" value={d.added} onChange={(added) => set({ added })} items={ADDED} />
@@ -179,7 +181,7 @@ export default function DriversPage() {
           </>
         )}
       </FilterDrawer>
-      {adding && <DriverForm driver={null} onClose={() => setAdding(false)} onSaved={(id) => { setAdding(false); router.push(`/drivers/${id}`); }} />}
+      {adding && canAdd && <DriverForm driver={null} onClose={() => setAdding(false)} onSaved={(id) => { setAdding(false); router.push(`/drivers/${id}`); }} />}
     </div>
   );
 }

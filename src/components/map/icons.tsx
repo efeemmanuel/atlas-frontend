@@ -1,9 +1,9 @@
 /** How vehicles, warehouses and delivery points look on a map. */
 'use client';
 import type { ReactNode } from 'react';
-import { Bus, Car, CircleX, Clock, CirclePause, Factory, Flag, Fuel, Handshake, LucideIcon, Motorbike, Siren, Store, TriangleAlert, Truck, UserRound, Van, Warehouse, WifiOff } from 'lucide-react';
+import { Bike, Bus, Car, CircleX, Clock, CirclePause, Factory, Flag, Fuel, Handshake, LucideIcon, Container, Motorbike, Siren, Store, TriangleAlert, Truck, UserRound, Van, Warehouse, WifiOff } from 'lucide-react';
 
-export const VEHICLE_ICON: Record<string, LucideIcon> = { truck: Truck, van: Van, bus: Bus, tanker: Fuel, motorbike: Motorbike, car: Car, other: Truck };
+export const VEHICLE_ICON: Record<string, LucideIcon> = { truck: Truck, van: Van, bus: Bus, tanker: Fuel, motorbike: Motorbike, tricycle: Motorbike, bicycle: Bike, pickup: Truck, trailer: Container, car: Car, other: Truck };
 
 export type MapState = 'sos' | 'problem' | 'failed' | 'late' | 'stopped' | 'silent' | 'on_road' | 'loading' | 'free' | 'off';
 type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'neutral' | 'brand';
@@ -48,6 +48,9 @@ const FROM_ABOVE: Record<string, ReactNode> = {
   tanker: <><rect x={5} y={1.5} width={14} height={11} rx={3} fill="currentColor" /><Glass x={7} y={4} width={10} height={3.5} /><rect x={4} y={14} width={16} height={32} rx={8} fill="currentColor" /><circle cx={12} cy={22} r={2} fill="var(--bg)" opacity={0.6} /><circle cx={12} cy={30} r={2} fill="var(--bg)" opacity={0.6} /><circle cx={12} cy={38} r={2} fill="var(--bg)" opacity={0.6} /></>,
 };
 
+/** Drawn like another one from above. */
+const LIKE: Record<string, string> = { tricycle: 'car', bicycle: 'motorbike', pickup: 'van', trailer: 'truck' };
+
 /** A vehicle on the move, seen from above. The map turns it the way it is heading. */
 const FRESH_DOT = { late: 'bg-warn', old: 'bg-muted' } as const;
 
@@ -58,7 +61,7 @@ export function MovingPin({ type, state, selected, pulse, fresh = 'live' }: { ty
       {fresh !== 'live' && <span aria-hidden className={`absolute left-1/2 top-1/2 z-10 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-bg ${FRESH_DOT[fresh]}`} />}
       {(selected || pulse) && <span aria-hidden className={`absolute inset-0 -z-10 rounded-full opacity-25 ${STATES[state].look} ${pulse ? 'animate-ping' : ''}`} />}
       <svg viewBox="0 0 24 48" aria-hidden className={`h-full drop-shadow-md ${BODY[STATES[state].tone]}`} style={{ paintOrder: 'stroke' }}>
-        {FROM_ABOVE[type] ?? FROM_ABOVE.truck}
+        {FROM_ABOVE[type] ?? FROM_ABOVE[LIKE[type]] ?? FROM_ABOVE.truck}
       </svg>
     </span>
   );

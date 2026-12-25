@@ -63,12 +63,27 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 });
 
 /** One choice in a list where several can be ticked. */
-export function Checkbox({ label, help, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; help?: string }) {
+export function Checkbox({ label, help, note, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; help?: string; /** What to know about the choice made: shown as a caution. */ note?: string }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 text-sm text-fg has-[:disabled]:cursor-default">
       <input type="checkbox" {...rest} className="mt-0.5 h-4 w-4 shrink-0 accent-brand outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60" />
-      <span>{label}{help && <span className="block text-xs text-muted">{help}</span>}</span>
+      <span>{label}{help && <span className="block text-xs text-muted">{help}</span>}{note && <span className="mt-0.5 block text-xs font-medium text-warn">{note}</span>}</span>
     </label>
+  );
+}
+
+/** One choice out of a few, each with a line that explains it. */
+export function ChoiceCards({ label, value, onChange, items }: { label: string; value: string; onChange: (v: string) => void; items: { value: string; label: string; about: string }[] }) {
+  const name = useId();
+  return (
+    <div role="radiogroup" aria-label={label} className="grid gap-3 sm:grid-cols-2">
+      {items.map((i) => (
+        <label key={i.value} className={`flex cursor-pointer items-start gap-3 rounded-ctl border p-4 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand ${value === i.value ? 'border-brand bg-brand-soft' : 'border-edge hover:bg-surface-2'}`}>
+          <input type="radio" name={name} checked={value === i.value} onChange={() => onChange(i.value)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand outline-none" />
+          <span className="min-w-0"><span className="block font-medium text-fg">{i.label}</span><span className="block text-xs text-muted">{i.about}</span></span>
+        </label>
+      ))}
+    </div>
   );
 }
 

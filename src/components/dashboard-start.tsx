@@ -11,9 +11,12 @@ const STEPS: Record<string, { title: string; why: string; href: string }> = {
   warehouse: { title: 'Add a warehouse', why: 'Where your goods are kept. A store or factory floor counts too.', href: '/warehouses?open=new' },
   product: { title: 'Add your products', why: 'One by one, or many at once from a spreadsheet.', href: '/products?open=new' },
   stock: { title: 'Put in the stock you have today', why: 'Skip this if your warehouse is empty.', href: '/stock-adjustments/opening' },
-  people: { title: 'Invite your people', why: 'At least one who counts and another who approves.', href: '/employees' },
+  vehicle: { title: 'Add your vehicles', why: 'Of any type, with their papers: one without them can\'t go out.', href: '/vehicles?open=new' },
+  driver: { title: 'Add your drivers', why: 'Your own, or people who pay you for a vehicle. They need no sign-in.', href: '/drivers?open=new' },
+  client: { title: 'Add a client', why: 'A business or person you carry for.', href: '/customers/new' },
+  people: { title: 'Invite your people', why: 'Everyone who works in Atlas with you, each with their own role.', href: '/employees' },
   process: { title: 'Start your first process', why: 'Goods come in, are counted by two people, and go out.', href: '/plans/new' },
-  delivery: { title: 'Plan your first delivery', why: 'Your own driver or a rented truck. You follow it on the map.', href: '/shipments/new' },
+  delivery: { title: 'Plan your first delivery', why: 'Where it goes and who carries it. You follow it on the map.', href: '/today/new' },
 };
 
 export function GetStarted({ steps }: { steps: StartStep[] | null | undefined }) {
