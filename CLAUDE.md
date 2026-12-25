@@ -75,6 +75,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.
   Pages without a sign-in use `PublicMap`. `/t/<token>` is the customer's tracking page: first name of the driver only, never prices, addresses or other customers.
+  Messages to customers: ways and the timer under Settings, Deliveries (`delivery-rules.tsx`); switched off for one delivery on the shipment (`customer-updates.tsx`) or by the customer on their page.
 - The command center (`components/command`) is one screen and gets no menu items beside it: the map, "Needs attention" (`road.tsx`, `/road/attention`), "What happens next" and one card per vehicle. What is new about the road goes on
   that list with its action beside it, in the card or in `StoryDrawer`, never on a page of its own. `MessageDialog` writes to customers and colleagues from anywhere; `/messages/<id>` needs no permission (it was sent to them).
   An SOS (`SosBar`) stays on top with a sound until handled. The driver's side (SOS, problems, Atlas's question) is `shipments/road-help.tsx` on their link.
