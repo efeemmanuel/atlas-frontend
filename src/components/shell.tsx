@@ -34,7 +34,11 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const seesAlerts = s.moduleOn('alerts') && s.can('alerts.view');
   const seesJobs = s.moduleOn('plans') && s.can('processes.view') && (s.can('processes.update') || s.can('processes.approve') || s.can('processes.count'));
-  const allowed = (i?: NavItem) => !i || (s.moduleOn(i.module) && s.can(i.permission) && !(i.own && s.platform));
+  const allowed = (i?: NavItem) => {
+    if (!i) return true;
+    const { module, permission } = i.instead && !s.moduleOn(i.module) ? i.instead : i;
+    return s.moduleOn(module) && s.can(permission) && !(i.own && s.platform);
+  };
   const staff = s.moduleOn('staff') && !s.platform;
   const home = allowed(HOME) ? HOME : null;
   const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps

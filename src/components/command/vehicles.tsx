@@ -31,6 +31,7 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
   dropping: boolean;
   over: string | null;
 }) {
+  const own = useSession().moduleOn('fleet');
   const [q, setQ] = useState('');
   const [show, setShow] = useState('');
   const groups: Record<string, (i: FleetItem) => boolean> = { '': () => true, trouble: inTrouble, road: (i) => ['sos', 'problem', 'failed', 'late', 'stopped', 'silent', 'on_road'].includes(i.state), free: (i) => i.state === 'free' };
@@ -38,7 +39,7 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
   const found = items.filter((i) => groups[show](i) && (!q || `${nameOf(i)} ${driverOf(i)?.name ?? ''} ${i.shipment?.number ?? ''} ${i.shipment?.destination.name ?? ''}`.toLowerCase().includes(q.toLowerCase())));
 
   if (loading) return <div className="space-y-2 p-3">{[1, 2, 3].map((k) => <Skeleton key={k} className="h-14 w-full" />)}</div>;
-  if (!items.length) return error ? <div className="p-3"><Notice>{error}</Notice></div> : <EmptyState title="No vehicles yet">Vehicles you add show here and on the map.</EmptyState>;
+  if (!items.length) return error ? <div className="p-3"><Notice>{error}</Notice></div> : own ? <EmptyState title="No vehicles yet">Vehicles you add show here and on the map.</EmptyState> : <EmptyState title="Nothing on the road">A delivery shows here and on the map from the moment it leaves.</EmptyState>;
   return (
     <div className="flex h-full flex-col">
       {items.length > 8 && <div className="flex px-3 pb-2.5"><SearchBox value={q} onChange={setQ} placeholder="Vehicle, driver or shipment" /></div>}
@@ -46,7 +47,7 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
         { value: '', label: 'All', count: count('') },
         { value: 'trouble', label: 'Need attention', count: count('trouble'), tone: 'warn' },
         { value: 'road', label: 'On the road', count: count('road') },
-        { value: 'free', label: 'Free', count: count('free') },
+        ...(own ? [{ value: 'free', label: 'Free', count: count('free') }] : []),
       ]} />
       {error && <div className="px-3 pb-2"><Notice tone="warn">{error}</Notice></div>}
       <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto border-t border-line">
@@ -65,7 +66,7 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
                     <span className="truncate text-sm font-medium text-fg">{nameOf(i)}</span>
                     <Badge tone={tone === 'brand' ? undefined : tone}>{label}</Badge>
                   </span>
-                  {(driverOf(i) || i.shipment) && <span className="mt-0.5 block truncate text-xs text-muted">{[driverOf(i)?.name, i.shipment?.number, i.shipment?.destination.name].filter(Boolean).join(' · ')}</span>}
+                  {(driverOf(i) || i.shipment) && <span className="mt-0.5 block truncate text-xs text-muted">{[driverOf(i)?.name === nameOf(i) ? null : driverOf(i)?.name, i.shipment?.number, i.shipment?.destination.name].filter(Boolean).join(' · ')}</span>}
                   {line && <span className={`mt-0.5 block truncate text-xs ${inTrouble(i) ? 'text-warn' : 'text-fg'}`}>{line}</span>}
                 </span>
               </button>
@@ -92,7 +93,7 @@ export function VehicleCard({ item: i, trip, onClose, big, following, onFollow, 
       <section aria-label={nameOf(i)} className="panel solid flex max-w-full items-center gap-3 p-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-brand text-brand-fg"><I className="h-5 w-5" /></span>
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold text-fg">{[nameOf(i), driverOf(i)?.name].filter(Boolean).join(' · ')}</h2>
+          <h2 className="truncate text-sm font-semibold text-fg">{[...new Set([nameOf(i), driverOf(i)?.name])].filter(Boolean).join(' · ')}</h2>
           <p className="truncate text-xs text-muted">{arrives ? `Arrives about ${arrives}, ${x!.kmLeft} km left` : (line ?? STATES[i.state].label)}</p>
         </div>
         <Button size="sm" variant="secondary" onClick={onFollow}>Stop following</Button>

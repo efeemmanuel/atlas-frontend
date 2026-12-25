@@ -111,8 +111,8 @@ export function ShipmentDetail({ id }: { id: string }) {
                 <Fact label="Receiver">{[x.receiverName, x.receiverPhone, x.receiverEmail].filter(Boolean).join(' · ') || '—'}</Fact>
                 {x.provision === 'external' ? (
                   <>
-                    {x.truckDriver && <Fact label="Rented truck driver">{x.truckDriver}{x.truckDriverPhone && <> · {isHidden(x.truckDriverPhone) ? x.truckDriverPhone : <TextLink href={`tel:${x.truckDriverPhone}`}>{x.truckDriverPhone}</TextLink>}</>}</Fact>}
-                    {(x.truckPlate || x.truckType) && <Fact label="Rented truck">{[x.truckPlate, x.truckType && words(x.truckType)].filter(Boolean).join(' · ')}</Fact>}
+                    {x.truckDriver && <Fact label="Carried by">{x.truckDriver}{x.truckDriverPhone && <> · {isHidden(x.truckDriverPhone) ? x.truckDriverPhone : <TextLink href={`tel:${x.truckDriverPhone}`}>{x.truckDriverPhone}</TextLink>}</>}{x.truckDriverEmail && ` · ${x.truckDriverEmail}`}</Fact>}
+                    {(x.truckPlate || x.truckType) && <Fact label="Their vehicle">{[x.truckPlate, x.truckType && words(x.truckType)].filter(Boolean).join(' · ')}</Fact>}
                     {(x.providerName !== x.truckDriver || x.providerContact || x.providerReference) && <Fact label="Company or owner">{[x.providerName, x.providerContact, x.providerReference].filter(Boolean).join(' · ')}</Fact>}
                   </>
                 ) : (

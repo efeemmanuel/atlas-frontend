@@ -16,7 +16,7 @@ import { Catalog, Model, Plan, priceOf, Resolved, Setup } from './types';
 
 /** The features a setup gives, kept up to date. The last answer stays while the next one loads. */
 export function usePreview(setup: Setup) {
-  const wanted = JSON.stringify({ packIds: setup.packIds, model: setup.model, planId: setup.planId, features: setup.features, limits: { extras: setup.limits.extras ?? [] } });
+  const wanted = JSON.stringify({ packIds: setup.packIds, models: setup.models, planId: setup.planId, features: setup.features, limits: { extras: setup.limits.extras ?? [] } });
   const body = useDebounced(wanted, 150);
   const [of, setOf] = useState('');
   const [features, setFeatures] = useState<Resolved[]>();
@@ -39,16 +39,24 @@ export function SetupSummary({ features, setup, catalog }: { features?: Resolved
   const on = features?.filter((f) => f.on) ?? [];
   const held = features?.filter((f) => f.why === 'plan') ?? [];
   const plan = catalog.plans.find((p) => p.id === setup.planId);
-  const model = catalog.models.find((m) => m.key === setup.model);
+  const models = catalog.models.filter((m) => setup.models.includes(m.key));
   return (
     <section className="panel p-5">
       <h2 className="text-[15px] font-semibold tracking-tight text-fg">What they get</h2>
-      <p className="mt-1 text-sm text-muted">{catalog.packs.filter((p) => setup.packIds.includes(p.id)).map((p) => p.name).join(' + ') || 'No pack chosen'}{model && ` · ${model.name}`}{plan && ` · ${plan.name}`}</p>
+      <p className="mt-1 text-sm text-muted">{catalog.packs.filter((p) => setup.packIds.includes(p.id)).map((p) => p.name).join(' + ') || 'No pack chosen'}{models.map((m) => ` · ${m.name}`)}{plan && ` · ${plan.name}`}</p>
       <p aria-live="polite" className="mt-4 text-2xl font-semibold tabular-nums text-fg">{on.length} <span className="text-sm font-normal text-muted">{on.length === 1 ? 'feature' : 'features'}</span></p>
       <ul className="mt-3 flex flex-wrap gap-1.5">{on.map((f) => <li key={f.key} className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-fg">{f.name}</li>)}</ul>
       {held.length > 0 && <p className="mt-3 text-xs text-muted">Not in this plan: {held.map((f) => f.name).join(', ')}.</p>}
     </section>
   );
+}
+
+/** Its kinds of business as one list, so a feature two of them use is ticked once. */
+function together(models: Model[]) {
+  const always = [...new Set(models.flatMap((m) => m.always))];
+  const features = new Map<string, Model['features'][number]>();
+  for (const f of models.flatMap((m) => m.features)) if (!always.includes(f.key)) features.set(f.key, { ...(features.get(f.key) ?? f), on: f.on || !!features.get(f.key)?.on });
+  return { always, features: [...features.values()] };
 }
 
 /** Analytics is an add-on: alone it has nothing to look at. The API refuses it too. */
@@ -68,14 +76,22 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
   const packs = catalog.packs.filter((p) => p.status === 'active' || had?.packIds.includes(p.id));
   const plans = catalog.plans.filter((p) => p.status === 'active' || had?.planId === p.id);
   const plan = plans.find((p) => p.id === value.planId);
-  const model = catalog.models.find((m) => m.key === value.model);
-  const chosen = (key: string, ids = value.packIds) => packs.some((p) => p.key === key && ids.includes(p.id));
-  const toggle = (id: string) => {
-    const packIds = value.packIds.includes(id) ? value.packIds.filter((x) => x !== id) : [...value.packIds, id];
-    // A model goes with its pack, and its ticks with the model.
-    set({ packIds, ...(model && !chosen(model.pack, packIds) && { model: null, features: {} }) });
+  const models = catalog.models.filter((m) => value.models.includes(m.key));
+  /** Another kind of business: the ticks that still mean something stay. */
+  const kinds = (keys: string[]) => {
+    const left = together(catalog.models.filter((m) => keys.includes(m.key))).features.map((f) => f.key);
+    return { models: keys, features: Object.fromEntries(Object.entries(value.features).filter(([k]) => left.includes(k))) };
   };
-  const models = catalog.models.filter((m) => chosen(m.pack));
+  const toggle = (id: string) => {
+    const pack = packs.find((p) => p.id === id)!;
+    if (!value.packIds.includes(id)) return set({ packIds: [...value.packIds, id] });
+    // Its kind of business goes with the pack, and what is paid for it.
+    const { extras = [], ...limits } = value.limits;
+    const kept = extras.filter((k) => k !== `pack:${pack.key}`);
+    const gone = models.find((m) => m.pack === pack.key);
+    set({ packIds: value.packIds.filter((x) => x !== id), limits: kept.length ? { ...limits, extras: kept } : limits, ...(gone && kinds(value.models.filter((k) => k !== gone.key))) });
+  };
+  const withKinds = packs.filter((p) => value.packIds.includes(p.id) && catalog.models.some((m) => m.pack === p.key));
   // Another plan has its own list of extras: what it doesn't offer goes.
   const changePlan = (planId: string | null) => {
     const offered = plans.find((p) => p.id === planId)?.addOns ?? {};
@@ -83,7 +99,7 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
     const kept = extras.filter((k) => k in offered || (planId === had?.planId && had?.limits.extras?.includes(k)));
     set({ planId, limits: kept.length ? { ...limits, extras: kept } : limits });
   };
-  const own = model ? [] : catalog.features.filter((f) => f.key in value.features);
+  const own = models.length ? [] : catalog.features.filter((f) => f.key in value.features);
 
   return (
     <>
@@ -99,13 +115,17 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
         )}
       </FormSection>
 
-      {models.length > 0 && (
-        <FormSection title="Kind of business" hint="Atlas then shows only what that business needs. The rest can be ticked for it.">
-          <ChoiceCards label="Kind of business" value={value.model ?? ''} onChange={(key) => key !== (value.model ?? '') && set({ model: key || null, features: {} })}
-            items={[...models.map((m) => ({ value: m.key, label: m.name, about: m.description })), { value: '', label: 'Another kind', about: 'Gets everything in its packs.' }]} />
-        </FormSection>
-      )}
-      {model && <ModelTicks model={model} value={value} onChange={onChange} catalog={catalog} features={preview.fresh ? preview.features : undefined} plan={plan} />}
+      {withKinds.map((p) => {
+        const of = catalog.models.filter((m) => m.pack === p.key);
+        const now = of.find((m) => value.models.includes(m.key))?.key ?? '';
+        return (
+          <FormSection key={p.id} title={`${p.name}: kind of business`} hint="Atlas then shows only what that business needs. The rest can be ticked for it.">
+            <ChoiceCards label={`${p.name}: kind of business`} value={now} onChange={(key) => key !== now && set(kinds([...value.models.filter((k) => k !== now), ...(key ? [key] : [])]))}
+              items={[...of.map((m) => ({ value: m.key, label: m.name, about: m.description })), { value: '', label: 'Another kind', about: 'Gets everything in this pack.' }]} />
+          </FormSection>
+        );
+      })}
+      {models.length > 0 && <ModelTicks models={models} value={value} onChange={onChange} catalog={catalog} features={preview.fresh ? preview.features : undefined} plan={plan} />}
 
       <FormSection title="Plan" hint="The price, the limits, and which features, themes and 3D packs may be used.">
         {plans.length ? (
@@ -128,13 +148,16 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
 }
 
 /** The features of its kind of business, to tick and untick, and what each choice means for the others. */
-function ModelTicks({ model, value, onChange, catalog, features, plan }: { model: Model; value: Setup; onChange: (s: Setup) => void; catalog: Catalog; /** Only while they belong to these ticks. */ features?: Resolved[]; plan?: Plan }) {
+function ModelTicks({ models, value, onChange, catalog, features, plan }: { models: Model[]; value: Setup; onChange: (s: Setup) => void; catalog: Catalog; /** Only while they belong to these ticks. */ features?: Resolved[]; plan?: Plan }) {
+  const model = together(models);
+  // A pack beside it without a kind of business comes whole: its features are not for ticking here.
+  const whole = catalog.packs.filter((p) => value.packIds.includes(p.id) && !models.some((m) => m.pack === p.key)).flatMap((p) => p.features);
   const of = (key: string) => catalog.features.find((f) => f.key === key);
   const nameOf = (key: string) => of(key)?.name ?? key;
   const needs = (key: string): string[] => (of(key)?.requires ?? []).flatMap((r) => [r, ...needs(r)]);
   const isOn = (key: string) => features?.find((f) => f.key === key);
   // Given to this business earlier, though its kind doesn't usually have it.
-  const others = catalog.features.filter((f) => value.features[f.key] && !model.features.some((m) => m.key === f.key) && !model.always.includes(f.key));
+  const others = catalog.features.filter((f) => value.features[f.key] && !model.features.some((m) => m.key === f.key) && !model.always.includes(f.key) && !whole.includes(f.key));
   const tick = (key: string, usual: boolean, on: boolean) => {
     const rest = { ...value.features };
     delete rest[key];
@@ -152,7 +175,7 @@ function ModelTicks({ model, value, onChange, catalog, features, plan }: { model
     if (value.features[key] && plan?.features && !plan.features.includes(key) && !value.limits.extras?.includes(`feature:${key}`)) return `Not in the ${plan.name} plan: they get it at no extra price.`;
   };
   return (
-    <FormSection title={`What a ${model.name.toLowerCase()} business uses`} hint="Tick what this one needs. Nothing is deleted when something is unticked later.">
+    <FormSection title="What they use" hint="Tick what this one needs. Nothing is deleted when something is unticked later.">
       <p className="text-sm text-muted">Always there: <span className="text-fg">{model.always.map(nameOf).join(', ')}</span>.</p>
       <div role="group" aria-label="Features" className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         {model.features.map((f) => {

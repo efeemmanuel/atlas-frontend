@@ -37,8 +37,8 @@ function SetupForm({ tenant: t, catalog }: { tenant: TenantDetail; catalog: Cata
   // Features they use today and would no longer see: worth a question first. Asked of the API again, as the preview may still be catching up.
   const check = () =>
     run(async () => {
-      const { packIds, model, planId, features, limits } = f.setup;
-      const next = await api<TenantDetail['features']>('/platform/preview', { method: 'POST', body: { packIds, model, planId, features, limits: { extras: limits.extras ?? [] } } });
+      const { packIds, models, planId, features, limits } = f.setup;
+      const next = await api<TenantDetail['features']>('/platform/preview', { method: 'POST', body: { packIds, models, planId, features, limits: { extras: limits.extras ?? [] } } });
       const lost = next.filter((x) => !x.on && t.features.find((o) => o.key === x.key)?.on).map((x) => x.name);
       if (lost.length) setLosing(lost);
       else await save();

@@ -11,6 +11,7 @@ import { useSave } from '@/lib/records';
 import { ActivityList } from './activity-list';
 import { enterBusiness } from './inside-bar';
 import { usePlatform } from './session';
+import { PackRequests } from './pack-requests';
 import { StateBadge, TenantMark } from './tenant-bits';
 import { TenantBilling } from './tenant-billing';
 import { TenantOverview, TenantRoom, TenantSide } from './tenant-overview';
@@ -78,6 +79,7 @@ export function TenantPage({ id }: { id: string }) {
         {t && (
           <>
             {t.state === 'suspended' && <Notice tone="warn" title={`Suspended${t.suspendedAt ? ` ${ago(t.suspendedAt)}` : ''}`}>{t.suspendedReason && <p>“{t.suspendedReason}”</p>}<p>Nobody there can sign in.{can('businesses.enter') && ' You can still go in.'}</p></Notice>}
+            <PackRequests tenantId={id} onDone={reload} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Tabs value={tab} onChange={setTab} items={[{ value: 'overview', label: 'Overview' }, { value: 'people', label: 'People', count: t.people }, ...(can('billing.view') ? [{ value: 'billing' as const, label: 'Billing' }] : []), ...(can('activity.view') ? [{ value: 'activity' as const, label: 'Platform activity' }] : [])]} />
               {tab === 'overview' && analytics && <PeriodPicker value={period} onChange={setPeriod} />}

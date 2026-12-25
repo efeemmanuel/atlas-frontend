@@ -29,6 +29,12 @@ export function useStartAt(): Option | null {
   return id ? { id, label: params.get('name') ?? 'Chosen warehouse' } : null;
 }
 
+/** Goods come in and are put right in one step only where no process or separate record does it: there one counts and another approves. */
+export function usePlainStock() {
+  const s = useSession();
+  return s.moduleOn('inventory') && !s.moduleOn('plans') && !s.moduleOn('stock_records');
+}
+
 /** Receipts and adjustments need a location and products, so the user must be able to see both. */
 const useCanWrite = (permission: string) => {
   const s = useSession();

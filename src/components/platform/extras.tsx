@@ -5,7 +5,9 @@ import { SCENE_PACKS, THEMES } from '@/lib/appearance';
 import { exactMoney } from '@/lib/format';
 import { Catalog, Feature, Plan, Setup } from './types';
 
+const PACKS = [['logistics', 'Logistics'], ['supply_chain', 'Supply chain'], ['analytics', 'Analytics']];
 const groups = (features: Feature[]) => [
+  { title: 'Sector packs', hint: 'The price when a business asks for another pack beside the one it has.', items: PACKS.map(([key, name]) => ({ key: `pack:${key}`, name })) },
   { title: 'Features', hint: 'Asked when its sector packs and this plan don\'t already give it.', items: features.map((f) => ({ key: `feature:${f.key}`, name: f.name })) },
   { title: 'Themes', hint: '', items: THEMES.map((t) => ({ key: `theme:${t.key}`, name: t.name })) },
   { title: '3D packs', hint: '', items: SCENE_PACKS.map((t) => ({ key: `scene:${t.key}`, name: t.name })) },
@@ -36,6 +38,8 @@ export function ExtraTicks({ value, onChange, plan, catalog, had = [], prices = 
   const inPacks = catalog.packs.filter((p) => value.packIds.includes(p.id)).flatMap((p) => p.features);
   const has = (key: string) => {
     const [kind, what] = key.split(':');
+    // A pack is only charged for while it is chosen above.
+    if (kind === 'pack') return !catalog.packs.some((p) => p.key === what && value.packIds.includes(p.id));
     if (kind === 'feature') return value.features[what] === true || (inPacks.includes(what) && (!plan.features || plan.features.includes(what)));
     const name = kind === 'theme' ? 'themes' : 'scenePacks';
     const list = value.limits[name] !== undefined ? value.limits[name] : plan[name];

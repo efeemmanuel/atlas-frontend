@@ -166,7 +166,7 @@ export default function DashboardPage() {
                   {trend.rows.some((r: any) => r.orders) ? <TrendArea data={trend.rows} dataKey="orderValue" name="Order value" format={(n) => money(n, cur)} /> : <p className="py-8 text-center text-sm text-muted">No orders in this period.</p>}
                 </ChartPanel>
               ),
-    drivers: d.onTime && (
+    drivers: d.onTime && s.moduleOn('fleet') && (
               <Panel title="On time by driver" action={s.moduleOn('analytics') && s.can('analytics.view') && <Link href="/analytics" className="text-xs font-medium text-brand hover:underline">Analytics</Link>}>
                 <RankBars max={100} format={(n) => `${n}%`} rows={d.onTime.perDriver.slice(0, 5).map((r: any) => ({ name: r.name, value: r.rate ?? 0, note: `${r.delivered} delivered, ${r.late} late` }))} />
               </Panel>

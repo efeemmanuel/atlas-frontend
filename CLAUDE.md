@@ -31,7 +31,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 
 - The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in
   (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`, each screen with its platform permission; hide buttons with `usePlatform().can('perm')`) and shared parts in `src/components/platform`. Only they set a
-  business's sector packs, plan and limits; the packs decide its features. With a business model ("Kind of business", from `/platform/models`) its features are ticked per business in `setup-fields.tsx`, and each tick says what it changes for the others. The business sees them read-only in Settings. A plan (or one business's own setup) also says which themes may be used. Inside a business they use the
+  business's sector packs, plan and limits; the packs decide its features. Each pack can have one business model ("Kind of business", from `/platform/models`); their features are one tick list per business in `setup-fields.tsx`, and each tick says what it changes for the others. The business sees them read-only in Settings. A plan (or one business's own setup) also says which themes may be used. Inside a business they use the
   ordinary screens (`useSession().platform` is true) under a bar that names it.
 
 ## Look and feel (the "UI rules")
@@ -119,6 +119,10 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - Cash on delivery (`src/components/cash`, module `cash`, `useCashRights()`): second tab of Today, never a menu item. `PaidFields` asks what was paid, on the driver's link and in `DeliverDialog`. The second count never shows the first number (null means hidden, not 0).
   Taking cash from a driver is a page (`/today/cash/give-in`), a hand-over and a payment to a client are record pages. Never an amount on the customer's tracking page.
 - `now` on a vehicle or driver says who is out with what, and for whom (`components/fleet/out-now.tsx`). A driver isn't always staff (`EMPLOYMENT`): some pay for the vehicle, some work for a client. Never assume a truck: vehicles are of any type.
+- A business asks for another pack under Settings, Plan & features (`admin/more-packs.tsx`); the Atlas team answers on the Businesses screen or the business's page (`platform/pack-requests.tsx`), with the price that goes on its bill. No menu item.
+- Every pack and model works alone, and together they join. `fleet` can be off while `shipments` is on (somebody else carries everything): never assume a vehicle or driver on record, and `instead` in `nav.ts` says what a screen needs then.
+- Who carries an order is the owner's choice: `SendOrder` on the order asks a name and a phone or email, makes the delivery and the driver's link (`LinkDialog`: WhatsApp, SMS, email). "Collected by the customer" finishes an order without Shipments.
+- Stock in one step ("Goods came in", "Put it right") only with `usePlainStock()`: no processes and no separate stock records, where one person does it all.
 - Three sector packs: Logistics, Supply chain, and Analytics on top of either. The side menu follows them (`NAV` sections). A screen or button that uses another pack asks `moduleOn` first, so each pack works alone.
 - Ask Atlas and early warnings (`src/components/assistant`, `useAssistantRights()`): show the API's words and tables as they come, always with the figures behind an answer. `askNext(question)` asks from another screen.
   Suggested routes (`/routes/suggest`) are only suggestions: somebody accepts each one.

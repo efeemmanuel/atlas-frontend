@@ -14,6 +14,8 @@ export interface NavItem {
   module?: string;
   /** One key, or several (any one is enough). */
   permission?: string | string[];
+  /** What it needs instead while its module is off for the business. */
+  instead?: { module: string; permission: string };
   /** For the people who work here: not for someone from Atlas looking inside. */
   own?: boolean;
   /** A group inside its section that opens and closes. It comes after the section's other screens. */
@@ -42,7 +44,7 @@ export const NAV: NavSection[] = [
     section: 'Logistics',
     icon: Truck,
     items: [
-      { label: 'Command center', href: '/command-center', icon: Radar, module: 'fleet', permission: 'vehicles.view' },
+      { label: 'Command center', href: '/command-center', icon: Radar, module: 'fleet', permission: 'vehicles.view', instead: { module: 'shipments', permission: 'shipments.view' } },
       { label: 'Today', href: '/today', icon: CalendarCheck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Routes', href: '/routes', icon: Route, module: 'routes', permission: 'shipments.view' },
@@ -134,6 +136,7 @@ const PAGES: NavItem[] = [
   { label: 'Stock counts', href: '/stock-counts/sheets', icon: ClipboardList, module: 'counts' },
   { label: 'Stock counts', href: '/stock-counts/new', icon: ClipboardList, module: 'counts', permission: 'counts.start' },
   { label: 'Stock levels', href: '/stock-adjustments/opening', icon: Boxes, module: 'inventory', permission: 'inventory.opening' },
+  { label: 'Stock levels', href: '/stock/came-in', icon: Boxes, module: 'inventory', permission: 'inventory.receive' },
   { label: 'Damage & losses', href: '/losses/new', icon: PackageX, module: 'stock_records', permission: 'inventory.adjust' },
   { label: 'Recipes', href: '/recipes/new', icon: FlaskConical, module: 'production', permission: 'recipes.manage' },
   { label: 'Shipments', href: '/following', icon: Truck, module: 'shipments' },

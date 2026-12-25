@@ -11,9 +11,9 @@ import { PlaceField } from '@/components/map/place-field';
 import { AddressSearch } from '@/components/map/address-search';
 import { useGet } from '@/components/platform/types';
 import { ProcessRow } from '@/components/processes/types';
-import { Button, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchSelect, Select, Textarea, useToast } from '@/components/ui';
+import { Button, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchSelect, Segmented, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { addressLine, day, exactMoney, num, todayIn } from '@/lib/format';
+import { addressLine, day, exactMoney, isHidden, num, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { RiderPicks } from './rider-picks';
@@ -23,6 +23,7 @@ import { Address, FullShipment } from './types';
 interface Spot { line1: string; city: string; state: string; pin: Place | null; saved: boolean }
 const spot = (a?: Address | null): Spot => ({ line1: a?.line1 ?? '', city: a?.city ?? '', state: a?.state ?? '', pin: a?.latitude != null && a.longitude != null ? { lat: Number(a.latitude), lng: Number(a.longitude) } : null, saved: false });
 const send = (p: Spot) => ({ line1: p.line1.trim(), ...(p.city.trim() && { city: p.city.trim() }), ...(p.state.trim() && { state: p.state.trim() }), ...(p.pin && { latitude: p.pin.lat, longitude: p.pin.lng }) });
+type Customer = Option & { who?: { name: string; phone: string; email: string } };
 interface Item { key: number; description: string; quantity: string }
 
 /** People add many deliveries in a row, mostly for one branch: start with the one used last on this device. */
@@ -50,16 +51,23 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
   const [nextKey, setNextKey] = useState(1000);
   const { f, set, bind, dirty } = useForm({
     branchId: x?.branchId ?? (branches.some((b) => b.id === first) ? first : branches.length === 1 ? branches[0].id : ''),
-    customer: (x?.customerPartnerId ? { id: x.customerPartnerId, label: customer ?? 'Chosen customer' } : null) as Option | null,
+    customer: (x?.customerPartnerId ? { id: x.customerPartnerId, label: customer ?? 'Chosen customer' } : null) as Customer | null,
     from: spot(x?.pickupAddress), to: spot(x?.destinationAddress),
     receiverName: x?.receiverName ?? '', receiverPhone: x?.receiverPhone ?? '', receiverEmail: x?.receiverEmail ?? '',
     items: (x?.lines.map((l, key) => ({ key, description: l.description ?? '', quantity: String(l.quantityPlanned) })) ?? [{ key: 0, description: '', quantity: '1' }]) as Item[],
     deliverOn: x ? (x.expectedDeliveryTo ?? '') : today, note: x?.note ?? '',
     charge: x?.charge ? String(x.charge) : '', collectGoods: x?.collectGoods ? String(x.collectGoods) : '', feeFrom: (x?.feeFrom ?? s.branding.feeFrom ?? 'client') as FeeFrom,
+    carriedBy: 'own' as 'own' | 'other', rider: '', riderPhone: '', riderEmail: '', riderPlate: '',
     driver: null as Option | null, vehicle: null as Option | null, process: null as Option | null,
   });
   const seesCustomers = s.moduleOn('customers') && s.can('partners.view');
-  const mayAssign = !x && !!f.branchId && s.canAt('shipments.assign', f.branchId) && s.can('drivers.view') && s.can('vehicles.view');
+  const mayChoose = !x && !!f.branchId && s.canAt('shipments.assign', f.branchId);
+  const mayAssign = mayChoose && s.can('drivers.view') && s.can('vehicles.view');
+  /** Somebody who doesn't work here: only a name, and a phone or email for their link. */
+  const outside = mayChoose && (!mayAssign || f.carriedBy === 'other');
+  const rider = outside ? f.rider.trim() : '';
+  // Without a fleet of its own it sends its own goods: whoever buys is mostly whoever receives.
+  const sells = !s.moduleOn('fleet');
   const mayStart = !x && s.moduleOn('plans') && !!f.branchId && s.canAt('processes.start', f.branchId) && s.can('processes.view');
   // Money: the price of the delivery, and what is collected at the door for the goods.
   const prices = s.can('private.prices'), collects = prices && s.moduleOn('cash');
@@ -68,8 +76,8 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
   const feeFrom = payers.includes(f.feeFrom) ? f.feeFrom : 'client';
   const cur = s.branding.currency;
   const atDoor = goods + (charge && feeFrom === 'receiver' ? charge : 0), forClient = goods - (charge && feeFrom === 'goods' ? charge : 0);
-  const driver = mayAssign ? f.driver : null;
-  const vehicle = mayAssign ? f.vehicle : null;
+  const driver = mayAssign && !outside ? f.driver : null;
+  const vehicle = mayAssign && !outside ? f.vehicle : null;
   const change = (key: number, c: Partial<Item>) => set({ items: f.items.map((i) => (i.key === key ? { ...i, ...c } : i)) });
   const dayFor = f.deliverOn > today ? f.deliverOn : today;
 
@@ -90,6 +98,7 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
         ...(prices && charge > 0 && { charge, feeFrom }),
         ...(goods > 0 && { collectGoods: goods }),
         ...(driver && vehicle && { driverId: driver.id, vehicleId: vehicle.id }),
+        ...(rider && { rider: { truckDriver: rider, truckDriverPhone: text(f.riderPhone) ?? undefined, truckDriverEmail: text(f.riderEmail) ?? undefined, truckPlate: text(f.riderPlate) ?? undefined } }),
       },
     });
     // The delivery is saved by now, so a problem here must not look like it wasn't.
@@ -98,7 +107,7 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
       await api('/process-runs', { method: 'POST', body }).catch((e: Error) => toast(`The process wasn't started: ${e.message}`, 'bad'));
     }
     if (!x) keepBranch(f.branchId);
-    toast(x ? `${saved.number} saved.` : driver ? `${saved.number} given to ${driver.label}.` : `${saved.number} saved. Choose who carries it next.`);
+    toast(x ? `${saved.number} saved.` : driver || rider ? `${saved.number} given to ${driver?.label ?? rider}.` : `${saved.number} saved. Choose who carries it next.`);
     onSaved(saved);
   });
 
@@ -112,20 +121,20 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
         <Fact label="Price">{charge > 0 && exactMoney(charge, cur)}</Fact>
         <Fact label="To collect at the door">{atDoor > 0 && exactMoney(atDoor, cur)}</Fact>
         <Fact label="Of that for the customer">{goods > 0 && exactMoney(Math.max(0, forClient), cur)}</Fact>
-        {mayAssign && <Fact label="Carried by">{[driver?.label, vehicle?.label].filter(Boolean).join(' · ') || 'Nobody yet'}</Fact>}
+        {mayChoose && <Fact label="Carried by">{[driver?.label, vehicle?.label, rider].filter(Boolean).join(' · ') || 'Nobody yet'}</Fact>}
       </Facts>
     </Panel>
   );
 
   return (
-    <FormPage back={x ? { href: `/shipments/${x.id}`, label: x.number } : { href: '/today', label: 'Today' }} title={x ? `Edit ${x.number}` : 'New delivery'} submitLabel={x ? 'Save' : driver ? 'Save and assign' : 'Save delivery'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty} summary={summary}>
-      <FormSection title="Who asked for it">
+    <FormPage back={x ? { href: `/shipments/${x.id}`, label: x.number } : { href: '/today', label: 'Today' }} title={x ? `Edit ${x.number}` : 'New delivery'} submitLabel={x ? 'Save' : driver || rider ? 'Save and assign' : 'Save delivery'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty} summary={summary}>
+      <FormSection title={sells ? 'Who it is for' : 'Who asked for it'}>
         <div className="grid gap-4 sm:grid-cols-2">
-          {seesCustomers && <SearchSelect label="Customer" none="No saved customer" placeholder="Search name, code or phone" value={f.customer} onChange={(c) => set({ customer: c })} url={(q) => `/partners?role=customer&status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}
+          {seesCustomers && <SearchSelect label="Customer" none="No saved customer" placeholder="Search name, code or phone" value={f.customer} onChange={(c: Customer | null) => set({ customer: c, ...(sells && c?.who && { receiverName: c.who.name, receiverPhone: c.who.phone, receiverEmail: c.who.email }) })} url={(q) => `/partners?role=customer&status=active&q=${q}`} toOption={(p) => ({ id: p.id, who: { name: p.name ?? '', phone: isHidden(p.phone) ? '' : (p.phone ?? ''), email: isHidden(p.email) ? '' : (p.email ?? '') }, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}
           {!x && branches.length > 1 && <ListSelect label="Branch" required options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId, driver: null, vehicle: null })} />}
           <Input label="Deliver on" type="date" {...bind('deliverOn')} />
         </div>
-        <SpotFields label="Pick up from" value={f.from} onChange={(from) => set({ from })} customerId={seesCustomers ? f.customer?.id : undefined} />
+        <SpotFields label="Pick up from" value={f.from} onChange={(from) => set({ from })} customerId={seesCustomers && !sells ? f.customer?.id : undefined} />
       </FormSection>
       <FormSection title="Where it goes">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -157,9 +166,18 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
           {atDoor > 0 && <p className="text-sm text-fg">The driver collects <strong className="tabular-nums">{exactMoney(atDoor, cur)}</strong>.{goods > 0 && forClient >= 0 && <> You pay <strong className="tabular-nums">{exactMoney(forClient, cur)}</strong> of it to {f.customer?.label ?? 'the customer'}.</>}</p>}
         </FormSection>
       )}
-      {(mayAssign || mayStart) && (
+      {(mayChoose || mayStart) && (
         <FormSection title="Who carries it" hint="You can also choose this later.">
-          {mayAssign && (
+          {mayAssign && <Segmented label="Carried by" value={f.carriedBy} onChange={(carriedBy) => set({ carriedBy })} items={[{ value: 'own', label: 'Our driver' }, { value: 'other', label: 'Somebody else' }]} />}
+          {outside && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label="Name of the rider or driver" maxLength={150} required={!!(f.riderPhone || f.riderEmail || f.riderPlate)} {...bind('rider')} />
+              <Input label="Their phone" type="tel" maxLength={20} placeholder="0803 123 4567" {...bind('riderPhone')} />
+              <Input label="Their email" type="email" maxLength={254} {...bind('riderEmail')} />
+              <Input label="Plate number" maxLength={20} value={f.riderPlate} onChange={(e) => set({ riderPlate: e.target.value.toUpperCase() })} />
+            </div>
+          )}
+          {mayAssign && !outside && (
             <>
               <RiderPicks chosen={f.driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />
               <div className="grid gap-4 sm:grid-cols-2">

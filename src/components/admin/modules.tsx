@@ -7,9 +7,10 @@ import { api } from '@/lib/api';
 import { SCENE_PACKS, THEMES } from '@/lib/appearance';
 import { num } from '@/lib/format';
 import { useSession } from '@/lib/session';
+import { MorePacks } from './more-packs';
 
 interface Module { key: string; name: string; enabled: boolean }
-interface Plan { packs: string[]; model: string | null; plan: string | null; themes: string[] | null; scenePacks: string[] | null; maxUsers: number | null; maxBranches: number | null; users: number; branches: number }
+interface Plan { packs: string[]; models: string[]; plan: string | null; themes: string[] | null; scenePacks: string[] | null; maxUsers: number | null; maxBranches: number | null; users: number; branches: number }
 
 export function Modules() {
   const s = useSession();
@@ -29,7 +30,7 @@ export function Modules() {
         <Facts>
           <Fact label="Plan">{plan.plan}</Fact>
           <Fact label="Set up for">{plan.packs.join(', ')}</Fact>
-          <Fact label="Kind of business">{plan.model}</Fact>
+          <Fact label="Kind of business">{plan.models.join(', ')}</Fact>
           <Fact label="People">{used(plan.users, plan.maxUsers)}</Fact>
           <Fact label="Themes">{plan.themes ? THEMES.filter((t) => plan.themes!.includes(t.key)).map((t) => t.name).join(', ') : 'Every theme'}</Fact>
           <Fact label="3D packs">{plan.scenePacks ? SCENE_PACKS.filter((t) => plan.scenePacks!.includes(t.key)).map((t) => t.name).join(', ') : 'Every 3D pack'}</Fact>
@@ -37,6 +38,7 @@ export function Modules() {
         </Facts>
         <p className="mt-5 text-xs text-muted">{s.platform ? <TextLink href={`/platform/tenants/${s.tenant.id}/setup`}>Change what this business has</TextLink> : 'To change your plan or features, contact Atlas.'}{s.can('billing.view') && <> <TextLink href="/billing">See your Atlas bills</TextLink></>}</p>
       </Panel>
+      {!s.platform && <MorePacks />}
       <Panel title="Features">
         <ul className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
           {modules.map((m) => (

@@ -30,7 +30,7 @@ export function Waiting({ version, pick, onAssign, held }: { version: number; pi
   const s = useSession();
   const got = useLive<Listed<Shipment>>(withQuery('/shipments', { status: 'draft', sort: 'delivery', limit: '30', branchId: s.branchId }), EVERY, version);
   return (
-    <Rows got={got} empty="Nothing is waiting for a vehicle" more={{ href: '/shipments?status=draft', label: 'See all' }}>
+    <Rows got={got} empty={s.moduleOn('fleet') ? 'Nothing is waiting for a vehicle' : 'Nothing is waiting for somebody to carry it'} more={{ href: '/shipments?status=draft', label: 'See all' }}>
       {(x) => {
         const may = onAssign && s.canAt('shipments.assign', x.branchId);
         return (
@@ -101,7 +101,7 @@ export function useFigures(items: FleetItem[] | undefined, version: number, atte
     { label: 'Need attention', value: trouble, tone: trouble ? 'warn' : undefined },
     ...(seesShipments ? [{ label: 'Late', value: counts?.late, tone: counts?.late ? ('bad' as const) : undefined }, { label: 'Waiting', value: counts && (counts.byStatus.draft ?? 0) }] : []),
     ...(all?.shipments ? [{ label: 'Delivered today', value: all.shipments.deliveredInPeriod }] : []),
-    { label: 'Free vehicles', value: of((i) => i.state === 'free') },
+    ...(s.moduleOn('fleet') ? [{ label: 'Free vehicles', value: of((i) => i.state === 'free') }] : []),
   ];
 }
 

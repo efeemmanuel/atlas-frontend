@@ -1,4 +1,4 @@
-/** "Get started" on the dashboard of a new business: what to do first, in order. The API sends it until the first process and delivery exist, and only what this person may do. */
+/** "Get started" on the dashboard of a new business: what to do first, in order. The API sends it until the first process, order and delivery exist, and only what this person may do. */
 'use client';
 import { ArrowRight, Check, X } from 'lucide-react';
 import Link from 'next/link';
@@ -13,9 +13,10 @@ const STEPS: Record<string, { title: string; why: string; href: string }> = {
   stock: { title: 'Put in the stock you have today', why: 'Skip this if your warehouse is empty.', href: '/stock-adjustments/opening' },
   vehicle: { title: 'Add your vehicles', why: 'Of any type, with their papers: one without them can\'t go out.', href: '/vehicles?open=new' },
   driver: { title: 'Add your drivers', why: 'Your own, or people who pay you for a vehicle. They need no sign-in.', href: '/drivers?open=new' },
-  client: { title: 'Add a client', why: 'A business or person you carry for.', href: '/customers/new' },
+  client: { title: 'Add a customer', why: 'Who you sell to or carry for, with their phone and address.', href: '/customers/new' },
   people: { title: 'Invite your people', why: 'Everyone who works in Atlas with you, each with their own role.', href: '/employees' },
   process: { title: 'Start your first process', why: 'Goods come in, are counted by two people, and go out.', href: '/plans/new' },
+  order: { title: 'Write down your first order', why: 'Who bought what. Then send it with any rider, or hand it over.', href: '/orders/new' },
   delivery: { title: 'Plan your first delivery', why: 'Where it goes and who carries it. You follow it on the map.', href: '/today/new' },
 };
 

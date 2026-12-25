@@ -22,7 +22,7 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
   const [step, setStep] = useState(0);
   const [made, setMade] = useState<{ id: string; invited: Invited } | null>(null);
   const { busy, error, setError, run } = useSave();
-  const { f, set, bind, dirty } = useForm({ name: '', country: 'NG', setup: { packIds: [], model: null, planId: null, features: {}, limits: {} } as Setup, theme: 'glass' as Theme, color: DEFAULT_BRAND, fullName: '', email: '', phone: '' });
+  const { f, set, bind, dirty } = useForm({ name: '', country: 'NG', setup: { packIds: [], models: [], planId: null, features: {}, limits: {} } as Setup, theme: 'glass' as Theme, color: DEFAULT_BRAND, fullName: '', email: '', phone: '' });
   const preview = usePreview(f.setup);
   const { themes: own, extras = [] } = f.setup.limits;
   const listed = own !== undefined ? own : catalog.plans.find((p) => p.id === f.setup.planId)?.themes;

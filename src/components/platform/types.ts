@@ -26,13 +26,13 @@ export interface Plan {
 export type State = 'active' | 'quiet' | 'waiting' | 'suspended';
 export interface Tenant {
   id: string; name: string; country: string; state: State; createdAt: string; suspendedReason: string | null; suspendedAt: string | null;
-  brandColor: string | null; logoUrl: string | null; packs: { id: string; name: string; color: string }[]; /** Its kind of business, by key. */ model: string | null; modelName: string | null; plan: string | null; planId: string | null;
+  brandColor: string | null; logoUrl: string | null; packs: { id: string; name: string; color: string }[]; /** Its kinds of business, by key: one for each pack at most. */ models: string[]; modelNames: string[]; plan: string | null; planId: string | null;
   price: number | null; currency: string | null; period: string | null; people: number; lastActive: string | null;
 }
 export interface Setup {
   packIds: string[];
-  /** null = everything in its packs */
-  model: string | null;
+  /** Its kinds of business, one for each pack at most. A pack without one gives everything it holds. */
+  models: string[];
   planId: string | null;
   /** With a model: what was ticked or unticked. Without one: left over from when a pack changed for new businesses only, not set by hand. */
   features: Record<string, boolean>;
@@ -48,6 +48,14 @@ export interface TenantDetail extends Tenant {
   features: Resolved[];
   use: { maxUsers: number | null; maxBranches: number | null; users: number; branches: number };
 }
+
+/** A business asks for another sector pack. */
+export interface PackRequest {
+  id: string; tenantId: string; tenant: string; pack: NonNullable<Pack['key']>; packName: string; model: string | null; modelName: string | null; note: string | null;
+  status: 'waiting' | 'approved' | 'refused' | 'cancelled'; answer: string | null; price: number | null; /** What its plan asks for the pack. */ listed: number | null;
+  currency: string | null; period: string | null; askedByName: string | null; createdAt: string; decidedAt: string | null;
+}
+export const wanted = (r: Pick<PackRequest, 'packName' | 'modelName'>) => [r.packName, r.modelName].filter(Boolean).join(', ');
 
 /** How one business is doing in a period, against the same length of time before it. */
 export interface Insights {

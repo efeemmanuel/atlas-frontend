@@ -50,7 +50,7 @@ export function TripPanel({ shipmentId, own, cancelled, onChanged }: { shipmentI
           {!seals.list.length && t.before && 'The driver adds its number and a photo. It can’t leave without it.'}
         </Row>
       )}
-      {(you.price || t.charge !== null) && <Row title="Price of the delivery" actions={you.price && <Small onClick={() => setOpen('price')}>{t.charge === null ? 'Add the price' : 'Change'}</Small>}>{t.charge === null ? 'Without it, Atlas can’t say what the trip earned.' : <span className="font-medium text-fg">{cash(t.charge)}</span>}</Row>}
+      {((you.price && s.moduleOn('fleet')) || t.charge !== null) && <Row title="Price of the delivery" actions={you.price && <Small onClick={() => setOpen('price')}>{t.charge === null ? 'Add the price' : 'Change'}</Small>}>{t.charge === null ? 'Without it, Atlas can’t say what the trip earned.' : <span className="font-medium text-fg">{cash(t.charge)}</span>}</Row>}
       {t.before && you.money && !money?.entries.length && <Row title="Money for the road" actions={<Small onClick={() => setOpen('given')}>Give money</Small>}>Fuel, tolls and what else the driver has to pay.</Row>}
     </div>
   );

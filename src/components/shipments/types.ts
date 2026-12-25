@@ -35,6 +35,7 @@ export interface Shipment {
   truckType: string | null;
   truckDriver: string | null;
   truckDriverPhone: string | null;
+  truckDriverEmail: string | null;
   /** The user who goes along with the load. */
   followedBy: string | null;
   plannedDispatchAt: string | null;
