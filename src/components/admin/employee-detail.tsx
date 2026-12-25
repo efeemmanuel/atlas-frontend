@@ -31,7 +31,7 @@ export function EmployeeDetail({ id }: { id: string }) {
   return (
     <>
       <RecordPage
-        back={{ href: '/employees', label: 'Employees' }}
+        back={{ href: '/employees', label: 'Users and access' }}
         title={e?.fullName ?? 'Employee'}
         badge={e && <><Badge status={e.status}>{words(e.status)}</Badge>{e.isOwner && <Badge tone="brand" dot={false}>Owner</Badge>}</>}
         error={loadError}

@@ -32,9 +32,9 @@ export default function EmployeesPage() {
 
   return (
     <div>
-      <PageHeader title="Employees" subtitle="The people who can sign in to your business" actions={<><ImportButton kind="employees" /><ExportButton list="employees" filters={filters} count={list.total} />{s.can('employees.invite') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add employee</Button>}</>} />
+      <PageHeader title="Users and access" subtitle="Who can sign in, their role and their branches" actions={<><ImportButton kind="employees" /><ExportButton list="employees" filters={filters} count={list.total} />{s.can('employees.invite') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add user</Button>}</>} />
       <StatStrip>
-        <StatCard label="Employees" value={summary?.total ?? '—'} hint="Everyone with a sign-in" icon={<Users />} />
+        <StatCard label="Users" value={summary?.total ?? '—'} hint="Everyone with a sign-in" icon={<Users />} />
         <StatCard label="Active" value={summary ? n('active') : '—'} hint="Can sign in" icon={<UserCheck />} />
         <StatCard label="Deactivated" value={summary ? n('deactivated') : '—'} hint="Kept for history" icon={<UserX />} />
         <StatCard label="Invitations waiting" value={summary?.invited ?? '—'} hint="Not accepted yet" icon={<Clock />} tone={summary?.invited ? 'warn' : undefined} />
