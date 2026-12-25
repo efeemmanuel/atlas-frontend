@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { MapState, STATES, TROUBLE } from '@/components/map/icons';
 import { api } from '@/lib/api';
+import { num } from '@/lib/format';
 
 export interface FleetItem {
   id: string;
@@ -31,7 +32,7 @@ export interface FleetItem {
     traffic: boolean;
   } | null;
 }
-export interface Trip { goods: { name: string; quantity: number; unit: string }[]; route: [number, number][] | null; trafficMinutes: number | null; driven?: [number, number][] | null }
+export interface Trip { goods: { name: string; quantity: number; unit: string | null }[]; route: [number, number][] | null; trafficMinutes: number | null; driven?: [number, number][] | null }
 /** The road already driven, joined to where the vehicle is now so the line reaches it. */
 export function behind(driven: [number, number][] | null | undefined, at: { latitude: number; longitude: number } | null) {
   const points = (driven ?? []).map(([lat, lng]) => ({ lat, lng }));
@@ -78,6 +79,9 @@ export const moves = (i: FleetItem) => i.position?.heading != null && !!i.shipme
 const order = Object.keys(STATES);
 /** Trouble first, then by name. */
 export const troubleFirst = (items: FleetItem[]) => [...items].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || nameOf(a).localeCompare(nameOf(b)));
+
+/** "40 BAG Rice"; goods written in words have no unit. */
+export const amount = (g: Trip['goods'][number]) => [num(g.quantity), g.unit, g.name].filter(Boolean).join(' ');
 
 /** "3 h 5 min" */
 export function span(minutes: number) {

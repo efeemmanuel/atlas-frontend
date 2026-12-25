@@ -1,14 +1,16 @@
 /** How vehicles, warehouses and delivery points look on a map. */
 'use client';
 import type { ReactNode } from 'react';
-import { Bus, Car, CircleX, Clock, CirclePause, Factory, Flag, Fuel, Handshake, LucideIcon, Motorbike, Store, Truck, UserRound, Van, Warehouse, WifiOff } from 'lucide-react';
+import { Bus, Car, CircleX, Clock, CirclePause, Factory, Flag, Fuel, Handshake, LucideIcon, Motorbike, Siren, Store, TriangleAlert, Truck, UserRound, Van, Warehouse, WifiOff } from 'lucide-react';
 
 export const VEHICLE_ICON: Record<string, LucideIcon> = { truck: Truck, van: Van, bus: Bus, tanker: Fuel, motorbike: Motorbike, car: Car, other: Truck };
 
-export type MapState = 'failed' | 'late' | 'stopped' | 'silent' | 'on_road' | 'loading' | 'free' | 'off';
+export type MapState = 'sos' | 'problem' | 'failed' | 'late' | 'stopped' | 'silent' | 'on_road' | 'loading' | 'free' | 'off';
 type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'neutral' | 'brand';
 /** In the order the list shows them: trouble first. */
 export const STATES: Record<MapState, { label: string; tone: Tone; look: string; sign?: LucideIcon }> = {
+  sos: { label: 'SOS', tone: 'bad', look: 'bg-bad text-white', sign: Siren },
+  problem: { label: 'Broken down', tone: 'bad', look: 'bg-bad text-white', sign: TriangleAlert },
   failed: { label: 'Delivery failed', tone: 'bad', look: 'bg-bad text-white', sign: CircleX },
   late: { label: 'Late', tone: 'warn', look: 'bg-warn text-white', sign: Clock },
   stopped: { label: 'Standing still', tone: 'warn', look: 'bg-warn text-white', sign: CirclePause },
@@ -20,7 +22,7 @@ export const STATES: Record<MapState, { label: string; tone: Tone; look: string;
 };
 
 /** Someone should look at these. */
-export const TROUBLE: MapState[] = ['failed', 'late', 'stopped', 'silent'];
+export const TROUBLE: MapState[] = ['sos', 'problem', 'failed', 'late', 'stopped', 'silent'];
 
 export function VehiclePin({ type, state, selected, pulse }: { type: string; state: MapState; selected?: boolean; pulse?: boolean }) {
   const I = VEHICLE_ICON[type] ?? Truck;

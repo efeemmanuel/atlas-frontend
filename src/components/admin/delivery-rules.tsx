@@ -12,12 +12,12 @@ const WHEN: Record<keyof typeof MOMENTS, string> = { on_the_way: 'It leaves, wit
 export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: boolean }) {
   const toast = useToast();
   const { busy, error, run } = useSave();
-  const start = { proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours), lostSignalHours: String(org.settings.lostSignalHours ?? 2), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? 'email') as string, customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(MOMENTS) };
+  const start = { proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours), lostSignalHours: String(org.settings.lostSignalHours ?? 2), stopMinutes: String(org.settings.stopMinutes ?? 30), offRouteKm: String(org.settings.offRouteKm ?? 2), askDriverMinutes: String(org.settings.askDriverMinutes ?? 10), tellArrivals: org.settings.tellArrivals ?? true, deliveriesUntil: String(org.settings.deliveriesUntil ?? 18), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? 'email') as string, customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(MOMENTS) };
   const [saved, setSaved] = useState(start);
   const [f, setF] = useState(start);
   const save = () =>
     run(async () => {
-      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...f, deliveryLinkHours: Number(f.deliveryLinkHours), lostSignalHours: Number(f.lostSignalHours) } } });
+      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...f, deliveryLinkHours: Number(f.deliveryLinkHours), lostSignalHours: Number(f.lostSignalHours), stopMinutes: Number(f.stopMinutes), offRouteKm: Number(f.offRouteKm), askDriverMinutes: Number(f.askDriverMinutes), deliveriesUntil: Number(f.deliveriesUntil) } } });
       setSaved(f);
       toast('Delivery settings saved.');
     });
@@ -34,7 +34,17 @@ export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: 
               <option value="both">Code and signature</option>
             </Select>
             <Input label="Delivery links work for (hours)" type="number" required min={1} max={720} value={f.deliveryLinkHours} onChange={(e) => setF({ ...f, deliveryLinkHours: e.target.value })} help="Applies to new links. A driver who shares their position on the road keeps theirs open." />
-            <Input label="Warn when nothing is heard for (hours)" type="number" required min={0} max={72} value={f.lostSignalHours} onChange={(e) => setF({ ...f, lostSignalHours: e.target.value })} help="For loads on the road that you track. 0 turns it off." />
+          </div>
+          <div className="space-y-4 border-t border-line pt-5">
+            <p className="text-sm font-medium text-fg">On the road</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label="Warn when nothing is heard for (hours)" type="number" required min={0} max={72} value={f.lostSignalHours} onChange={(e) => setF({ ...f, lostSignalHours: e.target.value })} help="For loads on the road that you track. 0 turns it off." />
+              <Input label="A long stop is (minutes)" type="number" required min={0} max={1440} value={f.stopMinutes} onChange={(e) => setF({ ...f, stopMinutes: e.target.value })} help="Not at the customer or your warehouses. 0 turns it off." />
+              <Input label="Off the planned road from (km)" type="number" required min={0} max={100} value={f.offRouteKm} onChange={(e) => setF({ ...f, offRouteKm: e.target.value })} help="Needs the traffic service, which knows the planned road. 0 turns it off." />
+              <Input label="The driver has to answer within (minutes)" type="number" required min={0} max={240} value={f.askDriverMinutes} onChange={(e) => setF({ ...f, askDriverMinutes: e.target.value })} help="Atlas asks the driver first and tells the office only without an answer." />
+              <Input label="Deliveries are taken until (hour)" type="number" required min={1} max={24} value={f.deliveriesUntil} onChange={(e) => setF({ ...f, deliveriesUntil: e.target.value })} help="After this hour on its last day a delivery counts as late." />
+            </div>
+            <Switch checked={f.tellArrivals} onChange={(v) => setF({ ...f, tellArrivals: v })} label="Tell the office when a load arrives" help="At the customer or at the warehouse it goes to. Zones on the map have their own choice." />
           </div>
           <div className="space-y-5 border-t border-line pt-5">
             <Switch checked={f.customerUpdates} onChange={(v) => setF({ ...f, customerUpdates: v })} label="Tell customers about their deliveries" help="Atlas sends each message by itself, once, with a link where they can follow it live." />

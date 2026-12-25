@@ -17,7 +17,7 @@ function read(v: string): Place | null {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat: round(lat), lng: round(lng) } : null;
 }
 
-export function PlaceField({ value, onChange, pin, readOnly }: { value: Place | null; onChange: (p: Place | null) => void; pin: ReactNode; readOnly?: boolean }) {
+export function PlaceField({ value, onChange, pin, readOnly, radiusM, danger }: { value: Place | null; onChange: (p: Place | null) => void; pin: ReactNode; readOnly?: boolean; /** Draws a circle this wide around it. */ radiusM?: number; danger?: boolean }) {
   const [typed, setTyped] = useState(show(value));
   const [focus, setFocus] = useState(value);
   const [problem, setProblem] = useState('');
@@ -72,7 +72,7 @@ export function PlaceField({ value, onChange, pin, readOnly }: { value: Place | 
       {mapOpen ? (
         <>
           <div className="h-56 rounded-ctl border border-line">
-            <MapView gentle focus={focus} pins={value ? [{ id: 'here', ...value, label: 'The chosen place', node: pin }] : []} onPick={readOnly ? undefined : (p) => set(p, false)} />
+            <MapView gentle focus={focus} areas={value && radiusM ? [{ ...value, radiusM, danger }] : undefined} pins={value ? [{ id: 'here', ...value, label: 'The chosen place', node: pin }] : []} onPick={readOnly ? undefined : (p) => set(p, false)} />
           </div>
           {!readOnly && <p className="text-xs text-muted">{value ? 'Not quite right? Click the exact spot on the map to move the pin.' : 'Click the map where the place is.'}</p>}
         </>

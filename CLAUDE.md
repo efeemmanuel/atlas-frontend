@@ -73,6 +73,9 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.
   Pages without a sign-in use `PublicMap`. `/t/<token>` is the customer's tracking page: first name of the driver only, never prices, addresses or other customers.
+- The command center (`components/command`) is one screen and gets no menu items beside it: the map, "Needs attention" (`road.tsx`, `/road/attention`), "What happens next" and one card per vehicle. What is new about the road goes on
+  that list with its action beside it, in the card or in `StoryDrawer`, never on a page of its own. `MessageDialog` writes to customers and colleagues from anywhere; `/messages/<id>` needs no permission (it was sent to them).
+  An SOS (`SosBar`) stays on top with a sound until handled. The driver's side (SOS, problems, Atlas's question) is `shipments/road-help.tsx` on their link.
 - One process for goods (`/plans`, `src/components/processes`, shown as "Processes"; what they follow is a "Template", `/processes`): goods come in, are counted, moved, ordered and sent out, and what is left is counted. Statuses on screen: Draft, Open, Closed.
   Whoever wrote a draft doesn't open it; whoever counts doesn't approve. `counting` in the API's answer says what this person sees and may do (`you`): a null number means hidden from whoever counts, so say "Hidden", never 0 and never work it out.
   Counts open at `/plans/<id>/counts/<count>`. Separate receipts, adjustments, handovers and loss reports belong to the module `stock_records` (in no pack).

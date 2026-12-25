@@ -5,11 +5,12 @@
  * It remembers the choice for this one delivery and ends with it.
  */
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { ConsentBox, ConsentWords } from '@/components/consent/consent-box';
 import { Button, Notice, Panel, Switch } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import type { Ask } from './road-help';
 
 const EVERY = 30_000;
 const MOVING = 10_000;
@@ -20,8 +21,8 @@ const metres = (a: GeolocationCoordinates, b: GeolocationCoordinates) => Math.hy
 const placeOf = ({ latitude, longitude, accuracy, heading, speed }: GeolocationCoordinates) => ({ latitude: Number(latitude.toFixed(6)), longitude: Number(longitude.toFixed(6)), accuracy: Math.round(accuracy), ...(heading != null && !Number.isNaN(heading) && (speed ?? 0) > 1 && { heading: Math.round(heading) }) });
 
 /** Asks first (`consent` comes from the API, which takes no position before the box is ticked), then shows the switch. */
-export function SharePosition({ path, consent, agreeAt, onAgreed }: { path: string; consent?: ConsentWords | null; agreeAt: string; onAgreed: () => Promise<unknown> | void }) {
-  if (!consent) return <Sharing path={path} />;
+export function SharePosition({ path, consent, agreeAt, onAgreed, onAsk }: { path: string; /** Atlas has a question for the driver, or no longer. */ onAsk?: (a: Ask | null) => void; consent?: ConsentWords | null; agreeAt: string; onAgreed: () => Promise<unknown> | void }) {
+  if (!consent) return <Sharing path={path} onAsk={onAsk} />;
   const agree = async () => {
     await api(agreeAt, { method: 'POST', body: { version: consent.version } }).catch(async (e) => { if (e.code === 'CONSENT_CHANGED') await onAgreed(); throw e; });
     await onAgreed();
@@ -29,18 +30,20 @@ export function SharePosition({ path, consent, agreeAt, onAgreed }: { path: stri
   return <ConsentBox key={consent.version} words={consent} label="I agree to share my position for this" go="Agree and go on" onAgree={agree} />;
 }
 
-function Sharing({ path }: { path: string }) {
+function Sharing({ path, onAsk }: { path: string; onAsk?: (a: Ask | null) => void }) {
   const key = `atlas.share.${path}`;
   const [on, setOnState] = useState(() => localStorage.getItem(key) === '1');
   const [sent, setSent] = useState<Date>();
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const heard = useRef(onAsk);
+  useEffect(() => { heard.current = onAsk; });
   const sendOnce = () => {
     setProblem('');
     if (!navigator.geolocation) return setProblem("This phone can't share its position.");
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
-      (p) => api(`${path}/position`, { method: 'POST', body: placeOf(p.coords) }).then(() => setSent(new Date()), (e) => setProblem(e.message)).finally(() => setBusy(false)),
+      (p) => api(`${path}/position`, { method: 'POST', body: placeOf(p.coords) }).then((r) => { setSent(new Date()); heard.current?.(r.ask ?? null); }, (e) => setProblem(e.message)).finally(() => setBusy(false)),
       (e) => { setBusy(false); setProblem(e.code === e.PERMISSION_DENIED ? 'Allow location for this page in your browser settings, then try again.' : "Can't find your position right now. Try again in the open."); },
       { enableHighAccuracy: true, timeout: 20_000 },
     );
@@ -76,8 +79,9 @@ function Sharing({ path }: { path: string }) {
       last = Date.now();
       before = here.coords;
       api(`${path}/position`, { method: 'POST', body: placeOf(here.coords) }).then(
-        () => {
+        (r) => {
           if (gone) return;
+          heard.current?.(r.ask ?? null);
           setSent(new Date());
           setProblem('');
         },

@@ -38,6 +38,24 @@ export function chime() {
   });
 }
 
+/** For an SOS: louder and longer than the chime, whatever the switch for the bell says. */
+export function alarm() {
+  if (audio?.state !== 'running') return;
+  const { currentTime: now, destination } = audio;
+  [0, 0.35, 0.7].forEach((after) => {
+    const tone = audio!.createOscillator();
+    const volume = audio!.createGain();
+    tone.type = 'square';
+    tone.frequency.setValueAtTime(760, now + after);
+    tone.frequency.linearRampToValueAtTime(1040, now + after + 0.25);
+    volume.gain.setValueAtTime(0.14, now + after);
+    volume.gain.exponentialRampToValueAtTime(0.001, now + after + 0.3);
+    tone.connect(volume).connect(destination);
+    tone.start(now + after);
+    tone.stop(now + after + 0.3);
+  });
+}
+
 export function useSound() {
   const value = useSyncExternalStore(
     (f) => {

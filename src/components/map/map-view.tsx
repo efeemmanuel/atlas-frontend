@@ -36,6 +36,8 @@ export interface Pin extends Place {
   /** Higher ones sit on top. */
   z?: number;
   onClick?: () => void;
+  /** Doesn't count when the map shows every pin. */
+  quiet?: boolean;
   /** Things can be dropped on this pin: the page finds it by this name (data-drop). */
   drop?: string;
 }
@@ -47,8 +49,12 @@ const blank = (): StyleSpecification => ({ version: 8, sources: {}, layers: [{ i
 export interface Sides { left: number; right: number; top: number; bottom: number }
 const NOTHING: Sides = { left: 0, right: 0, top: 0, bottom: 0 };
 
+/** A round area on the map, e.g. a zone. */
+export interface Area extends Place { radiusM: number; danger?: boolean }
+
 interface Props {
   pins: Pin[];
+  areas?: Area[];
   /** Points joined by a dashed line, e.g. a truck and where it is going. */
   line?: Place[] | null;
   /** Points joined by a solid line in the brand colour: the way already driven. */
@@ -80,7 +86,7 @@ export function MapView(props: Props) {
   return <MapCanvas {...props} country={branding.country} motion={motion} />;
 }
 
-export function MapCanvas({ pins, line, trail, focus, fit = 0, onPick, gentle, still, buttons = 'top-right', covered = NOTHING, under = 0, follow, onLeave, country, motion }: Props & { country: string; motion: boolean }) {
+export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, gentle, still, buttons = 'top-right', covered = NOTHING, under = 0, follow, onLeave, country, motion }: Props & { country: string; motion: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map>();
   /** Goes up each time a style is ready: a new one (light / dark) starts without our lines. */
@@ -148,10 +154,11 @@ export function MapCanvas({ pins, line, trail, focus, fit = 0, onPick, gentle, s
   // Show every pin the first time there are some, and whenever `fit` changes.
   const fitted = useRef<{ map: Map; fit: number }>(undefined);
   useEffect(() => {
-    if (!map || !pins.length || (fitted.current?.map === map && fitted.current.fit === fit)) return;
+    const counted = pins.filter((p) => !p.quiet);
+    if (!map || !counted.length || (fitted.current?.map === map && fitted.current.fit === fit)) return;
     const first = fitted.current?.map !== map;
     fitted.current = { map, fit };
-    const all = pins.reduce((b, p) => b.extend([p.lng, p.lat]), new LngLatBounds());
+    const all = counted.reduce((b, p) => b.extend([p.lng, p.lat]), new LngLatBounds());
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const c = open.current;
     const padding = { left: 60 + c.left * w, right: 60 + c.right * w, top: 60 + c.top * h, bottom: 60 + c.bottom * h };
@@ -173,6 +180,7 @@ export function MapCanvas({ pins, line, trail, focus, fit = 0, onPick, gentle, s
     followed.current = !!follow;
   }, [map, follow, motion]);
 
+  useAreas(map, styled, areas);
   useLine(map, styled, 'trip', line, { 'line-color': 'var(--fg)', 'line-width': 2.5, 'line-opacity': 0.7, 'line-dasharray': [1, 2] });
   useLine(map, styled, 'trail', trail, { 'line-color': 'var(--brand)', 'line-width': 4, 'line-opacity': 0.8 });
 
@@ -194,6 +202,30 @@ function standUp(m: Map) {
   if (!m.getSource('openmaptiles') || m.getStyle().layers.some((l) => l.type === 'fill-extrusion')) return;
   const height = ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, ['coalesce', ['get', 'render_height'], 6]] as ExpressionSpecification;
   m.addLayer({ id: 'atlas-buildings', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, paint: { 'fill-extrusion-color': token('--muted'), 'fill-extrusion-height': height, 'fill-extrusion-opacity': 0.35 } });
+}
+
+/** The outline of a round area: 48 points around its middle. */
+function ring({ lat, lng, radiusM }: Area): [number, number][] {
+  const [up, side] = [radiusM / 111_195, radiusM / (111_195 * Math.cos((lat * Math.PI) / 180))];
+  return Array.from({ length: 49 }, (_, i) => [lng + side * Math.cos((i * Math.PI) / 24), lat + up * Math.sin((i * Math.PI) / 24)]);
+}
+
+function useAreas(map: Map | undefined, styled: number, areas: Area[] | undefined) {
+  const shape = JSON.stringify((areas ?? []).map((a) => ({ type: 'Feature', properties: { danger: !!a.danger }, geometry: { type: 'Polygon', coordinates: [ring(a)] } })));
+  useEffect(() => {
+    if (!map || !styled) return;
+    const data = { type: 'FeatureCollection' as const, features: JSON.parse(shape) };
+    try {
+      const source = map.getSource<GeoJSONSource>('areas');
+      if (source) return void source.setData(data);
+      map.addSource('areas', { type: 'geojson', data });
+      const colour = ['case', ['get', 'danger'], token('--bad'), token('--brand')] as ExpressionSpecification;
+      map.addLayer({ id: 'areas', type: 'fill', source: 'areas', paint: { 'fill-color': colour, 'fill-opacity': 0.12 } });
+      map.addLayer({ id: 'areas-edge', type: 'line', source: 'areas', paint: { 'line-color': colour, 'line-width': 1.5, 'line-opacity': 0.8 } });
+    } catch {
+      // As with the lines: the coming 'style.load' draws it.
+    }
+  }, [map, styled, shape]);
 }
 
 /** A line on the map, redrawn after every new style. Colours written as var(--name) are read from the theme. */
