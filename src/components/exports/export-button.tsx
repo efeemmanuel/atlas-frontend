@@ -1,10 +1,11 @@
 /** Saves a list as Excel or CSV, with the filters now on it. Shows nothing to people who may not. */
 'use client';
-import { ChevronDown, Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { CalendarClock, ChevronDown, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Menu, MenuItem, useToast } from '@/components/ui';
 import { download } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { ScheduleForm } from './schedule';
 
 /** Each list the API can save, and the area whose "save to a file" permission it needs. */
 const AREAS = {
@@ -20,7 +21,11 @@ export function ExportButton({ list, filters, count, label }: { list: keyof type
 /** The menu itself, for screens that decide by themselves who may use it. */
 export function ExportMenu({ path, filters = {}, count, label = 'Export' }: { path: string; label?: string; filters?: Record<string, string | undefined>; count?: number }) {
   const toast = useToast();
+  const s = useSession();
   const [busy, setBusy] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  const list = path.replace(/^\/exports\//, '');
+  const canSchedule = s.moduleOn('reports') && s.can('reports.schedule');
   const save = async (format: 'xlsx' | 'csv') => {
     setBusy(true);
     try {
@@ -33,10 +38,15 @@ export function ExportMenu({ path, filters = {}, count, label = 'Export' }: { pa
     setBusy(false);
   };
   const lines = count == null ? '' : `, ${count === 1 ? '1 line' : `${count.toLocaleString('en-NG')} lines`}`;
+  const used = Object.fromEntries(Object.entries(filters).filter((e): e is [string, string] => !!e[1]));
   return (
+    <>
+    {scheduling && <ScheduleForm list={list} title={`${label === 'Export' ? list.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : label}, ${new Date().toLocaleDateString('en-GB', { weekday: 'long' })}s`} filters={used} onClose={() => setScheduling(false)} />}
     <Menu trigger={() => <Button variant="secondary" busy={busy} icon={<Download className="h-4 w-4" />}>{label} <ChevronDown className="h-4 w-4" /></Button>}>
       <MenuItem icon={<FileSpreadsheet />} onClick={() => save('xlsx')}>Excel{lines}</MenuItem>
       <MenuItem icon={<FileText />} onClick={() => save('csv')}>CSV{lines}</MenuItem>
+      {canSchedule && <MenuItem icon={<CalendarClock />} onClick={() => setScheduling(true)}>Send it regularly…</MenuItem>}
     </Menu>
+    </>
   );
 }
