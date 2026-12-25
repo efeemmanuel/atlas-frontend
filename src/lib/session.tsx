@@ -38,6 +38,10 @@ export interface Branding {
   scenePacks: string[];
   show3d: boolean;
   animations: boolean;
+  /** Sign-in, password and invitation pages show this look too. */
+  themedSignIn: boolean;
+  /** For the business's own sign-in link: /login?b=<slug>. */
+  slug: string | null;
 }
 interface Branch {
   id: string;
