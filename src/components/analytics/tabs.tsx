@@ -9,6 +9,7 @@ import { Button, EmptyState, ListSelect, Notice, Panel, StatCard, StatStrip } fr
 import { money, num } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { OverTime, pointName } from './charts';
+import { OwnFigures } from './own-figures';
 import { SideBySide } from './side-by-side';
 import { Figures, Insight, lossOf, Measure, MEASURES, NAMES, Overview, pct, Rank, salesOf, TabProps, useFigure } from './types';
 
@@ -55,7 +56,7 @@ function OnTime({ d }: { d: Overview }) {
   );
 }
 
-export function OverviewTab({ d, open }: TabProps) {
+export function OverviewTab({ d, open, filters }: TabProps) {
   const sales = salesOf(d);
   const [own, setOwn] = useState<Measure>();
   const choices = NAMES.filter((m) => used(d, m));
@@ -72,6 +73,7 @@ export function OverviewTab({ d, open }: TabProps) {
           <OverTime d={d} of={chosen} height={260} />
         </section>
       )}
+      <OwnFigures d={d} filters={filters} />
     </div>
   );
 }
