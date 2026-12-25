@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { SCENE_PACKS, THEMES } from '@/lib/appearance';
 import { useDebounced } from '@/lib/records';
 import { ExtraTicks } from './extras';
+import { Flow } from './flow';
 import { PackCard } from './pack-card';
 import { Catalog, Model, Plan, priceOf, Resolved, Setup } from './types';
 
@@ -118,11 +119,11 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
       {withKinds.map((p) => {
         const of = catalog.models.filter((m) => m.pack === p.key);
         return (
-          <FormSection key={p.id} title={`${p.name}: kind of business`} hint="Tick one, or more when it does both. Atlas then shows only what that business needs. None ticked: everything in this pack.">
+          <FormSection key={p.id} title={`${p.name}: kind of business`} hint="Tick one, or more when it does both. Atlas then shows only what that business needs. None ticked: the usual features of this pack.">
             <div role="group" aria-label={`${p.name}: kind of business`} className="grid gap-3 sm:grid-cols-2">
               {of.map((m) => {
                 const on = value.models.includes(m.key);
-                return <div key={m.key} className={`rounded-ctl border p-4 ${on ? 'border-brand bg-brand-soft' : 'border-edge'}`}><Checkbox label={m.name} help={m.description} checked={on} onChange={() => set(kinds(on ? value.models.filter((k) => k !== m.key) : [...value.models, m.key]))} /></div>;
+                return <div key={m.key} className={`rounded-ctl border p-4 ${on ? 'border-brand bg-brand-soft' : 'border-edge'}`}><Checkbox label={m.name} help={m.description} checked={on} onChange={() => set(kinds(on ? value.models.filter((k) => k !== m.key) : [...value.models, m.key]))} /><div className="pl-7"><Flow of={m} /></div></div>;
               })}
             </div>
           </FormSection>
@@ -161,6 +162,9 @@ function ModelTicks({ models, value, onChange, catalog, features, plan }: { mode
   const isOn = (key: string) => features?.find((f) => f.key === key);
   // Given to this business earlier, though its kind doesn't usually have it.
   const others = catalog.features.filter((f) => value.features[f.key] && !model.features.some((m) => m.key === f.key) && !model.always.includes(f.key) && !whole.includes(f.key));
+  // Each kind's own first, then what any kind can have.
+  const groups = [...models.map((m) => ({ name: `Only for ${m.name}`, keys: m.features.filter((f) => !f.shared).map((f) => f.key) })), { name: 'For any kind of business', keys: model.features.filter((f) => f.shared).map((f) => f.key) }]
+    .map((g) => ({ name: g.name, features: model.features.filter((f) => g.keys.includes(f.key)) })).filter((g) => g.features.length);
   const tick = (key: string, usual: boolean, on: boolean) => {
     const rest = { ...value.features };
     delete rest[key];
@@ -180,11 +184,18 @@ function ModelTicks({ models, value, onChange, catalog, features, plan }: { mode
   return (
     <FormSection title="What they use" hint="Tick what this one needs. Nothing is deleted when something is unticked later.">
       <p className="text-sm text-muted">Always there: <span className="text-fg">{model.always.map(nameOf).join(', ')}</span>.</p>
-      <div role="group" aria-label="Features" className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        {model.features.map((f) => {
-          const ticked = value.features[f.key] ?? f.on;
-          return <Checkbox key={f.key} label={nameOf(f.key)} help={f.about} note={note(f.key, ticked, f.without)} checked={ticked} onChange={(e) => tick(f.key, f.on, e.target.checked)} />;
-        })}
+      {groups.map((g) => (
+        <div key={g.name} className="space-y-4">
+          <h3 className="text-sm font-semibold text-fg">{g.name}</h3>
+          <div role="group" aria-label={g.name} className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            {g.features.map((f) => {
+              const ticked = value.features[f.key] ?? f.on;
+              return <Checkbox key={f.key} label={nameOf(f.key)} help={f.about} note={note(f.key, ticked, f.without)} checked={ticked} onChange={(e) => tick(f.key, f.on, e.target.checked)} />;
+            })}
+          </div>
+        </div>
+      ))}
+      <div role="group" aria-label="Added for this business" className="grid gap-x-6 gap-y-4 empty:hidden sm:grid-cols-2">
         {others.map((f) => <Checkbox key={f.key} label={f.name} help="Added for this business." checked onChange={() => tick(f.key, false, false)} />)}
       </div>
     </FormSection>

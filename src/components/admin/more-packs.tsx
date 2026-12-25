@@ -9,8 +9,8 @@ import { text, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 interface Offer {
-  key: PackRequest['pack']; name: string; description: string; has: boolean; price: number | null; brings: string[]; waiting: string | null;
-  models: { key: string; name: string; description: string; brings: string[] }[];
+  key: PackRequest['pack']; name: string; description: string; has: boolean; /** Has it with everything in it. */ whole: boolean; price: number | null; brings: string[]; waiting: string | null;
+  models: { key: string; name: string; description: string; on: boolean; brings: string[] }[];
 }
 interface Offers { currency: string | null; period: string | null; packs: Offer[] }
 
@@ -21,7 +21,7 @@ export function MorePacks() {
   const offers = useGet<Offers>('/pack-requests/options');
   const asked = useGet<{ data: PackRequest[] }>('/pack-requests');
   const [asking, setAsking] = useState<Offer | null>(null);
-  const others = offers.data?.packs.filter((p) => !p.has) ?? [];
+  const others = offers.data?.packs.filter((p) => !p.has || (!p.whole && p.models.some((m) => !m.on))) ?? [];
   const answered = asked.data?.data.filter((r) => r.status === 'refused' || r.status === 'approved').slice(0, 3) ?? [];
   if (offers.error) return <Notice>{offers.error}</Notice>;
   if (!others.length) return null;
@@ -30,15 +30,15 @@ export function MorePacks() {
     await api(`/pack-requests/${id}/cancel`, { method: 'POST' }).catch((e: Error) => toast(e.message, 'bad'));
     again();
   });
-  const price = (p: Offer) => (p.price === null ? '' : priceOf({ price: p.price, currency: offers.data!.currency, period: offers.data!.period }));
+  const price = (p: Offer) => (p.has || p.price === null ? '' : priceOf({ price: p.price, currency: offers.data!.currency, period: offers.data!.period }));
   return (
-    <Panel title="Add another sector pack">
+    <Panel title="Add more to Atlas">
       <p className="mb-4 text-sm text-muted">It joins what you have, and nothing you have changes. Atlas says yes first; then it goes on your bill.</p>
       <ul className="grid gap-4 md:grid-cols-2">
         {others.map((p) => (
           <li key={p.key} className="flex flex-col rounded-ctl border border-line p-4">
-            <div className="flex items-start justify-between gap-3"><h3 className="text-sm font-semibold text-fg">{p.name}</h3>{price(p) && <span className="shrink-0 text-sm tabular-nums text-fg">{price(p)}</span>}</div>
-            <p className="mb-3 mt-1 text-sm text-muted">{p.description}</p>
+            <div className="flex items-start justify-between gap-3"><h3 className="text-sm font-semibold text-fg">{p.has ? `${p.name}: another kind of business` : p.name}</h3>{price(p) && <span className="shrink-0 text-sm tabular-nums text-fg">{price(p)}</span>}</div>
+            <p className="mb-3 mt-1 text-sm text-muted">{p.has ? `You have ${p.models.filter((m) => m.on).map((m) => m.name).join(' and ')}. There is also ${p.models.filter((m) => !m.on).map((m) => m.name).join(' and ')}.` : p.description}</p>
             <div className="mt-auto flex flex-wrap items-center gap-2">
               {p.waiting ? (
                 <><Badge tone="warn">Waiting for Atlas</Badge>{s.can('settings.manage') && <Button size="sm" variant="ghost" disabled={busy} onClick={() => cancel(p.waiting!)}>Take it back</Button>}</>
@@ -69,7 +69,7 @@ function Ask({ pack: p, price, onClose, onDone }: { pack: Offer; price: string; 
   });
   return (
     <FormDialog title={`Ask for ${p.name}`} submitLabel="Send to Atlas" onClose={onClose} onSubmit={send} busy={busy} error={error}>
-      {p.models.length > 0 && <ChoiceCards label="What will you use it for?" value={model ?? '-'} onChange={setModel} items={[...p.models.map((m) => ({ value: m.key, label: m.name, about: m.description })), { value: '', label: 'Something else', about: 'Everything in this pack.' }]} />}
+      {p.models.length > 0 && <ChoiceCards label="What will you use it for?" value={model ?? '-'} onChange={setModel} items={[...p.models.filter((m) => !m.on).map((m) => ({ value: m.key, label: m.name, about: m.description })), ...(p.has ? [] : [{ value: '', label: 'Something else', about: 'The usual features of this pack.' }])]} />}
       {model !== null && <p className="text-sm text-muted">{brings.length ? <>New for you: <span className="text-fg">{brings.join(', ')}</span>.</> : 'You have all of its features already.'}{price && <> Price: <span className="text-fg">{price}</span>, on top of your plan.</>}</p>}
       <Textarea label="Anything Atlas should know?" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
     </FormDialog>

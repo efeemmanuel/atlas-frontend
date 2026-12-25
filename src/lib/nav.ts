@@ -192,6 +192,9 @@ export function split({ items }: NavSection): { loose: NavItem[]; groups: NavSec
   return { loose: items.filter((i) => !i.group), groups: groups.map((g) => ({ section: g.label, icon: g.icon, items: items.filter((i) => i.group === g).map((i) => ({ ...i, group: undefined })) })) };
 }
 
+/** A business with only Supply chain that brings its own goods has deliveries, not a Logistics pack: its menu doesn't say Logistics. */
+export const sectionsFor = (packs: string[]): NavSection[] => (!packs.length || packs.includes('logistics') ? NAV : NAV.map((s) => (s.section === 'Logistics' ? { ...s, section: 'Deliveries' } : s)));
+
 const covers = (i: NavItem, path: string) => [i.href, i.also].some((h) => h && (path === h || path.startsWith(`${h}/`)));
 /** The closest one only: an address inside another belongs to the longer one. */
 export const closest = (items: NavItem[], path: string): NavItem | undefined => items.filter((i) => covers(i, path)).sort((a, b) => b.href.length - a.href.length)[0];

@@ -22,6 +22,9 @@ export interface Branding {
   currency: string;
   timezone: string;
   modules: string[];
+  /** Its sector packs and kinds of business, by key. The menu and the work follow them. */
+  packs: string[];
+  kinds: string[];
   /** Theft protection: fixed prices, codes only to the customer's own number. */
   protection: { prices: boolean; code: boolean };
   /** When a second person has to agree. `all`: everything; `important`: only where goods or money go missing. */

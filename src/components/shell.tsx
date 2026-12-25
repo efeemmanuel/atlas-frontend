@@ -11,7 +11,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageTitleProvider } from '@/lib/page-title';
 import { Mode } from '@/lib/appearance';
-import { closest, HOME, NAV, NavItem, navItemFor } from '@/lib/nav';
+import { closest, HOME, NavItem, navItemFor, sectionsFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { callsInFlight, watchCalls } from '@/lib/api';
 import { TermsDialog, useTerms } from './consent/terms-gate';
@@ -41,7 +41,7 @@ export function Shell({ children }: { children: ReactNode }) {
   };
   const staff = s.moduleOn('staff') && !s.platform;
   const home = allowed(HOME) ? HOME : null;
-  const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sections = useMemo(() => sectionsFor(s.branding.packs).map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
   const first = home?.href ?? sections[0]?.items[0]?.href;
   const here = navItemFor(path);
   const canSeeHere = allowed(here);

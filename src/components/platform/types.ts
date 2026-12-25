@@ -6,9 +6,9 @@ import { exactMoney } from '@/lib/format';
 
 export interface Feature { key: string; name: string; requires: string[] }
 /** A kind of business inside a pack: what it can't do without, and what can be ticked. */
-export interface Model { key: string; pack: NonNullable<Pack['key']>; name: string; description: string; always: string[]; features: { key: string; on: boolean; about: string; without?: string }[] }
+export interface Model { key: string; pack: NonNullable<Pack['key']>; name: string; description: string; /** How its work goes, step by step. */ flow: string[]; always: string[]; features: { key: string; on: boolean; about: string; without?: string; /** Every kind in the pack can tick it. */ shared?: boolean }[] }
 export type Art = 'truck' | 'van' | 'warehouse' | 'store' | 'parcel';
-export interface Pack { id: string; key?: 'logistics' | 'supply_chain' | 'analytics' | null; name: string; description: string; art: Art; color: string; features: string[]; status: 'active' | 'retired'; tenants: number; /** What Atlas starts this pack with. */ standard: string[] }
+export interface Pack { id: string; key?: 'logistics' | 'supply_chain' | 'analytics' | null; name: string; description: string; art: Art; color: string; features: string[]; status: 'active' | 'retired'; tenants: number; /** What Atlas starts this pack with. */ standard: string[]; /** All it may ever hold: another pack's features are refused. */ allowed: string[] }
 export interface Plan {
   id: string; name: string; description: string; price: number; currency: string; period: 'monthly' | 'yearly';
   /** null = every feature */
