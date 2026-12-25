@@ -29,6 +29,8 @@ export interface Vehicle {
   kmPerLitre: number | null;
   availability: 'available' | 'on_trip' | 'unavailable';
   status: 'active' | 'in_maintenance' | 'retired';
+  /** The driver it is given to, on a trip or not. Missing: this person may not see drivers. */
+  assigned?: { id: string; name: string; since: string } | null;
   now?: OutNow | null;
 }
 
@@ -81,6 +83,8 @@ export interface Driver {
   availability: 'available' | 'on_trip' | 'off_duty';
   status: 'active' | 'suspended' | 'inactive';
   suspensionReason: string | null;
+  /** The vehicle they are given. Missing: this person may not see vehicles. */
+  assigned?: { id: string; registration: string; type: string; since: string } | null;
   now?: OutNow | null;
   /** The last 30 days, in the list only. */
   work?: { trips: number; onTime: number | null; failed: number; lastTripAt: string | null };

@@ -10,6 +10,7 @@ import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { DriverForm } from './driver-form';
 import { DriverScore } from './driver-score';
+import { AssignedPanel } from './assigned';
 import { OutPanel } from './out-now';
 import { Driver, driverState, employmentOf } from './types';
 
@@ -36,7 +37,8 @@ export function DriverDetail({ id }: { id: string }) {
 
   const act = (path: string, said: string, body?: object) =>
     run(async () => {
-      setDriver(await api(`/drivers/${id}/${path}`, { method: 'POST', body }));
+      await api(`/drivers/${id}/${path}`, { method: 'POST', body });
+      await load();
       toast(`${d!.fullName} ${said}.`);
       setAsking(null);
     });
@@ -75,6 +77,7 @@ export function DriverDetail({ id }: { id: string }) {
         {d && (
           <>
             {d.suspensionReason && <Notice title="Suspended">{d.suspensionReason}</Notice>}
+            <AssignedPanel driver={d} onChanged={load} />
             <OutPanel now={d.now} show="vehicle" />
             <Panel title="Details">
               <Facts>

@@ -113,6 +113,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
 - Analytics (`/analytics`, `src/components/analytics`): every figure has its name, kind and good direction in `types.ts` (the API's `measures.ts` says who may see it; a hidden one is simply not in the answer).
   Never work a figure out in the screen that the API can give. Compare only when `comparable`; say "Not enough data yet" instead of guessing; losses are shown in units while a lost product has no cost price (`lossOf`).
+- `assigned` is the driver a vehicle is given to (and the vehicle a driver has), changed in `AssignedPanel`; choosing one of them for a delivery fills in the other.
 - `now` on a vehicle or driver says who is out with what, and for whom (`components/fleet/out-now.tsx`). A driver isn't always staff (`EMPLOYMENT`): some pay for the vehicle, some work for a client. Never assume a truck: vehicles are of any type.
 - Three sector packs: Logistics, Supply chain, and Analytics on top of either. The side menu follows them (`NAV` sections). A screen or button that uses another pack asks `moduleOn` first, so each pack works alone.
 - Ask Atlas and early warnings (`src/components/assistant`, `useAssistantRights()`): show the API's words and tables as they come, always with the figures behind an answer. `askNext(question)` asks from another screen.
