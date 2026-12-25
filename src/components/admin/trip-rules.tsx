@@ -2,6 +2,7 @@
 'use client';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
+import { FEE_FROM, FeeFrom } from '@/components/cash/types';
 import { Button, Checkbox, Input, Notice, Panel, Select, Switch, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSave } from '@/lib/records';
@@ -10,10 +11,11 @@ import { Organisation } from './types';
 
 export function TripRulesForm({ org, readOnly }: { org: Organisation; readOnly: boolean }) {
   const toast = useToast();
-  const costs = useSession().moduleOn('costs');
+  const s = useSession();
+  const costs = s.moduleOn('costs');
   const { busy, error, run } = useSave();
   const o = org.settings;
-  const start = { safetyCheck: o.safetyCheck ?? false, safetyItems: o.safetyItems ?? [], sealTrucks: o.sealTrucks ?? false, freeWaitMinutes: String(o.freeWaitMinutes ?? 60), waitPrice: String(o.waitPrice ?? 0), fuelExtraPercent: String(o.fuelExtraPercent ?? 25), returnKm: String(o.returnKm ?? 50) };
+  const start = { feeFrom: o.feeFrom ?? 'client', safetyCheck: o.safetyCheck ?? false, safetyItems: o.safetyItems ?? [], sealTrucks: o.sealTrucks ?? false, freeWaitMinutes: String(o.freeWaitMinutes ?? 60), waitPrice: String(o.waitPrice ?? 0), fuelExtraPercent: String(o.fuelExtraPercent ?? 25), returnKm: String(o.returnKm ?? 50) };
   const [saved, setSaved] = useState(start);
   const [f, setF] = useState(start);
   const item = (i: number, change: object) => setF({ ...f, safetyItems: f.safetyItems.map((x, n) => (n === i ? { ...x, ...change } : x)) });
@@ -44,6 +46,9 @@ export function TripRulesForm({ org, readOnly }: { org: Organisation; readOnly: 
           )}
           <Switch checked={f.sealTrucks} onChange={(v) => setF({ ...f, sealTrucks: v })} label="Seal the doors" help="The number and a photo when it leaves. Whoever receives the goods reads the number, without being told what it should be. If it is another one or broken, the owners are told." />
           <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
+            <Select label="Who usually pays for a delivery" help="A new delivery starts with this. It can be changed on each one." value={f.feeFrom} onChange={(e) => setF({ ...f, feeFrom: e.target.value as FeeFrom })}>
+              {Object.entries(FEE_FROM).filter(([k]) => s.moduleOn('cash') || k === f.feeFrom || !['receiver', 'goods'].includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </Select>
             <Input label="Waiting at a customer is free for (minutes)" type="number" required min={0} max={1440} value={f.freeWaitMinutes} onChange={(e) => setF({ ...f, freeWaitMinutes: e.target.value })} />
             <Input label={`After that, an hour costs (${org.currency})`} type="number" required min={0} step="0.01" value={f.waitPrice} onChange={(e) => setF({ ...f, waitPrice: e.target.value })} help="Atlas suggests the amount on the shipment and somebody accepts it. 0 turns it off." />
             {costs && <Input label="Say so when fuel is over by (%)" type="number" required min={5} max={200} value={f.fuelExtraPercent} onChange={(e) => setF({ ...f, fuelExtraPercent: e.target.value })} help="More litres than the distance needs." />}

@@ -10,6 +10,7 @@ import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { DriverForm } from './driver-form';
 import { DriverScore } from './driver-score';
+import { DriverCash } from '@/components/cash/panels';
 import { HirePanel } from '@/components/hires/panels';
 import { AssignedPanel } from './assigned';
 import { OutPanel } from './out-now';
@@ -79,6 +80,7 @@ export function DriverDetail({ id }: { id: string }) {
           <>
             {d.suspensionReason && <Notice title="Suspended">{d.suspensionReason}</Notice>}
             <AssignedPanel driver={d} onChanged={load} />
+            <DriverCash id={d.id} name={d.fullName} />
             <HirePanel by="driver" id={d.id} name={d.fullName} empty="No vehicle given to them for money." stopped={d.status !== 'active'} />
             <OutPanel now={d.now} show="vehicle" />
             <Panel title="Details">

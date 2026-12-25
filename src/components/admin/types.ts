@@ -1,4 +1,5 @@
 /** What the employees, roles and settings API returns, as far as the screens use it. */
+import type { FeeFrom } from '@/components/cash/types';
 export interface Employee {
   id: string;
   fullName: string;
@@ -50,6 +51,7 @@ export interface ProtectionRules {
 /** The trip: what is checked before leaving, waiting, fuel, the way back; and the owners' evening summary. */
 export interface TripRules {
   safetyCheck: boolean; safetyItems: { name: string; must: boolean }[]; sealTrucks: boolean; freeWaitMinutes: number; waitPrice: number; fuelExtraPercent: number; returnKm: number;
+  feeFrom: FeeFrom;
   eveningSummary: boolean; eveningAt: number;
 }
 export interface Organisation {

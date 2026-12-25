@@ -3,6 +3,7 @@
 import { AlertTriangle, CalendarCheck, ChevronLeft, ChevronRight, CircleCheckBig, Clock, Package, Plus, Route, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { TodayTabs } from '@/components/cash/panels';
 import { useLive, withQuery } from '@/components/command/data';
 import { VEHICLE_ICON } from '@/components/map/icons';
 import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
@@ -11,7 +12,7 @@ import { LABELS } from '@/components/shipments/shipment-actions';
 import { Delivery, itemsText } from '@/components/shipments/types';
 import { Model } from '@/components/three/lazy';
 import { Avatar, Badge, Button, DataTable, EmptyState, Input, Meter, Notice, PageHeader, Panel, QuickFilters, SearchBox, Segmented, Skeleton, StatCard, StatStrip, TextLink, Toolbar, useUrlFilters } from '@/components/ui';
-import { addressLine, clock, day, todayIn, words } from '@/lib/format';
+import { addressLine, clock, day, exactMoney, todayIn, words } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
 interface Day { counts: Record<'all' | 'waiting' | 'on_road' | 'delivered' | 'late' | 'failed' | 'unassigned', number>; proofRequired: boolean; data: Delivery[] }
@@ -51,6 +52,7 @@ export default function TodayPage() {
         {s.moduleOn('routes') && s.can('shipments.assign') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
         {canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/today/new')}>New delivery</Button>}
       </>} />
+      <TodayTabs at="deliveries" />
       <StatStrip>
         <StatCard label="Waiting" value={n?.waiting ?? '—'} hint={n?.unassigned ? `${n.unassigned} without a driver` : 'Not left yet'} icon={<Package />} tone={n?.unassigned ? 'warn' : undefined} />
         <StatCard label="On the road" value={n?.on_road ?? '—'} hint="Right now" icon={<Truck />} />
@@ -82,7 +84,7 @@ export default function TodayPage() {
             rowHref={(d) => `/shipments/${d.id}`}
             columns={[
               { key: 'to', header: 'Deliver to', cell: (d) => <><span className="font-medium">{d.receiver ?? d.destinationName ?? d.number}</span><span className="block max-w-64 truncate text-xs font-normal text-muted">{goingTo(d)}</span><span className="block text-xs font-normal text-muted">{[d.number, d.customer !== d.receiver && d.customer && `for ${d.customer}`].filter(Boolean).join(' · ')}</span></> },
-              { key: 'items', header: 'Items', cell: (d) => <span className="block max-w-56 truncate" title={itemsText(d.items)}>{itemsText(d.items) || '—'}</span> },
+              { key: 'items', header: 'Items', cell: (d) => <span className="block max-w-56 truncate" title={itemsText(d.items)}>{itemsText(d.items) || '—'}{!!d.collectAtDoor && <span className="block text-xs text-muted">{d.status === 'delivered' ? 'Was to collect' : 'Collect'} {exactMoney(d.collectAtDoor, s.branding.currency)}</span>}</span> },
               { key: 'by', header: 'Carried by', cell: (d) => <Carrier d={d} /> },
               { key: 'step', header: 'Next', cell: (d) => step(d) || <span className="text-muted">—</span> },
               { key: 'status', header: 'Status', cell: (d) => <Status d={d} zone={zone} /> },

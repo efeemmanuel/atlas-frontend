@@ -3,10 +3,11 @@
 import { Copy, MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Dialog, FormDialog, Input, Notice, Option, SearchSelect, Segmented, Select, Skeleton, Textarea, useToast } from '@/components/ui';
+import { PaidFields, usePaid } from '@/components/cash/paid-fields';
 import { Driver, Vehicle, VEHICLE_TYPES, withClient } from '@/components/fleet/types';
 import { useGet } from '@/components/platform/types';
 import { locationsUrl, toPlace } from '@/components/stock/pickers';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { daysBack, when, words } from '@/lib/format';
 import { text, useForm, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
@@ -270,17 +271,38 @@ function ReasonSelect({ reasons, value, onChange }: { reasons: ShipmentReason[];
 
 function DeliverDialog({ rows, reasons, withoutCode, ...p }: Props & { rows: QuantityRow[]; reasons: ShipmentReason[]; withoutCode?: boolean }) {
   const [why, setWhy] = useState('');
-  const { busy, error, post } = useStep(p);
+  const { busy, error, run } = useStep(p);
+  const toast = useToast();
+  const s = useSession();
+  const x = p.shipment;
+  // Whoever may not see amounts hears from the API that money was to be collected, and then says what was paid.
+  const [asked, setAsked] = useState(false);
+  const known = s.moduleOn('cash') && s.can('private.prices');
+  const expected = known ? Math.round(((x.collectGoods ?? 0) + (x.feeFrom === 'receiver' ? (x.charge ?? 0) : 0)) * 100) / 100 : null;
+  const collects = expected !== null ? expected > 0 : asked;
+  const paid = usePaid(expected);
   const q = useQuantities(rows);
   const [reasonId, setReasonId] = useState('');
   const [note, setNote] = useState('');
   const late = p.shipment.late && !p.shipment.delayReasonId;
+  const save = () => run(async () => {
+    if (collects && !paid.body) throw new Error('Choose how it was paid.');
+    try {
+      await api(`/shipments/${x.id}/${withoutCode ? 'deliver-without-code' : 'deliver'}`, { method: 'POST', body: { ...(withoutCode && { reason: why.trim() }), lines: q.lines(), ...(collects && { paid: paid.body }), ...(late && { delayReasonId: reasonId, delayNote: text(note) }) } });
+    } catch (e) {
+      if (expected === null && !asked && e instanceof ApiError && e.code === 'CASH_PAID_REQUIRED') return setAsked(true);
+      throw e;
+    }
+    toast(`${x.number} delivered.`);
+    p.onDone();
+  });
   return (
-    <FormDialog title={`${p.shipment.number} delivered?`} submitLabel="Mark delivered" onClose={p.onClose} onSubmit={() => post(withoutCode ? 'deliver-without-code' : 'deliver', { ...(withoutCode && { reason: why.trim() }), lines: q.lines(), ...(late && { delayReasonId: reasonId, delayNote: text(note) }) }, 'delivered')} busy={busy} error={error}>
+    <FormDialog title={`${p.shipment.number} delivered?`} submitLabel="Mark delivered" onClose={p.onClose} onSubmit={save} busy={busy} error={error}>
       <p className="text-sm text-muted">Enter what the receiver accepted. This can&apos;t be undone.</p>
       {withoutCode && <Notice tone="warn">The customer gets a message that this was delivered without their code, and the owners are told.</Notice>}
       {withoutCode && <Textarea label="Why is there no code?" required maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} />}
       <Quantities value={q} what="Delivered" />
+      {collects && <PaidFields value={paid} expected={expected} currency={s.branding.currency} />}
       {late && (
         <>
           <Notice tone="warn">This delivery is late. Say why.</Notice>
