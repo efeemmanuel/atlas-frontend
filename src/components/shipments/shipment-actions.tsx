@@ -48,7 +48,7 @@ export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime' | 
   const link: Action[] = can.links ? ['driverLink'] : [];
   /** Of these, the ones this person may do. */
   const may = (...a: Action[]) => a.filter((x) => can[NEEDS[x]]);
-  const coded = can.code && x.sourceType !== 'transfer';
+  const coded = can.code;
   switch (x.status) {
     case 'draft':
       return { main: may('assign')[0], more: may('cancel') };
@@ -62,8 +62,7 @@ export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime' | 
       return { main: all[0], more: all.slice(1) };
     }
     case 'delivery_failed':
-      // A transfer that comes back is received on the transfer itself.
-      return { main: may('retry')[0], more: [...(x.sourceType === 'transfer' ? [] : may('return')), ...may('truck'), ...delay] };
+      return { main: may('retry')[0], more: [...may('return'), ...may('truck'), ...delay] };
     default:
       return { more: delay };
   }
@@ -349,15 +348,12 @@ function ReturnDialog(p: Props) {
   const { busy, error, post } = useStep(p);
   const direct = p.shipment.sourceType === 'direct';
   const canStock = !direct && s.moduleOn('inventory') && s.can('locations.view');
-  // With theft protection goods come back first; what is spoiled is reported there, and somebody else decides.
-  const canWriteOff = direct || !s.branding.protection.losses;
-  const [to, setTo] = useState<'stock' | 'off'>(canStock || !canWriteOff ? 'stock' : 'off');
+  const [to, setTo] = useState<'stock' | 'off'>(canStock ? 'stock' : 'off');
   const [location, setLocation] = useState<Option | null>(null);
   const [note, setNote] = useState('');
   return (
     <FormDialog title="Return the goods?" submitLabel="Return goods" danger={to === 'off' && !direct} onClose={p.onClose} onSubmit={() => post('return', { ...(to === 'stock' ? { locationId: location?.id } : { writeOff: true }), note: text(note) }, 'returned')} busy={busy} error={error}>
-      {!canWriteOff && <Notice tone="info">Goods that are damaged or missing are reported under Damage &amp; losses once they are back.</Notice>}
-      {canStock && canWriteOff && <Segmented label="Where to" value={to} onChange={setTo} items={[{ value: 'stock', label: 'Back into stock' }, { value: 'off', label: 'Write off' }]} />}
+      {canStock && <Segmented label="Where to" value={to} onChange={setTo} items={[{ value: 'stock', label: 'Back into stock' }, { value: 'off', label: 'Write off' }]} />}
       <p className="text-sm text-muted">{direct ? "Everything goes back to the sender. This can't be undone." : to === 'stock' ? "Everything that was loaded goes back into stock. This can't be undone." : "The goods are lost or spoiled; nothing goes back into stock. This can't be undone."}</p>
       {to === 'stock' && <SearchSelect label="Warehouse" required placeholder="Search warehouses" value={location} onChange={setLocation} url={locationsUrl('', true)} toOption={toPlace} />}
       <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />

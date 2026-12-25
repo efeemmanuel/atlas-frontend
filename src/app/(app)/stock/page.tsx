@@ -43,7 +43,7 @@ function Stock({ startProduct, startBatch }: { startProduct: Option | null; star
 
   return (
     <div>
-      <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every warehouse you can see. Pick one to narrow it down.'} actions={<><ExportButton list="stock" filters={{ productId: product?.id, locationId: location?.id }} />{canOpen && !(plain && overview?.products) && <Button variant="secondary" onClick={() => router.push(`/stock-adjustments/opening${startAt(location)}`)}>Opening stock</Button>}{plain && canReceive && <Button icon={<PackagePlus className="h-4 w-4" />} onClick={() => router.push(`/stock/came-in${startAt(location)}`)}>Goods came in</Button>}</>} />
+      <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every warehouse you can see. Pick one to narrow it down.'} actions={<><ExportButton list="stock" filters={{ productId: product?.id, locationId: location?.id }} />{canOpen && !(plain && overview?.products) && <Button variant="secondary" onClick={() => router.push(`/stock/opening${startAt(location)}`)}>Opening stock</Button>}{plain && canReceive && <Button icon={<PackagePlus className="h-4 w-4" />} onClick={() => router.push(`/stock/came-in${startAt(location)}`)}>Goods came in</Button>}</>} />
       <StatStrip>
         <StatCard label="Products in stock" value={overview ? overview.products : '—'} hint="Across your warehouses" icon={<Package />} />
         <StatCard label="Units on hand" about="Everything in the warehouses, also what is already reserved for orders." value={overview ? num(overview.units) : '—'} hint="All products together" icon={<Boxes />} />

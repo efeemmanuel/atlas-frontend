@@ -11,9 +11,8 @@ export interface Shipment {
   id: string;
   number: string;
   branchId: string;
-  sourceType: 'order' | 'transfer' | 'direct';
+  sourceType: 'order' | 'direct';
   orderId: string | null;
-  transferId: string | null;
   /** Direct deliveries: who asked for it and where it is picked up. */
   customerPartnerId: string | null;
   pickupAddress: Address | null;

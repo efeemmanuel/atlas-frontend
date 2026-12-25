@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { OpeningForm } from '@/components/stock/adjustment-forms';
+import { OpeningForm } from '@/components/stock/opening-form';
 import { useCanOpenStock, useStartAt } from '@/components/stock/pickers';
 import { PageNotFound } from '@/components/ui';
 

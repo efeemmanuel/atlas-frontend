@@ -59,7 +59,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   with loading and empty states; records open as pages (see below);
   pop-ups (`Dialog`, `Confirm`) stay for what fits in one: confirming, a short form, a quick choice or question;
   success messages via `toast`; API errors shown as the API wrote them (`Notice`).
-- Pages, not side panels, for records people work in: orders, shipments, goods receipts, customers, suppliers,
+- Pages, not side panels, for records people work in: orders, shipments, production, customers, suppliers,
   vehicles, drivers, employees, roles, and any form with product lines. Use `RecordPage` and `FormPage`, give each
   its own address, and use `rowHref` on the list. A `Drawer` is only for short add/edit forms and quick looks.
 - A record page shows how far along it is (`Steps`), its next action, and links to related records (`RelatedList`).
@@ -80,24 +80,19 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   An SOS (`SosBar`) stays on top with a sound until handled. The driver's side (SOS, problems, Atlas's question) is `shipments/road-help.tsx` on their link.
 - One process for goods (`/plans`, `src/components/processes`, shown as "Processes"; what they follow is a "Template", `/processes`): goods come in, are counted, moved, ordered and sent out, and what is left is counted. Statuses on screen: Draft, Open, Closed.
   Whoever wrote a draft doesn't open it; whoever counts doesn't approve. `counting` in the API's answer says what this person sees and may do (`you`): a null number means hidden from whoever counts, so say "Hidden", never 0 and never work it out.
-  Counts open at `/plans/<id>/counts/<count>`. Separate receipts, adjustments, handovers and loss reports belong to the module `stock_records` (in no pack).
+  Counts open at `/plans/<id>/counts/<count>`.
 - "Atlas noticed" on a process is `WatchPanel` (`/process-runs/:id/watch`): show its sentences and reasons as they come. Closed processes are added up under Analytics, Processes.
 - Processes without goods to count (still at `/plans`; never say "job" or "plan" on screen): what is wanted, by when, and the steps of a process. The figures beside the form come from `/process-runs/estimate`, never from the screen.
   A step's button (`useNextAction`) opens the right form with `?plan=<id>`; the form's page uses `useFromPlan` to fill it in and to join what was saved to the plan. A new kind of step that moves by itself needs its button there.
 - Templates (`/processes`, the second tab of Processes): a business writes its own steps, somebody else approves them, and a plan follows the version it started with. Steps move by themselves when the
-  linked order, shipment, receipt… moves. `/r/<token>` is the customer's view of a plan: only the steps marked for them.
+  linked order, shipment or production moves. `/r/<token>` is the customer's view of a plan: only the steps marked for them.
 - Staff management (`src/components/staff`, module `staff`) has the same screens for a business and for the Atlas team: `useWorkplace()` gives the API base, the address prefix and `can`;
   never call `useSession()` or `usePlatform()` in there. `/my-space`, `/staff/people/<id>` and `/leave/requests/<id>` need no permission: the API decides whose record it may be. The menu marks My space `own` (hidden from Atlas looking inside).
   After something changes who is in or out, call `staffChanged()`. The bell shows personal notices (`kind: 'notice'`), which go away once read.
-- Stock counts (`src/components/counts`, module `counts`): `CountSheet` is the Excel-like grid (keys, paste, sums, scanner), `useSheetSaver` saves it by itself and keeps unsaved cells on the device.
-  `/stock-counts/sheets/<id>` needs no permission: the API decides who may see it, and leaves out the system's figures for whoever counts blind.
 - Goods matching (`src/components/matching`, permission `chain.view`): what came in = in warehouses + on the road + delivered + damaged + missing, per product and per batch, each number opening its records.
   `OrderJourney` and `BatchJourney` show every pair of hands. Never call anyone a thief: show what happened, where and who recorded it.
-- Counting by two people (`src/components/handovers`, rules under Settings, Counting): a handover answers what this user can do in `you` (count as maker, checker or supervisor, ask for somebody else, cancel);
-  never work it out in the screen. The maker isn't told who Atlas picked: show "Picked by Atlas". Any new step that moves goods offers a handover when `branding.checks` asks for it.
-- Theft protection (rules under Settings, `branding.protection` says which are on): with `losses`, damage and losses go through `src/components/losses` (report with photos, a second person looks, somebody outside the
-  branch decides) instead of an adjustment or a write-off; the API says what this user can do. With `prices`, an order below a product's price shows `DiscountNotice` and can't be confirmed.
-  With `code`, "Mark delivered" gives way to "Deliver without the code" (not for transfers). Prices are set at `/products/prices` (`useCanSetPrices()`).
+- Theft protection (Settings): fixed prices (`branding.protection.prices`: an order below a product's price shows `DiscountNotice` and can't be confirmed; prices are set at `/products/prices`, `useCanSetPrices()`) and the code
+  to the customer's own phone (`code`: "Mark delivered" gives way to "Deliver without the code"). Readiness comes from `/protection/readiness`.
 - Recipes (`src/components/recipes`, permissions `recipes.view/manage/approve`): a change is a new version that somebody else approves. The production form shows `Materials`: amounts nobody touched aren't sent, so the API
   follows the recipe. Products are goods or raw materials (`kind`); raw materials need no price.
 - Invoices to customers (`src/components/invoices`, module `invoices`, `useInvoiceRights()`): for an order, prices and what is left come from the API; a service has free lines, only for a business without orders (`alone`). Payments are its second tab. Not to be confused with Atlas's own bills (`components/billing`);
@@ -122,7 +117,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - A business asks for another pack under Settings, Plan & features (`admin/more-packs.tsx`); the Atlas team answers on the Businesses screen or the business's page (`platform/pack-requests.tsx`), with the price that goes on its bill. No menu item.
 - Every pack and model works alone, and together they join. `fleet` can be off while `shipments` is on (somebody else carries everything): never assume a vehicle or driver on record, and `instead` in `nav.ts` says what a screen needs then.
 - Who carries an order is the owner's choice: `SendOrder` on the order asks a name and a phone or email, makes the delivery and the driver's link (`LinkDialog`: WhatsApp, SMS, email). "Collected by the customer" finishes an order without Shipments.
-- Stock in one step ("Goods came in", "Put it right") only with `usePlainStock()`: no processes and no separate stock records, where one person does it all.
+- Stock in one step ("Goods came in", "Put it right") only with `usePlainStock()`: where Processes is off and one person does it all. Opening stock is `/stock/opening`.
 - Three sector packs: Logistics, Supply chain, and Analytics on top of either. The side menu follows them (`NAV` sections). A screen or button that uses another pack asks `moduleOn` first, so each pack works alone.
 - Ask Atlas and early warnings (`src/components/assistant`, `useAssistantRights()`): show the API's words and tables as they come, always with the figures behind an answer. `askNext(question)` asks from another screen.
   Suggested routes (`/routes/suggest`) are only suggestions: somebody accepts each one.

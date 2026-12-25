@@ -13,7 +13,7 @@ interface Status { connected: boolean; working: boolean | null; key: string | nu
 export function AiButton() {
   const s = useSession();
   const connects = s.can('integrations.ai') && s.can('integrations.view');
-  const uses = (s.moduleOn('ai_orders') && s.can('ai.orders')) || (s.moduleOn('ai_paperwork') && s.can('ai.paperwork')) || (s.moduleOn('assistant') && s.can('ai.ask'));
+  const uses = s.moduleOn('assistant') && s.can('ai.ask');
   return connects || uses ? <Status connects={connects} /> : null;
 }
 
@@ -45,7 +45,7 @@ function Status({ connects }: { connects: boolean }) {
   if (connects) return <Link href={ai.key ? `/integrations/${ai.key}` : '/integrations?kind=ai'} aria-label={text} title={ai.connected ? `${ai.provider}, ${ai.model}` : 'Connect your AI account'} className={look}>{inside}</Link>;
   return (
     <Menu trigger={() => <button className={look} aria-label={text}>{inside}</button>}>
-      <p className="max-w-60 px-3 py-2 text-sm text-muted">{ai.connected && !bad ? `${ai.provider} reads messages and paperwork, and words the answers of Ask Atlas.` : 'Ask your administrator to connect AI under Integrations.'}</p>
+      <p className="max-w-60 px-3 py-2 text-sm text-muted">{ai.connected && !bad ? `${ai.provider} words the answers of Ask Atlas.` : 'Ask your administrator to connect AI under Integrations.'}</p>
     </Menu>
   );
 }

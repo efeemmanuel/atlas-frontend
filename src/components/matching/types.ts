@@ -28,17 +28,14 @@ export interface MatchRecord {
 
 /** Where it happened, in words. */
 export const STAGE_WORDS: Record<Stage, string> = {
-  opening: 'First stock', made: 'Production', bought: 'Goods receipt', count: 'Stock count', recorded: 'Recorded by staff', correction: 'Data correction',
+  opening: 'First stock', made: 'Production', bought: 'Goods that came in', count: 'Stock count', recorded: 'Recorded by staff', correction: 'Data correction',
   transfer: 'Between warehouses', delivery: "At the customer's door", written_off: 'Failed delivery, written off', shipment: 'To a customer',
 };
 
 /** Which page a record opens, and what somebody needs to open it. */
 const DOCS: Record<string, { href: (id: string) => string; module: string; permission: string }> = {
   shipment: { href: (id) => `/shipments/${id}`, module: 'shipments', permission: 'shipments.view' },
-  transfer: { href: (id) => `/transfers/${id}`, module: 'transfers', permission: 'transfers.view' },
   production_receipt: { href: (id) => `/production/${id}`, module: 'production', permission: 'production.view' },
-  goods_receipt: { href: (id) => `/goods-receipts/${id}`, module: 'stock_records', permission: 'inventory.view' },
-  stock_adjustment: { href: (id) => `/stock-adjustments?open=${id}`, module: 'stock_records', permission: 'inventory.view' },
 };
 export function docHref(s: { moduleOn: (k: string) => boolean; can: (p: string) => boolean }, type?: string, id?: string) {
   const d = type ? DOCS[type] : undefined;

@@ -1,6 +1,6 @@
 /** Ctrl+K: jump to a screen, or find a record by its number, name, code or phone. Only what this user may open. */
 'use client';
-import { ArrowLeftRight, Sparkles, Building2, Factory, Handshake, LucideIcon, Package, PackageCheck, ReceiptText, Route, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
+import { Sparkles, Building2, Factory, Handshake, LucideIcon, Package, ReceiptText, Route, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
@@ -18,14 +18,12 @@ const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string
   hire: { label: 'Vehicle given out', icon: Truck, href: (id) => `/vehicles/given-out/${id}` },
   invoice: { label: 'Invoice', icon: ReceiptText, href: (id) => `/invoices/${id}` },
   shipment: { label: 'Shipment', icon: Truck, href: (id) => `/shipments/${id}` },
-  transfer: { label: 'Transfer', icon: ArrowLeftRight, href: (id) => `/transfers/${id}` },
   customer: { label: 'Customer', icon: Handshake, href: (id) => `/customers/${id}` },
   supplier: { label: 'Supplier', icon: Building2, href: (id) => `/suppliers/${id}` },
   product: { label: 'Product', icon: Package, href: (id) => `/products?open=${id}` },
   location: { label: 'Warehouse', icon: Warehouse, href: (id) => `/warehouses?open=${id}` },
   vehicle: { label: 'Vehicle', icon: Truck, href: (id) => `/vehicles/${id}` },
   driver: { label: 'Driver', icon: UserRound, href: (id) => `/drivers/${id}` },
-  goods_receipt: { label: 'Goods receipt', icon: PackageCheck, href: (id) => `/goods-receipts/${id}` },
   production: { label: 'Production', icon: Factory, href: (id) => `/production/${id}` },
   job: { label: 'Process', icon: Workflow, href: (id) => `/plans/${id}` },
   employee: { label: 'Employee', icon: Users, href: (id) => `/employees/${id}` },

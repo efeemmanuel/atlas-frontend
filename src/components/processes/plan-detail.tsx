@@ -13,7 +13,7 @@ import { ExportButton } from '@/components/exports/export-button';
 import { FlowPanel, JoinDialog, JoinedPanel, MissingPanel, OrdersPanel, StepSheets } from './goods-parts';
 import { NextAction, useNextAction } from './next-action';
 import { NeedsList } from './needs';
-import { PlanForm, recordsUrl, toRecord, useLinkTypes, useRecordTypes } from './plan-form';
+import { PlanForm, recordsUrl, toRecord, useRecordTypes } from './plan-form';
 import { STATUS } from './plan-parts';
 import { WatchPanel } from './watch-panel';
 import { Goods, Plan, PlanStep, minutesBetween, MOMENT_TEXT, Needs, RECORDS, RecordType, span } from './types';
@@ -264,13 +264,12 @@ function StillNeeds({ id }: { id: string }) {
 // ------------------------------------------------------- planned and what happened
 
 /** Which figures this plan can have, from the records it follows and what has already moved. */
-function measures(j: Plan): [key: 'made' | 'received' | 'left' | 'delivered', label: string][] {
+function measures(j: Plan): [key: 'made' | 'left' | 'delivered', label: string][] {
   const follows = new Set(j.steps.map((x) => x.doneWhen));
-  const any = (k: 'made' | 'received' | 'left' | 'delivered') => j.goods.some((g) => !!g[k]);
-  const all: [keyof Pick<Goods, 'made' | 'received' | 'left' | 'delivered'>, string, boolean][] = [
+  const any = (k: 'made' | 'left' | 'delivered') => j.goods.some((g) => !!g[k]);
+  const all: [keyof Pick<Goods, 'made' | 'left' | 'delivered'>, string, boolean][] = [
     ['made', 'Made', follows.has('goods_made') || any('made')],
-    ['received', 'Received', follows.has('goods_received') || follows.has('transfer_received') || any('received')],
-    ['left', 'Sent', follows.has('goods_left') || follows.has('transfer_sent') || any('left')],
+    ['left', 'Sent', follows.has('goods_left') || any('left')],
     ['delivered', 'Delivered', follows.has('goods_delivered') || any('delivered')],
   ];
   return all.filter(([, , on]) => on).map(([k, label]) => [k, label]);
@@ -324,7 +323,7 @@ function Linked({ plan: j, canChange, onAdd, onRemove }: { plan: Plan; canChange
 }
 
 function LinkDialog({ onLink, onClose, busy, error }: { onLink: (type: RecordType, id: string) => void; onClose: () => void; busy: boolean; error: string }) {
-  const types = useLinkTypes();
+  const types = useRecordTypes();
   const [type, setType] = useState<RecordType>(types[0]);
   const [record, setRecord] = useState<Option | null>(null);
   return (

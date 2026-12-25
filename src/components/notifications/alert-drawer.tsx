@@ -1,7 +1,7 @@
 /** A quick look at one alert: what it is, the record behind it, its history, and dealing with it. */
 'use client';
 import { useEffect, useState } from 'react';
-import { usePeople } from '@/components/handovers/people';
+import { usePeople } from '@/lib/people';
 import { Badge, Button, Drawer, FormDialog, Notice, Skeleton, Textarea, TextLink, Timeline, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { when, words } from '@/lib/format';

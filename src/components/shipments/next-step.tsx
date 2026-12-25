@@ -1,6 +1,5 @@
 /** Take a delivery's next step from a list, without opening its page. */
 'use client';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Dialog, Notice, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -11,7 +10,6 @@ import { Delivery, FullShipment, ShipmentReason } from './types';
 
 export function useNextStep(proofRequired?: boolean) {
   const s = useSession();
-  const router = useRouter();
   const [open, setOpen] = useState<{ id: string; action: Action } | null>(null);
   const stepOf = (d: Delivery): Action | undefined => {
     const at = (p: string) => s.canAt(p, d.branchId);
@@ -20,9 +18,7 @@ export function useNextStep(proofRequired?: boolean) {
     // Without proof, saying it arrived is the quicker way.
     return main === 'receiverLink' && proofRequired === false && more.includes('deliver') ? 'deliver' : main;
   };
-  const take = (d: Delivery, action: Action) =>
-    // Two people count this load: that starts on its page.
-    action === 'dispatch' && s.branding.checks.shipmentLoading ? router.push(`/shipments/${d.id}`) : setOpen({ id: d.id, action });
+  const take = (d: Delivery, action: Action) => setOpen({ id: d.id, action });
   return { stepOf, take, open, close: () => setOpen(null) };
 }
 

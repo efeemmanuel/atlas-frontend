@@ -1,10 +1,7 @@
-/** The product lines of anything that brings stock in: goods receipts and opening stock. */
+/** The product lines of anything that brings stock in: goods that came in and opening stock. */
 'use client';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Input, SearchSelect } from '@/components/ui';
-import { ReadHint } from '@/components/captures/parts';
-import type { Reading } from '@/components/captures/types';
-import { api } from '@/lib/api';
 import { number, text } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { activeProductsUrl, ProductOption, toProduct } from './pickers';
@@ -18,8 +15,6 @@ export interface IncomingLine {
   expiresAt: string;
   /** What one unit cost; only for who may see costs. */
   unitCost?: string;
-  /** What was read from the supplier's paper, when the receipt starts from one. */
-  read?: Reading;
 }
 export const blankLine = (key = 1): IncomingLine => ({ key, product: null, quantity: '', batchNumber: '', manufacturedAt: '', expiresAt: '' });
 
@@ -62,8 +57,6 @@ export function IncomingLines({ lines, onChange }: { lines: IncomingLine[]; onCh
             </div>
             {lines.length > 1 && <Button size="icon" variant="ghost" aria-label={`Remove line ${i + 1}`} icon={<Trash2 className="h-4 w-4" />} onClick={() => onChange(lines.filter((x) => x.key !== l.key))} />}
           </div>
-          {/* The full product says whether it needs a batch. If it can't be fetched, the search box above still works. */}
-          <ReadHint reading={l.read} chosen={!!l.product} onPick={(id) => api(`/products/${id}`).then((p) => change(l.key, { product: toProduct(p) }), () => undefined)} />
           <IncomingFields line={l} onChange={(c) => change(l.key, c)} />
           {s.can('private.costs') && <Input label={`Cost of one${l.product ? ` ${l.product.unitCode}` : ''} (${s.branding.currency})`} type="number" min={0} step="0.0001" inputMode="decimal" help="Used to work out profit. Leave it empty when you don't know." value={l.unitCost ?? ''} onChange={(e) => change(l.key, { unitCost: e.target.value })} />}
         </div>

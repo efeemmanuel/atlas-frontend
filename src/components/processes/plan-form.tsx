@@ -21,8 +21,6 @@ export function useRecordTypes() {
   const s = useSession();
   return (Object.keys(RECORDS) as RecordType[]).filter((t) => s.moduleOn(RECORDS[t].module) && s.can(RECORDS[t].permission));
 }
-/** A count two people are making joins by itself, so it isn't offered. */
-export const useLinkTypes = () => useRecordTypes().filter((t) => t !== 'handover');
 export const recordsUrl = (type: RecordType) => (q: string) => `/process-runs/records?type=${type}&q=${q}`;
 export const toRecord = (r: { id: string; number: string; status: string }): Option => ({ id: r.id, label: r.number, note: r.status.replace(/_/g, ' ') });
 const toWay = (w: Way): WayOption => ({ id: w.processId ?? `ready:${w.template}`, label: w.name, note: w.template ? 'Ready-made' : 'Yours', steps: w.steps });
@@ -44,7 +42,7 @@ export function PlanForm({ plan, way = null, onClose, onSaved }: { plan?: Plan; 
   const s = useSession();
   const params = useSearchParams();
   const toast = useToast();
-  const types = useLinkTypes();
+  const types = useRecordTypes();
   const { busy, error, run } = useSave();
   const today = todayIn(s.branding.timezone);
   const given = plan ? undefined : types.find((t) => t === params.get('type'));

@@ -10,7 +10,7 @@ export interface StartStep { key: string; done: boolean }
 const STEPS: Record<string, { title: string; why: string; href: string }> = {
   warehouse: { title: 'Add a warehouse', why: 'Where your goods are kept. A store or factory floor counts too.', href: '/warehouses?open=new' },
   product: { title: 'Add your products', why: 'One by one, or many at once from a spreadsheet.', href: '/products?open=new' },
-  stock: { title: 'Put in the stock you have today', why: 'Skip this if your warehouse is empty.', href: '/stock-adjustments/opening' },
+  stock: { title: 'Put in the stock you have today', why: 'Skip this if your warehouse is empty.', href: '/stock/opening' },
   vehicle: { title: 'Add your vehicles', why: 'Of any type, with their papers: one without them can\'t go out.', href: '/vehicles?open=new' },
   driver: { title: 'Add your drivers', why: 'Your own, or people who pay you for a vehicle. They need no sign-in.', href: '/drivers?open=new' },
   client: { title: 'Add a customer', why: 'Who you sell to or carry for, with their phone and address.', href: '/customers/new' },

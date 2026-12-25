@@ -37,7 +37,7 @@ export interface FullService extends Service {
 }
 
 export const KINDS: Record<Kind, { title: string; icon: LucideIcon; usedFor: string }> = {
-  ai: { title: 'AI', icon: Bot, usedFor: 'AI orders and AI paperwork' },
+  ai: { title: 'AI', icon: Bot, usedFor: 'Ask Atlas' },
   email: { title: 'Email', icon: Mail, usedFor: 'invitations, password resets and delivery updates' },
   sms: { title: 'SMS', icon: MessageSquare, usedFor: 'delivery codes and updates for customers' },
   whatsapp: { title: 'WhatsApp', icon: MessageCircle, usedFor: 'delivery updates for customers' },

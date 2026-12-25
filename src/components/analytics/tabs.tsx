@@ -157,7 +157,6 @@ export function StockTab({ d, filters }: TabProps) {
   const lost = lossOf(d);
   const reasons = useGet<Rank>(withQuery('/analytics/rank', { ...filters, of: 'reasons', limit: '8', sort: lost }));
   const by = reasons.data?.by;
-  const rate = d.now.counts ? (d.now.countsDiffered ?? 0) / d.now.counts : null;
   return (
     <div className="space-y-4">
       <Cards d={d} of={lost === 'missingValue' ? ['missingValue', 'damagedValue', 'foundValue', 'extraMaterials'] : ['missing', 'damaged', 'found', 'made']} />
@@ -168,8 +167,7 @@ export function StockTab({ d, filters }: TabProps) {
           {reasons.error ? <Notice>{reasons.error}</Notice> : <RankBars format={(n) => (by ? say(by, n) : num(n))} rows={(reasons.data?.data ?? []).map((r) => ({ name: r.name, value: (by && r[by]) || 0, note: `${num(r.missing ?? 0)} missing, ${num(r.damaged ?? 0)} damaged` }))} />}
         </ChartPanel>
       </Two>
-      {rate !== null && <Notice tone={rate >= 0.2 ? 'warn' : 'info'}>Two people counted {num(d.now.counts!)} times, and {num(d.now.countsDiffered ?? 0)} of those ({pct(rate)}) first came to different numbers.</Notice>}
-      <SideBySide comparable={d.comparable} lists={d.lists.filter((l) => l === 'warehouses' || l === 'products' || l === 'reasons')} first={lost} show={['missingValue', 'missing', 'damagedValue', 'damaged', 'found', 'made', 'bought', 'countsDiffered']} filters={filters} />
+      <SideBySide comparable={d.comparable} lists={d.lists.filter((l) => l === 'warehouses' || l === 'products' || l === 'reasons')} first={lost} show={['missingValue', 'missing', 'damagedValue', 'damaged', 'found', 'made', 'bought']} filters={filters} />
       {(used(d, 'made') || used(d, 'bought')) && <Two>{has(d, 'made', 'bought').map((m) => <OverTime key={m} d={d} of={m} />)}</Two>}
     </div>
   );

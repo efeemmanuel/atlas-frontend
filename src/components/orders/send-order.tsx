@@ -15,7 +15,7 @@ export function SendOrder({ order: o, onClose, onSent }: { order: FullOrder; onC
   const toast = useToast();
   const { busy, error, run } = useSave();
   const today = todayIn(s.branding.timezone);
-  const mayLeave = s.canAt('shipments.dispatch', o.branchId) && !s.branding.checks.shipmentLoading;
+  const mayLeave = s.canAt('shipments.dispatch', o.branchId);
   const { f, set, bind } = useForm({ name: '', phone: '', email: '', plate: '', company: '', day: o.expectedDeliveryTo && o.expectedDeliveryTo > today ? o.expectedDeliveryTo : today, note: '', leaves: true });
   const [made, setMade] = useState<{ shipment: FullShipment; link: Link }>();
 

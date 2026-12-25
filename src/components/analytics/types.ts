@@ -11,7 +11,7 @@ export const MEASURES = {
   delivered: ['Deliveries', 'count', 'up'], late: ['Late deliveries', 'count', 'down'], failed: ['Failed deliveries', 'count', 'down'], deliveryCosts: ['Delivery costs', 'money', 'down'], deliveryIncome: ['Charged for deliveries', 'money', 'up'], deliveryProfit: ['Profit on deliveries', 'money', 'up'], fuel: ['Litres of fuel', 'quantity', 'down'], waitingHours: ['Hours waiting at customers', 'quantity', 'down'], service: ['Vehicle service', 'money', 'down'],
   made: ['Units made', 'quantity', 'up'], bought: ['Units received', 'quantity', 'up'], missing: ['Units missing', 'quantity', 'down'], damaged: ['Units damaged', 'quantity', 'down'], found: ['Units found', 'quantity', 'up'],
   missingValue: ['Missing, in money', 'money', 'down'], damagedValue: ['Damaged, in money', 'money', 'down'], foundValue: ['Found, in money', 'money', 'up'], extraMaterials: ['Material above the recipe', 'money', 'down'],
-  unvalued: ['Units lost, cost unknown', 'quantity', 'down'], counts: ['Counts by two people', 'count', 'up'], countsDiffered: ['Counted differently', 'count', 'down'],
+  unvalued: ['Units lost, cost unknown', 'quantity', 'down'],
 } as const satisfies Record<string, readonly [string, Kind, 'up' | 'down']>;
 /** How a figure is worked out, where its name doesn't say it all. */
 const ABOUT: Partial<Record<keyof typeof MEASURES, string>> = {
@@ -22,7 +22,7 @@ const ABOUT: Partial<Record<keyof typeof MEASURES, string>> = {
   fuel: 'Litres on the fuel receipts that were checked.', waitingHours: 'How long vehicles stood at customers, as far as their positions show it.',
   missing: 'Units that counts and deliveries found less of than there should be.', damaged: 'Units written down as damaged.', found: 'Units that counts found more of than there should be.',
   missingValue: 'Units missing, at what they cost today. Products without a cost price are left out.', damagedValue: 'Units damaged, at what they cost today. Products without a cost price are left out.', foundValue: 'Units found, at what they cost today. Products without a cost price are left out.',
-  extraMaterials: 'More material used than the recipes say, at cost. Below zero means less was used.', unvalued: 'Units lost of products without a cost price, so they are not in the money figures.', countsDiffered: 'Counts where the two people did not agree at first.',
+  extraMaterials: 'More material used than the recipes say, at cost. Below zero means less was used.', unvalued: 'Units lost of products without a cost price, so they are not in the money figures.',
 };
 export type Measure = keyof typeof MEASURES;
 export const NAMES = Object.keys(MEASURES) as Measure[];

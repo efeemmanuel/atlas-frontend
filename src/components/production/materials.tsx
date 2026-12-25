@@ -5,7 +5,6 @@ import { Needs } from '@/components/recipes/types';
 import { FormSection, Input, Notice, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { num } from '@/lib/format';
-import { useSession } from '@/lib/session';
 
 /** What was typed for a material; one that was never touched follows the recipe. */
 export type Typed = Record<string, { quantity?: string; reason?: string }>;
@@ -28,7 +27,6 @@ export function useNeeds(productId?: string, quantity?: string, locationId?: str
 }
 
 export function Materials({ needs, error, made, typed, onChange }: { needs?: Needs; error: string; made: boolean; typed: Typed; onChange: (t: Typed) => void }) {
-  const { protection } = useSession().branding;
   if (error) return <Notice>{error}</Notice>;
   if (!needs) return <Skeleton className="h-24 w-full" />;
   if (!needs.recipe) return <p className="text-sm text-muted">This product has no recipe, so no materials are taken out of stock.</p>;
@@ -48,9 +46,7 @@ export function Materials({ needs, error, made, typed, onChange }: { needs?: Nee
               <div className="min-w-0 text-sm"><p className="font-medium text-fg">{l.name}</p><p className="text-xs text-muted">The recipe says {num(l.expected)} {l.unitCode}</p>{l.available !== null && <p className={`text-xs ${short ? 'text-bad' : 'text-muted'}`}>{num(l.available)} {l.unitCode} there</p>}</div>
               <Input label={`Used (${l.unitCode})`} type="number" required min={0} step="0.001" value={t?.quantity ?? String(l.expected)} onChange={(e) => change(l.productId, { quantity: e.target.value })} />
             </div>
-            {off && (protection.losses && used > l.expected
-              ? <Notice tone="warn">That is more than the recipe allows. Enter what went into the goods here, and report the rest under Damage &amp; losses.</Notice>
-              : <Input label="Why was it different?" required maxLength={300} value={t?.reason ?? ''} onChange={(e) => change(l.productId, { reason: e.target.value })} />)}
+            {off && <Input label="Why was it different?" required maxLength={300} value={t?.reason ?? ''} onChange={(e) => change(l.productId, { reason: e.target.value })} />}
           </div>
         );
       })}
