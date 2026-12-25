@@ -31,7 +31,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 
 - The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in
   (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`, each screen with its platform permission; hide buttons with `usePlatform().can('perm')`) and shared parts in `src/components/platform`. Only they set a
-  business's sector packs, plan and limits; the packs decide its features (no switches per business). The business sees them read-only in Settings. A plan (or one business's own setup) also says which themes may be used. Inside a business they use the
+  business's sector packs, plan and limits; the packs decide its features. With a business model ("Kind of business", from `/platform/models`) its features are ticked per business in `setup-fields.tsx`, and each tick says what it changes for the others. The business sees them read-only in Settings. A plan (or one business's own setup) also says which themes may be used. Inside a business they use the
   ordinary screens (`useSession().platform` is true) under a bar that names it.
 
 ## Look and feel (the "UI rules")
@@ -113,6 +113,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - Calendar screens follow the "calendar" design: week/day/month switch, tabs, add-event dialog.
 - Analytics (`/analytics`, `src/components/analytics`): every figure has its name, kind and good direction in `types.ts` (the API's `measures.ts` says who may see it; a hidden one is simply not in the answer).
   Never work a figure out in the screen that the API can give. Compare only when `comparable`; say "Not enough data yet" instead of guessing; losses are shown in units while a lost product has no cost price (`lossOf`).
+- `now` on a vehicle or driver says who is out with what, and for whom (`components/fleet/out-now.tsx`). A driver isn't always staff (`EMPLOYMENT`): some pay for the vehicle, some work for a client. Never assume a truck: vehicles are of any type.
 - Three sector packs: Logistics, Supply chain, and Analytics on top of either. The side menu follows them (`NAV` sections). A screen or button that uses another pack asks `moduleOn` first, so each pack works alone.
 - Ask Atlas and early warnings (`src/components/assistant`, `useAssistantRights()`): show the API's words and tables as they come, always with the figures behind an answer. `askNext(question)` asks from another screen.
   Suggested routes (`/routes/suggest`) are only suggestions: somebody accepts each one.

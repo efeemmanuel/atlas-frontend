@@ -44,7 +44,7 @@ export default function TenantsPage() {
           rowHref={(t) => `/platform/tenants/${t.id}`}
           columns={[
             { key: 'name', header: 'Business', cell: (t) => <span className="flex items-center gap-3"><TenantMark tenant={t} /><span className="font-medium">{t.name}</span></span> },
-            { key: 'packs', header: 'Sector packs', cell: (t) => <PackDots packs={t.packs} /> },
+            { key: 'packs', header: 'Sector packs', cell: (t) => <><PackDots packs={t.packs} />{t.modelName && <span className="block text-xs font-normal text-muted">{t.modelName}</span>}</> },
             { key: 'plan', header: 'Plan', cell: (t) => t.plan ?? '—' },
             { key: 'people', header: 'People', align: 'right', cell: (t) => num(t.people) },
             { key: 'active', header: 'Last active', className: 'whitespace-nowrap', cell: (t) => (t.lastActive ? ago(t.lastActive) : 'Never') },

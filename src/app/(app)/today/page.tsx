@@ -48,7 +48,7 @@ export default function TodayPage() {
   return (
     <div>
       <PageHeader title={isToday ? 'Today' : day(date)} subtitle={isToday ? `${day(today)}: every delivery, who carries it and where it stands` : 'Every delivery of that day'} actions={<>
-        {s.can('shipments.assign') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
+        {s.moduleOn('routes') && s.can('shipments.assign') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
         {canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/today/new')}>New delivery</Button>}
       </>} />
       <StatStrip>

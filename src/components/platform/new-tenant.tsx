@@ -22,7 +22,7 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
   const [step, setStep] = useState(0);
   const [made, setMade] = useState<{ id: string; invited: Invited } | null>(null);
   const { busy, error, setError, run } = useSave();
-  const { f, set, bind, dirty } = useForm({ name: '', country: 'NG', setup: { packIds: [], planId: null, features: {}, limits: {} } as Setup, theme: 'glass' as Theme, color: DEFAULT_BRAND, fullName: '', email: '', phone: '' });
+  const { f, set, bind, dirty } = useForm({ name: '', country: 'NG', setup: { packIds: [], model: null, planId: null, features: {}, limits: {} } as Setup, theme: 'glass' as Theme, color: DEFAULT_BRAND, fullName: '', email: '', phone: '' });
   const preview = usePreview(f.setup);
   const { themes: own, extras = [] } = f.setup.limits;
   const listed = own !== undefined ? own : catalog.plans.find((p) => p.id === f.setup.planId)?.themes;
@@ -79,7 +79,7 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
             <ListSelect label="Country" required value={f.country} onChange={(country) => set({ country })} options={(countries.data ?? [{ code: 'NG', name: 'Nigeria' }]).map((c) => ({ id: c.code, label: c.name }))} />
           </FormSection>
         )}
-        {step === 1 && <SetupFields value={f.setup} onChange={(setup) => { setError(''); set({ setup }); }} catalog={catalog} />}
+        {step === 1 && <SetupFields value={f.setup} onChange={(setup) => { setError(''); set({ setup }); }} catalog={catalog} preview={preview} />}
         {step === 2 && (
           <FormSection title="How it looks" hint="Or leave it as it is. Their admin can change it any time under Appearance, and add a logo there.">
             <ThemeChoice value={f.theme} onChange={(theme) => { setError(''); set({ theme }); }} color={f.color} allowed={allowed} />

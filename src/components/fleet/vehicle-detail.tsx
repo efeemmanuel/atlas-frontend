@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { num, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { OutPanel } from './out-now';
 import { makeAndModel, Vehicle, vehicleState } from './types';
 import { VehicleDocuments } from './vehicle-documents';
 import { VehicleForm } from './vehicle-form';
@@ -78,6 +79,7 @@ export function VehicleDetail({ id }: { id: string }) {
         {error && !retiring && <Notice>{error}</Notice>}
         {v && (
           <>
+            <OutPanel now={v.now} show="driver" />
             {s.moduleOn('costs') && s.can('costs.view') && <VehicleResults id={v.id} />}
             <VehicleDocuments vehicle={v} canManage={may('documents')} />
             <VehicleServicing vehicle={v} canManage={may('maintenance')} onChanged={load} />

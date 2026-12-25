@@ -1,5 +1,15 @@
 /** What the vehicles and drivers API returns, as far as the screens use it. */
-export const VEHICLE_TYPES = ['truck', 'van', 'tanker', 'motorbike', 'car', 'bus', 'other'];
+export const VEHICLE_TYPES = ['motorbike', 'tricycle', 'bicycle', 'car', 'van', 'pickup', 'bus', 'truck', 'trailer', 'tanker', 'other'];
+/** How a driver works with the business. */
+export const EMPLOYMENT = [
+  { value: 'employee', label: 'Employee', about: 'You pay them a salary.' },
+  { value: 'contractor', label: 'Contractor', about: 'You pay them for the work they do.' },
+  { value: 'pays_for_vehicle', label: 'Pays for the vehicle', about: 'Uses your vehicle, finds their own jobs and pays you for it.' },
+  { value: 'client', label: "Client's driver", about: 'Works for a client who has your vehicle.' },
+];
+export const employmentOf = (v: string) => EMPLOYMENT.find((e) => e.value === v)?.label ?? v;
+/** Who is out now with which vehicle. A part this person may not see is missing. */
+export interface OutNow { driver?: { id: string; name: string } | null; vehicle?: { id: string; registration: string; type: string } | null; deliveries?: number; clients?: string[] }
 
 export interface Vehicle {
   id: string;
@@ -19,6 +29,7 @@ export interface Vehicle {
   kmPerLitre: number | null;
   availability: 'available' | 'on_trip' | 'unavailable';
   status: 'active' | 'in_maintenance' | 'retired';
+  now?: OutNow | null;
 }
 
 export interface VehicleDocument {
@@ -64,12 +75,13 @@ export interface Driver {
   licenceClass: string | null;
   licenceIssuedAt: string | null;
   licenceExpiresAt: string;
-  employmentType: 'employee' | 'contractor';
+  employmentType: string;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   availability: 'available' | 'on_trip' | 'off_duty';
   status: 'active' | 'suspended' | 'inactive';
   suspensionReason: string | null;
+  now?: OutNow | null;
   /** The last 30 days, in the list only. */
   work?: { trips: number; onTime: number | null; failed: number; lastTripAt: string | null };
 }

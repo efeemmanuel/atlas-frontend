@@ -9,7 +9,7 @@ import { num } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
 interface Module { key: string; name: string; enabled: boolean }
-interface Plan { packs: string[]; plan: string | null; themes: string[] | null; scenePacks: string[] | null; maxUsers: number | null; maxBranches: number | null; users: number; branches: number }
+interface Plan { packs: string[]; model: string | null; plan: string | null; themes: string[] | null; scenePacks: string[] | null; maxUsers: number | null; maxBranches: number | null; users: number; branches: number }
 
 export function Modules() {
   const s = useSession();
@@ -29,6 +29,7 @@ export function Modules() {
         <Facts>
           <Fact label="Plan">{plan.plan}</Fact>
           <Fact label="Set up for">{plan.packs.join(', ')}</Fact>
+          <Fact label="Kind of business">{plan.model}</Fact>
           <Fact label="People">{used(plan.users, plan.maxUsers)}</Fact>
           <Fact label="Themes">{plan.themes ? THEMES.filter((t) => plan.themes!.includes(t.key)).map((t) => t.name).join(', ') : 'Every theme'}</Fact>
           <Fact label="3D packs">{plan.scenePacks ? SCENE_PACKS.filter((t) => plan.scenePacks!.includes(t.key)).map((t) => t.name).join(', ') : 'Every 3D pack'}</Fact>

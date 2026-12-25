@@ -154,6 +154,7 @@ export function TenantSide({ tenant: t, onTab }: { tenant: TenantDetail; onTab: 
         <dl className="space-y-4 text-sm">
           <Fact label="Plan">{t.plan ? `${t.plan}${priceOf(t) && `, ${priceOf(t)}`}` : 'No plan'}</Fact>
           <Fact label="Sector packs"><PackDots packs={t.packs} /></Fact>
+          <Fact label="Kind of business">{t.modelName}</Fact>
           <Fact label={many(on.length, 'feature')}><span className="flex flex-wrap gap-1.5 pt-1">{on.map((f) => <Badge key={f.key} dot={false}>{f.name}</Badge>)}</span></Fact>
         </dl>
       </Panel>

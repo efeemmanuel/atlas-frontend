@@ -27,7 +27,7 @@ interface Tracked {
   route: [number, number][] | null;
 }
 const STAGE: Record<string, number> = { dispatched: 1, in_transit: 1, delivery_failed: 1, returned: 1, delivered: 2 };
-const VEHICLE: Record<string, string> = { motorbike: 'motorbike', car: 'car', van: 'van', bus: 'bus', truck: 'truck', tanker: 'tanker' };
+const VEHICLE: Record<string, string> = { motorbike: 'motorbike', car: 'car', van: 'van', bus: 'bus', truck: 'truck', tanker: 'tanker', tricycle: 'tricycle', bicycle: 'bicycle', pickup: 'pickup', trailer: 'trailer' };
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function TrackPage() {
