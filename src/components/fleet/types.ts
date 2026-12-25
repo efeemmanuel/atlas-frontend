@@ -68,6 +68,8 @@ export interface Driver {
   availability: 'available' | 'on_trip' | 'off_duty';
   status: 'active' | 'suspended' | 'inactive';
   suspensionReason: string | null;
+  /** The last 30 days, in the list only. */
+  work?: { trips: number; onTime: number | null; failed: number; lastTripAt: string | null };
 }
 
 export const makeAndModel = (v: Vehicle) => [v.make, v.model, v.year].filter(Boolean).join(' ');
