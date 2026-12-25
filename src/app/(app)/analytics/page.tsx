@@ -1,6 +1,7 @@
 /** Analytics: everything the business did, compared, side by side and ahead. Which tabs and figures show depends on the person's rights. */
 'use client';
 import { AheadTab } from '@/components/analytics/ahead';
+import { AlertsTab } from '@/components/analytics/own-alerts';
 import { ProcessesTab } from '@/components/analytics/processes';
 import { MoneyTab, OverviewTab, SalesTab, StockTab } from '@/components/analytics/tabs';
 import { FleetTab, RoadsTab } from '@/components/analytics/trips';
@@ -22,6 +23,7 @@ const TABS: { value: TabKey; label: string; show: (d: Overview, s: ReturnType<ty
   { value: 'fleet', label: 'Drivers and vehicles', show: (d) => d.parts.includes('deliveries') || d.parts.includes('costs'), body: FleetTab },
   { value: 'roads', label: 'Roads', show: (d) => d.parts.includes('deliveries'), body: RoadsTab },
   { value: 'ahead', label: 'What is ahead', show: (d) => d.parts.length > 0, body: AheadTab },
+  { value: 'alerts', label: 'My alerts', show: (_, s) => s.can('analytics.alerts'), body: AlertsTab },
 ];
 
 export default function AnalyticsPage() {
