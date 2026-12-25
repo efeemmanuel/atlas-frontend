@@ -8,7 +8,7 @@ import { day, exactMoney, num, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
-interface Entry { id: string; type: string | null; amount: number; costDate: string; receiptReference: string | null; note: string | null; reversesId: string | null; reversed: boolean }
+interface Entry { id: string; type: string | null; amount: number; costDate: string; receiptReference: string | null; note: string | null; reversesId: string | null; tripMoneyId: string | null; reversed: boolean }
 interface Costs { currency: string; total: number; unitsDelivered: number; costPerUnit: number | null; entries: Entry[] }
 
 export function ShipmentCosts({ shipmentId, branchId, cancelled }: { shipmentId: string; branchId: string; cancelled: boolean }) {
@@ -44,7 +44,7 @@ export function ShipmentCosts({ shipmentId, branchId, cancelled }: { shipmentId:
                   <span className="block text-xs text-muted">{[day(e.costDate), e.receiptReference, e.note].filter(Boolean).join(' · ')}</span>
                 </span>
                 {e.reversed && <Badge tone="neutral">Reversed</Badge>}
-                {canReverse && !e.reversed && !e.reversesId && <Button size="sm" variant="ghost" aria-label={`Reverse ${e.type} ${exactMoney(e.amount, costs.currency)}`} onClick={() => setReversing(e)}>Reverse</Button>}
+                {canReverse && !e.reversed && !e.reversesId && !e.tripMoneyId && <Button size="sm" variant="ghost" aria-label={`Reverse ${e.type} ${exactMoney(e.amount, costs.currency)}`} onClick={() => setReversing(e)}>Reverse</Button>}
                 <span className={`shrink-0 tabular-nums ${e.reversed ? 'text-muted line-through' : 'text-fg'}`}>{exactMoney(e.amount, costs.currency)}</span>
               </li>
             ))}

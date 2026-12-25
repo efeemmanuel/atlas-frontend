@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { useSave } from '@/lib/records';
 import { Organisation } from './types';
 
-const WHEN: Record<keyof typeof MOMENTS, string> = { on_the_way: 'It leaves, with the time it should arrive', delayed: 'It will be more than half an hour later than they were told', nearby: 'It is about 15 minutes away', delivered: 'It is delivered', failed: "It couldn't be delivered" };
+const WHEN: Record<keyof typeof MOMENTS, string> = { ready: 'The day before: will somebody be there to receive it?', on_the_way: 'It leaves, with the time it should arrive', delayed: 'It will be more than half an hour later than they were told', nearby: 'It is about 15 minutes away', delivered: 'It is delivered', failed: "It couldn't be delivered" };
 
 export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: boolean }) {
   const toast = useToast();

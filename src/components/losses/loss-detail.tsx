@@ -1,9 +1,9 @@
 /** One report of damage, loss or goods found: what, the photos, who looked, who decides. */
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useGet } from '@/components/platform/types';
-import { Badge, Button, Confirm, Dialog, Fact, Facts, FormDialog, Notice, Panel, RecordPage, Skeleton, Steps, Textarea, TextLink, useToast } from '@/components/ui';
-import { api, fileUrl } from '@/lib/api';
+import { Badge, Button, Confirm, Fact, Facts, FormDialog, Notice, Panel, PrivatePhoto, RecordPage, Steps, Textarea, TextLink, useToast } from '@/components/ui';
+import { api } from '@/lib/api';
 import { num, when } from '@/lib/format';
 import { text, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
@@ -76,7 +76,7 @@ export function LossDetail({ id }: { id: string }) {
                 ))}
               </ul>
             </Panel>
-            {r.photos.length > 0 && <Panel title={r.photos.length === 1 ? 'Photo' : 'Photos'}><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{r.photos.map((p, i) => <ReportPhoto key={p} path={`/losses/${r.id}/photos/${p}`} label={`Photo ${i + 1} of ${r.number}`} />)}</div></Panel>}
+            {r.photos.length > 0 && <Panel title={r.photos.length === 1 ? 'Photo' : 'Photos'}><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{r.photos.map((p, i) => <PrivatePhoto key={p} path={`/losses/${r.id}/photos/${p}`} label={`Photo ${i + 1} of ${r.number}`} />)}</div></Panel>}
             <Panel title="Details"><Facts><Fact label="Reason">{r.reason}</Fact><Fact label="Warehouse">{r.location.name}</Fact><Fact label="Note">{r.note}</Fact></Facts></Panel>
           </>
         )}
@@ -93,28 +93,6 @@ const Person = ({ name, did, at, note }: { name: string | null; did: string; at:
     {note && <p className="mt-1 text-fg">{note}</p>}
   </li>
 );
-
-/** Only signed-in people may fetch it, so it can't be an ordinary picture address. */
-function ReportPhoto({ path, label }: { path: string; label: string }) {
-  const [src, setSrc] = useState<string>();
-  const [error, setError] = useState('');
-  const [big, setBig] = useState(false);
-  useEffect(() => {
-    let made: string | undefined, live = true;
-    fileUrl(path).then((u) => { made = u; if (live) setSrc(u); else URL.revokeObjectURL(u); }, (e) => live && setError(e.message));
-    return () => { live = false; if (made) URL.revokeObjectURL(made); };
-  }, [path]);
-  if (error) return <Notice>{error}</Notice>;
-  if (!src) return <Skeleton className="aspect-square w-full" />;
-  // eslint-disable-next-line @next/next/no-img-element -- a private picture held in this page, nothing to optimise
-  const image = (className: string) => <img src={src} alt={label} className={className} />;
-  return (
-    <>
-      <button type="button" onClick={() => setBig(true)} className="overflow-hidden rounded-ctl border border-line focus-visible:outline-2 focus-visible:outline-brand">{image('aspect-square w-full object-cover transition hover:scale-105')}</button>
-      <Dialog open={big} onClose={() => setBig(false)} title={label} width="max-w-3xl">{image('max-h-[70vh] w-full rounded-ctl object-contain')}</Dialog>
-    </>
-  );
-}
 
 const STEPS = {
   agree: { title: 'Did you see the goods yourself?', button: 'Yes, it is true', path: 'confirm', body: { agrees: true }, help: 'Your name goes on this report. Somebody else decides after you.', said: 'confirmed', must: false },

@@ -47,6 +47,11 @@ export interface ProtectionRules {
   surpriseCounts: number; surpriseProducts: number;
   fixedPrices: boolean; codeToCustomer: boolean;
 }
+/** The trip: what is checked before leaving, waiting, fuel, the way back; and the owners' evening summary. */
+export interface TripRules {
+  safetyCheck: boolean; safetyItems: { name: string; must: boolean }[]; sealTrucks: boolean; freeWaitMinutes: number; waitPrice: number; fuelExtraPercent: number; returnKm: number;
+  eveningSummary: boolean; eveningAt: number;
+}
 export interface Organisation {
   tradingName: string;
   legalName: string | null;
@@ -56,5 +61,5 @@ export interface Organisation {
   country: string;
   currency: string;
   timezone: string;
-  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; lostSignalHours: number; stopMinutes: number; offRouteKm: number; askDriverMinutes: number; tellArrivals: boolean; deliveriesUntil: number; customerUpdates: boolean; customerUpdatesBy: 'email' | 'sms' | 'whatsapp'; customerUpdatesWhen: string[] } & CountingRules & ProtectionRules;
+  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; lostSignalHours: number; stopMinutes: number; offRouteKm: number; askDriverMinutes: number; tellArrivals: boolean; deliveriesUntil: number; customerUpdates: boolean; customerUpdatesBy: 'email' | 'sms' | 'whatsapp'; customerUpdatesWhen: string[] } & CountingRules & ProtectionRules & TripRules;
 }

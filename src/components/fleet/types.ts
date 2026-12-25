@@ -15,6 +15,8 @@ export interface Vehicle {
   capacityUnit: string | null;
   ownership: 'owned' | 'leased' | 'external';
   odometerKm: number;
+  /** Km it should do on a litre; null = learned from its trips. */
+  kmPerLitre: number | null;
   availability: 'available' | 'on_trip' | 'unavailable';
   status: 'active' | 'in_maintenance' | 'retired';
 }
