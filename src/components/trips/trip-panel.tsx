@@ -168,8 +168,9 @@ function fuelWords(f: Fuel) {
 
 function OfficeReceipt(p: { path: string; currency: string; onClose: () => void; onDone: (t: Trip, said: string) => void }) {
   const [types, setTypes] = useState<CostKind[]>([]);
+  const checked = useSession().branding.approvals === 'all';
   useEffect(() => { api<{ id: string; name: string; isActive: boolean }[]>('/cost-types').then((all) => setTypes(all.filter((x) => x.isActive).map((x) => ({ id: x.id, name: x.name, fuel: isFuel(x.name) }))), () => null); }, []);
-  return <ReceiptForm<Trip> {...p} types={types} />;
+  return <ReceiptForm<Trip> {...p} types={types} checked={checked} />;
 }
 
 function Amount({ path, kind, currency, left, driver, onClose, onDone }: { path: string; kind: 'given' | 'back'; currency: string; left: number; driver: string | null; onClose: () => void; onDone: (t: Trip, said: string) => void }) {

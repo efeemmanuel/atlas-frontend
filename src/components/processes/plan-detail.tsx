@@ -71,7 +71,7 @@ export function PlanDetail({ id }: { id: string }) {
   });
   const act = (step: PlanStep, action: Action) => send(`/steps/${step.id}`, ASK[action].said, { action, note });
   /** The one-tap "done": no note needed. */
-  const done = (step: PlanStep) => { setNote(''); setError(''); void send(`/steps/${step.id}`, step.needsCheck ? 'Done. Now somebody else checks it.' : 'Done.', { action: 'done' }); };
+  const done = (step: PlanStep) => { setNote(''); setError(''); void send(`/steps/${step.id}`, step.needsCheck && s.branding.approvals === 'all' ? 'Done. Now somebody else checks it.' : 'Done.', { action: 'done' }); };
 
   /** No move wanted: the step is passed by, with its reason written for them. */
   const stay = (step: PlanStep) => { setNote(''); setError(''); void send(`/steps/${step.id}`, 'Skipped. The goods stay where they are.', { action: 'skip', note: 'The goods stay where they are' }); };

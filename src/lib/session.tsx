@@ -24,6 +24,8 @@ export interface Branding {
   modules: string[];
   /** Theft protection: fixed prices, codes only to the customer's own number. */
   protection: { prices: boolean; code: boolean };
+  /** When a second person has to agree. `all`: everything; `important`: only where goods or money go missing. */
+  approvals: 'none' | 'important' | 'all';
   /** Who usually pays for a delivery, as the business set it. */
   feeFrom?: 'receiver' | 'goods' | 'client' | 'paid';
   theme: Theme;

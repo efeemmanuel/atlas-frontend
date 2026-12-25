@@ -1,10 +1,11 @@
-/** Write a recipe, or a new version of one. It waits for somebody else before production follows it. */
+/** Write a recipe, or a new version of one. Where a second person approves everything, it waits before production follows it. */
 'use client';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button, FormPage, FormSection, Input, Notice, Option, SearchSelect, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { text, useForm, useSave } from '@/lib/records';
+import { useSession } from '@/lib/session';
 import { Recipe, toMix } from './types';
 
 type Pick = Option & { unitCode: string };
@@ -13,6 +14,7 @@ const pickOf = (x: { productId: string; unitCode: string; sku: string }, label: 
 
 export function RecipeForm({ from, onClose, onSaved }: { from: Recipe | null; onClose: () => void; onSaved: (id: string) => void }) {
   const toast = useToast();
+  const waits = useSession().branding.approvals === 'all';
   const { busy, error, run } = useSave();
   const { f, set, bind, dirty } = useForm({
     product: from ? pickOf(from, from.product) : (null as Pick | null), makes: from ? String(from.makes) : '', allowance: String(from?.allowance ?? 2), note: from?.note ?? '',
@@ -22,12 +24,12 @@ export function RecipeForm({ from, onClose, onSaved }: { from: Recipe | null; on
   const change = (key: number, c: Partial<Line>) => set({ lines: f.lines.map((l) => (l.key === key ? { ...l, ...c } : l)) });
   const save = () => run(async () => {
     const r = await api<Recipe>('/recipes', { method: 'POST', body: { productId: f.product?.id, makes: Number(f.makes), allowance: Number(f.allowance) || 0, note: text(f.note) ?? undefined, lines: f.lines.map((l) => ({ productId: l.product?.id, quantity: Number(l.quantity), waste: Number(l.waste) || 0 })) } });
-    toast(`Version ${r.version} sent for approval.`);
+    toast(r.status === 'active' ? `Version ${r.version} is in use.` : `Version ${r.version} sent for approval.`);
     onSaved(r.id);
   });
   return (
-    <FormPage back={{ href: '/recipes', label: 'Recipes' }} title={from ? `Change the recipe of ${from.product}` : 'New recipe'} submitLabel="Send for approval" onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
-      <Notice tone="info">Somebody else approves this first. {from?.status === 'active' ? `Production follows version ${from.version} until then.` : 'Until then nothing changes in production.'}</Notice>
+    <FormPage back={{ href: '/recipes', label: 'Recipes' }} title={from ? `Change the recipe of ${from.product}` : 'New recipe'} submitLabel={waits ? 'Send for approval' : 'Save recipe'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
+      {waits && <Notice tone="info">Somebody else approves this first. {from?.status === 'active' ? `Production follows version ${from.version} until then.` : 'Until then nothing changes in production.'}</Notice>}
       <FormSection title="What it makes">
         <SearchSelect<Pick> label="Product" required disabled={!!from} placeholder="Search name, SKU or barcode" value={f.product} onChange={(product) => set({ product })} url={(q) => `/products?status=active&search=${q}`} toOption={toMix} />
         <div className="grid gap-4 sm:grid-cols-2">

@@ -41,7 +41,7 @@ export function StepSheets({ plan: j, step }: { plan: Plan; step: PlanStep }) {
               </p>
               <p className="mt-0.5 text-xs text-muted">
                 {c.status === 'open' ? c.lines.map((l) => (l.expected === null ? l.name : `${amount(l.expected, l.unit)} ${l.name}`)).join(', ')
-                  : [`Counted by ${c.countedBy ?? 'someone who left'}`, c.approvedBy && `approved by ${c.approvedBy}`, when(c.approvedAt ?? c.countedAt!, zone)].filter(Boolean).join(' · ')}
+                  : [`Counted by ${c.countedBy ?? 'someone who left'}`, c.matched ? 'everything is there' : c.approvedBy && `approved by ${c.approvedBy}`, when(c.approvedAt ?? c.countedAt!, zone)].filter(Boolean).join(' · ')}
               </p>
               {c.status !== 'open' && !c.lines.some((l) => l.gap === null) && <p className="mt-0.5 text-xs">{gaps.length ? gaps.map((l) => <span key={l.productId} className="mr-3"><span className="text-muted">{l.name}: </span><Gap gap={l.gap} unit={l.unit} /></span>) : <Gap gap={0} unit="" />}</p>}
               {c.you.knows && <p className="mt-0.5 text-xs text-muted">Somebody else has to count this: you know the number already.</p>}

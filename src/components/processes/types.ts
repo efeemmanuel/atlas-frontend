@@ -23,7 +23,7 @@ export interface RunOrder { id: string; number: string; customer: string; tier: 
 /** One count at one step. `expected`, `gap` and what others counted are null while this person may still count these goods. */
 export interface Sheet {
   id: string; stepId: string; step: string; kind: 'in' | 'count' | 'send' | 'arrive' | 'out'; status: 'open' | 'counted' | 'approved'; place: string | null; other: string | null; order: RunOrder | null; note: string | null; lines: SheetLine[];
-  countedBy: string | null; countedAt: string | null; approvedBy: string | null; approvedAt: string | null; gapReason: string | null; payer: Payer | null; payerName: string | null; payAmount: number | null; paidAt: string | null; worth?: number | null;
+  countedBy: string | null; countedAt: string | null; approvedBy: string | null; approvedAt: string | null; /** It closed by itself. */ matched: boolean; gapReason: string | null; payer: Payer | null; payerName: string | null; payAmount: number | null; paidAt: string | null; worth?: number | null;
   record: { type: string; id: string; number: string } | null;
   rounds: { by: string | null; at: string; sentBackBy: string | null; why: string; lines: { productId: string; counted: number | null }[] }[];
   you: { count: boolean; knows: boolean; approve: boolean; own: boolean; drop: boolean; pay: boolean };

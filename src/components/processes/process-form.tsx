@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Badge, Button, Checkbox, FormPage, FormSection, Input, Notice, Panel, Select, Textarea, Track, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { text, useForm, useSave } from '@/lib/records';
+import { useSession } from '@/lib/session';
 import { FullProcess, GOODS_TEXT, GoodsKind, Moment, MOMENT_TEXT, Options, span, StepDef, Version } from './types';
 
 const UNITS = { minutes: 1, hours: 60, days: 1440 } as const;
@@ -27,6 +28,7 @@ export function ProcessForm({ process, from, options, onClose, onSaved }: { proc
   const [first] = useState(() => (from?.steps.length ? from.steps.map(toDraft) : [blank()]));
   const { f, set, bind, dirty } = useForm({ name: from?.name ?? '', description: from?.description ?? '', note: '', steps: first });
   const [open, setOpen] = useState<number | null>(from?.steps.length ? null : first[0].key);
+  const second = useSession().branding.approvals === 'all';
   const [dragged, setDragged] = useState<number | null>(null);
   const change = (key: number, c: Partial<Draft>) => set({ steps: f.steps.map((s) => (s.key === key ? { ...s, ...c } : s)) });
   const move = (at: number, to: number) => {
@@ -54,7 +56,7 @@ export function ProcessForm({ process, from, options, onClose, onSaved }: { proc
         steps: f.steps.map((s) => ({ name: s.name.trim(), help: text(s.help), minutes: minutesOf(s), goods: s.goods || null, doneWhen: s.goods ? null : s.doneWhen || null, needsCheck: !s.goods && s.needsCheck, shared: s.shared })),
       };
       const p = await api<FullProcess>(process ? `/processes/${process.id}/versions` : '/processes', { method: 'POST', body });
-      toast(p.mayDecide ? 'Saved. Approve it to start using it.' : 'Saved. Somebody else must approve it before it is used.');
+      toast(!p.versions.some((v) => v.status === 'waiting') ? 'Saved. New processes follow it from now on.' : p.mayDecide ? 'Saved. Approve it to start using it.' : 'Saved. Somebody else must approve it before it is used.');
       onSaved(p);
     });
   };
@@ -65,7 +67,7 @@ export function ProcessForm({ process, from, options, onClose, onSaved }: { proc
     <FormPage
       back={back}
       title={process ? `Change ${process.name}` : 'New template'}
-      submitLabel={process ? 'Send for approval' : 'Save template'}
+      submitLabel={process && second ? 'Send for approval' : 'Save template'}
       onClose={onClose}
       onSubmit={save}
       busy={busy}
@@ -132,7 +134,7 @@ export function ProcessForm({ process, from, options, onClose, onSaved }: { proc
                     </Select>}
                   </div>
                   <Textarea label="What to do" rows={2} maxLength={500} value={s.help} onChange={(e) => change(s.key, { help: e.target.value })} />
-                  {!s.goods && <Checkbox label="A second person checks it" help="The step waits until somebody else agrees it is done." checked={s.needsCheck} onChange={(e) => change(s.key, { needsCheck: e.target.checked })} />}
+                  {!s.goods && second && <Checkbox label="A second person checks it" help="The step waits until somebody else agrees it is done." checked={s.needsCheck} onChange={(e) => change(s.key, { needsCheck: e.target.checked })} />}
                   <Checkbox label="The customer can see it" help="On the page you share with them." checked={s.shared} onChange={(e) => change(s.key, { shared: e.target.checked })} />
                 </div>
               )}
@@ -141,13 +143,14 @@ export function ProcessForm({ process, from, options, onClose, onSaved }: { proc
         </ol>
         {f.steps.length < 30 && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={add}>Add step</Button>}
       </FormSection>
-      <Textarea label={process ? 'What changes, and why' : 'Note for the person who approves it'} rows={2} maxLength={500} {...bind('note')} />
+      <Textarea label={process ? 'What changes, and why' : second ? 'Note for the person who approves it' : 'Note'} rows={2} maxLength={500} {...bind('note')} />
     </FormPage>
   );
 }
 
 /** The steps of a version, read only. */
 export function StepsRead({ version, times = [] }: { version: Version; times?: FullProcess['times'] }) {
+  const second = useSession().branding.approvals === 'all';
   return (
     <Track
       label={`Steps of version ${version.version}`}
@@ -158,7 +161,7 @@ export function StepsRead({ version, times = [] }: { version: Version; times?: F
           children: (
             <div className="space-y-1.5">
               {s.help && <p className="text-sm text-muted">{s.help}</p>}
-              <p className="text-xs text-muted">{s.goods ? `${GOODS_TEXT[s.goods]}. Somebody else approves` : `Finished ${s.doneWhen ? `by itself ${MOMENT_TEXT[s.doneWhen]}` : 'when somebody says so'}`}.</p>
+              <p className="text-xs text-muted">{s.goods ? `${GOODS_TEXT[s.goods]}${second ? '. Somebody else approves' : ''}` : `Finished ${s.doneWhen ? `by itself ${MOMENT_TEXT[s.doneWhen]}` : 'when somebody says so'}`}.</p>
               <div className="flex flex-wrap gap-1.5">
                 {s.minutes && <Badge dot={false}>{span(s.minutes)}</Badge>}
                 {real && <Badge dot={false} tone={s.minutes && real.minutes > s.minutes ? 'warn' : 'ok'}>Really takes {span(real.minutes)}</Badge>}

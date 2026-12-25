@@ -34,11 +34,11 @@ export function TheftProtection({ org, onSaved, readOnly }: { org: Organisation;
   return (
     <Panel title="Theft protection">
       <div className="space-y-5">
-        <p className="text-sm text-muted">Nobody gives goods or money away alone. When a rule is switched off, the owners are told.</p>
+        <p className="text-sm text-muted">Two more rules, off at first. When one is switched off, the owners are told.</p>
         {error && <Notice>{error}</Notice>}
         {s.moduleOn('orders') && (
           <>
-            {rule('fixedPrices', 'Fixed prices', "An order below a product's price waits until somebody else approves the discount. So does a product without a price. Only an owner may approve a discount they gave themselves.")}
+            {rule('fixedPrices', 'Fixed prices', "An order below a product's price waits for approval, and so does a product without a price. An owner's own discount only waits where everything is approved.")}
             {fixedPrices && !!ready?.unpriced && <Notice tone="warn">{num(ready.unpriced)} {ready.unpriced === 1 ? 'product has' : 'products have'} no price, so orders with {ready.unpriced === 1 ? 'it' : 'them'} wait for approval. {s.can('products.prices') && <TextLink href="/products/prices">Set prices</TextLink>}</Notice>}
             {fixedPrices && nobody.length > 0 && <Notice tone="warn">Nobody can approve a discount at {nobody.map((b) => b.name).join(', ')}. {s.can('roles.view') && <TextLink href="/roles">Open roles</TextLink>}</Notice>}
           </>

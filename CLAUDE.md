@@ -80,7 +80,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   that list with its action beside it, in the card or in `StoryDrawer`, never on a page of its own. `MessageDialog` writes to customers and colleagues from anywhere; `/messages/<id>` needs no permission (it was sent to them).
   An SOS (`SosBar`) stays on top with a sound until handled. The driver's side (SOS, problems, Atlas's question) is `shipments/road-help.tsx` on their link.
 - One process for goods (`/plans`, `src/components/processes`, shown as "Processes"; what they follow is a "Template", `/processes`): goods come in, are counted, moved, ordered and sent out, and what is left is counted. Statuses on screen: Draft, Open, Closed.
-  Whoever wrote a draft doesn't open it; whoever counts doesn't approve. `counting` in the API's answer says what this person sees and may do (`you`): a null number means hidden from whoever counts, so say "Hidden", never 0 and never work it out.
+  Where everything needs a second person, whoever wrote a draft doesn't open it and whoever counts doesn't approve; elsewhere only a count that differs waits. `counting` in the API's answer says what this person sees and may do (`you`): a null number means hidden from whoever counts, so say "Hidden", never 0 and never work it out.
   Counts open at `/plans/<id>/counts/<count>`.
 - "Atlas noticed" on a process is `WatchPanel` (`/process-runs/:id/watch`): show its sentences and reasons as they come. Closed processes are added up under Analytics, Processes.
 - Processes without goods to count (still at `/plans`; never say "job" or "plan" on screen): what is wanted, by when, and the steps of a process. The figures beside the form come from `/process-runs/estimate`, never from the screen.
@@ -92,7 +92,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   After something changes who is in or out, call `staffChanged()`. The bell shows personal notices (`kind: 'notice'`), which go away once read.
 - Goods matching (`src/components/matching`, permission `chain.view`): what came in = in warehouses + on the road + delivered + damaged + missing, per product and per batch, each number opening its records.
   `OrderJourney` and `BatchJourney` show every pair of hands. Never call anyone a thief: show what happened, where and who recorded it.
-- Theft protection (Settings): fixed prices (`branding.protection.prices`: an order below a product's price shows `DiscountNotice` and can't be confirmed; prices are set at `/products/prices`, `useCanSetPrices()`) and the code
+- When a second person approves (Settings, Approvals; `useSession().branding.approvals`: none, important or all) follows the size of the team. Say "somebody else approves" only when that is so: go by `all` for everyday work, else by what the API answers (`you`, `matched`, `status`).
+- Theft protection (same tab): fixed prices (`branding.protection.prices`: an order below a product's price shows `DiscountNotice` and can't be confirmed; prices are set at `/products/prices`, `useCanSetPrices()`) and the code
   to the customer's own phone (`code`: "Mark delivered" gives way to "Deliver without the code"). Readiness comes from `/protection/readiness`.
 - Recipes (`src/components/recipes`, permissions `recipes.view/manage/approve`): a change is a new version that somebody else approves. The production form shows `Materials`: amounts nobody touched aren't sent, so the API
   follows the recipe. Products are goods or raw materials (`kind`); raw materials need no price.

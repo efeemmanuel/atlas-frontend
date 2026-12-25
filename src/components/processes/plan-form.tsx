@@ -76,7 +76,7 @@ export function PlanForm({ plan, way = null, onClose, onSaved }: { plan?: Plan; 
   const save = () => run(async () => {
     const body = { title: name, ...days, locationId: f.location?.id ?? null, plannedVehicles: number(f.plannedVehicles) ?? null, note: text(f.note), ...((goods.length || plan) && { goods }), ...(counted && { comesFrom: f.comesFrom, supplierPartnerId: f.comesFrom === 'bought' ? (f.supplier?.id ?? null) : null }) };
     const saved = plan ? await api<Plan>(`/process-runs/${plan.id}`, { method: 'PUT', body }) : await api<Plan>('/process-runs', { method: 'POST', body: { ...body, ...how, branchId: f.branchId, ...(links && { links }) } });
-    toast(plan ? 'Changed.' : counted ? `${saved.number} is a draft. Somebody else opens it.` : saved.status === 'planned' ? `${saved.number} starts by itself on ${day(saved.startsOn!)}.` : `${saved.number} started.`);
+    toast(plan ? 'Changed.' : counted && saved.status === 'planned' ? `${saved.number} is a draft. ${saved.counting?.you.open ? 'Open it when it is right.' : 'Somebody else opens it.'}` : saved.status === 'planned' ? `${saved.number} starts by itself on ${day(saved.startsOn!)}.` : `${saved.number} started.`);
     onSaved(saved);
   });
 
@@ -86,7 +86,7 @@ export function PlanForm({ plan, way = null, onClose, onSaved }: { plan?: Plan; 
 
   return (
     <FormPage
-      back={plan ? { href: `/plans/${plan.id}`, label: plan.number } : { href: '/plans', label: 'Processes' }} title={plan ? `Change ${plan.title}` : 'New process'} submitLabel={plan ? 'Save changes' : counted ? 'Save draft' : f.startsOn > today ? 'Save' : 'Start'}
+      back={plan ? { href: `/plans/${plan.id}`, label: plan.number } : { href: '/plans', label: 'Processes' }} title={plan ? `Change ${plan.title}` : 'New process'} submitLabel={plan ? 'Save changes' : counted && (s.branding.approvals === 'all' || !goods.length) ? 'Save draft' : f.startsOn > today ? 'Save' : 'Start'}
       onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}
       summary={plan ? undefined : (
         <div className="space-y-4">
