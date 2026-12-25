@@ -9,7 +9,7 @@ export const IMPORTS: Record<ImportKind, { title: string; path: string; list: st
   suppliers: { title: 'Suppliers', path: '/partners/bulk', list: '/suppliers', permissions: ['partners.import'], about: 'One business on each row. The is_customer and is_supplier columns say which it is; it can be both.' },
   drivers: { title: 'Drivers', path: '/drivers/bulk', list: '/drivers', permissions: ['drivers.import'], about: 'One driver on each row.' },
   vehicles: { title: 'Vehicles', path: '/vehicles/bulk', list: '/vehicles', permissions: ['vehicles.import'], about: 'One vehicle on each row.' },
-  employees: { title: 'Employees', path: '/employees/bulk', list: '/employees', permissions: ['employees.import'], about: 'One person on each row. The action column says what to do: invite, activate, deactivate or resend_invite.' },
+  employees: { title: 'Users', path: '/employees/bulk', list: '/employees', permissions: ['employees.import'], about: 'One person on each row. The action column says what to do: invite, activate, deactivate or resend_invite.' },
 };
 
 export function useCanImport(kind: ImportKind) {
