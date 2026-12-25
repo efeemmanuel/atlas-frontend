@@ -15,7 +15,7 @@ export function TripRulesForm({ org, readOnly }: { org: Organisation; readOnly: 
   const costs = s.moduleOn('costs');
   const { busy, error, run } = useSave();
   const o = org.settings;
-  const start = { feeFrom: o.feeFrom ?? 'client', safetyCheck: o.safetyCheck ?? false, safetyItems: o.safetyItems ?? [], sealTrucks: o.sealTrucks ?? false, freeWaitMinutes: String(o.freeWaitMinutes ?? 60), waitPrice: String(o.waitPrice ?? 0), fuelExtraPercent: String(o.fuelExtraPercent ?? 25), returnKm: String(o.returnKm ?? 50) };
+  const start = { feeFrom: o.feeFrom ?? 'client', safetyCheck: o.safetyCheck ?? false, safetyItems: o.safetyItems ?? [], sealTrucks: o.sealTrucks ?? false, countTwice: o.countTwice ?? false, borderPapers: o.borderPapers ?? [], freeWaitMinutes: String(o.freeWaitMinutes ?? 60), waitPrice: String(o.waitPrice ?? 0), fuelExtraPercent: String(o.fuelExtraPercent ?? 25), returnKm: String(o.returnKm ?? 50) };
   const [saved, setSaved] = useState(start);
   const [f, setF] = useState(start);
   const item = (i: number, change: object) => setF({ ...f, safetyItems: f.safetyItems.map((x, n) => (n === i ? { ...x, ...change } : x)) });
@@ -45,6 +45,21 @@ export function TripRulesForm({ org, readOnly }: { org: Organisation; readOnly: 
             </div>
           )}
           <Switch checked={f.sealTrucks} onChange={(v) => setF({ ...f, sealTrucks: v })} label="Seal the doors" help="The number and a photo when it leaves. Whoever receives the goods reads the number, without being told what it should be. If it is another one or broken, the owners are told." />
+          {s.moduleOn('waybills') && (
+            <>
+              <Switch checked={f.countTwice} onChange={(v) => setF({ ...f, countTwice: v })} label="Two people count the load" help="Neither sees the other's number. It leaves when both are the same, and is counted again when it comes off." />
+              <div role="group" aria-label="Border papers" className="space-y-2">
+                <p className="text-sm font-medium text-fg">Papers for a load across the border</p>
+                {f.borderPapers.map((name, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1"><Input aria-label={`Border paper ${i + 1}`} required minLength={2} maxLength={80} value={name} onChange={(e) => setF({ ...f, borderPapers: f.borderPapers.map((x, n) => (n === i ? e.target.value : x)) })} /></div>
+                    {!readOnly && <Button size="sm" variant="ghost" aria-label={`Remove ${name || `paper ${i + 1}`}`} icon={<X className="h-4 w-4" />} onClick={() => setF({ ...f, borderPapers: f.borderPapers.filter((_, n) => n !== i) })} />}
+                  </div>
+                ))}
+                {!readOnly && f.borderPapers.length < 20 && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setF({ ...f, borderPapers: [...f.borderPapers, ''] })}>Add a paper</Button>}
+              </div>
+            </>
+          )}
           <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
             <Select label="Who usually pays for a delivery" help="A new delivery starts with this. It can be changed on each one." value={f.feeFrom} onChange={(e) => setF({ ...f, feeFrom: e.target.value as FeeFrom })}>
               {Object.entries(FEE_FROM).filter(([k]) => s.moduleOn('cash') || k === f.feeFrom || !['receiver', 'goods'].includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

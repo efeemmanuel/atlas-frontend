@@ -10,7 +10,7 @@ import { useSession } from '@/lib/session';
 
 interface Offer {
   key: PackRequest['pack']; name: string; description: string; has: boolean; /** Has it with everything in it. */ whole: boolean; price: number | null; brings: string[]; waiting: string | null;
-  models: { key: string; name: string; description: string; on: boolean; brings: string[] }[];
+  models: { key: string; name: string; description: string; on: boolean; price: number | null; brings: string[] }[];
 }
 interface Offers { currency: string | null; period: string | null; packs: Offer[] }
 
@@ -30,14 +30,14 @@ export function MorePacks() {
     await api(`/pack-requests/${id}/cancel`, { method: 'POST' }).catch((e: Error) => toast(e.message, 'bad'));
     again();
   });
-  const price = (p: Offer) => (p.has || p.price === null ? '' : priceOf({ price: p.price, currency: offers.data!.currency, period: offers.data!.period }));
+  const price = (n: number | null) => (n === null ? '' : priceOf({ price: n, currency: offers.data!.currency, period: offers.data!.period }));
   return (
     <Panel title="Add more to Atlas">
       <p className="mb-4 text-sm text-muted">It joins what you have, and nothing you have changes. Atlas says yes first; then it goes on your bill.</p>
       <ul className="grid gap-4 md:grid-cols-2">
         {others.map((p) => (
           <li key={p.key} className="flex flex-col rounded-ctl border border-line p-4">
-            <div className="flex items-start justify-between gap-3"><h3 className="text-sm font-semibold text-fg">{p.has ? `${p.name}: another kind of business` : p.name}</h3>{price(p) && <span className="shrink-0 text-sm tabular-nums text-fg">{price(p)}</span>}</div>
+            <div className="flex items-start justify-between gap-3"><h3 className="text-sm font-semibold text-fg">{p.has ? `${p.name}: another kind of business` : p.name}</h3>{!p.has && price(p.price) && <span className="shrink-0 text-sm tabular-nums text-fg">{price(p.price)}</span>}</div>
             <p className="mb-3 mt-1 text-sm text-muted">{p.has ? `You have ${p.models.filter((m) => m.on).map((m) => m.name).join(' and ')}. There is also ${p.models.filter((m) => !m.on).map((m) => m.name).join(' and ')}.` : p.description}</p>
             <div className="mt-auto flex flex-wrap items-center gap-2">
               {p.waiting ? (
@@ -52,15 +52,16 @@ export function MorePacks() {
           {answered.map((r) => <li key={r.id}><span className="text-fg">{wanted(r)}</span>: {r.status === 'approved' ? 'Atlas said yes' : 'Atlas said no'}, {ago(r.decidedAt!)}{r.answer && `. “${r.answer}”`}</li>)}
         </ul>
       )}
-      {asking && <Ask key={asking.key} pack={asking} price={price(asking)} onClose={() => setAsking(null)} onDone={() => { setAsking(null); toast('Atlas has your request. You hear from us here and by email.'); again(); }} />}
+      {asking && <Ask key={asking.key} pack={asking} price={price} onClose={() => setAsking(null)} onDone={() => { setAsking(null); toast('Atlas has your request. You hear from us here and by email.'); again(); }} />}
     </Panel>
   );
 }
 
-function Ask({ pack: p, price, onClose, onDone }: { pack: Offer; price: string; onClose: () => void; onDone: () => void }) {
+function Ask({ pack: p, price: say, onClose, onDone }: { pack: Offer; price: (n: number | null) => string; onClose: () => void; onDone: () => void }) {
   const { busy, error, run } = useSave();
   const [model, setModel] = useState<string | null>(p.models.length ? null : '');
   const [note, setNote] = useState('');
+  const price = say(p.has ? (p.models.find((m) => m.key === model)?.price ?? null) : p.price);
   const brings = p.models.find((m) => m.key === model)?.brings ?? p.brings;
   const send = () => run(async () => {
     if (model === null) throw new Error('Choose what you will use it for.');

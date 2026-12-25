@@ -11,5 +11,5 @@ export default function EditPlanPage() {
   const { catalog, error } = useCatalog();
   if (!catalog) return <CatalogError error={error} />;
   const plan = catalog.plans.find((p) => p.id === id);
-  return plan ? <PlanForm key={key} plan={plan} features={catalog.features} /> : <PageNotFound />;
+  return plan ? <PlanForm key={key} plan={plan} features={catalog.features} models={catalog.models} /> : <PageNotFound />;
 }

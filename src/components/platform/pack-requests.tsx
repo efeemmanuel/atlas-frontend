@@ -1,4 +1,4 @@
-/** Businesses that ask for another sector pack, waiting for a yes or no. Shows nothing while nobody asks. */
+/** Businesses that ask for another sector pack or kind of business, waiting for a yes or no. Shows nothing while nobody asks. */
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -17,7 +17,7 @@ export function PackRequests({ tenantId, onDone }: { /** Only of this business. 
   if (!data?.data.length) return null;
   return (
     <div className="mb-5">
-      <Panel title="Asked for another sector pack" pad={false}>
+      <Panel title="Asked for more" pad={false}>
         <ul className="divide-y divide-line border-t border-line text-sm">
           {data.data.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
@@ -43,11 +43,11 @@ function Answer({ request: r, yes, onClose, onDone }: { request: PackRequest; ye
   const [reason, setReason] = useState('');
   const send = () => run(async () => {
     await api(`/platform/pack-requests/${r.id}/${yes ? 'approve' : 'refuse'}`, { method: 'POST', body: yes ? { price: r.currency ? (number(price) ?? undefined) : undefined } : { reason: reason.trim() } });
-    toast(yes ? `${r.tenant} has ${r.packName} now.` : `${r.tenant} is told.`);
+    toast(yes ? `${r.tenant} has ${wanted(r)} now.` : `${r.tenant} is told.`);
     onDone();
   });
   return (
-    <FormDialog title={yes ? `Give ${r.tenant} ${r.packName}?` : `Say no to ${r.tenant}?`} submitLabel={yes ? 'Approve' : 'Send answer'} onClose={onClose} onSubmit={send} busy={busy} error={error}>
+    <FormDialog title={yes ? `Give ${r.tenant} ${wanted(r)}?` : `Say no to ${r.tenant}?`} submitLabel={yes ? 'Approve' : 'Send answer'} onClose={onClose} onSubmit={send} busy={busy} error={error}>
       {yes ? (
         <>
           <p className="text-sm text-muted">They get {wanted(r)} beside what they have, straight away. Nothing they have changes.</p>

@@ -104,6 +104,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - One trip (`src/components/trips`): `TripPanel` on the shipment holds everything before it leaves, on the road and back (safety check, seal, trip money, waiting, fuel, what it earned, loads for the way back). What is new about a trip goes in there,
   never in the menu; the API says what this person may do (`you`) and leaves the rest null. The driver's part is `DriverTrip` on their link, open three days after delivery. A sealed vehicle's number is never shown to whoever receives.
   `AreYouReady` on the tracking page asks the customer, `CustomerAnswer` shows it. Rules: Settings, Trips; the evening summary under Business.
+- The papers of a load (`src/components/waybills`, module `waybills`, only for Haulage): `LoadPanel` on the shipment and `DriverLoad` on the driver's link hold the waybill, border papers, two people counting and checkpoints; never in the menu.
+  Counting starts with empty boxes and never says how many there should be; a null number means hidden. The waybill is printed from `WaybillPaper`, in the office and on the driver's phone.
 - Where a load is: `WhereItIs` on the shipment, from `/shipments/:id/where`; always say how old the place is and whose phone it came from. `/following` (no permission) is for whoever goes along. `SharePosition` works only while its page is open.
 - `/today` lists the day's deliveries. A delivery can stand on its own (`sourceType: 'direct'`): no order, no stock, items in words, so a line's `productId` may be null (show `description`).
   One driver can carry many of these on the same vehicle.

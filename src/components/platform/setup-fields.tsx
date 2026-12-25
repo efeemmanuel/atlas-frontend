@@ -81,16 +81,20 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
   /** Another kind of business: the ticks that still mean something stay. */
   const kinds = (keys: string[]) => {
     const left = together(catalog.models.filter((m) => keys.includes(m.key))).features.map((f) => f.key);
-    return { models: keys, features: Object.fromEntries(Object.entries(value.features).filter(([k]) => left.includes(k))) };
+    // What is paid for a kind goes with it.
+    const { extras = [], ...limits } = value.limits;
+    const kept = extras.filter((k) => !k.startsWith('kind:') || keys.includes(k.slice(5)));
+    return { models: keys, limits: kept.length ? { ...limits, extras: kept } : limits, features: Object.fromEntries(Object.entries(value.features).filter(([k]) => left.includes(k))) };
   };
   const toggle = (id: string) => {
     const pack = packs.find((p) => p.id === id)!;
     if (!value.packIds.includes(id)) return set({ packIds: [...value.packIds, id] });
     // Its kind of business goes with the pack, and what is paid for it.
-    const { extras = [], ...limits } = value.limits;
-    const kept = extras.filter((k) => k !== `pack:${pack.key}`);
     const gone = models.filter((m) => m.pack === pack.key).map((m) => m.key);
-    set({ packIds: value.packIds.filter((x) => x !== id), limits: kept.length ? { ...limits, extras: kept } : limits, ...(gone.length > 0 && kinds(value.models.filter((k) => !gone.includes(k)))) });
+    const left = kinds(value.models.filter((k) => !gone.includes(k)));
+    const { extras = [], ...limits }: Setup['limits'] = left.limits;
+    const kept = extras.filter((k) => k !== `pack:${pack.key}`);
+    set({ packIds: value.packIds.filter((x) => x !== id), limits: kept.length ? { ...limits, extras: kept } : limits, ...(gone.length > 0 && { models: left.models, features: left.features }) });
   };
   const withKinds = packs.filter((p) => value.packIds.includes(p.id) && catalog.models.some((m) => m.pack === p.key));
   // Another plan has its own list of extras: what it doesn't offer goes.

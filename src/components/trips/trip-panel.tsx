@@ -127,7 +127,7 @@ export function TripPanel({ shipmentId, own, cancelled, onChanged }: { shipmentI
   );
 }
 
-function Row({ title, badge, actions, children }: { title: string; badge?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+export function Row({ title, badge, actions, children }: { title: string; badge?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 text-sm">
       <div className="min-w-0 flex-1 basis-56"><p className="flex flex-wrap items-center gap-2 font-medium text-fg">{title}{badge}</p><div className="mt-0.5 text-muted">{children}</div></div>

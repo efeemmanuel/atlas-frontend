@@ -44,7 +44,7 @@ export interface ApprovalRules { teamSize?: TeamSize | null; approvals?: Approva
 export interface ProtectionRules { fixedPrices: boolean; codeToCustomer: boolean }
 /** The trip: what is checked before leaving, waiting, fuel, the way back; and the owners' evening summary. */
 export interface TripRules {
-  safetyCheck: boolean; safetyItems: { name: string; must: boolean }[]; sealTrucks: boolean; freeWaitMinutes: number; waitPrice: number; fuelExtraPercent: number; returnKm: number;
+  safetyCheck: boolean; safetyItems: { name: string; must: boolean }[]; sealTrucks: boolean; countTwice: boolean; borderPapers: string[]; freeWaitMinutes: number; waitPrice: number; fuelExtraPercent: number; returnKm: number;
   feeFrom: FeeFrom;
   eveningSummary: boolean; eveningAt: number;
 }

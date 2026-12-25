@@ -248,14 +248,18 @@ function DispatchDialog({ rows, ...p }: Props & { rows: QuantityRow[] }) {
   // Undefined while loading, null when the driver hasn't counted: then it starts from what was planned.
   const [count, setCount] = useState<Record<string, number> | null>();
   const q = useQuantities(rows, count ?? {});
+  /** Two people counted it: what they agreed on is what was loaded. */
+  const [twice, setTwice] = useState(false);
+  const counts = s.moduleOn('waybills');
   useEffect(() => {
+    if (counts) api<{ counting: unknown }>(`/shipments/${p.shipment.id}/waybill`).then((r) => setTwice(!!r.counting), () => null);
     api(`/shipments/${p.shipment.id}/proof`).then((r) => setCount(driverCount(r.custody) ?? null), (e) => { setError(e.message); setCount(null); });
-  }, [p.shipment.id, setError]);
+  }, [p.shipment.id, setError, counts]);
   return (
-    <FormDialog title={`Dispatch ${p.shipment.number}?`} submitLabel="Dispatch" onClose={p.onClose} onSubmit={() => post('dispatch', { lines: q.lines() }, 'dispatched')} busy={busy || count === undefined} error={error}>
-      <p className="text-sm text-muted">Check what was loaded. {p.shipment.sourceType !== 'direct' && s.moduleOn('inventory') ? "The goods leave stock now. This can't be undone." : "This can't be undone."}</p>
-      {count && rows.some((r) => count[r.id] !== undefined && count[r.id] !== r.expected) && <Notice tone="warn">The driver counted a different amount from the plan. Their count is filled in below.</Notice>}
-      {count === undefined ? <Skeleton className="h-16 w-full" /> : <Quantities value={q} what="Loaded" />}
+    <FormDialog title={`Dispatch ${p.shipment.number}?`} submitLabel="Dispatch" onClose={p.onClose} onSubmit={() => post('dispatch', twice ? {} : { lines: q.lines() }, 'dispatched')} busy={busy || count === undefined} error={error}>
+      <p className="text-sm text-muted">{twice ? 'It leaves with what two people counted.' : 'Check what was loaded.'} {p.shipment.sourceType !== 'direct' && s.moduleOn('inventory') ? "The goods leave stock now. This can't be undone." : "This can't be undone."}</p>
+      {!twice && count && rows.some((r) => count[r.id] !== undefined && count[r.id] !== r.expected) && <Notice tone="warn">The driver counted a different amount from the plan. Their count is filled in below.</Notice>}
+      {count === undefined ? <Skeleton className="h-16 w-full" /> : !twice && <Quantities value={q} what="Loaded" />}
     </FormDialog>
   );
 }

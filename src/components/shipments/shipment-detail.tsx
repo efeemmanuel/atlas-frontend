@@ -13,6 +13,7 @@ import { addressLine, isHidden, num, when, words } from '@/lib/format';
 import { useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { TripPanel } from '@/components/trips/trip-panel';
+import { LoadPanel } from '@/components/waybills/load-panel';
 import { CustomerAnswer } from './customer-answer';
 import { CustomerUpdates } from './customer-updates';
 import { DeliveryForm } from './delivery-form';
@@ -120,6 +121,7 @@ export function ShipmentDetail({ id }: { id: string }) {
             {direct && !['cancelled', 'returned'].includes(x.status) && <DoorMoney key={`money-${x.status}`} shipment={x} />}
             <DeliveryInvoices key={`invoice-${x.status}-${version}`} shipment={x} />
             {['assigned', 'ready', 'dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <WhereItIs key={`where-${x.status}`} shipment={x} driver={driver ? { name: driver.fullName, phone: driver.phone } : { name: x.truckDriver, phone: x.truckDriverPhone }} onLink={can.links ? () => setAction('driverLink') : undefined} version={version} />}
+            {s.moduleOn('waybills') && <LoadPanel key={`load-${x.status}-${version}`} shipmentId={x.id} status={x.status} driver={driver?.fullName ?? x.truckDriver ?? null} />}
             {x.status !== 'draft' && <TripPanel key={`trip-${x.status}-${version}`} shipmentId={x.id} own={x.provision === 'internal'} cancelled={x.status === 'cancelled'} onChanged={() => setSpent(spent + 1)} />}
             <Panel title={direct ? 'Items' : 'Products'}>
               <ul className="divide-y divide-line text-sm">

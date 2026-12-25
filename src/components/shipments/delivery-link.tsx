@@ -15,6 +15,7 @@ import { addressLine, exactMoney, words } from '@/lib/format';
 import { text, useSave } from '@/lib/records';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
 import { DriverTrip } from '@/components/trips/driver-trip';
+import { DriverLoad } from '@/components/waybills/driver-load';
 import { Ask, Question, RoadHelp } from './road-help';
 import { SharePosition } from './share-position';
 
@@ -28,7 +29,10 @@ interface Opened {
     expectedDeliveryFrom: string | null;
     expectedDeliveryTo: string | null;
   };
-  lines: { lineId: string; lineNumber: number; product?: string; unit?: string; planned: number; loaded: number | null }[];
+  lines: { lineId: string; lineNumber: number; product?: string; unit?: string; planned: number | null; loaded: number | null }[];
+  /** Two people count the load. Blind: the driver counts first, so the numbers above are null. */
+  countTwice: boolean;
+  blind: boolean;
   proof: { required: boolean; method: 'code' | 'signature' | 'both' };
   /** The business whose goods these are. */
   business: string;
@@ -66,11 +70,11 @@ export function DeliveryLink() {
   if (!got) return <Panel><Skeleton className="h-40 w-full" /></Panel>;
 
   const { shipment: x, role } = got;
-  const rows: QuantityRow[] = got.lines.map((l) => ({ id: l.lineId, label: l.product ?? `Line ${l.lineNumber}`, unit: l.unit ?? '', expected: l.loaded ?? l.planned }));
+  const rows: QuantityRow[] = got.lines.map((l) => ({ id: l.lineId, label: l.product ?? `Line ${l.lineNumber}`, unit: l.unit ?? '', expected: l.loaded ?? l.planned ?? 0 }));
   // Before leaving the trip comes first; on the road, handing over does.
   const before = ['assigned', 'ready'].includes(x.status);
-  const canLoad = role === 'driver' && ['assigned', 'ready', 'dispatched'].includes(x.status);
-  const canReceive = ['dispatched', 'in_transit'].includes(x.status);
+  const canLoad = role === 'driver' && !got.countTwice && ['assigned', 'ready', 'dispatched'].includes(x.status);
+  const canReceive = !got.blind && ['dispatched', 'in_transit'].includes(x.status);
   const now = canLoad && canReceive ? step : canLoad ? 'load' : canReceive ? 'handover' : null;
 
   return (
@@ -90,11 +94,12 @@ export function DeliveryLink() {
       {ask && <Question key={ask.id} path={path} ask={ask} onAnswered={() => setAsk(null)} />}
       {role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} consent={got.consent} agreeAt={`${path}/agree`} onAgreed={load} onAsk={setAsk} />}
       {role === 'driver' && !['delivered', 'returned', 'cancelled'].includes(x.status) && <RoadHelp path={path} office={got.office} />}
+      {role === 'driver' && !['delivered', 'returned', 'cancelled'].includes(x.status) && <DriverLoad key={x.status} path={path} onChanged={load} />}
       {role === 'driver' && before && <DriverTrip path={path} onChanged={load} />}
       {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the load' }, { value: 'handover', label: 'Hand over' }]} />}
       {now === 'load' && <ConfirmLoad path={path} rows={rows} onDone={() => (canReceive ? setStep('handover') : setDone({ title: 'Load confirmed', text: 'Open this same link again when you reach the receiver.' }))} />}
       {now === 'handover' && <Receive path={path} rows={rows} business={got.business} proof={got.proof} collect={got.collect} sealed={got.sealed} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
-      {!now && <Panel><EmptyState title="Nothing to do right now">This shipment is {words(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
+      {!now && !got.blind && !(got.countTwice && before) && <Panel><EmptyState title="Nothing to do right now">This shipment is {words(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
       {role === 'driver' && !before && <DriverTrip path={path} onChanged={load} />}
     </div>
   );
