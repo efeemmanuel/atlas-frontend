@@ -68,6 +68,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - Side menu groups open and close; keep that structure. A screen that sets up the business goes under Admin, Configuration (`group: CONFIGURATION` in `nav.ts`).
 - Message templates (`src/components/templates`, `templates.view/manage/send`) are the same screens for a business and the Atlas team (`useTemplates()`). Fields, sample values, the preview and what is wrong all come from the API;
   never build an email's HTML in the web app. Email HTML is only ever shown in `MessagePreview`, a frame where nothing can run.
+- Tick boxes for data (`src/components/consent`): the words always come from the API, the box starts empty, and the button waits for it (`ConsentBox`). `TermsGate` asks before the first screen; `SharePosition` asks before the first position.
 - Screens people arrange themselves (the command center) use `Board` with `src/lib/board.ts`; what each theme starts with is in
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.

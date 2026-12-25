@@ -7,6 +7,7 @@
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Confirm, EmptyState, Fact, Facts, Input, Notice, Panel, Segmented, SignaturePad, Skeleton, Switch, Textarea } from '@/components/ui';
+import { ConsentWords } from '@/components/consent/consent-box';
 import { period } from '@/components/orders/types';
 import { api } from '@/lib/api';
 import { addressLine, words } from '@/lib/format';
@@ -26,6 +27,9 @@ interface Opened {
   };
   lines: { lineId: string; lineNumber: number; product?: string; unit?: string; planned: number; loaded: number | null }[];
   proof: { required: boolean; method: 'code' | 'signature' | 'both' };
+  /** The business whose goods these are. */
+  business: string;
+  consent: ConsentWords | null;
 }
 
 export function DeliveryLink() {
@@ -63,10 +67,10 @@ export function DeliveryLink() {
           <Fact label="Expected">{period(x)}</Fact>
         </Facts>
       </Panel>
-      {role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} />}
+      {role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} consent={got.consent} agreeAt={`${path}/agree`} onAgreed={load} />}
       {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the load' }, { value: 'handover', label: 'Hand over' }]} />}
       {now === 'load' && <ConfirmLoad path={path} rows={rows} onDone={() => (canReceive ? setStep('handover') : setDone({ title: 'Load confirmed', text: 'Open this same link again when you reach the receiver.' }))} />}
-      {now === 'handover' && <Receive path={path} rows={rows} proof={got.proof} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
+      {now === 'handover' && <Receive path={path} rows={rows} business={got.business} proof={got.proof} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
       {!now && <Panel><EmptyState title="Nothing to do right now">This shipment is {words(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
     </div>
   );
@@ -112,7 +116,7 @@ function ConfirmLoad({ path, rows, onDone }: { path: string; rows: QuantityRow[]
   );
 }
 
-function Receive({ path, rows, proof, byDriver, onDone }: { path: string; rows: QuantityRow[]; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean) => void }) {
+function Receive({ path, rows, business, proof, byDriver, onDone }: { path: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean) => void }) {
   const q = useQuantities(rows);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
@@ -147,6 +151,7 @@ function Receive({ path, rows, proof, byDriver, onDone }: { path: string; rows: 
         <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         {field}
         {error && <Notice>{error}</Notice>}
+        <p className="text-xs text-muted">{business} keeps {needsSignature ? 'your name, your signature' : 'your name'} and what you confirm here as proof of this delivery.</p>
         <Button type="submit" size="lg" className="w-full" busy={busy}>Confirm delivery</Button>
       </form>
       <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title="Confirm this delivery?" confirmLabel="Yes, I received these">

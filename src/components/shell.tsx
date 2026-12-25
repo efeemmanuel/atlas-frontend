@@ -6,7 +6,7 @@
  */
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
-import { ChevronDown, CircleUserRound, LifeBuoy, Loader2, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronDown, CircleUserRound, LifeBuoy, Loader2, LogOut, Monitor, Moon, ScrollText, Sun } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageTitleProvider } from '@/lib/page-title';
@@ -14,6 +14,7 @@ import { Mode } from '@/lib/appearance';
 import { closest, HOME, NAV, NavItem, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { callsInFlight, watchCalls } from '@/lib/api';
+import { TermsDialog, useTerms } from './consent/terms-gate';
 import { Frame } from './frame';
 import { AwayButton } from './staff/away-button';
 import { WorkplaceProvider } from './staff/workplace';
@@ -28,6 +29,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
+  const terms = useTerms();
+  const [reading, setReading] = useState(false);
 
   const seesAlerts = s.moduleOn('alerts') && s.can('alerts.view');
   const seesJobs = s.moduleOn('plans') && s.can('processes.view') && (s.can('processes.update') || s.can('processes.approve') || s.can('processes.count'));
@@ -110,6 +113,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <PhoneMode mode={s.mode} setMode={s.setMode} />
               {staff && <MenuItem icon={<CircleUserRound />} onClick={() => router.push('/my-space')}>My space</MenuItem>}
               {s.can('support.use') && <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>}
+              {terms && <MenuItem icon={<ScrollText />} onClick={() => setReading(true)}>{terms.title}</MenuItem>}
               {s.platform
                 ? <MenuItem icon={<LogOut />} onClick={() => leaveBusiness(s.tenant.id)}>Exit {s.tenant.name}</MenuItem>
                 : <MenuItem icon={<LogOut />} onClick={s.signOut} danger>Sign out</MenuItem>}
@@ -125,6 +129,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <PageNotFound />
         )}
       </Frame>
+      {reading && <TermsDialog onClose={() => setReading(false)} />}
       {searchOpen && <SearchBox sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
     </Toaster>
     </PageTitleProvider>

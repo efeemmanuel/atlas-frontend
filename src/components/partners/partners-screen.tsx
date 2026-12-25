@@ -20,14 +20,14 @@ import type { Receipt } from '@/components/stock/receipt-types';
 import { Model } from '@/components/three/lazy';
 import { ImportButton } from '@/components/imports/import-button';
 import { ActiveFilters, Avatar, ChoiceChips, FilterButton, FilterDrawer, FilterSection, QuickFilters, SavedViews, SearchBox, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
-import { Badge, Button, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, ListSelect, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
+import { Badge, Button, Checkbox, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, ListSelect, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
 import { PlaceField } from '@/components/map/place-field';
 import { AddressSearch } from '@/components/map/address-search';
 import { CHANNELS } from '@/components/shipments/customer-updates';
 import { api, ApiError } from '@/lib/api';
-import { addressLine, day, exactMoney, words } from '@/lib/format';
+import { addressLine, day, exactMoney, when, words } from '@/lib/format';
 import { text, useForm, useList, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
@@ -49,6 +49,7 @@ interface Partner {
   tier: keyof typeof TIERS | null;
   contactPerson: string | null;
   updatesBy: 'email' | 'sms' | 'whatsapp' | 'none' | null;
+  newsAgreedAt: string | null;
   email: string | null;
   phone: string | null;
   taxId: string | null;
@@ -204,6 +205,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
               <Facts>
                 <Fact label="Contact person">{c.contactPerson}</Fact>
                 <Fact label="Delivery updates">{c.updatesBy && (c.updatesBy === 'none' ? 'No messages' : CHANNELS[c.updatesBy])}</Fact>
+                <Fact label="News and offers">{c.isCustomer && c.newsAgreedAt && `Agreed, noted ${when(c.newsAgreedAt, s.branding.timezone)}`}</Fact>
                 <Fact label="Phone">{c.phone && <TextLink href={`tel:${c.phone}`}>{c.phone}</TextLink>}</Fact>
                 <Fact label="Email">{c.email && <TextLink href={`mailto:${c.email}`}>{c.email}</TextLink>}</Fact>
                 <Fact label="Tax ID">{c.taxId}</Fact>
@@ -262,6 +264,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
     email: c?.email ?? '',
     taxId: c?.taxId ?? '',
     updatesBy: c?.updatesBy ?? '',
+    newsAgreed: !!c?.newsAgreedAt,
     branchId: c ? (c.branchId ?? '') : (s.branches.find((b) => b.id === s.branchId)?.id ?? ''),
     notes: c?.notes ?? '',
     alsoOther: (kind === 'customer' ? c?.isSupplier : c?.isCustomer) ?? false,
@@ -281,7 +284,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
         phone: text(f.phone),
         email: text(f.email),
         taxId: text(f.taxId),
-        ...(kind === 'customer' && { updatesBy: f.updatesBy || null }),
+        ...(kind === 'customer' && { updatesBy: f.updatesBy || null, newsAgreed: f.newsAgreed }),
         branchId: text(f.branchId),
         notes: text(f.notes),
         [other === 'supplier' ? 'isSupplier' : 'isCustomer']: f.alsoOther,
@@ -338,6 +341,7 @@ function PartnerForm({ kind, partner: c, onClose, onDone }: { kind: Kind; partne
             </Select>
           )}
         </div>
+        {kind === 'customer' && <Checkbox label="They agreed to get news and offers by email" help="Tick it only if they said yes. Updates about their own deliveries don't need it." checked={f.newsAgreed} onChange={(e) => set({ newsAgreed: e.target.checked })} />}
         {s.moduleOn('branches') && s.branches.length > 0 && (
           <ListSelect label="Home branch" none="None" help="For filtering only. Every branch can use them." options={s.branches.filter((b) => b.status === 'active' || b.id === c?.branchId).map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />
         )}

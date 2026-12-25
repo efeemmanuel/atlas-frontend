@@ -1,5 +1,6 @@
 /** For somebody who goes along with a load: which ones, whom to call, and one switch that shares where they are. */
 'use client';
+import { ConsentWords } from '@/components/consent/consent-box';
 import { useGet } from '@/components/platform/types';
 import { Badge, EmptyState, Fact, Facts, Notice, PageHeader, Panel, Skeleton, TextLink } from '@/components/ui';
 import { day, words } from '@/lib/format';
@@ -12,15 +13,16 @@ const LEFT = ['dispatched', 'in_transit', 'delivery_failed'];
 export function FollowingPage() {
   const s = useSession();
   const { data, error } = useGet<{ data: Load[] }>('/following');
+  const { data: consent, error: noConsent, reload } = useGet<{ words: ConsentWords | null; ask: boolean }>('/consent/location');
   const loads = data?.data;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title="Loads you go along with" subtitle="Share where you are, so the office sees the goods" />
-      {error && <Notice>{error}</Notice>}
+      {(error || noConsent) && <Notice>{error || noConsent}</Notice>}
       {!loads && !error && <Panel><Skeleton className="h-40 w-full" /></Panel>}
       {loads && !loads.length && <Panel><EmptyState title="Nothing right now">When the office asks you to go along with a load, it shows here.</EmptyState></Panel>}
       {!!loads?.length && (loads.some((l) => LEFT.includes(l.status))
-        ? <SharePosition path="/following" who="The office sees" />
+        ? (consent && <SharePosition path="/following" consent={consent.ask ? consent.words : null} agreeAt="/consent/location" onAgreed={reload} />)
         : <Notice tone="info">Nothing has left yet. You can share your place from here once the goods are on the road.</Notice>)}
       {loads?.map((l) => (
         <Panel key={l.id} title={l.number} action={<Badge status={l.status}>{words(l.status)}</Badge>}>

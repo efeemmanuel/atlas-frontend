@@ -32,6 +32,8 @@ export type ListOf = 'products' | 'customers' | 'branches' | 'warehouses' | 'rea
 export type TabKey = 'overview' | 'money' | 'sales' | 'stock' | 'fleet' | 'roads' | 'ahead' | 'processes';
 export interface Insight { key: string; tone: 'good' | 'warn' | 'bad' | 'info'; text: string; why: string; tab: TabKey }
 export interface Overview {
+  /** Everything recorded before this is in the figures. */
+  upTo: string | null;
   /** The first day with any record. comparable: the period before lies wholly after it. */
   since: string | null; comparable: boolean;
   period: { from: string; to: string }; against: { from: string; to: string }; by: Unit; parts: ('sales' | 'deliveries' | 'costs' | 'stock')[];

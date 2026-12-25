@@ -45,7 +45,7 @@ export function SendPage({ id }: { id: string }) {
     <>
       <FormPage back={{ href: back, label: x.name }} title={`Send ${x.name}`} onClose={() => router.replace(back)} onSubmit={ask} submitLabel={later === 'later' ? 'Plan it' : 'Send'} busy={busy} error={failed} dirty={!!picked.length} even
         summary={<Panel title="What they get"><MessagePreview channel="email" shown={x.preview} note="With made-up details. Each person gets their own name." /></Panel>}>
-        <FormSection title="Who gets it" hint={audience === 'customers' ? 'Only customers with an email address who did not ask for no messages.' : audience === 'businesses' ? 'It goes to the owner of each business.' : undefined}>
+        <FormSection title="Who gets it" hint={audience === 'customers' ? 'Only customers with an email address who agreed to get news. You note that on the customer.' : audience === 'businesses' ? 'It goes to the owner of each business.' : undefined}>
           {!t.atlas && <ChoiceChips label="Who gets it" value={audience} onChange={(v) => { setAudience(v as Audience); setPicked([]); }} items={[{ value: 'customers', label: 'Customers' }, { value: 'people', label: 'Colleagues' }]} />}
           <Segmented label="How many" value={all} onChange={(v) => { setError(''); setAll(v); }} items={[{ value: 'some', label: 'Choose' }, { value: 'all', label: `All ${names}${reach.data ? ` (${reach.data.total})` : ''}` }]} />
           {all === 'some' && (
