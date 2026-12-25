@@ -15,8 +15,12 @@ export interface KindRow {
   inUse: { id: string; name: string; general: boolean } | null;
   /** The Atlas team changed the standard words. */
   standard: boolean;
+  /** Why the business's settings stop it going out; null = it goes out. */
+  off: string | null;
 }
-export interface Kind extends Omit<KindRow, 'templates' | 'inUse' | 'standard'> { templates: TemplateRow[]; fields: Field[]; start: { subject: string; design: Design | null; body: string }; preview: Shown }
+/** Whether emails and texts can go out at all. */
+export interface Ready { email: boolean; sms: boolean }
+export interface Kind extends Omit<KindRow, 'templates' | 'inUse' | 'standard'> { ready: Ready; templates: TemplateRow[]; fields: Field[]; start: { subject: string; design: Design | null; body: string }; preview: Shown }
 export interface Preview extends Shown { body: string; removed: string[]; problems: string[] }
 export type Audience = 'customers' | 'people' | 'businesses';
 export interface Sent {
@@ -33,5 +37,5 @@ export const SENT_WORDS = { waiting: ['Waiting', 'info'], sending: ['Going out',
 /** Which API and addresses these screens use here. */
 export function useTemplates() {
   const w = useWorkplace();
-  return { api: w.atlas ? '/platform/templates' : '/templates', home: `${w.home}/templates`, atlas: w.atlas, timezone: w.timezone, manage: w.can('templates.manage'), send: w.can('templates.send'), upload: !w.atlas && w.can('files.upload') };
+  return { api: w.atlas ? '/platform/templates' : '/templates', home: `${w.home}/templates`, atlas: w.atlas, timezone: w.timezone, manage: w.can('templates.manage'), send: w.can('templates.send'), upload: !w.atlas && w.can('files.upload'), integrations: !w.atlas && w.can('integrations.view'), settings: !w.atlas && w.can('settings.view') };
 }

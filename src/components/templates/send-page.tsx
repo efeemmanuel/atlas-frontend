@@ -9,12 +9,14 @@ import { api } from '@/lib/api';
 import { fromLocalInput, toLocalInput, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { MessagePreview } from './preview';
-import { Audience, AUDIENCES, FREE, SentDetail, Template, useTemplates } from './types';
+import { CantSend } from './ready';
+import { Audience, AUDIENCES, FREE, Kind, SentDetail, Template, useTemplates } from './types';
 
 export function SendPage({ id }: { id: string }) {
   const t = useTemplates();
   const router = useRouter();
   const { data: x, error } = useGet<Template>(`${t.api}/${id}`);
+  const ready = useGet<Kind>(`${t.api}/kinds/${FREE}`).data?.ready;
   const [audience, setAudience] = useState<Audience>(t.atlas ? 'businesses' : 'customers');
   const [all, setAll] = useState<'all' | 'some'>('some');
   const [picked, setPicked] = useState<Option[]>([]);
@@ -45,6 +47,7 @@ export function SendPage({ id }: { id: string }) {
     <>
       <FormPage back={{ href: back, label: x.name }} title={`Send ${x.name}`} onClose={() => router.replace(back)} onSubmit={ask} submitLabel={later === 'later' ? 'Plan it' : 'Send'} busy={busy} error={failed} dirty={!!picked.length} even
         summary={<Panel title="What they get"><MessagePreview channel="email" shown={x.preview} note="With made-up details. Each person gets their own name." /></Panel>}>
+        <CantSend ready={ready} channel="email" />
         <FormSection title="Who gets it" hint={audience === 'customers' ? 'Only customers with an email address who agreed to get news. You note that on the customer.' : audience === 'businesses' ? 'It goes to the owner of each business.' : undefined}>
           {!t.atlas && <ChoiceChips label="Who gets it" value={audience} onChange={(v) => { setAudience(v as Audience); setPicked([]); }} items={[{ value: 'customers', label: 'Customers' }, { value: 'people', label: 'Colleagues' }]} />}
           <Segmented label="How many" value={all} onChange={(v) => { setError(''); setAll(v); }} items={[{ value: 'some', label: 'Choose' }, { value: 'all', label: `All ${names}${reach.data ? ` (${reach.data.total})` : ''}` }]} />

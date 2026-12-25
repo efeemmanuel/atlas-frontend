@@ -113,7 +113,7 @@ export const NAV: NavSection[] = [
     section: 'Admin',
     icon: Settings,
     items: [
-      { label: 'Employees', href: '/employees', icon: Users, permission: 'employees.view' },
+      { label: 'Users and access', href: '/employees', icon: Users, permission: 'employees.view' },
       { label: 'Roles', href: '/roles', icon: Shield, permission: 'roles.view' },
       { label: 'Branches', href: '/branches', icon: MapPin, module: 'branches', permission: 'branches.view' },
       { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.dispatch', 'shipments.deliver', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
