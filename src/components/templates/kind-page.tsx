@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { MessagePreview } from './preview';
+import { CantSend, SwitchedOff } from './ready';
 import { FREE, Kind, Template, TemplateRow, useTemplates } from './types';
 
 const STANDARD = 'standard';
@@ -71,6 +72,8 @@ export function KindPage({ kind }: { kind: string }) {
         )}
       >
         {failed && <Notice>{failed}</Notice>}
+        {k && <CantSend ready={k.ready} channel={k.channel} />}
+        {k && <SwitchedOff why={k.off} />}
         {k && (own && !row ? (
           <Panel><EmptyState title="Write your first message" action={t.manage && <Button onClick={() => router.push(`${t.home}/new?kind=${kind}`)}>New template</Button>}>A holiday, new prices, a change of address: design it once and send it when you like.</EmptyState></Panel>
         ) : (
