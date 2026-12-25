@@ -210,6 +210,9 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
   --muted: #8b90a0;
   --surface-2: #1a1d24;
   --line: #1e2128;
+  /* What opens beside the menu is as dark as the menu, or its light words would stand on white. */
+  --surface: #12151b;
+  --bg: #12151b;
   color: var(--fg);
 }
 

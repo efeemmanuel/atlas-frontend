@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Settings2, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -16,6 +16,13 @@ export interface NavItem {
   permission?: string | string[];
   /** For the people who work here: not for someone from Atlas looking inside. */
   own?: boolean;
+  /** A group inside its section that opens and closes. It comes after the section's other screens. */
+  group?: NavGroup;
+}
+
+export interface NavGroup {
+  label: string;
+  icon: LucideIcon;
 }
 
 export interface NavSection {
@@ -25,6 +32,9 @@ export interface NavSection {
 }
 
 export const HOME: NavItem = { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, module: 'reports', permission: 'dashboard.view' };
+
+/** How the business is set up, inside Admin. */
+const CONFIGURATION: NavGroup = { label: 'Configuration', icon: Settings2 };
 
 /** Logistics, Supply chain (with its stock) and Insight follow the three sector packs; a section without a single screen isn't shown. */
 export const NAV: NavSection[] = [
@@ -106,13 +116,13 @@ export const NAV: NavSection[] = [
       { label: 'Employees', href: '/employees', icon: Users, permission: 'employees.view' },
       { label: 'Roles', href: '/roles', icon: Shield, permission: 'roles.view' },
       { label: 'Branches', href: '/branches', icon: MapPin, module: 'branches', permission: 'branches.view' },
-      { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'appearance.manage' },
-      { label: 'Message templates', href: '/templates', icon: Mail, permission: 'templates.view' },
-      { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.view' },
-      { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view' },
       { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.dispatch', 'shipments.deliver', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
       { label: 'Atlas bills', href: '/billing', icon: Wallet, permission: 'billing.view' },
       { label: 'Support', href: '/support', icon: LifeBuoy, permission: 'support.use' },
+      { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view', group: CONFIGURATION },
+      { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'appearance.manage', group: CONFIGURATION },
+      { label: 'Message templates', href: '/templates', icon: Mail, permission: 'templates.view', group: CONFIGURATION },
+      { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.view', group: CONFIGURATION },
     ],
   },
 ];
@@ -177,6 +187,12 @@ export const platformPageNeeds = (path: string) =>
   PLATFORM_PAGES.find(([at]) => at.test(path))?.[1] ?? ([...PLATFORM_NAV, ...PLATFORM_PEOPLE].filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.permission as string | undefined);
 
 const ALL = [HOME, ...NAV.flatMap((s) => s.items)];
+
+/** A section's own screens, and the groups inside it (whose items no longer name the group, or it would hold itself). */
+export function split({ items }: NavSection): { loose: NavItem[]; groups: NavSection[] } {
+  const groups = [...new Set(items.flatMap((i) => i.group ?? []))];
+  return { loose: items.filter((i) => !i.group), groups: groups.map((g) => ({ section: g.label, icon: g.icon, items: items.filter((i) => i.group === g).map((i) => ({ ...i, group: undefined })) })) };
+}
 
 const covers = (i: NavItem, path: string) => [i.href, i.also].some((h) => h && (path === h || path.startsWith(`${h}/`)));
 /** The closest one only: an address inside another belongs to the longer one. */

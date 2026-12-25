@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { CSSProperties, ReactNode, RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Theme } from '@/lib/appearance';
 import { useLook, useWide } from '@/lib/look';
-import type { NavItem, NavSection } from '@/lib/nav';
+import { NavItem, NavSection, split } from '@/lib/nav';
 import { usePageTitleValue } from '@/lib/page-title';
 import { useBrand, YardScene } from './three/lazy';
 
@@ -229,27 +229,35 @@ function SideMenu({ items, sections, active, head, small, onToggle }: Nav & { he
   );
 }
 
-/** A menu group that opens and closes; it opens by itself when you are on one of its screens. */
-function NavGroup({ section, active, small }: { section: NavSection; active: Nav['active']; small: boolean }) {
+/** A menu group that opens and closes; it opens by itself when you are on one of its screens. nested: a group inside a group. */
+function NavGroup({ section, active, small, nested }: { section: NavSection; active: Nav['active']; small?: boolean; nested?: boolean }) {
   const holdsCurrent = section.items.some((i) => active(i.href));
   const [toggled, setOpen] = useState<boolean | null>(null);
   const open = toggled ?? holdsCurrent;
+  const body = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    setOpen(!open);
+    // Opened low in the menu: once it is open (200 ms), scroll until all of it shows.
+    if (!open) setTimeout(() => body.current?.scrollIntoView({ block: 'nearest' }), 220);
+  };
   if (small) {
     // Collapsed menu: the group's screens as icons, with a thin divider between groups.
     return <div className="border-t border-line/60 pt-1">{section.items.map((i) => <NavLink key={i.href} item={i} small active={active(i.href)} />)}</div>;
   }
   const I = section.icon;
+  const { loose, groups } = split(section);
   return (
     <div>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} className={`flex h-10 w-full items-center gap-3 rounded-ctl px-3 text-sm outline-none transition hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand ${holdsCurrent ? 'font-medium text-fg' : 'text-fg/80'}`}>
-        <I className="h-[18px] w-[18px] shrink-0" />
+      <button onClick={toggle} aria-expanded={open} className={`flex w-full items-center gap-3 rounded-ctl pr-3 text-sm outline-none transition hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand ${nested ? 'h-9 pl-10' : 'h-10 pl-3'} ${holdsCurrent ? 'font-medium text-fg' : 'text-fg/80'}`}>
+        {!nested && <I className="h-[18px] w-[18px] shrink-0" />}
         <span className="flex-1 text-left">{section.section}</span>
         <ChevronDown className={`h-4 w-4 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      <div className={`grid transition-all duration-200 ${open ? 'grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0'}`}>
+      <div ref={body} className={`grid transition-all duration-200 ${open ? 'grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0'}`}>
         <div className="overflow-hidden">
-          <div className="relative space-y-0.5 py-1 before:absolute before:bottom-2 before:left-[21px] before:top-2 before:w-px before:bg-line">
-            {section.items.map((i) => <NavLink key={i.href} item={i} nested active={active(i.href)} />)}
+          <div className={`relative space-y-0.5 py-1 ${nested ? 'ml-6' : ''} before:absolute before:bottom-2 before:left-[21px] before:top-2 before:w-px before:bg-line`}>
+            {loose.map((i) => <NavLink key={i.href} item={i} nested active={active(i.href)} />)}
+            {groups.map((g) => <NavGroup key={g.section} section={g} active={active} nested />)}
           </div>
         </div>
       </div>
@@ -279,18 +287,23 @@ function useFly(path: string, ref: RefObject<HTMLElement | null>) {
   return { group, close: () => setOpen(null), toggle: (g: string) => setOpen(group === g ? null : { group: g, path }) };
 }
 function Fly({ section, active, onPick, className }: { section: NavSection; active: Nav['active']; onPick: () => void; className: string }) {
+  const { loose, groups } = split(section);
   return (
     <div className={`panel solid rise absolute z-50 w-max max-w-[calc(100vw-24px)] p-2 ${className}`} onClick={onPick}>
-      <p className="px-2 pb-2 pt-1 text-xs font-medium text-muted">{section.section}</p>
-      <ul className={`grid gap-1 ${section.items.length > 4 ? 'grid-cols-[repeat(2,max-content)]' : ''}`}>
-        {section.items.map((i) => (
-          <li key={i.href}>
-            <Link href={i.href} aria-current={active(i.href) ? 'page' : undefined} className={`flex items-center gap-2.5 whitespace-nowrap rounded-ctl px-2.5 py-2 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${active(i.href) ? 'bg-brand font-medium text-brand-fg' : 'text-fg hover:bg-surface-2'}`}>
-              <i.icon className="h-4 w-4 shrink-0" />{i.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {[{ ...section, items: loose }, ...groups].filter((g) => g.items.length).map((g, n) => (
+        <div key={g.section} className={n ? 'mt-2 border-t border-line pt-1' : ''}>
+          <p className="px-2 pb-2 pt-1 text-xs font-medium text-muted">{g.section}</p>
+          <ul className={`grid gap-1 ${section.items.length > 4 ? 'grid-cols-2' : ''}`}>
+            {g.items.map((i) => (
+              <li key={i.href}>
+                <Link href={i.href} aria-current={active(i.href) ? 'page' : undefined} className={`flex items-center gap-2.5 whitespace-nowrap rounded-ctl px-2.5 py-2 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${active(i.href) ? 'bg-brand font-medium text-brand-fg' : 'text-fg hover:bg-surface-2'}`}>
+                  <i.icon className="h-4 w-4 shrink-0" />{i.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }
@@ -338,7 +351,8 @@ function DoubleMenu({ items, sections, active, path, logo, name, small, onToggle
           <p className="truncate px-3 pt-2 text-sm font-semibold text-fg">{name}</p>
           <p className="px-3 pb-3 pt-4 text-xs text-muted">{shown.section}</p>
           <nav aria-label={shown.section} className="no-scrollbar flex-1 space-y-1 overflow-y-auto">
-            {shown.items.map((i) => <NavLink key={i.href} item={i} active={active(i.href)} />)}
+            {split(shown).loose.map((i) => <NavLink key={i.href} item={i} active={active(i.href)} />)}
+            {split(shown).groups.map((g) => <NavGroup key={g.section} section={g} active={active} />)}
           </nav>
           <button onClick={onToggle} className="flex items-center justify-center gap-2 rounded-ctl py-2 text-xs text-muted hover:bg-surface-2 hover:text-fg" aria-label="Collapse menu"><ChevronsLeft className="h-4 w-4" /> Collapse</button>
         </div>
