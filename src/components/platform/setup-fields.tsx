@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { SceneTicks } from '@/components/three/scene-choice';
 import { ThemeTicks } from '@/components/theme-choice';
-import { Button, Checkbox, ChoiceCards, FormSection, Input, Notice, Select, Skeleton } from '@/components/ui';
+import { Button, Checkbox, FormSection, Input, Notice, Select, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { SCENE_PACKS, THEMES } from '@/lib/appearance';
 import { useDebounced } from '@/lib/records';
@@ -88,8 +88,8 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
     // Its kind of business goes with the pack, and what is paid for it.
     const { extras = [], ...limits } = value.limits;
     const kept = extras.filter((k) => k !== `pack:${pack.key}`);
-    const gone = models.find((m) => m.pack === pack.key);
-    set({ packIds: value.packIds.filter((x) => x !== id), limits: kept.length ? { ...limits, extras: kept } : limits, ...(gone && kinds(value.models.filter((k) => k !== gone.key))) });
+    const gone = models.filter((m) => m.pack === pack.key).map((m) => m.key);
+    set({ packIds: value.packIds.filter((x) => x !== id), limits: kept.length ? { ...limits, extras: kept } : limits, ...(gone.length > 0 && kinds(value.models.filter((k) => !gone.includes(k)))) });
   };
   const withKinds = packs.filter((p) => value.packIds.includes(p.id) && catalog.models.some((m) => m.pack === p.key));
   // Another plan has its own list of extras: what it doesn't offer goes.
@@ -117,11 +117,14 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
 
       {withKinds.map((p) => {
         const of = catalog.models.filter((m) => m.pack === p.key);
-        const now = of.find((m) => value.models.includes(m.key))?.key ?? '';
         return (
-          <FormSection key={p.id} title={`${p.name}: kind of business`} hint="Atlas then shows only what that business needs. The rest can be ticked for it.">
-            <ChoiceCards label={`${p.name}: kind of business`} value={now} onChange={(key) => key !== now && set(kinds([...value.models.filter((k) => k !== now), ...(key ? [key] : [])]))}
-              items={[...of.map((m) => ({ value: m.key, label: m.name, about: m.description })), { value: '', label: 'Another kind', about: 'Gets everything in this pack.' }]} />
+          <FormSection key={p.id} title={`${p.name}: kind of business`} hint="Tick one, or more when it does both. Atlas then shows only what that business needs. None ticked: everything in this pack.">
+            <div role="group" aria-label={`${p.name}: kind of business`} className="grid gap-3 sm:grid-cols-2">
+              {of.map((m) => {
+                const on = value.models.includes(m.key);
+                return <div key={m.key} className={`rounded-ctl border p-4 ${on ? 'border-brand bg-brand-soft' : 'border-edge'}`}><Checkbox label={m.name} help={m.description} checked={on} onChange={() => set(kinds(on ? value.models.filter((k) => k !== m.key) : [...value.models, m.key]))} /></div>;
+              })}
+            </div>
           </FormSection>
         );
       })}

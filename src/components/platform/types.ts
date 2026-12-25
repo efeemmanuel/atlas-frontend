@@ -8,7 +8,7 @@ export interface Feature { key: string; name: string; requires: string[] }
 /** A kind of business inside a pack: what it can't do without, and what can be ticked. */
 export interface Model { key: string; pack: NonNullable<Pack['key']>; name: string; description: string; always: string[]; features: { key: string; on: boolean; about: string; without?: string }[] }
 export type Art = 'truck' | 'van' | 'warehouse' | 'store' | 'parcel';
-export interface Pack { id: string; key?: 'logistics' | 'supply_chain' | 'analytics' | null; name: string; description: string; art: Art; color: string; features: string[]; status: 'active' | 'retired'; tenants: number }
+export interface Pack { id: string; key?: 'logistics' | 'supply_chain' | 'analytics' | null; name: string; description: string; art: Art; color: string; features: string[]; status: 'active' | 'retired'; tenants: number; /** What Atlas starts this pack with. */ standard: string[] }
 export interface Plan {
   id: string; name: string; description: string; price: number; currency: string; period: 'monthly' | 'yearly';
   /** null = every feature */
@@ -26,12 +26,12 @@ export interface Plan {
 export type State = 'active' | 'quiet' | 'waiting' | 'suspended';
 export interface Tenant {
   id: string; name: string; country: string; state: State; createdAt: string; suspendedReason: string | null; suspendedAt: string | null;
-  brandColor: string | null; logoUrl: string | null; packs: { id: string; name: string; color: string }[]; /** Its kinds of business, by key: one for each pack at most. */ models: string[]; modelNames: string[]; plan: string | null; planId: string | null;
+  brandColor: string | null; logoUrl: string | null; packs: { id: string; name: string; color: string }[]; /** Its kinds of business, by key. A pack can have several. */ models: string[]; modelNames: string[]; plan: string | null; planId: string | null;
   price: number | null; currency: string | null; period: string | null; people: number; lastActive: string | null;
 }
 export interface Setup {
   packIds: string[];
-  /** Its kinds of business, one for each pack at most. A pack without one gives everything it holds. */
+  /** Its kinds of business; a pack can have several. A pack without one gives everything it holds. */
   models: string[];
   planId: string | null;
   /** With a model: what was ticked or unticked. Without one: left over from when a pack changed for new businesses only, not set by hand. */

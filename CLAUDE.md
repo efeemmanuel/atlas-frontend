@@ -31,7 +31,7 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 
 - The platform admin (the people who run Atlas) has separate screens under `src/app/platform` with their own sign-in
   (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`, each screen with its platform permission; hide buttons with `usePlatform().can('perm')`) and shared parts in `src/components/platform`. Only they set a
-  business's sector packs, plan and limits; the packs decide its features. Each pack can have one business model ("Kind of business", from `/platform/models`); their features are one tick list per business in `setup-fields.tsx`, and each tick says what it changes for the others. The business sees them read-only in Settings. A plan (or one business's own setup) also says which themes may be used. Inside a business they use the
+  business's sector packs, plan and limits; the packs decide its features. Each pack can have one or more business models ("Kinds of business", from `/platform/models`); their features are one tick list per business in `setup-fields.tsx`, and each tick says what it changes for the others. The business sees them read-only in Settings. A plan (or one business's own setup) also says which themes may be used. Inside a business they use the
   ordinary screens (`useSession().platform` is true) under a bar that names it.
 
 ## Look and feel (the "UI rules")

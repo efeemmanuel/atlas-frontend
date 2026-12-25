@@ -13,7 +13,7 @@ const SHOWN = 4;
 const SIZE = { truck: 250, van: 250, warehouse: 150, store: 150, parcel: 130 };
 
 export function PackCard({ pack, features, index = 0, selected, onToggle, menu, usedBy = true }: {
-  pack: Omit<Pack, 'id' | 'key' | 'tenants' | 'status'> & Partial<Pick<Pack, 'tenants' | 'status'>>;
+  pack: Omit<Pack, 'id' | 'key' | 'tenants' | 'status' | 'standard'> & Partial<Pick<Pack, 'tenants' | 'status'>>;
   features: Feature[];
   index?: number;
   /** For choosing: the whole card is one tick box. */
