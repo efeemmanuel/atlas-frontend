@@ -29,7 +29,7 @@ export type Figures = Partial<Record<Measure, number>>;
 export type Row = { date: string } & Figures;
 export type Unit = 'day' | 'week' | 'month' | 'quarter';
 export type ListOf = 'products' | 'customers' | 'branches' | 'warehouses' | 'reasons';
-export type TabKey = 'overview' | 'money' | 'sales' | 'stock' | 'fleet' | 'roads' | 'ahead' | 'processes';
+export type TabKey = 'overview' | 'money' | 'sales' | 'stock' | 'fleet' | 'roads' | 'ahead' | 'processes' | 'alerts';
 export interface Insight { key: string; tone: 'good' | 'warn' | 'bad' | 'info'; text: string; why: string; tab: TabKey }
 export interface Overview {
   /** Everything recorded before this is in the figures. */
