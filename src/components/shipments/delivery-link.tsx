@@ -7,10 +7,11 @@
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Checkbox, Confirm, EmptyState, Fact, Facts, Input, Notice, Panel, Segmented, SignaturePad, Skeleton, Switch, Textarea } from '@/components/ui';
+import { PaidFields, usePaid } from '@/components/cash/paid-fields';
 import { ConsentWords } from '@/components/consent/consent-box';
 import { period } from '@/components/orders/types';
 import { api, ApiError } from '@/lib/api';
-import { addressLine, words } from '@/lib/format';
+import { addressLine, exactMoney, words } from '@/lib/format';
 import { text, useSave } from '@/lib/records';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
 import { DriverTrip } from '@/components/trips/driver-trip';
@@ -35,6 +36,8 @@ interface Opened {
   office: { phone: string | null; country: string };
   /** The doors are sealed: the number is read before they are opened. */
   sealed: boolean;
+  /** Money to collect at the door. */
+  collect: { amount: number; currency: string } | null;
   ask: Ask | null;
   consent: ConsentWords | null;
 }
@@ -81,6 +84,7 @@ export function DeliveryLink() {
           {x.destinationAddress && <Fact label="Going to">{addressLine(x.destinationAddress)}</Fact>}
           <Fact label="Receiver">{x.receiverName ?? '—'}</Fact>
           <Fact label="Expected">{period(x)}</Fact>
+          <Fact label={role === 'driver' ? 'Collect at the door' : 'To pay'}>{got.collect && x.status !== 'delivered' && exactMoney(got.collect.amount, got.collect.currency)}</Fact>
         </Facts>
       </Panel>
       {ask && <Question key={ask.id} path={path} ask={ask} onAnswered={() => setAsk(null)} />}
@@ -89,7 +93,7 @@ export function DeliveryLink() {
       {role === 'driver' && before && <DriverTrip path={path} onChanged={load} />}
       {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the load' }, { value: 'handover', label: 'Hand over' }]} />}
       {now === 'load' && <ConfirmLoad path={path} rows={rows} onDone={() => (canReceive ? setStep('handover') : setDone({ title: 'Load confirmed', text: 'Open this same link again when you reach the receiver.' }))} />}
-      {now === 'handover' && <Receive path={path} rows={rows} business={got.business} proof={got.proof} sealed={got.sealed} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
+      {now === 'handover' && <Receive path={path} rows={rows} business={got.business} proof={got.proof} collect={got.collect} sealed={got.sealed} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
       {!now && <Panel><EmptyState title="Nothing to do right now">This shipment is {words(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
       {role === 'driver' && !before && <DriverTrip path={path} onChanged={load} />}
     </div>
@@ -136,7 +140,7 @@ function ConfirmLoad({ path, rows, onDone }: { path: string; rows: QuantityRow[]
   );
 }
 
-function Receive({ path, rows, business, proof, sealed, byDriver, onDone }: { sealed: boolean; path: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean) => void }) {
+function Receive({ path, rows, business, proof, collect, sealed, byDriver, onDone }: { collect: Opened['collect']; sealed: boolean; path: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean) => void }) {
   const q = useQuantities(rows);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
@@ -144,6 +148,7 @@ function Receive({ path, rows, business, proof, sealed, byDriver, onDone }: { se
   const [note, setNote] = useState('');
   const [seal, setSeal] = useState({ number: '', broken: false });
   const [asking, setAsking] = useState(false);
+  const paid = usePaid(collect?.amount ?? null);
   const { place, field } = usePlace();
   const { busy, error, setError, run } = useSave();
   const needsCode = proof.required && proof.method !== 'signature';
@@ -152,11 +157,12 @@ function Receive({ path, rows, business, proof, sealed, byDriver, onDone }: { se
   const save = () => {
     setAsking(false);
     run(async () => {
-      const r = await api(`${path}/receive`, { method: 'POST', body: { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(needsCode && { code }), ...(needsSignature && { signature }), ...(sealed && (seal.broken ? { sealBroken: true } : { sealNumber: seal.number })), ...place } });
+      const r = await api(`${path}/receive`, { method: 'POST', body: { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(collect && { paid: paid.body }), ...(needsCode && { code }), ...(needsSignature && { signature }), ...(sealed && (seal.broken ? { sealBroken: true } : { sealNumber: seal.number })), ...place } });
       onDone(r.shortages > 0);
     });
   };
   const check = () => {
+    if (collect && !paid.body) return setError('Choose how it was paid.');
     if (needsSignature && !signature) return setError('Please sign in the box.');
     setError('');
     setAsking(true);
@@ -172,6 +178,7 @@ function Receive({ path, rows, business, proof, sealed, byDriver, onDone }: { se
           </div>
         )}
         <Quantities value={q} what="Received" reasons />
+        {collect && <PaidFields value={paid} expected={collect.amount} currency={collect.currency} />}
         <Input label="Your name" required={needsSignature} maxLength={150} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
         {needsCode && <CodeField path={path} code={code} setCode={setCode} />}
         {needsSignature && <SignaturePad label="Your signature" onChange={(png) => { setSignature(png); setError(''); }} />}
@@ -182,6 +189,7 @@ function Receive({ path, rows, business, proof, sealed, byDriver, onDone }: { se
         <Button type="submit" size="lg" className="w-full" busy={busy}>Confirm delivery</Button>
       </form>
       <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title="Confirm this delivery?" confirmLabel="Yes, I received these">
+        {collect && paid.body && <strong className="mb-2 block text-fg">{paid.body.amount ? `${exactMoney(paid.body.amount, collect.currency)} paid ${paid.how === 'transfer' ? 'by transfer' : 'in cash'}.` : 'Nothing was paid.'}</strong>}
         Check the quantities first. You can&apos;t change them afterwards.
       </Confirm>
     </Panel>

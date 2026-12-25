@@ -1,4 +1,5 @@
 /** What the shipments API returns, as far as the screens use it. */
+import type { FeeFrom } from '@/components/cash/types';
 import { daysBack, num } from '@/lib/format';
 
 export const STATUSES = ['draft', 'assigned', 'ready', 'dispatched', 'in_transit', 'delivered', 'delivery_failed', 'returned', 'cancelled'] as const;
@@ -50,6 +51,10 @@ export interface Shipment {
   customerAnswer: 'yes' | 'another_day' | 'wrong_address' | null;
   customerDay: string | null;
   customerNote: string | null;
+  /** Direct deliveries: the price, what is collected for the goods, and who pays the price. Null when hidden from this user. */
+  charge: number | null;
+  collectGoods: number | null;
+  feeFrom: FeeFrom | null;
 }
 export interface ShipmentLine {
   id: string;
@@ -80,6 +85,8 @@ export interface Delivery {
   dueBy: string | null;
   deliveredAt: string | null;
   arrivesAt: string | null;
+  /** Money to collect at the door. */
+  collectAtDoor: number | null;
   receiver: string | null;
   receiverPhone: string | null;
   customer: string | null;

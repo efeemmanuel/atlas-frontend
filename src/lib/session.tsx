@@ -30,6 +30,8 @@ export interface Branding {
   counting: { apart: boolean; pick: boolean; supervisor: boolean };
   /** Theft protection: damage reported first (photo, second person, decided outside the branch), fixed prices, codes only to the customer's own number. */
   protection: { losses: boolean; photo: boolean; witness: boolean; outside: boolean; prices: boolean; code: boolean };
+  /** Who usually pays for a delivery, as the business set it. */
+  feeFrom?: 'receiver' | 'goods' | 'client' | 'paid';
   theme: Theme;
   /** Themes its plan allows. */
   themes: string[];

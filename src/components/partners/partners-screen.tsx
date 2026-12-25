@@ -4,6 +4,7 @@
  * Their branch is only a "home" branch for filtering; every branch can use them.
  */
 'use client';
+import { ClientCash } from '@/components/cash/panels';
 import { HirePanel } from '@/components/hires/panels';
 import { CustomerMoney } from '@/components/invoices/panels';
 import { ExportButton } from '@/components/exports/export-button';
@@ -200,6 +201,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
       {c && (
         <>
           {c.isCustomer && <CustomerMoney id={c.id} name={c.name} />}
+          {c.isCustomer && <ClientCash id={c.id} />}
           {c.isCustomer && s.moduleOn('hires') && <HirePanel by="customer" id={c.id} name={c.name} empty="No vehicle given to them." stopped={c.status !== 'active'} />}
           {c.isCustomer && <PhoneChanges key={c.phone} partnerId={c.id} name={c.name} />}
           <Panel title="Contact">

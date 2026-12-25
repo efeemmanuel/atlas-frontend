@@ -3,6 +3,7 @@
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toBranch, useFirstBranch } from '@/components/fleet/branch-field';
+import { FEE_FROM, FeeFrom } from '@/components/cash/types';
 import { Driver, Vehicle, withClient } from '@/components/fleet/types';
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
@@ -10,9 +11,9 @@ import { PlaceField } from '@/components/map/place-field';
 import { AddressSearch } from '@/components/map/address-search';
 import { useGet } from '@/components/platform/types';
 import { ProcessRow } from '@/components/processes/types';
-import { Button, Fact, Facts, FormPage, FormSection, Input, ListSelect, Option, Panel, SearchSelect, Textarea, useToast } from '@/components/ui';
+import { Button, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchSelect, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { addressLine, day, num, todayIn } from '@/lib/format';
+import { addressLine, day, exactMoney, num, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { RiderPicks } from './rider-picks';
@@ -54,11 +55,19 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
     receiverName: x?.receiverName ?? '', receiverPhone: x?.receiverPhone ?? '', receiverEmail: x?.receiverEmail ?? '',
     items: (x?.lines.map((l, key) => ({ key, description: l.description ?? '', quantity: String(l.quantityPlanned) })) ?? [{ key: 0, description: '', quantity: '1' }]) as Item[],
     deliverOn: x ? (x.expectedDeliveryTo ?? '') : today, note: x?.note ?? '',
+    charge: x?.charge ? String(x.charge) : '', collectGoods: x?.collectGoods ? String(x.collectGoods) : '', feeFrom: (x?.feeFrom ?? s.branding.feeFrom ?? 'client') as FeeFrom,
     driver: null as Option | null, vehicle: null as Option | null, process: null as Option | null,
   });
   const seesCustomers = s.moduleOn('customers') && s.can('partners.view');
   const mayAssign = !x && !!f.branchId && s.canAt('shipments.assign', f.branchId) && s.can('drivers.view') && s.can('vehicles.view');
   const mayStart = !x && s.moduleOn('plans') && !!f.branchId && s.canAt('processes.start', f.branchId) && s.can('processes.view');
+  // Money: the price of the delivery, and what is collected at the door for the goods.
+  const prices = s.can('private.prices'), collects = prices && s.moduleOn('cash');
+  const charge = Number(f.charge) || 0, goods = collects ? Number(f.collectGoods) || 0 : 0;
+  const payers = (Object.keys(FEE_FROM) as FeeFrom[]).filter((k) => k === 'receiver' ? collects : k === 'goods' ? goods > 0 : true);
+  const feeFrom = payers.includes(f.feeFrom) ? f.feeFrom : 'client';
+  const cur = s.branding.currency;
+  const atDoor = goods + (charge && feeFrom === 'receiver' ? charge : 0), forClient = goods - (charge && feeFrom === 'goods' ? charge : 0);
   const driver = mayAssign ? f.driver : null;
   const vehicle = mayAssign ? f.vehicle : null;
   const change = (key: number, c: Partial<Item>) => set({ items: f.items.map((i) => (i.key === key ? { ...i, ...c } : i)) });
@@ -78,6 +87,8 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
         items: f.items.map((i) => ({ description: i.description.trim(), quantity: Number(i.quantity) })),
         ...(f.deliverOn && { deliverOn: f.deliverOn }),
         ...(text(f.note) && { note: f.note.trim() }),
+        ...(prices && charge > 0 && { charge, feeFrom }),
+        ...(goods > 0 && { collectGoods: goods }),
         ...(driver && vehicle && { driverId: driver.id, vehicleId: vehicle.id }),
       },
     });
@@ -98,6 +109,9 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
         <Fact label="To">{[f.receiverName, f.to.line1 && addressLine(f.to)].filter(Boolean).join(' · ') || 'Not filled in yet'}</Fact>
         <Fact label="Items">{f.items.filter((i) => i.description.trim()).map((i) => `${num(Number(i.quantity) || 0)} ${i.description}`).join(', ')}</Fact>
         <Fact label="Deliver on">{f.deliverOn && (f.deliverOn === today ? 'Today' : day(f.deliverOn))}</Fact>
+        <Fact label="Price">{charge > 0 && exactMoney(charge, cur)}</Fact>
+        <Fact label="To collect at the door">{atDoor > 0 && exactMoney(atDoor, cur)}</Fact>
+        <Fact label="Of that for the customer">{goods > 0 && exactMoney(Math.max(0, forClient), cur)}</Fact>
         {mayAssign && <Fact label="Carried by">{[driver?.label, vehicle?.label].filter(Boolean).join(' · ') || 'Nobody yet'}</Fact>}
       </Facts>
     </Panel>
@@ -131,6 +145,18 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
         ))}
         {f.items.length < 50 && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => { set({ items: [...f.items, { key: nextKey, description: '', quantity: '1' }] }); setNextKey(nextKey + 1); }}>Add item</Button>}
       </FormSection>
+      {prices && (
+        <FormSection title="Money" hint={collects ? 'Leave it empty when there is nothing to pay or collect.' : undefined}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label={`Price of the delivery (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" {...bind('charge')} />
+            <Select label="Who pays it" disabled={!charge} value={feeFrom} onChange={(e) => set({ feeFrom: e.target.value as FeeFrom })}>{payers.map((k) => <option key={k} value={k}>{FEE_FROM[k]}</option>)}</Select>
+            {collects && <Input label={`Collect for the goods (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" help="What the receiver pays for the goods themselves. It belongs to the customer." {...bind('collectGoods')} />}
+          </div>
+          {goods > 0 && seesCustomers && !f.customer && <Notice tone="warn">Choose the customer at the top, so Atlas knows whose money this is.</Notice>}
+          {forClient < 0 && <Notice tone="warn">The price is more than what is collected for the goods. Let somebody else pay it.</Notice>}
+          {atDoor > 0 && <p className="text-sm text-fg">The driver collects <strong className="tabular-nums">{exactMoney(atDoor, cur)}</strong>.{goods > 0 && forClient >= 0 && <> You pay <strong className="tabular-nums">{exactMoney(forClient, cur)}</strong> of it to {f.customer?.label ?? 'the customer'}.</>}</p>}
+        </FormSection>
+      )}
       {(mayAssign || mayStart) && (
         <FormSection title="Who carries it" hint="You can also choose this later.">
           {mayAssign && (
