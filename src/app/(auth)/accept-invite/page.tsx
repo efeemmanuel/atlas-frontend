@@ -8,6 +8,7 @@ import { Button, Input, Notice, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 
 function AcceptForm() {
+  const frame = (children: React.ReactNode) => <AuthFrame title="Accept your invitation" subtitle="Set a password to finish setting up your account." look={invite?.look ?? null}>{children}</AuthFrame>;
   const token = useSearchParams().get('token') ?? '';
   const [invite, setInvite] = useState<any>(null);
   const [error, setError] = useState('');
@@ -33,9 +34,9 @@ function AcceptForm() {
     setBusy(false);
   }
 
-  if (!token) return <Notice>This invitation link is incomplete.</Notice>;
-  if (done) return <><Notice tone="ok">You&apos;re all set. Sign in with your email and new password.</Notice><Link href="/login"><Button size="lg" className="w-full">Go to sign in</Button></Link></>;
-  return (
+  if (!token) return frame(<Notice>This invitation link is incomplete.</Notice>);
+  if (done) return frame(<><Notice tone="ok">You&apos;re all set. Sign in with your email and new password.</Notice><Link href="/login"><Button size="lg" className="w-full">Go to sign in</Button></Link></>);
+  return frame(
     <form onSubmit={submit} className="space-y-4">
       {error && <Notice>{error}</Notice>}
       {invite ? (
@@ -54,10 +55,8 @@ function AcceptForm() {
 
 export default function AcceptInvitePage() {
   return (
-    <AuthFrame title="Accept your invitation" subtitle="Set a password to finish setting up your account.">
-      <Suspense>
-        <AcceptForm />
-      </Suspense>
-    </AuthFrame>
+    <Suspense>
+      <AcceptForm />
+    </Suspense>
   );
 }

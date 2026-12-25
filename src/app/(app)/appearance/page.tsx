@@ -25,6 +25,7 @@ export default function AppearancePage() {
   const [logoUrl, setLogoUrl] = useState(b.logoUrl ?? '');
   const [show3d, setShow3d] = useState(b.show3d);
   const [animations, setAnimations] = useState(b.animations);
+  const [themedSignIn, setThemedSignIn] = useState(b.themedSignIn);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -48,13 +49,13 @@ export default function AppearancePage() {
   }, []);
 
   const locked = [!b.themes.includes(theme) && 'theme', !b.scenePacks.includes(scenePack) && '3D pack'].filter(Boolean).join(' and ');
-  const dirty = theme !== b.theme || scenePack !== b.scenePack || color !== (b.brandColor ?? DEFAULT_BRAND) || logoUrl !== (b.logoUrl ?? '') || show3d !== b.show3d || animations !== b.animations;
+  const dirty = theme !== b.theme || scenePack !== b.scenePack || color !== (b.brandColor ?? DEFAULT_BRAND) || logoUrl !== (b.logoUrl ?? '') || show3d !== b.show3d || animations !== b.animations || themedSignIn !== b.themedSignIn;
 
   async function save() {
     setBusy(true);
     setError('');
     try {
-      await api('/settings/appearance', { method: 'PATCH', body: { ...(theme !== b.theme && { theme }), ...(scenePack !== b.scenePack && { scenePack }), brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null, show3d, animations } });
+      await api('/settings/appearance', { method: 'PATCH', body: { ...(theme !== b.theme && { theme }), ...(scenePack !== b.scenePack && { scenePack }), brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null, show3d, animations, themedSignIn } });
       await s.reloadBranding();
       toast('Appearance saved. Everyone in your business will see it.');
     } catch (e) {
@@ -95,6 +96,13 @@ export default function AppearancePage() {
             <div className="space-y-5">
               <Switch checked={show3d} onChange={setShow3d} label="3D illustrations" help="Warehouses, vehicles and scenes in 3D. Off shows simple flat icons (lighter on older phones)." />
               <Switch checked={animations} onChange={setAnimations} label="Animations" help="Moving trucks, routes and smooth transitions. People whose device asks for less motion never see them." />
+            </div>
+          </Panel>
+
+          <Panel title="Sign-in pages">
+            <div className="space-y-4">
+              <Switch checked={themedSignIn} onChange={setThemedSignIn} label="Use this look on sign-in pages" help="Sign in, forgotten password and invitation pages take your theme, colour, name and 3D pack, each theme with its own layout. Off keeps Atlas's own sign-in page." />
+              {themedSignIn && b.slug && <SignInLink slug={b.slug} />}
             </div>
           </Panel>
         </div>
@@ -163,6 +171,21 @@ export default function AppearancePage() {
             {!locked && <Button onClick={save} busy={busy} disabled={!valid}>Save for everyone</Button>}
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** The business's own sign-in address: it opens with this look on any device. */
+function SignInLink({ slug }: { slug: string }) {
+  const toast = useToast();
+  const url = typeof window === 'undefined' ? `/login?b=${slug}` : `${window.location.origin}/login?b=${slug}`;
+  return (
+    <div className="rounded-ctl bg-surface-2 p-3 text-sm">
+      <p className="text-muted">Your own sign-in link. On a device where somebody already signed in, the look shows by itself.</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <code className="break-all rounded bg-surface px-2 py-1 text-xs text-fg">{url}</code>
+        <Button variant="secondary" size="sm" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Link copied'))}>Copy</Button>
       </div>
     </div>
   );

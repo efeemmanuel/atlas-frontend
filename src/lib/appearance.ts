@@ -40,7 +40,10 @@ export function applyMode(mode: Mode) {
 }
 
 /** Shows a business's look. `remember: false` is for previews: shown here, not stored for the next page load or other tabs. */
-export function applyBusiness(a: { theme: Theme; scenePack?: ScenePack; brandColor: string | null; animations: boolean; modules?: string[] }, remember = true) {
+/** What a sign-in page shows of a business (sign-in-look on the API), before anybody signs in. */
+export interface SignInLook { themed: boolean; name?: string; slug?: string | null; theme?: Theme; scenePack?: ScenePack; brandColor?: string | null; logoUrl?: string | null; show3d?: boolean; animations?: boolean }
+
+export function applyBusiness(a: { theme: Theme; scenePack?: ScenePack; brandColor: string | null; animations: boolean; modules?: string[]; name?: string; slug?: string | null; logoUrl?: string | null; show3d?: boolean; themedSignIn?: boolean }, remember = true) {
   const html = document.documentElement;
   html.dataset.theme = a.theme;
   html.dataset.pack = a.scenePack ?? 'city';
@@ -52,6 +55,11 @@ export function applyBusiness(a: { theme: Theme; scenePack?: ScenePack; brandCol
   localStorage.setItem('atlas.motion', a.animations ? '1' : '0');
   // Remembered so the sign-in scene on this device shows this business's part of the chain.
   if (a.modules) localStorage.setItem('atlas.modules', JSON.stringify(a.modules));
+  // And whether this device's sign-in pages show the business's look next time.
+  if (a.themedSignIn !== undefined) {
+    const look: SignInLook = a.themedSignIn ? { themed: true, name: a.name, slug: a.slug, theme: a.theme, scenePack: a.scenePack, brandColor: a.brandColor, logoUrl: a.logoUrl, show3d: a.show3d, animations: a.animations } : { themed: false };
+    localStorage.setItem('atlas.signin', JSON.stringify(look));
+  }
 }
 
 /** Runs in <head> before the page paints (no flash of the wrong theme). Kept tiny on purpose. */
