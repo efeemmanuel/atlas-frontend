@@ -23,6 +23,7 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
     capacityUnit: v?.capacityUnit ?? '',
     ownership: (v?.ownership ?? 'owned') as string,
     odometerKm: v?.odometerKm.toString() ?? '0',
+    kmPerLitre: v?.kmPerLitre?.toString() ?? '',
   });
   const save = () =>
     run(async () => {
@@ -37,6 +38,7 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
         capacity: number(f.capacity),
         capacityUnit: text(f.capacityUnit),
         odometerKm: Number(f.odometerKm),
+        kmPerLitre: number(f.kmPerLitre),
       };
       const saved = await api<Vehicle>(v ? `/vehicles/${v.id}` : '/vehicles', { method: v ? 'PATCH' : 'POST', body });
       toast(v ? `${saved.registrationNumber} saved.` : `${saved.registrationNumber} added. Add its documents next.`);
@@ -62,6 +64,7 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
           <option value="leased">Leased</option>
           <option value="external">External</option>
         </Select>
+        <Input label="Km on a litre of fuel" type="number" min={0.5} max={99} step="0.1" help="To check the fuel of each trip. Leave empty and Atlas learns it." {...bind('kmPerLitre')} />
         <Input label="Odometer (km)" type="number" required min={v?.odometerKm ?? 0} help={v ? "Can't go down" : undefined} {...bind('odometerKm')} />
       </div>
     </FormDrawer>

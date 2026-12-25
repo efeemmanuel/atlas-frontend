@@ -12,6 +12,8 @@ import { api } from '@/lib/api';
 import { addressLine, isHidden, num, when, words } from '@/lib/format';
 import { useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { TripPanel } from '@/components/trips/trip-panel';
+import { CustomerAnswer } from './customer-answer';
 import { CustomerUpdates } from './customer-updates';
 import { DeliveryForm } from './delivery-form';
 import { Proof } from './proof';
@@ -30,6 +32,7 @@ export function ShipmentDetail({ id }: { id: string }) {
   const [reasons, setReasons] = useState<ShipmentReason[]>([]);
   const [action, setAction] = useState<Action | null>(null);
   const [version, setVersion] = useState(0);
+  const [spent, setSpent] = useState(0);
   const load = useCallback(() => api(`/shipments/${id}`).then(setShipment, (e) => setLoadError(e.message)), [id]);
   useEffect(() => {
     load();
@@ -95,6 +98,7 @@ export function ShipmentDetail({ id }: { id: string }) {
         {x && (
           <>
             {(x.late || x.onTime === false) && (x.delayReasonId ? <Notice tone="warn" title={`Late: ${delay ?? 'reason recorded'}`}>{x.delayNote}</Notice> : <Notice tone="warn">This shipment is late and has no reason yet.</Notice>)}
+            <CustomerAnswer shipment={x} onSaved={setShipment} />
             <Panel title="Details">
               <Facts>
                 {direct && customer && <Fact label="Customer"><TextLink href={`/customers/${customer.id}`}>{customer.name}</TextLink></Fact>}
@@ -122,6 +126,7 @@ export function ShipmentDetail({ id }: { id: string }) {
               </Facts>
             </Panel>
             {['assigned', 'ready', 'dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <WhereItIs key={`where-${x.status}`} shipment={x} driver={driver ? { name: driver.fullName, phone: driver.phone } : { name: x.truckDriver, phone: x.truckDriverPhone }} onLink={can.links ? () => setAction('driverLink') : undefined} version={version} />}
+            {x.status !== 'draft' && <TripPanel key={`trip-${x.status}-${version}`} shipmentId={x.id} own={x.provision === 'internal'} onChanged={() => setSpent(spent + 1)} />}
             <Panel title={direct ? 'Items' : 'Products'}>
               <ul className="divide-y divide-line text-sm">
                 {x.lines.map((l) => (
@@ -139,7 +144,7 @@ export function ShipmentDetail({ id }: { id: string }) {
             <RelatedPlans type="shipment" id={x.id} label={x.number} ended={['delivered', 'cancelled'].includes(x.status)} />
             {counts && x.status !== 'draft' && <RelatedHandovers sourceId={x.id} />}
             {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={s.can('pod.correct')} />}
-            {s.moduleOn('costs') && s.can('costs.view') && <ShipmentCosts shipmentId={x.id} branchId={x.branchId} cancelled={x.status === 'cancelled'} />}
+            {s.moduleOn('costs') && s.can('costs.view') && <ShipmentCosts key={`costs-${spent}`} shipmentId={x.id} branchId={x.branchId} cancelled={x.status === 'cancelled'} />}
           </>
         )}
       </RecordPage>

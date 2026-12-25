@@ -10,6 +10,7 @@ import { useSession } from '@/lib/session';
 import { makeAndModel, Vehicle, vehicleState } from './types';
 import { VehicleDocuments } from './vehicle-documents';
 import { VehicleForm } from './vehicle-form';
+import { VehicleResults } from './vehicle-results';
 import { VehicleServicing } from './vehicle-servicing';
 
 export function VehicleDetail({ id }: { id: string }) {
@@ -67,6 +68,7 @@ export function VehicleDetail({ id }: { id: string }) {
                 <Fact label="Colour">{v.colour ?? '—'}</Fact>
                 <Fact label="Capacity">{v.capacity == null ? '—' : `${num(v.capacity)} ${v.capacityUnit ?? ''}`}</Fact>
                 <Fact label="Odometer">{num(v.odometerKm)} km</Fact>
+                {v.kmPerLitre != null && <Fact label="Km on a litre">{num(v.kmPerLitre)}</Fact>}
                 <Fact label="Ownership">{words(v.ownership)}</Fact>
                 {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === v.branchId)?.name ?? '—'}</Fact>}
               </Facts>
@@ -76,6 +78,7 @@ export function VehicleDetail({ id }: { id: string }) {
         {error && !retiring && <Notice>{error}</Notice>}
         {v && (
           <>
+            {s.moduleOn('costs') && s.can('costs.view') && <VehicleResults id={v.id} />}
             <VehicleDocuments vehicle={v} canManage={may('documents')} />
             <VehicleServicing vehicle={v} canManage={may('maintenance')} onChanged={load} />
           </>

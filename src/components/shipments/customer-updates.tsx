@@ -11,7 +11,7 @@ import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 export const CHANNELS = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' };
-export const MOMENTS = { on_the_way: 'On the way', delayed: 'Running late', nearby: 'Almost there', delivered: 'Delivered', failed: "Couldn't deliver" };
+export const MOMENTS = { ready: 'Are you ready?', on_the_way: 'On the way', delayed: 'Running late', nearby: 'Almost there', delivered: 'Delivered', failed: "Couldn't deliver" };
 interface Log {
   automatic: boolean;
   channel: keyof typeof CHANNELS | null;
@@ -47,6 +47,7 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
     <Panel title="Customer updates" action={(may || s.can('messages.send')) && (
       <div className="flex flex-wrap gap-2">
         {s.can('messages.send') && !log.refused && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => setWriting(true)}>Write a message</Button>}
+        {may && ['draft', 'assigned', 'ready'].includes(status) && !log.refused && <Button size="sm" variant="secondary" busy={busy} icon={<Send className="h-3.5 w-3.5" />} onClick={send}>Ask if they are ready</Button>}
         {may && ['dispatched', 'in_transit', 'delivered', 'delivery_failed'].includes(status) && !log.refused && <Button size="sm" variant="secondary" busy={busy} icon={<Send className="h-3.5 w-3.5" />} onClick={send}>Send an update</Button>}
         {may && <Button size="sm" variant="secondary" busy={busy} icon={<Share2 className="h-3.5 w-3.5" />} onClick={share}>Share tracking link</Button>}
       </div>

@@ -11,7 +11,7 @@ import { useSession } from '@/lib/session';
 import { AheadChart, pointName } from './charts';
 import { Ahead, Measure, MEASURES, TabProps, useFigure } from './types';
 
-const CHOICES: Measure[] = ['invoiced', 'orderValue', 'orders', 'units', 'paid', 'profit', 'made', 'delivered', 'deliveryCosts', 'missingValue', 'missing'];
+const CHOICES: Measure[] = ['invoiced', 'orderValue', 'orders', 'units', 'paid', 'profit', 'made', 'delivered', 'deliveryCosts', 'deliveryIncome', 'deliveryProfit', 'fuel', 'missingValue', 'missing'];
 const BY_PRODUCT: Measure[] = ['invoiced', 'orderValue', 'units', 'profit', 'made', 'missingValue', 'missing'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 

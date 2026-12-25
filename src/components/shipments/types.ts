@@ -46,6 +46,10 @@ export interface Shipment {
   delayReasonId: string | null;
   delayNote: string | null;
   note: string | null;
+  /** What the customer said when asked if somebody can receive it. */
+  customerAnswer: 'yes' | 'another_day' | 'wrong_address' | null;
+  customerDay: string | null;
+  customerNote: string | null;
 }
 export interface ShipmentLine {
   id: string;

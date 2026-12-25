@@ -6,13 +6,14 @@
 'use client';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Confirm, EmptyState, Fact, Facts, Input, Notice, Panel, Segmented, SignaturePad, Skeleton, Switch, Textarea } from '@/components/ui';
+import { Badge, Button, Checkbox, Confirm, EmptyState, Fact, Facts, Input, Notice, Panel, Segmented, SignaturePad, Skeleton, Switch, Textarea } from '@/components/ui';
 import { ConsentWords } from '@/components/consent/consent-box';
 import { period } from '@/components/orders/types';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { addressLine, words } from '@/lib/format';
 import { text, useSave } from '@/lib/records';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
+import { DriverTrip } from '@/components/trips/driver-trip';
 import { Ask, Question, RoadHelp } from './road-help';
 import { SharePosition } from './share-position';
 
@@ -32,6 +33,8 @@ interface Opened {
   business: string;
   /** Whom to call, and the country for its emergency number. */
   office: { phone: string | null; country: string };
+  /** The doors are sealed: the number is read before they are opened. */
+  sealed: boolean;
   ask: Ask | null;
   consent: ConsentWords | null;
 }
@@ -41,20 +44,28 @@ export function DeliveryLink() {
   const path = `/delivery-links/${token}`;
   const [got, setGot] = useState<Opened>();
   const [error, setError] = useState('');
+  /** The delivery closed this link, but the driver still hands in receipts. */
+  const [after, setAfter] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [step, setStep] = useState<'load' | 'handover'>('load');
   const [done, setDone] = useState<{ title: string; text: string } | null>(null);
-  const load = useCallback(() => api<Opened>(path).then((r) => { setGot(r); setAsk(r.ask); }, (e) => setError(e.message)), [path]);
+  const load = useCallback(() => api<Opened>(path).then((r) => { setGot(r); setAsk(r.ask); }, async (e: ApiError) => {
+    if (e.code === 'LINK_INVALID' && (await api(`${path}/trip`).then(() => true, () => false))) return setAfter(true);
+    setError(e.message);
+  }), [path]);
   useEffect(() => {
     load();
   }, [load]);
 
   if (error) return <Panel><EmptyState title="Can't open this delivery" action={<Button variant="secondary" onClick={() => { setError(''); load(); }}>Try again</Button>}>{error}</EmptyState></Panel>;
-  if (done) return <Panel><EmptyState title={done.title}>{done.text}</EmptyState></Panel>;
+  if (after) return <div className="space-y-4"><Panel><EmptyState title="Delivered">Thank you. Finish the trip here: your receipts and the odometer. This page stays open for three days.</EmptyState></Panel><DriverTrip path={path} /></div>;
+  if (done) return <div className="space-y-4"><Panel><EmptyState title={done.title}>{done.text}</EmptyState></Panel>{got?.role === 'driver' && <DriverTrip path={path} />}</div>;
   if (!got) return <Panel><Skeleton className="h-40 w-full" /></Panel>;
 
   const { shipment: x, role } = got;
   const rows: QuantityRow[] = got.lines.map((l) => ({ id: l.lineId, label: l.product ?? `Line ${l.lineNumber}`, unit: l.unit ?? '', expected: l.loaded ?? l.planned }));
+  // Before leaving the trip comes first; on the road, handing over does.
+  const before = ['assigned', 'ready'].includes(x.status);
   const canLoad = role === 'driver' && ['assigned', 'ready', 'dispatched'].includes(x.status);
   const canReceive = ['dispatched', 'in_transit'].includes(x.status);
   const now = canLoad && canReceive ? step : canLoad ? 'load' : canReceive ? 'handover' : null;
@@ -75,10 +86,12 @@ export function DeliveryLink() {
       {ask && <Question key={ask.id} path={path} ask={ask} onAnswered={() => setAsk(null)} />}
       {role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} consent={got.consent} agreeAt={`${path}/agree`} onAgreed={load} onAsk={setAsk} />}
       {role === 'driver' && !['delivered', 'returned', 'cancelled'].includes(x.status) && <RoadHelp path={path} office={got.office} />}
+      {role === 'driver' && before && <DriverTrip path={path} onChanged={load} />}
       {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the load' }, { value: 'handover', label: 'Hand over' }]} />}
       {now === 'load' && <ConfirmLoad path={path} rows={rows} onDone={() => (canReceive ? setStep('handover') : setDone({ title: 'Load confirmed', text: 'Open this same link again when you reach the receiver.' }))} />}
-      {now === 'handover' && <Receive path={path} rows={rows} business={got.business} proof={got.proof} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
+      {now === 'handover' && <Receive path={path} rows={rows} business={got.business} proof={got.proof} sealed={got.sealed} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
       {!now && <Panel><EmptyState title="Nothing to do right now">This shipment is {words(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
+      {role === 'driver' && !before && <DriverTrip path={path} onChanged={load} />}
     </div>
   );
 }
@@ -123,12 +136,13 @@ function ConfirmLoad({ path, rows, onDone }: { path: string; rows: QuantityRow[]
   );
 }
 
-function Receive({ path, rows, business, proof, byDriver, onDone }: { path: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean) => void }) {
+function Receive({ path, rows, business, proof, sealed, byDriver, onDone }: { sealed: boolean; path: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean) => void }) {
   const q = useQuantities(rows);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [signature, setSignature] = useState('');
   const [note, setNote] = useState('');
+  const [seal, setSeal] = useState({ number: '', broken: false });
   const [asking, setAsking] = useState(false);
   const { place, field } = usePlace();
   const { busy, error, setError, run } = useSave();
@@ -138,7 +152,7 @@ function Receive({ path, rows, business, proof, byDriver, onDone }: { path: stri
   const save = () => {
     setAsking(false);
     run(async () => {
-      const r = await api(`${path}/receive`, { method: 'POST', body: { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(needsCode && { code }), ...(needsSignature && { signature }), ...place } });
+      const r = await api(`${path}/receive`, { method: 'POST', body: { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(needsCode && { code }), ...(needsSignature && { signature }), ...(sealed && (seal.broken ? { sealBroken: true } : { sealNumber: seal.number })), ...place } });
       onDone(r.shortages > 0);
     });
   };
@@ -151,6 +165,12 @@ function Receive({ path, rows, business, proof, byDriver, onDone }: { path: stri
   return (
     <Panel title={byDriver ? 'Hand this phone to the receiver' : 'Count what arrived'}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!busy) check(); }}>
+        {sealed && (
+          <div className="space-y-2">
+            <Input label="Number on the seal of the doors" required={!seal.broken} disabled={seal.broken} maxLength={40} autoComplete="off" value={seal.broken ? '' : seal.number} onChange={(e) => setSeal({ ...seal, number: e.target.value })} help="Read it before the doors are opened." />
+            <Checkbox label="The seal was broken or gone" checked={seal.broken} onChange={(e) => setSeal({ ...seal, broken: e.target.checked })} />
+          </div>
+        )}
         <Quantities value={q} what="Received" reasons />
         <Input label="Your name" required={needsSignature} maxLength={150} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
         {needsCode && <CodeField path={path} code={code} setCode={setCode} />}

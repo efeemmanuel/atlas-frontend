@@ -9,6 +9,7 @@ import { day, daysBack, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { DriverForm } from './driver-form';
+import { DriverScore } from './driver-score';
 import { Driver, driverState } from './types';
 
 /** A licence date, marked when it has expired or will within 30 days. */
@@ -85,6 +86,7 @@ export function DriverDetail({ id }: { id: string }) {
                 <Fact label="Emergency contact">{[d.emergencyContactName, d.emergencyContactPhone].filter(Boolean).join(' · ') || '—'}</Fact>
               </Facts>
             </Panel>
+            {s.moduleOn('shipments') && <DriverScore id={d.id} />}
             <RelatedShipments title="Deliveries" filters={{ driverId: d.id }} empty="No shipments given to this driver yet." />
           </>
         )}

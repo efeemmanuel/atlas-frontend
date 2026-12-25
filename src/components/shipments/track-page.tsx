@@ -2,7 +2,7 @@
 'use client';
 import { Mail, Phone } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ahead, useLive } from '@/components/command/data';
 import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
 import { PublicMap } from '@/components/map/lazy';
@@ -10,12 +10,15 @@ import type { Pin } from '@/components/map/map-view';
 import { EmptyState, Notice, Panel, Skeleton, Steps } from '@/components/ui';
 import { DEFAULT_BRAND } from '@/lib/appearance';
 import { ago, day } from '@/lib/format';
+import { AreYouReady, Ready } from './are-you-ready';
 
 interface Tracked {
   business: { name: string; logoUrl: string | null; brandColor: string | null; phone: string | null; email: string | null; timezone: string; country: string };
   number: string;
   status: string;
   dueBy: string | null;
+  /** Until it leaves: what they answered to "will somebody be there?". */
+  ready: Ready | null;
   deliveredAt: string | null;
   carrier: { driver: string | null; vehicleType: string | null; registrationNumber: string | null } | null;
   arrival: { from: string; to: string; traffic: boolean; trafficMinutes: number; otherStops: number } | null;
@@ -29,7 +32,8 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function TrackPage() {
   const { token } = useParams<{ token: string }>();
-  const { data: x, error } = useLive<Tracked>(`/track/${token}`, 10);
+  const [version, setVersion] = useState(0);
+  const { data: x, error } = useLive<Tracked>(`/track/${token}`, 10, version);
   const calm = useSyncExternalStore(() => () => {}, still, () => true);
   const brand = x?.business.brandColor;
   useEffect(() => {
@@ -79,6 +83,7 @@ export function TrackPage() {
         </div>
         <div className="mt-6"><Steps label="Delivery progress" current={STAGE[x.status] ?? 0} finished={x.status === 'delivered'} failed={failed} items={[{ label: 'Getting ready' }, { label: 'On the way' }, { label: 'Delivered' }]} /></div>
       </Panel>
+      {x.ready && x.status !== 'cancelled' && <AreYouReady path={`/track/${token}/ready`} ready={x.ready} dueBy={x.dueBy} onSaved={() => setVersion(version + 1)} />}
       {x.position && (
         <Panel pad={false}>
           <div className="h-80 sm:h-96"><PublicMap gentle country={b.country} motion={!calm} pins={pins} trail={x.route && ahead(x.route, x.position)} /></div>
