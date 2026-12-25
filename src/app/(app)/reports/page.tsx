@@ -1,6 +1,7 @@
 /** Reports: tables to read here or download for Excel. The file holds the same rows as the screen. */
 'use client';
-import { Download } from 'lucide-react';
+import { CalendarClock, Download } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Period, PeriodPicker, periodFor } from '@/components/period';
 import { Button, DataTable, EmptyState, Notice, PageHeader, Pager, Panel, Segmented, Tabs, TextLink } from '@/components/ui';
@@ -64,10 +65,14 @@ export default function ReportsPage() {
       <PageHeader
         title="Reports"
         subtitle="Read them here, or download them for Excel"
-        actions={report && s.can('reports.export') && (
+        actions={(
           <>
+            <Link href="/reports/scheduled" className="inline-flex items-center gap-1.5 rounded-ctl px-3 py-2 text-sm font-medium text-fg hover:bg-surface-2"><CalendarClock className="h-4 w-4" />Sent regularly</Link>
+            {report && s.can('reports.export') && (<>
             <Button variant="secondary" disabled={busy || !rows} busy={busy && format === 'csv'} icon={<Download className="h-4 w-4" />} onClick={() => save('csv')}>CSV</Button>
             <Button disabled={busy || !rows} busy={busy && format === 'xlsx'} icon={<Download className="h-4 w-4" />} onClick={() => save('xlsx')}>Excel</Button>
+          </>
+            )}
           </>
         )}
       />
