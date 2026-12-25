@@ -32,6 +32,8 @@ export interface Vehicle {
   /** The driver it is given to, on a trip or not. Missing: this person may not see drivers. */
   assigned?: { id: string; name: string; since: string } | null;
   now?: OutNow | null;
+  /** Who it is given out to for money. Missing: this person may not see them. */
+  given?: { id: string; to: 'driver' | 'client'; name: string; since: string; until: string | null } | null;
 }
 
 export interface VehicleDocument {
@@ -94,3 +96,5 @@ export const makeAndModel = (v: Vehicle) => [v.make, v.model, v.year].filter(Boo
 /** The one label that matters most: a vehicle in the workshop isn't "available". */
 export const vehicleState = (v: Vehicle) => (v.status === 'active' ? v.availability : v.status);
 export const driverState = (d: Driver) => (d.status === 'active' ? d.availability : d.status);
+/** In a list of vehicles to choose from: a client has it, so think before sending it out for somebody else. */
+export const withClient = (v: Vehicle) => (v.given?.to === 'client' ? ` · given out to ${v.given.name}` : '');

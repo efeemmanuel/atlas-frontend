@@ -140,6 +140,8 @@ const PAGES: NavItem[] = [
   { label: 'Command center', href: '/messages', icon: MessageCircle, module: 'shipments' },
   { label: 'Routes', href: '/routes/suggest', icon: Route, module: 'routes', permission: 'shipments.assign' },
   { label: 'Routes', href: '/routes/new', icon: Route, module: 'routes', permission: 'shipments.assign' },
+  { label: 'Vehicles', href: '/vehicles/given-out/new', icon: Truck, module: 'hires', permission: 'hires.manage' },
+  { label: 'Vehicles', href: '/vehicles/given-out', icon: Truck, module: 'hires', permission: 'hires.view' },
   { label: 'Invoices', href: '/invoices/new', icon: ReceiptText, module: 'invoices', permission: 'invoices.manage' },
   { label: 'Prices', href: '/products/prices', icon: Tags, module: 'products', permission: ['products.prices'] },
   { label: 'Staff', href: '/staff/people', icon: Network, module: 'staff' },

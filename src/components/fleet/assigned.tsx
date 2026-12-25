@@ -22,7 +22,7 @@ export function AssignedPanel({ vehicle, driver, onChanged }: Props) {
   const a = vehicle ? vehicle.assigned : driver.assigned;
   if (a === undefined) return null;
   const name = vehicle ? vehicle.assigned?.name : driver.assigned?.registration;
-  const may = s.can('vehicles.manage') && s.can('drivers.view') && (vehicle ? vehicle.status !== 'retired' : driver.status === 'active');
+  const may = s.can('vehicles.manage') && s.can('drivers.view') && (vehicle ? vehicle.status !== 'retired' && vehicle.given?.to !== 'driver' : driver.status === 'active');
   const close = () => { setDoing(null); setPicked(null); setHas(''); setError(''); };
   const post = (vehicleId: string, driverId: string | null, move = false) => api(`/vehicles/${vehicleId}/driver`, { method: 'POST', body: { driverId, ...(move && { move }) } });
 
@@ -59,7 +59,7 @@ export function AssignedPanel({ vehicle, driver, onChanged }: Props) {
           <TextLink href={vehicle ? `/drivers/${a.id}` : `/vehicles/${a.id}`}>{name}</TextLink>
           <span className="mt-1 block text-xs text-muted">{!vehicle && driver.assigned && `${words(driver.assigned.type)} · `}Since {when(a.since, s.branding.timezone)}</span>
         </p>
-      ) : <p className="text-sm text-muted">{vehicle ? 'Nobody has this vehicle yet.' : 'No vehicle yet.'}</p>}
+      ) : <p className="text-sm text-muted">{!vehicle ? 'No vehicle yet.' : vehicle.given ? `No driver. ${vehicle.given.name} has this vehicle.` : 'Nobody has this vehicle yet.'}</p>}
 
       {doing === 'give' && (
         <FormDialog title={vehicle ? `Who gets ${vehicle.registrationNumber}?` : `Which vehicle does ${driver.fullName} get?`} submitLabel={has ? 'Move them' : 'Assign'} onClose={close} onSubmit={() => give(!!has)} busy={busy} error={error}>
