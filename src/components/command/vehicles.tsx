@@ -1,16 +1,18 @@
 /** The vehicles in the command center: the list, and the card of the one that is picked. */
 'use client';
-import { ExternalLink, Navigation, Phone, Truck, X } from 'lucide-react';
+import { ExternalLink, MessageCircle, Navigation, Phone, ScrollText, Truck, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { STATES, VEHICLE_ICON } from '@/components/map/icons';
 import { Badge, Button, EmptyState, Notice, QuickFilters, SearchBox, Skeleton, TextLink } from '@/components/ui';
-import { ago, day, isHidden, num } from '@/lib/format';
+import { ago, day, isHidden } from '@/lib/format';
 import { useSession } from '@/lib/session';
-import { FleetItem, freshness, inTrouble, driverOf, nameOf, typeOf, span, Trip } from './data';
+import { amount, FleetItem, freshness, inTrouble, driverOf, nameOf, typeOf, span, Trip } from './data';
 
 /** What to know about it in one line: why it needs attention, or how far it still has to go. */
 function news(i: FleetItem) {
+  if (i.state === 'sos') return 'The driver asked for help';
+  if (i.state === 'problem') return 'The driver reported a breakdown or an accident';
   if (i.state === 'failed') return 'The delivery failed and the goods are still on it';
   if (i.state === 'stopped' && i.stoppedSince) return `Standing still ${ago(i.stoppedSince).replace(' ago', '')}`;
   if (i.state === 'silent') return i.position ? `Last heard ${ago(i.position.seenAt)}` : "The driver isn't sharing a position";
@@ -31,7 +33,7 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
 }) {
   const [q, setQ] = useState('');
   const [show, setShow] = useState('');
-  const groups: Record<string, (i: FleetItem) => boolean> = { '': () => true, trouble: inTrouble, road: (i) => ['failed', 'late', 'stopped', 'silent', 'on_road'].includes(i.state), free: (i) => i.state === 'free' };
+  const groups: Record<string, (i: FleetItem) => boolean> = { '': () => true, trouble: inTrouble, road: (i) => ['sos', 'problem', 'failed', 'late', 'stopped', 'silent', 'on_road'].includes(i.state), free: (i) => i.state === 'free' };
   const count = (k: string) => items.filter(groups[k]).length;
   const found = items.filter((i) => groups[show](i) && (!q || `${nameOf(i)} ${driverOf(i)?.name ?? ''} ${i.shipment?.number ?? ''} ${i.shipment?.destination.name ?? ''}`.toLowerCase().includes(q.toLowerCase())));
 
@@ -76,7 +78,7 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
 }
 
 /** The picked vehicle, over the map. `big` is for a TV across the room. */
-export function VehicleCard({ item: i, trip, onClose, big, following, onFollow }: { item: FleetItem; trip?: Trip; onClose?: () => void; big?: boolean; following?: boolean; onFollow?: () => void }) {
+export function VehicleCard({ item: i, trip, onClose, big, following, onFollow, onWrite, onStory }: { onWrite?: () => void; onStory?: () => void; item: FleetItem; trip?: Trip; onClose?: () => void; big?: boolean; following?: boolean; onFollow?: () => void }) {
   const s = useSession();
   const x = i.shipment;
   const line = news(i);
@@ -115,15 +117,17 @@ export function VehicleCard({ item: i, trip, onClose, big, following, onFollow }
           {(arrives || goods.length > 0) && (
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-3 text-sm">
               {arrives && <><dt className="text-muted">Arrives</dt><dd className="text-fg"><span className="font-semibold tabular-nums">about {arrives}</span><span className="block text-xs text-muted">{x!.traffic ? (trip?.trafficMinutes ? `${trip.trafficMinutes} min of it is traffic` : 'With the traffic right now') : 'A rough guess, traffic not counted'}</span></dd></>}
-              {goods.length > 0 && <><dt className="text-muted">Goods</dt><dd className="text-fg">{goods.slice(0, 3).map((g) => `${num(g.quantity)} ${g.unit} ${g.name}`).join(', ')}{goods.length > 3 && ` and ${goods.length - 3} more`}</dd></>}
+              {goods.length > 0 && <><dt className="text-muted">Goods</dt><dd className="text-fg">{goods.slice(0, 3).map((g) => `${amount(g)}`).join(', ')}{goods.length > 3 && ` and ${goods.length - 3} more`}</dd></>}
             </dl>
           )}
           <p className={`mt-1.5 text-xs ${i.position && freshness(i.position.seenAt) === 'late' ? 'text-warn' : 'text-muted'}`}>{i.position ? `Seen here ${ago(i.position.seenAt)}` : 'Not on the map yet. It shows once a driver shares their position from the delivery link.'}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {onFollow && <Button size="sm" icon={<Navigation className="h-3.5 w-3.5" />} onClick={onFollow}>Follow</Button>}
+            {onWrite && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={onWrite}>Message</Button>}
+            {onStory && <Button size="sm" variant="secondary" icon={<ScrollText className="h-3.5 w-3.5" />} onClick={onStory}>Full story</Button>}
             {who && (!who.phone || isHidden(who.phone)) && <span className="font-medium text-fg">{who.name}</span>}
             {who?.phone && !isHidden(who.phone) && <a href={`tel:${who.phone}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline"><Phone className="h-3.5 w-3.5 text-muted" />{who.name}</a>}
-            {x && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the shipment</TextLink>}
+            {x && !onStory && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the shipment</TextLink>}
             {i.vehicle && <Link href={`/vehicles/${i.vehicle.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Vehicle</Link>}
           </div>
         </>

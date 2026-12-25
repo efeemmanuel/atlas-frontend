@@ -2,6 +2,7 @@
 'use client';
 import { Check, Copy, MessageCircle, Send, Share2 } from 'lucide-react';
 import { useState } from 'react';
+import { MessageDialog } from '@/components/command/message-dialog';
 import { useGet } from '@/components/platform/types';
 import { Badge, Button, Dialog, Input, Notice, Panel, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -16,7 +17,7 @@ interface Log {
   channel: keyof typeof CHANNELS | null;
   refused: boolean;
   phone: string | null;
-  messages: { id: string; moment: keyof typeof MOMENTS | 'by_hand'; channel: keyof typeof CHANNELS; sentTo: string | null; text: string; status: 'sending' | 'sent' | 'failed'; problem: string | null; at: string; sentBy: string | null }[];
+  messages: { id: string; moment: keyof typeof MOMENTS | 'by_hand' | 'written'; channel: keyof typeof CHANNELS; sentTo: string | null; text: string; status: 'sending' | 'sent' | 'failed'; problem: string | null; at: string; sentBy: string | null }[];
 }
 
 export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: string; number: string; status: string }) {
@@ -26,6 +27,7 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
   const { data: log, set, error: loadError } = useGet<Log>(`/shipments/${shipmentId}/customer-updates`);
   const [url, setUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const [writing, setWriting] = useState(false);
   const may = s.can('pod.record');
   const reload = async () => set(await api<Log>(`/shipments/${shipmentId}/customer-updates`));
   const share = () => run(async () => setUrl((await api<{ url: string }>(`/shipments/${shipmentId}/tracking-link`, { method: 'POST' })).url));
@@ -42,12 +44,14 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
   if (!log) return null;
   const words = `Follow your delivery ${number} from ${s.branding.name} here: ${url}`;
   return (
-    <Panel title="Customer updates" action={may && (
+    <Panel title="Customer updates" action={(may || s.can('messages.send')) && (
       <div className="flex flex-wrap gap-2">
-        {['dispatched', 'in_transit', 'delivered', 'delivery_failed'].includes(status) && !log.refused && <Button size="sm" variant="secondary" busy={busy} icon={<Send className="h-3.5 w-3.5" />} onClick={send}>Send an update</Button>}
-        <Button size="sm" variant="secondary" busy={busy} icon={<Share2 className="h-3.5 w-3.5" />} onClick={share}>Share tracking link</Button>
+        {s.can('messages.send') && !log.refused && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => setWriting(true)}>Write a message</Button>}
+        {may && ['dispatched', 'in_transit', 'delivered', 'delivery_failed'].includes(status) && !log.refused && <Button size="sm" variant="secondary" busy={busy} icon={<Send className="h-3.5 w-3.5" />} onClick={send}>Send an update</Button>}
+        {may && <Button size="sm" variant="secondary" busy={busy} icon={<Share2 className="h-3.5 w-3.5" />} onClick={share}>Share tracking link</Button>}
       </div>
     )}>
+      {writing && <MessageDialog start={{ shipmentId, to: 'customer' }} onClose={() => setWriting(false)} onSent={reload} />}
       {error && <div className="mb-3"><Notice>{error}</Notice></div>}
       <p className="text-sm text-muted">{log.refused ? 'This customer chose not to get messages.' : log.automatic ? `Atlas tells the customer by ${log.channel === 'email' ? 'email' : CHANNELS[log.channel!]} as things happen.` : 'Automatic messages are off. Turn them on in Settings, Deliveries.'}</p>
       {log.messages.length > 0 && (
@@ -55,7 +59,7 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
           {log.messages.map((m) => (
             <li key={m.id} className="py-3 text-sm last:pb-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium text-fg">{m.moment === 'by_hand' ? 'Sent by hand' : MOMENTS[m.moment]}</span>
+                <span className="font-medium text-fg">{m.moment === 'by_hand' ? 'Sent by hand' : m.moment === 'written' ? 'Message' : MOMENTS[m.moment]}</span>
                 <Badge tone={m.status === 'sent' ? 'ok' : m.status === 'failed' ? 'bad' : 'neutral'}>{m.status === 'sent' ? 'Sent' : m.status === 'failed' ? 'Not sent' : 'Sending'}</Badge>
               </div>
               <p className="mt-0.5 text-fg">{m.text}</p>

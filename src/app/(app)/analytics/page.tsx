@@ -10,7 +10,7 @@ import { ExportButton } from '@/components/exports/export-button';
 import { PeriodPicker, periodFor, Preset } from '@/components/period';
 import { useGet } from '@/components/platform/types';
 import { EmptyState, ListSelect, Notice, PageHeader, Panel, Segmented, Skeleton, Tabs, useUrlFilters } from '@/components/ui';
-import { day } from '@/lib/format';
+import { day, when } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
 const TABS: { value: TabKey; label: string; show: (d: Overview, s: ReturnType<typeof useSession>) => boolean; body: typeof OverviewTab }[] = [
@@ -37,7 +37,7 @@ export default function AnalyticsPage() {
   const Body = tab?.body;
   return (
     <div>
-      <PageHeader title="Analytics" subtitle={`${day(period.from)} to ${day(period.to)}`} actions={<ExportButton list="analytics" filters={filters} />} />
+      <PageHeader title="Analytics" subtitle={`${day(period.from)} to ${day(period.to)}${d?.upTo ? `. Up to date until ${when(d.upTo, s.branding.timezone)}; new records join every ten minutes` : ''}`} actions={<ExportButton list="analytics" filters={filters} />} />
       <div className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
         <PeriodPicker long value={{ ...period, preset }} onChange={(p) => F.set({ preset: p.preset, from: p.preset === 'custom' ? p.from : '', to: p.preset === 'custom' ? p.to : '' })} />
         <Segmented label="Compare with" value={v.against as 'before' | 'year'} onChange={(against) => F.set({ against })} items={[{ value: 'before', label: 'Against the period before' }, { value: 'year', label: 'Last year' }]} />

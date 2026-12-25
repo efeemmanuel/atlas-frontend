@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Settings2, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MessageCircle, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, ScrollText, Settings, Settings2, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -137,6 +137,7 @@ const PAGES: NavItem[] = [
   { label: 'Damage & losses', href: '/losses/new', icon: PackageX, module: 'stock_records', permission: 'inventory.adjust' },
   { label: 'Recipes', href: '/recipes/new', icon: FlaskConical, module: 'production', permission: 'recipes.manage' },
   { label: 'Shipments', href: '/following', icon: Truck, module: 'shipments' },
+  { label: 'Command center', href: '/messages', icon: MessageCircle, module: 'shipments' },
   { label: 'Routes', href: '/routes/suggest', icon: Route, module: 'shipments', permission: 'shipments.assign' },
   { label: 'Routes', href: '/routes/new', icon: Route, module: 'shipments', permission: 'shipments.assign' },
   { label: 'Invoices', href: '/invoices/new', icon: ReceiptText, module: 'invoices', permission: 'invoices.manage' },
@@ -158,6 +159,7 @@ export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
   { label: 'Sector packs', href: '/platform/packs', icon: Boxes, permission: 'packs.view' },
   { label: 'Plans', href: '/platform/plans', icon: Tags, permission: 'plans.view' },
   { label: 'Message templates', href: '/platform/templates', icon: Mail, permission: 'templates.view' },
+  { label: 'Consent', href: '/platform/consent', icon: ScrollText, permission: 'consent.view' },
   { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck, permission: 'activity.view' },
 ];
 /** The Atlas team itself. My space is for everyone, whatever their role. */
@@ -179,6 +181,7 @@ const PLATFORM_PAGES: [RegExp, string][] = [
   [/^\/platform\/packs\/.+/, 'packs.manage'],
   [/^\/platform\/plans\/.+/, 'plans.manage'],
   [/^\/platform\/roles\/new$/, 'team.roles'],
+  [/^\/platform\/consent\/[^/]+$/, 'consent.manage'],
   [/^\/platform\/templates\/(new|edit\/[^/]+)$/, 'templates.manage'],
   [/^\/platform\/templates\/send\/[^/]+$/, 'templates.send'],
 ];

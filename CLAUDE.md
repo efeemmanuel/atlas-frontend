@@ -68,10 +68,14 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
 - Side menu groups open and close; keep that structure. A screen that sets up the business goes under Admin, Configuration (`group: CONFIGURATION` in `nav.ts`).
 - Message templates (`src/components/templates`, `templates.view/manage/send`) are the same screens for a business and the Atlas team (`useTemplates()`). Fields, sample values, the preview and what is wrong all come from the API;
   never build an email's HTML in the web app. Email HTML is only ever shown in `MessagePreview`, a frame where nothing can run.
+- Tick boxes for data (`src/components/consent`): the words always come from the API, the box starts empty, and the button waits for it (`ConsentBox`). `TermsGate` asks before the first screen; `SharePosition` asks before the first position.
 - Screens people arrange themselves (the command center) use `Board` with `src/lib/board.ts`; what each theme starts with is in
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.
   Pages without a sign-in use `PublicMap`. `/t/<token>` is the customer's tracking page: first name of the driver only, never prices, addresses or other customers.
+- The command center (`components/command`) is one screen and gets no menu items beside it: the map, "Needs attention" (`road.tsx`, `/road/attention`), "What happens next" and one card per vehicle. What is new about the road goes on
+  that list with its action beside it, in the card or in `StoryDrawer`, never on a page of its own. `MessageDialog` writes to customers and colleagues from anywhere; `/messages/<id>` needs no permission (it was sent to them).
+  An SOS (`SosBar`) stays on top with a sound until handled. The driver's side (SOS, problems, Atlas's question) is `shipments/road-help.tsx` on their link.
 - One process for goods (`/plans`, `src/components/processes`, shown as "Processes"; what they follow is a "Template", `/processes`): goods come in, are counted, moved, ordered and sent out, and what is left is counted. Statuses on screen: Draft, Open, Closed.
   Whoever wrote a draft doesn't open it; whoever counts doesn't approve. `counting` in the API's answer says what this person sees and may do (`you`): a null number means hidden from whoever counts, so say "Hidden", never 0 and never work it out.
   Counts open at `/plans/<id>/counts/<count>`. Separate receipts, adjustments, handovers and loss reports belong to the module `stock_records` (in no pack).

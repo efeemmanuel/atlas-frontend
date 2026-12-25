@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ReactNode, Suspense } from 'react';
+import { TermsGate } from '@/components/consent/terms-gate';
 import { Shell } from '@/components/shell';
 import { entered, REFRESH } from '@/lib/server-api';
 import { SessionProvider } from '@/lib/session';
@@ -17,7 +18,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <Suspense fallback={<div className="p-8 text-sm text-muted">Loading…</div>}>
       <RequireSignIn>
         <SessionProvider>
-          <Shell>{children}</Shell>
+          <TermsGate>
+            <Shell>{children}</Shell>
+          </TermsGate>
         </SessionProvider>
       </RequireSignIn>
     </Suspense>

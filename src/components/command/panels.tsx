@@ -49,22 +49,6 @@ export function Waiting({ version, pick, onAssign, held }: { version: number; pi
   );
 }
 
-export function Late({ version }: { version: number }) {
-  const s = useSession();
-  const got = useLive<Listed<Shipment>>(withQuery('/shipments', { late: 'true', sort: 'delivery', limit: '30', branchId: s.branchId }), EVERY, version);
-  return (
-    <Rows got={got} empty="Nothing is late" more={{ href: '/shipments?late=true', label: 'See all' }}>
-      {(x) => (
-        <Link href={`/shipments/${x.id}`} className="block px-3.5 py-2.5 outline-none hover:bg-surface-2 focus-visible:bg-surface-2">
-          <span className="flex items-center justify-between gap-2"><span className="text-sm font-medium text-fg">{x.number}</span><Badge status={x.status}>{words(x.status)}</Badge></span>
-          <span className="block truncate text-xs text-muted">{x.receiverName ?? words(x.sourceType)}</span>
-          {x.expectedDeliveryTo && <span className="block text-xs text-warn">Was due {day(x.expectedDeliveryTo)}</span>}
-        </Link>
-      )}
-    </Rows>
-  );
-}
-
 export function Alerts() {
   const s = useSession();
   const got = useLive<Listed<Alert>>('/alerts?status=open&limit=30', EVERY);
@@ -103,14 +87,15 @@ export function Drivers() {
 
 interface Figure { label: string; value: number | undefined; tone?: 'warn' | 'bad' }
 /** Today in a few numbers, each only for people who may see it. */
-export function useFigures(items: FleetItem[] | undefined, version: number): Figure[] {
+export function useFigures(items: FleetItem[] | undefined, version: number, attention?: number): Figure[] {
   const s = useSession();
   const seesShipments = s.moduleOn('shipments') && s.can('shipments.view');
   const counts = useLive<{ byStatus: Record<string, number>; late: number }>(seesShipments ? withQuery('/shipments/summary', { branchId: s.branchId }) : null, EVERY, version).data;
   const today = todayIn(s.branding.timezone);
   const all = useLive<{ shipments?: { deliveredInPeriod: number }} >(s.moduleOn('reports') && s.can('dashboard.view') ? withQuery('/dashboard', { from: today, to: today, branchId: s.branchId }) : null, 60, version).data;
   const of = (f: (i: FleetItem) => boolean) => items?.filter(f).length;
-  const trouble = of(inTrouble);
+  // The same count as the list beside it, where there is one.
+  const trouble = attention ?? of(inTrouble);
   return [
     { label: 'On the road', value: of((i) => !['loading', 'free', 'off'].includes(i.state)) },
     { label: 'Need attention', value: trouble, tone: trouble ? 'warn' : undefined },

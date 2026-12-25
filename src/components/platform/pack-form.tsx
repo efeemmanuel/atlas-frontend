@@ -34,7 +34,7 @@ export function PackForm({ pack, features }: { pack: Pack; features: Feature[] }
         </div>
         <Swatches label="Colour" value={f.color} onChange={(color) => set({ color })} />
       </FormSection>
-      <FormSection title="Features" hint="What a business with this pack starts with. You can still change it for each business.">
+      <FormSection title="Features" hint="What every business with this pack gets.">
         <FeatureTicks features={features} value={f.features} onChange={(v) => set({ features: v })} />
       </FormSection>
     </FormPage>

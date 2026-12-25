@@ -14,7 +14,7 @@ import { VehicleCard } from './vehicles';
 const EACH = 12_000;
 const MOST = 8;
 
-export function Tv({ items, figures, map, onExit }: { items: FleetItem[]; figures: ReturnType<typeof useFigures>; map: (at: { picked: string | null; focus: Place | null; fit: number }) => ReactNode; onExit: () => void }) {
+export function Tv({ items, figures, map, sos, onExit }: { /** An SOS, over everything. */ sos?: ReactNode; items: FleetItem[]; figures: ReturnType<typeof useFigures>; map: (at: { picked: string | null; focus: Place | null; fit: number }) => ReactNode; onExit: () => void }) {
   const s = useSession();
   const [turn, setTurn] = useState(0);
   const [now, setNow] = useState(() => new Date());
@@ -55,6 +55,7 @@ export function Tv({ items, figures, map, onExit }: { items: FleetItem[]; figure
         <div className="min-w-0 flex-1 overflow-hidden"><Numbers figures={figures} big /></div>
         <button type="button" onClick={onExit} aria-label="Leave TV mode" title="Leave TV mode (Esc)" className="self-start rounded-ctl p-2 text-muted opacity-50 outline-none hover:bg-surface-2 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-brand"><X className="h-5 w-5" /></button>
       </div>
+      {sos && <div className="absolute inset-x-4 top-36 z-20">{sos}</div>}
       <div className="absolute inset-x-4 bottom-6 z-10 flex flex-col items-center gap-3">
         {item && <VehicleCard key={item.id} item={item} big />}
         {shown.length > 0 && <div aria-hidden className="panel solid flex gap-2 !rounded-full px-3 py-2">{[null, ...shown].map((i, k) => <span key={i?.id ?? 'all'} className={`h-2 rounded-full transition-all ${k === at ? 'w-6 bg-brand' : 'w-2 bg-muted/40'}`} />)}</div>}

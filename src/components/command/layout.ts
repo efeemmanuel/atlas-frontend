@@ -6,16 +6,16 @@ import { api, ApiError } from '@/lib/api';
 import { Theme } from '@/lib/appearance';
 import { BoardKind, Place, remove, tidy } from '@/lib/board';
 
-export type PanelId = 'map' | 'vehicles' | 'numbers' | 'waiting' | 'late' | 'alerts' | 'drivers';
+export type PanelId = 'map' | 'attention' | 'vehicles' | 'numbers' | 'waiting' | 'next' | 'alerts' | 'drivers';
 const at = (id: PanelId, x: number, y: number, w: number, h: number): Place => ({ id, x, y, w, h });
 
 /** Each theme has its own command center: panels side by side, or floating over a map that fills the screen. */
 export const LAYOUTS: Record<Theme, { kind: BoardKind; places: Place[] }> = {
-  glass: { kind: 'tiled', places: [at('map', 0, 0, 16, 13), at('numbers', 0, 13, 16, 3), at('vehicles', 16, 0, 8, 9), at('waiting', 16, 9, 8, 7)] },
-  clean: { kind: 'tiled', places: [at('vehicles', 0, 0, 8, 10), at('waiting', 0, 10, 8, 6), at('numbers', 8, 0, 16, 3), at('map', 8, 3, 16, 13)] },
-  midnight: { kind: 'tiled', places: [at('vehicles', 0, 0, 6, 16), at('map', 6, 0, 12, 13), at('numbers', 6, 13, 12, 3), at('waiting', 18, 0, 6, 8), at('late', 18, 8, 6, 8)] },
-  command: { kind: 'floating', places: [at('vehicles', 18, 0, 6, 14), at('waiting', 0, 0, 6, 9), at('numbers', 6, 0, 12, 3)] },
-  tower: { kind: 'floating', places: [at('vehicles', 0, 0, 6, 13), at('numbers', 6, 0, 12, 3), at('waiting', 18, 0, 6, 8), at('alerts', 18, 8, 6, 7)] },
+  glass: { kind: 'tiled', places: [at('map', 0, 0, 16, 13), at('numbers', 0, 13, 16, 3), at('attention', 16, 0, 8, 6), at('vehicles', 16, 6, 8, 5), at('waiting', 16, 11, 8, 5)] },
+  clean: { kind: 'tiled', places: [at('attention', 0, 0, 8, 6), at('vehicles', 0, 6, 8, 5), at('waiting', 0, 11, 8, 5), at('numbers', 8, 0, 16, 3), at('map', 8, 3, 16, 13)] },
+  midnight: { kind: 'tiled', places: [at('attention', 0, 0, 6, 8), at('vehicles', 0, 8, 6, 8), at('map', 6, 0, 12, 13), at('numbers', 6, 13, 12, 3), at('next', 18, 0, 6, 8), at('waiting', 18, 8, 6, 8)] },
+  command: { kind: 'floating', places: [at('attention', 18, 0, 6, 8), at('vehicles', 18, 8, 6, 6), at('waiting', 0, 0, 6, 9), at('numbers', 6, 0, 12, 3)] },
+  tower: { kind: 'floating', places: [at('attention', 0, 0, 6, 7), at('vehicles', 0, 7, 6, 7), at('numbers', 6, 0, 12, 3), at('next', 18, 0, 6, 7), at('waiting', 18, 7, 6, 7)] },
 };
 /** Where a floating panel appears when it's added. */
 export const USUAL: Record<PanelId, Place> = {
@@ -23,7 +23,8 @@ export const USUAL: Record<PanelId, Place> = {
   vehicles: at('vehicles', 0, 0, 6, 13),
   numbers: at('numbers', 6, 0, 12, 3),
   waiting: at('waiting', 18, 0, 6, 8),
-  late: at('late', 6, 9, 6, 6),
+  attention: at('attention', 18, 0, 6, 8),
+  next: at('next', 6, 9, 6, 6),
   alerts: at('alerts', 18, 8, 6, 7),
   drivers: at('drivers', 12, 9, 6, 6),
 };
@@ -61,8 +62,9 @@ export function useLayout(theme: Theme, allowed: PanelId[]) {
     waiting.current = { send, timer: setTimeout(send, 600) };
   };
 
+  // "Late deliveries" became part of "What happens next".
   // Panels this person may not see (or that no longer exist) leave their room to the others.
-  const base = (saved?.mine ?? saved?.start ?? standard).map(tidy);
+  const base = (saved?.mine ?? saved?.start ?? standard).map((p) => tidy(p.id === 'late' ? { ...p, id: 'next' } : p));
   const places = base.reduce((all, p) => (allowed.includes(p.id as PanelId) ? all : remove(all, kind, p.id)), base);
 
   return {

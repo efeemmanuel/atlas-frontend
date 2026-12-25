@@ -6,6 +6,7 @@ import { useGet } from '@/components/platform/types';
 import { Badge, Button, DataTable, EmptyState, Notice, PageHeader, Pager, SearchBox, Tabs, useUrlFilters } from '@/components/ui';
 import { when } from '@/lib/format';
 import { useList } from '@/lib/records';
+import { ReadyMessages } from './ready-messages';
 import { CantSend } from './ready';
 import { AUDIENCES, FREE, KindRow, Ready, Sent, SENT_WORDS, TemplateRow, useTemplates } from './types';
 
@@ -30,12 +31,12 @@ export function TemplatesPage() {
       {data?.ready && <div className="mb-4 empty:hidden"><CantSend ready={data.ready} channel={tab === 'sms' ? 'sms' : tab === '' || tab === 'own' || tab === 'sent' || t.atlas ? 'email' : undefined} /></div>}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs value={tab} onChange={(x) => F.set({ tab: x, q: '' })} items={[
-          { value: '', label: t.atlas ? 'From Atlas' : 'Emails' }, { value: second, label: t.atlas ? 'Standard for businesses' : 'SMS' }, { value: 'own', label: 'Your own' }, { value: 'sent', label: 'Sent' },
+          { value: '', label: t.atlas ? 'From Atlas' : 'Emails' }, { value: second, label: t.atlas ? 'Standard for businesses' : 'SMS' }, { value: 'ready', label: 'Ready messages' }, { value: 'own', label: 'Your own' }, { value: 'sent', label: 'Sent' },
         ]} />
         {tab !== 'sent' && <SearchBox value={q} onChange={(x) => F.set({ q: x })} placeholder="Search messages" />}
       </div>
       {tab === second && t.atlas && <div className="mb-4"><Notice tone="info">A business gets these until it makes its own.</Notice></div>}
-      {tab === 'sent' ? <SentList /> : tab === 'own' ? (
+      {tab === 'sent' ? <SentList /> : tab === 'ready' ? <ReadyMessages q={q} /> : tab === 'own' ? (
         <div className="panel">
           <DataTable rows={own} loading={!data && !error} rowKey={(x) => x.id} rowHref={(x) => `${t.home}/${FREE}?show=${x.id}`}
             empty={<EmptyState title={q ? 'Nothing matches' : 'No messages of your own yet'} action={!q && t.manage && <Button onClick={add}>Write your own</Button>}>{q ? 'Try another word.' : 'A holiday, new prices, a change of address: design it once and send it when you like.'}</EmptyState>}
