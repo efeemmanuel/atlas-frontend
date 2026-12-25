@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, ClipboardList, CloudOff, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircleQuestion, MessageSquareText, Network, Package, PackageCheck, PackageX, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScanText, Settings, Shield, ShieldAlert, ShoppingCart, SlidersHorizontal, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -107,6 +107,7 @@ export const NAV: NavSection[] = [
       { label: 'Roles', href: '/roles', icon: Shield, permission: 'roles.view' },
       { label: 'Branches', href: '/branches', icon: MapPin, module: 'branches', permission: 'branches.view' },
       { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'appearance.manage' },
+      { label: 'Message templates', href: '/templates', icon: Mail, permission: 'templates.view' },
       { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.view' },
       { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view' },
       { label: 'Offline updates', href: '/offline-updates', icon: CloudOff, permission: ['shipments.dispatch', 'shipments.deliver', 'transfers.dispatch', 'transfers.receive', 'inventory.receive', 'inventory.adjust'] },
@@ -133,6 +134,9 @@ const PAGES: NavItem[] = [
   { label: 'Staff', href: '/staff/people', icon: Network, module: 'staff' },
   { label: 'Leave', href: '/leave/requests', icon: CalendarDays, module: 'staff' },
   { label: 'Leave', href: '/leave/setup', icon: CalendarDays, module: 'staff', permission: 'leave.setup' },
+  { label: 'Message templates', href: '/templates/new', icon: Mail, permission: 'templates.manage' },
+  { label: 'Message templates', href: '/templates/edit', icon: Mail, permission: 'templates.manage' },
+  { label: 'Message templates', href: '/templates/send', icon: Mail, permission: 'templates.send' },
 ];
 
 /** The menu of the people who run Atlas (src/app/platform), each with its platform permission. The API checks the same on every call. */
@@ -143,6 +147,7 @@ export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
   { label: 'Support', href: '/platform/support', icon: LifeBuoy, permission: 'support.view' },
   { label: 'Sector packs', href: '/platform/packs', icon: Boxes, permission: 'packs.view' },
   { label: 'Plans', href: '/platform/plans', icon: Tags, permission: 'plans.view' },
+  { label: 'Message templates', href: '/platform/templates', icon: Mail, permission: 'templates.view' },
   { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck, permission: 'activity.view' },
 ];
 /** The Atlas team itself. My space is for everyone, whatever their role. */
@@ -164,6 +169,8 @@ const PLATFORM_PAGES: [RegExp, string][] = [
   [/^\/platform\/packs\/.+/, 'packs.manage'],
   [/^\/platform\/plans\/.+/, 'plans.manage'],
   [/^\/platform\/roles\/new$/, 'team.roles'],
+  [/^\/platform\/templates\/(new|edit\/[^/]+)$/, 'templates.manage'],
+  [/^\/platform\/templates\/send\/[^/]+$/, 'templates.send'],
 ];
 /** The platform permission an address needs. */
 export const platformPageNeeds = (path: string) =>

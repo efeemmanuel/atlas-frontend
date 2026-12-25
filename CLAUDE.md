@@ -66,6 +66,8 @@ controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 di
   results at most. Never load a whole list to fill a drop-down. Lists already in the browser (branches, roles, units) use
   `ListSelect`, which looks the same. A plain `Select` is only for short fixed choices (status, type).
 - Side menu groups open and close; keep that structure.
+- Message templates (`src/components/templates`, `templates.view/manage/send`) are the same screens for a business and the Atlas team (`useTemplates()`). Fields, sample values, the preview and what is wrong all come from the API;
+  never build an email's HTML in the web app. Email HTML is only ever shown in `MessagePreview`, a frame where nothing can run.
 - Screens people arrange themselves (the command center) use `Board` with `src/lib/board.ts`; what each theme starts with is in
   `src/components/command/layout.ts`. Everything that can be dragged also has a button, and drops that change records ask first.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. A pin with `heading` and `seenAt` turns and glides like a vehicle; `follow` drives along with it.
