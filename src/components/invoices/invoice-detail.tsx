@@ -1,34 +1,37 @@
 /** One invoice: the paper the customer gets, what came in, and for those who may know, what it earned. */
 'use client';
-import { Ban, HandCoins, Mail, Printer } from 'lucide-react';
+import { Ban, HandCoins, Printer, Send } from 'lucide-react';
 import { useState } from 'react';
 import { InvoicePaper } from '@/components/billing/invoice-paper';
 import { METHODS } from '@/components/billing/types';
 import { useGet } from '@/components/platform/types';
-import { Badge, Button, Confirm, Fact, Facts, FormDialog, Notice, Panel, RecordPage, Textarea, TextLink, useToast } from '@/components/ui';
+import { Badge, Button, Fact, Facts, FormDialog, Notice, Panel, RecordPage, Textarea, TextLink, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { day, exactMoney, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { PayDialog, ReverseDialog } from './pay-dialog';
-import { FullSalesInvoice, InvoicePayment, SalesBadge, SalesLine, useInvoiceRights } from './types';
+import { PaidDialog, PayDialog, ReverseDialog } from './pay-dialog';
+import { SendDialog } from './send-dialog';
+import { billedTo, byWay, FullSalesInvoice, InvoicePayment, SalesBadge, SalesLine, useInvoiceRights, WHATS } from './types';
 
 export function InvoiceDetail({ id }: { id: string }) {
   const s = useSession();
   const may = useInvoiceRights();
   const toast = useToast();
   const { data: i, error, loading, set, reload } = useGet<FullSalesInvoice>(`/invoices/${id}`);
-  const [asking, setAsking] = useState<'pay' | 'void' | 'send' | InvoicePayment | null>(null);
+  const [asking, setAsking] = useState<'paid' | 'part' | 'void' | 'send' | InvoicePayment | null>(null);
   const [reason, setReason] = useState('');
   const save = useSave();
   const ask = (a: typeof asking) => { save.setError(''); setReason(''); setAsking(a); };
-  const act = (action: 'void' | 'email', done: string, body?: object) => save.run(async () => {
-    set(await api(`/invoices/${id}/${action}`, { method: 'POST', body }));
-    toast(done);
+  const cancel = () => save.run(async () => {
+    set(await api(`/invoices/${id}/void`, { method: 'POST', body: { reason } }));
+    toast(`${i?.number} cancelled.`);
     setAsking(null);
   });
   const again = () => { setAsking(null); reload(); };
   const open = i?.status === 'open';
+  // Until the customer has it, sending is the next step; then the money; then the receipt.
+  const has = i?.sent.some((x) => open || x.what === 'receipt');
   const seesCustomers = s.moduleOn('customers') && s.can('partners.view');
   return (
     <>
@@ -43,8 +46,9 @@ export function InvoiceDetail({ id }: { id: string }) {
           <>
             {open && i.paid === 0 && may.cancel && <Button variant="ghost" icon={<Ban className="h-4 w-4" />} onClick={() => ask('void')}>Cancel it</Button>}
             <Button variant="secondary" icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>Print or save as PDF</Button>
-            {i.status !== 'void' && may.make && <Button variant="secondary" icon={<Mail className="h-4 w-4" />} onClick={() => ask('send')}>Email it</Button>}
-            {open && may.pay && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => ask('pay')}>Record payment</Button>}
+            {open && may.pay && !has && may.make && <Button variant="secondary" icon={<HandCoins className="h-4 w-4" />} onClick={() => ask('paid')}>Yes, paid</Button>}
+            {i.status !== 'void' && may.make && <Button variant={has ? 'secondary' : 'primary'} icon={<Send className="h-4 w-4" />} onClick={() => ask('send')}>{open ? (has ? 'Send again' : 'Send to customer') : 'Send receipt'}</Button>}
+            {open && may.pay && (has || !may.make) && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => ask('paid')}>Yes, paid</Button>}
           </>
         )}
         side={i && (
@@ -74,7 +78,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                 <Fact label="Order">{i.order && (s.moduleOn('orders') && s.can('orders.view') ? <TextLink href={`/orders/${i.orderId}`}>{i.order}</TextLink> : i.order)}</Fact>
                 <Fact label="Branch">{s.branches.length > 1 && s.branches.find((b) => b.id === i.branchId)?.name}</Fact>
                 <Fact label="Made by">{i.by}, {when(i.createdAt, s.branding.timezone)}</Fact>
-                <Fact label="Emailed">{i.emailedAt && when(i.emailedAt, s.branding.timezone)}</Fact>
+                <Fact label="Sent">{i.sent.length > 0 && i.sent.slice(-5).map((x, n) => <span key={n} className="block">{WHATS[x.what].sent} by {byWay(x.by)}, {when(x.at, s.branding.timezone)}</span>)}</Fact>
               </Facts>
             </Panel>
           </>
@@ -83,20 +87,16 @@ export function InvoiceDetail({ id }: { id: string }) {
         {i && (
           <>
             {i.status === 'void' && <Notice tone="neutral" title={`Cancelled by ${i.voidedBy}`}>{i.voidReason}</Notice>}
-            <InvoicePaper invoice={{ ...i, billTo: [i.billTo.name, i.billTo.address, i.billTo.taxId && `Tax ID ${i.billTo.taxId}`].filter(Boolean).join('\n'), periodFrom: null, periodTo: null, note: i.note ?? '' }} />
+            <InvoicePaper logoUrl={i.seller.logoUrl} invoice={{ ...i, billTo: billedTo(i), periodFrom: null, periodTo: null, note: i.note ?? '' }} />
           </>
         )}
       </RecordPage>
-      {i && asking === 'pay' && <PayDialog customer={{ id: i.customerPartnerId, label: i.customer }} invoice={i} onClose={() => setAsking(null)} onDone={again} />}
+      {i && asking === 'paid' && <PaidDialog invoice={i} receipts={may.make} onClose={() => setAsking(null)} onDone={again} onPart={() => ask('part')} />}
+      {i && asking === 'send' && <SendDialog invoice={i} onClose={() => setAsking(null)} onSent={(next) => { set(next); setAsking(null); }} />}
+      {i && asking === 'part' && <PayDialog customer={{ id: i.customerPartnerId, label: i.customer }} invoice={i} onClose={() => setAsking(null)} onDone={again} />}
       {i && asking && typeof asking === 'object' && <ReverseDialog payment={asking} currency={i.currency} onClose={() => setAsking(null)} onDone={again} />}
-      <Confirm open={asking === 'send'} onClose={() => setAsking(null)} onConfirm={() => act('email', 'On its way to the customer.')} title={`Email ${i?.number} to ${i?.customer}?`} confirmLabel="Email it" busy={save.busy}>
-        {i?.emailedAt && <p>It was already emailed on {when(i.emailedAt, s.branding.timezone)}.</p>}
-        <p>They get what is left to pay, by when, and your bank details.</p>
-        {i && !i.seller.accountNumber && <div className="mt-3"><Notice tone="warn">Your bank account isn&apos;t filled in yet, so they won&apos;t know where to pay. Add it under Settings, Invoices.</Notice></div>}
-        {save.error && <div className="mt-3"><Notice>{save.error}</Notice></div>}
-      </Confirm>
       {asking === 'void' && (
-        <FormDialog title={`Cancel ${i?.number}?`} onClose={() => setAsking(null)} onSubmit={() => act('void', `${i?.number} cancelled.`, { reason })} submitLabel="Cancel invoice" danger busy={save.busy} error={save.error}>
+        <FormDialog title={`Cancel ${i?.number}?`} onClose={() => setAsking(null)} onSubmit={cancel} submitLabel="Cancel invoice" danger busy={save.busy} error={save.error}>
           <p className="text-sm text-muted">It stays in the list, marked as cancelled. What was on it can go on a new invoice.</p>
           <Textarea label="Why" required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
         </FormDialog>

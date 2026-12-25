@@ -53,6 +53,7 @@ export interface Shipment {
   customerNote: string | null;
   /** Direct deliveries: the price, what is collected for the goods, and who pays the price. Null when hidden from this user. */
   charge: number | null;
+  waitingCharge: number | null;
   collectGoods: number | null;
   feeFrom: FeeFrom | null;
 }

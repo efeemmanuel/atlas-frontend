@@ -1,6 +1,7 @@
 /** One shipment's page: where it goes, who carries it, what's on it, proof and history, and its next step. */
 'use client';
 import { DoorMoney } from '@/components/cash/panels';
+import { DeliveryInvoices } from '@/components/invoices/panels';
 import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ShipmentCosts } from '@/components/costs/shipment-costs';
@@ -117,6 +118,7 @@ export function ShipmentDetail({ id }: { id: string }) {
               </Facts>
             </Panel>
             {direct && !['cancelled', 'returned'].includes(x.status) && <DoorMoney key={`money-${x.status}`} shipment={x} />}
+            <DeliveryInvoices key={`invoice-${x.status}-${version}`} shipment={x} />
             {['assigned', 'ready', 'dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <WhereItIs key={`where-${x.status}`} shipment={x} driver={driver ? { name: driver.fullName, phone: driver.phone } : { name: x.truckDriver, phone: x.truckDriverPhone }} onLink={can.links ? () => setAction('driverLink') : undefined} version={version} />}
             {x.status !== 'draft' && <TripPanel key={`trip-${x.status}-${version}`} shipmentId={x.id} own={x.provision === 'internal'} cancelled={x.status === 'cancelled'} onChanged={() => setSpent(spent + 1)} />}
             <Panel title={direct ? 'Items' : 'Products'}>

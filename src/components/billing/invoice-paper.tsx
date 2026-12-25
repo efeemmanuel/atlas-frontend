@@ -6,7 +6,7 @@ const STAMP = { paid: ['PAID', 'text-ok'], void: ['CANCELLED', 'text-muted'], op
 
 type OnPaper = Pick<Invoice, 'number' | 'status' | 'billTo' | 'issuedOn' | 'dueOn' | 'periodFrom' | 'periodTo' | 'currency' | 'lines' | 'taxName' | 'taxRate' | 'subtotal' | 'tax' | 'total' | 'paid' | 'note' | 'seller'>;
 
-export function InvoicePaper({ invoice: i }: { invoice: OnPaper }) {
+export function InvoicePaper({ invoice: i, logoUrl }: { invoice: OnPaper; logoUrl?: string | null }) {
   const s = i.seller;
   const cash = (n: number) => exactMoney(n, i.currency);
   const stamp = STAMP[i.status];
@@ -15,6 +15,9 @@ export function InvoicePaper({ invoice: i }: { invoice: OnPaper }) {
     <article aria-label={`Invoice ${i.number}`} className="paper panel relative overflow-hidden p-6 sm:p-9">
       <header className="flex flex-wrap items-start justify-between gap-6">
         <div>
+          {/* The business's own logo, from wherever they keep it. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {logoUrl && <img src={logoUrl} alt="" className="mb-3 max-h-14 max-w-48 object-contain object-left" />}
           <p className="text-lg font-semibold tracking-tight text-fg">{s.name}</p>
           <p className="mt-1 max-w-xs whitespace-pre-line text-sm text-muted">{[s.address, s.email, s.phone].filter(Boolean).join('\n')}</p>
         </div>
