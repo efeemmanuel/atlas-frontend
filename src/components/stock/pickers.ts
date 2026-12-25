@@ -18,7 +18,6 @@ export const activeProductsUrl = (q: string) => `/products?status=active&search=
 export const locationsUrl = (branchId: string, activeOnly = false) => (q: string) => `/locations?q=${q}${activeOnly ? '&status=active' : ''}${branchId ? `&branchId=${branchId}` : ''}`;
 /** For a process: names only, also for people who may not open the warehouses themselves. */
 export const processPlacesUrl = (branchId: string, mine = false) => (q: string) => `/process-runs/places?q=${q}${mine ? '&mine=true' : ''}${branchId ? `&branchId=${branchId}` : ''}`;
-export const suppliersUrl = (q: string) => `/partners?role=supplier&q=${q}`;
 export const activeSuppliersUrl = (q: string) => `/partners?role=supplier&status=active&q=${q}`;
 
 /** Opens a "new" page with the list's location already chosen: startAt writes it in the address, useStartAt reads it. */
@@ -27,6 +26,12 @@ export function useStartAt(): Option | null {
   const params = useSearchParams();
   const id = params.get('location');
   return id ? { id, label: params.get('name') ?? 'Chosen warehouse' } : null;
+}
+
+/** Goods come in and are put right in one step only where no process does it: there one counts and another approves. */
+export function usePlainStock() {
+  const s = useSession();
+  return s.moduleOn('inventory') && !s.moduleOn('plans');
 }
 
 /** Receipts and adjustments need a location and products, so the user must be able to see both. */

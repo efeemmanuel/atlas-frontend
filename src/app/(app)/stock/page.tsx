@@ -1,12 +1,12 @@
 /** Stock: what is where now, batches by expiry, and the ledger of every movement. */
 'use client';
-import { AlertTriangle, Boxes, CalendarClock, History, Package } from 'lucide-react';
+import { AlertTriangle, Boxes, CalendarClock, History, Package, PackagePlus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
 import { BatchDrawer, BatchesTab } from '@/components/stock/batches';
 import { LevelsTab, Overview } from '@/components/stock/levels';
-import { startAt, useCanOpenStock } from '@/components/stock/pickers';
+import { startAt, useCanOpenStock, useCanWriteReceipts, usePlainStock } from '@/components/stock/pickers';
 import { MovementsTab } from '@/components/stock/movements';
 import { Button, Option, PageHeader, Panel, StatCard, StatStrip, Tabs, useSummary } from '@/components/ui';
 import { num } from '@/lib/format';
@@ -37,11 +37,13 @@ function Stock({ startProduct, startBatch }: { startProduct: Option | null; star
   const s = useSession();
   const router = useRouter();
   const canOpen = useCanOpenStock();
+  const canReceive = useCanWriteReceipts();
+  const plain = usePlainStock();
   const overview = useSummary<Overview>('/stock/overview', '', `${s.branchId}${version}`);
 
   return (
     <div>
-      <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every warehouse you can see. Pick one to narrow it down.'} actions={<><ExportButton list="stock" filters={{ productId: product?.id, locationId: location?.id }} />{canOpen && <Button variant="secondary" onClick={() => router.push(`/stock-adjustments/opening${startAt(location)}`)}>Opening stock</Button>}</>} />
+      <PageHeader title="Stock levels" subtitle={location ? `Stock at ${location.label}` : 'Every warehouse you can see. Pick one to narrow it down.'} actions={<><ExportButton list="stock" filters={{ productId: product?.id, locationId: location?.id }} />{canOpen && !(plain && overview?.products) && <Button variant="secondary" onClick={() => router.push(`/stock/opening${startAt(location)}`)}>Opening stock</Button>}{plain && canReceive && <Button icon={<PackagePlus className="h-4 w-4" />} onClick={() => router.push(`/stock/came-in${startAt(location)}`)}>Goods came in</Button>}</>} />
       <StatStrip>
         <StatCard label="Products in stock" value={overview ? overview.products : '—'} hint="Across your warehouses" icon={<Package />} />
         <StatCard label="Units on hand" about="Everything in the warehouses, also what is already reserved for orders." value={overview ? num(overview.units) : '—'} hint="All products together" icon={<Boxes />} />
@@ -52,7 +54,7 @@ function Stock({ startProduct, startBatch }: { startProduct: Option | null; star
         <div className="px-4 pt-2">
           <Tabs value={tab} onChange={setTab} items={[{ value: 'levels', label: 'Levels', icon: <Boxes /> }, { value: 'batches', label: 'Batches', icon: <CalendarClock /> }, { value: 'movements', label: 'Movements', icon: <History /> }]} />
         </div>
-        {tab === 'levels' && <LevelsTab key={version} overview={overview} {...filters} onBatch={setBatchId} onMovements={(p) => { setProduct(p); setTab('movements'); }} />}
+        {tab === 'levels' && <LevelsTab key={version} overview={overview} {...filters} onBatch={setBatchId} onChanged={() => setVersion((v) => v + 1)} onMovements={(p) => { setProduct(p); setTab('movements'); }} />}
         {tab === 'batches' && <BatchesTab key={version} product={product} setProduct={setProduct} onBatch={setBatchId} />}
         {tab === 'movements' && <MovementsTab {...filters} />}
       </Panel>

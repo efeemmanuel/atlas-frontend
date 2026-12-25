@@ -9,13 +9,13 @@ import { number, useForm } from '@/lib/records';
 import { ExtraPrices } from './extras';
 import { FeatureTicks } from './feature-ticks';
 import { PlanCard } from './plan-card';
-import { Feature, Plan } from './types';
+import { Feature, Model, Plan } from './types';
 import { useWhoGetsIt } from './who-gets-it';
 
 const BACK = { href: '/platform/plans', label: 'Plans' };
 const CURRENCIES = ['NGN', 'GHS', 'KES', 'ZAR', 'XOF', 'USD', 'GBP', 'EUR'];
 
-export function PlanForm({ plan, from, features }: { plan?: Plan; from?: Plan; features: Feature[] }) {
+export function PlanForm({ plan, from, features, models }: { plan?: Plan; from?: Plan; features: Feature[]; models: Model[] }) {
   const router = useRouter();
   const toast = useToast();
   const base = plan ?? from;
@@ -76,7 +76,7 @@ export function PlanForm({ plan, from, features }: { plan?: Plan; from?: Plan; f
         {f.features && <FeatureTicks features={features} value={f.features} onChange={(v) => set({ features: v })} />}
       </FormSection>
       <FormSection title="Paid extras" hint="What a business on this plan pays on top for something it doesn't get. Leave empty what you don't offer; 0 gives it for free. You add extras to a business under Packs & plan, and they go on its invoices by themselves.">
-        <ExtraPrices value={f.addOns} onChange={(v) => set({ addOns: v })} features={features} included={included} currency={f.currency} period={f.period} />
+        <ExtraPrices value={f.addOns} onChange={(v) => set({ addOns: v })} features={features} models={models} included={included} currency={f.currency} period={f.period} />
       </FormSection>
     </FormPage>
   );

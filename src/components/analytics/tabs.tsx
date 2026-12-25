@@ -60,8 +60,8 @@ export function OverviewTab({ d, open, filters }: TabProps) {
   const sales = salesOf(d);
   const [own, setOwn] = useState<Measure>();
   const choices = NAMES.filter((m) => used(d, m));
-  const chosen = own && choices.includes(own) ? own : choices.find((m) => m !== sales && m === 'profit') ?? choices.find((m) => m !== sales && m !== 'late');
-  const cards = ([sales, 'profit', 'delivered', lossOf(d), 'deliveryCosts', 'orders'] as (Measure | null)[]).filter((m, i, all): m is Measure => !!m && all.indexOf(m) === i);
+  const chosen = own && choices.includes(own) ? own : choices.find((m) => m !== sales && (m === 'profit' || m === 'orderProfit')) ?? choices.find((m) => m !== sales && m !== 'late');
+  const cards = ([sales, 'profit', 'orderProfit', 'delivered', lossOf(d), 'deliveryCosts', 'hirePaid', 'orders'] as (Measure | null)[]).filter((m, i, all): m is Measure => !!m && all.indexOf(m) === i);
   return (
     <div className="space-y-4">
       <Cards d={d} of={cards} />
@@ -110,10 +110,22 @@ function Leftover({ now, before }: { now: Figures; before: Figures | null }) {
   );
 }
 
+/** Money that comes in without an invoice: orders, deliveries, vehicles given out, and cash on delivery. */
+const COMES_IN: Measure[] = ['orderProfit', 'deliveryProfit', 'hirePaid', 'cashCollected'], MORE: Measure[] = ['deliveryIncome', 'hireCharged', 'cashForClients', 'cashShort'];
+const BESIDE = [...COMES_IN, ...MORE];
+export const hasMoney = (d: Overview) => d.now.invoiced !== undefined || has(d, ...BESIDE).length > 0;
+function Beside({ d }: { d: Overview }) {
+  const { card } = useFigure();
+  const shown = BESIDE.filter((m) => used(d, m));
+  if (!shown.length) return d.now.invoiced === undefined ? <Panel><EmptyState title="Nothing in this period">Money shows here once there are orders, paid deliveries or vehicles given out.</EmptyState></Panel> : null;
+  const cards = (of: Measure[]) => shown.some((m) => of.includes(m)) && <StatStrip>{shown.filter((m) => of.includes(m)).map((m) => <StatCard key={m} {...card(d, m)} />)}</StatStrip>;
+  return <>{cards(COMES_IN)}{cards(MORE)}<Two>{shown.filter((m) => COMES_IN.includes(m)).map((m) => <OverTime key={m} d={d} of={m} />)}</Two></>;
+}
+
 export function MoneyTab({ d, filters }: TabProps) {
   const { card } = useFigure();
   const cur = useSession().branding.currency;
-  if (d.now.invoiced === undefined) return <Panel><EmptyState title="Prices are hidden from you">Your role may see analytics, but not prices and totals.</EmptyState></Panel>;
+  if (d.now.invoiced === undefined) return <div className="space-y-4"><Beside d={d} /></div>;
   const any = used(d, 'invoiced') || used(d, 'paid');
   const known = d.now.invoiced - (d.now.unknownCost ?? 0);
   const owed = d.now.invoiced - (d.now.paid ?? 0);
@@ -131,6 +143,7 @@ export function MoneyTab({ d, filters }: TabProps) {
         <div className="space-y-4">{d.now.profit !== undefined && <OverTime d={d} of="profit" />}<OverTime d={d} of="paid" title="Payments received" /></div>
       </Two>
       <SideBySide comparable={d.comparable} lists={d.lists.filter((l) => l === 'products' || l === 'customers' || l === 'branches')} first={d.now.profit !== undefined && any ? 'profit' : undefined} show={['invoiced', 'profit', 'paid', 'discounts', 'deliveryCosts', 'missingValue']} filters={filters} />
+      <Beside d={d} />
     </div>
   );
 }
@@ -146,7 +159,7 @@ export function SalesTab({ d, filters }: TabProps) {
         {each !== null ? <StatCard label="A usual order" about="The value of all orders in this period, divided by how many there were." value={money(each, cur)} hint={d.before.orders ? `was ${money((d.before.orderValue ?? 0) / d.before.orders, cur)}` : undefined} /> : <StatCard {...card(d, 'cancelled')} />}
       </StatStrip>
       <Two>{has(d, 'orders', 'orderValue').map((m) => <OverTime key={m} d={d} of={m} />)}</Two>
-      <SideBySide comparable={d.comparable} lists={d.lists.filter((l) => l === 'products' || l === 'customers' || l === 'branches')} first={d.now.orderValue !== undefined ? 'orderValue' : undefined} show={['orderValue', 'units', 'orders', 'discounts', 'delivered']} filters={filters} />
+      <SideBySide comparable={d.comparable} lists={d.lists.filter((l) => l === 'products' || l === 'customers' || l === 'branches')} first={d.now.orderValue !== undefined ? 'orderValue' : undefined} show={['orderValue', 'orderProfit', 'units', 'orders', 'discounts', 'delivered']} filters={filters} />
       {(used(d, 'discounts') || used(d, 'cancelled')) && <Two>{has(d, 'discounts', 'cancelled').map((m) => <OverTime key={m} d={d} of={m} title={m === 'discounts' ? 'Given away by selling below the price' : undefined} />)}</Two>}
     </div>
   );
@@ -157,7 +170,6 @@ export function StockTab({ d, filters }: TabProps) {
   const lost = lossOf(d);
   const reasons = useGet<Rank>(withQuery('/analytics/rank', { ...filters, of: 'reasons', limit: '8', sort: lost }));
   const by = reasons.data?.by;
-  const rate = d.now.counts ? (d.now.countsDiffered ?? 0) / d.now.counts : null;
   return (
     <div className="space-y-4">
       <Cards d={d} of={lost === 'missingValue' ? ['missingValue', 'damagedValue', 'foundValue', 'extraMaterials'] : ['missing', 'damaged', 'found', 'made']} />
@@ -168,8 +180,7 @@ export function StockTab({ d, filters }: TabProps) {
           {reasons.error ? <Notice>{reasons.error}</Notice> : <RankBars format={(n) => (by ? say(by, n) : num(n))} rows={(reasons.data?.data ?? []).map((r) => ({ name: r.name, value: (by && r[by]) || 0, note: `${num(r.missing ?? 0)} missing, ${num(r.damaged ?? 0)} damaged` }))} />}
         </ChartPanel>
       </Two>
-      {rate !== null && <Notice tone={rate >= 0.2 ? 'warn' : 'info'}>Two people counted {num(d.now.counts!)} times, and {num(d.now.countsDiffered ?? 0)} of those ({pct(rate)}) first came to different numbers.</Notice>}
-      <SideBySide comparable={d.comparable} lists={d.lists.filter((l) => l === 'warehouses' || l === 'products' || l === 'reasons')} first={lost} show={['missingValue', 'missing', 'damagedValue', 'damaged', 'found', 'made', 'bought', 'countsDiffered']} filters={filters} />
+      <SideBySide comparable={d.comparable} lists={d.lists.filter((l) => l === 'warehouses' || l === 'products' || l === 'reasons')} first={lost} show={['missingValue', 'missing', 'damagedValue', 'damaged', 'found', 'made', 'bought']} filters={filters} />
       {(used(d, 'made') || used(d, 'bought')) && <Two>{has(d, 'made', 'bought').map((m) => <OverTime key={m} d={d} of={m} />)}</Two>}
     </div>
   );

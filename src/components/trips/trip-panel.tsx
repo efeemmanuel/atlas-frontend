@@ -50,7 +50,7 @@ export function TripPanel({ shipmentId, own, cancelled, onChanged }: { shipmentI
           {!seals.list.length && t.before && 'The driver adds its number and a photo. It can’t leave without it.'}
         </Row>
       )}
-      {(you.price || t.charge !== null) && <Row title="Price of the delivery" actions={you.price && <Small onClick={() => setOpen('price')}>{t.charge === null ? 'Add the price' : 'Change'}</Small>}>{t.charge === null ? 'Without it, Atlas can’t say what the trip earned.' : <span className="font-medium text-fg">{cash(t.charge)}</span>}</Row>}
+      {((you.price && s.moduleOn('fleet')) || t.charge !== null) && <Row title="Price of the delivery" actions={you.price && <Small onClick={() => setOpen('price')}>{t.charge === null ? 'Add the price' : 'Change'}</Small>}>{t.charge === null ? 'Without it, Atlas can’t say what the trip earned.' : <span className="font-medium text-fg">{cash(t.charge)}</span>}</Row>}
       {t.before && you.money && !money?.entries.length && <Row title="Money for the road" actions={<Small onClick={() => setOpen('given')}>Give money</Small>}>Fuel, tolls and what else the driver has to pay.</Row>}
     </div>
   );
@@ -127,7 +127,7 @@ export function TripPanel({ shipmentId, own, cancelled, onChanged }: { shipmentI
   );
 }
 
-function Row({ title, badge, actions, children }: { title: string; badge?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+export function Row({ title, badge, actions, children }: { title: string; badge?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 text-sm">
       <div className="min-w-0 flex-1 basis-56"><p className="flex flex-wrap items-center gap-2 font-medium text-fg">{title}{badge}</p><div className="mt-0.5 text-muted">{children}</div></div>
@@ -168,8 +168,9 @@ function fuelWords(f: Fuel) {
 
 function OfficeReceipt(p: { path: string; currency: string; onClose: () => void; onDone: (t: Trip, said: string) => void }) {
   const [types, setTypes] = useState<CostKind[]>([]);
+  const checked = useSession().branding.approvals === 'all';
   useEffect(() => { api<{ id: string; name: string; isActive: boolean }[]>('/cost-types').then((all) => setTypes(all.filter((x) => x.isActive).map((x) => ({ id: x.id, name: x.name, fuel: isFuel(x.name) }))), () => null); }, []);
-  return <ReceiptForm<Trip> {...p} types={types} />;
+  return <ReceiptForm<Trip> {...p} types={types} checked={checked} />;
 }
 
 function Amount({ path, kind, currency, left, driver, onClose, onDone }: { path: string; kind: 'given' | 'back'; currency: string; left: number; driver: string | null; onClose: () => void; onDone: (t: Trip, said: string) => void }) {

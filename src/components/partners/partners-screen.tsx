@@ -17,8 +17,7 @@ import { useCanWriteOrders } from '@/components/orders/access';
 import type { Order } from '@/components/orders/types';
 import { RelatedList } from '@/components/related-list';
 import { StatusAction } from '@/components/status-action';
-import { useCanWriteReceipts } from '@/components/stock/pickers';
-import type { Receipt } from '@/components/stock/receipt-types';
+import { useCanWriteReceipts, usePlainStock } from '@/components/stock/pickers';
 import { Model } from '@/components/three/lazy';
 import { ImportButton } from '@/components/imports/import-button';
 import { ActiveFilters, Avatar, ChoiceChips, FilterButton, FilterDrawer, FilterSection, QuickFilters, SavedViews, SearchBox, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
@@ -96,7 +95,7 @@ export function PartnersScreen({ kind }: { kind: Kind }) {
       <PageHeader title={k.title} subtitle={branch ? `${k.title} whose home branch is ${branch.name}` : k.about} actions={<><ImportButton kind={k.many} /><ExportButton list={k.many} filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/${k.many}/new`)}>Add {k.one}</Button>}</>} />
       <StatStrip>
         <StatCard label={`All ${k.many}`} value={summary?.total ?? '—'} hint="Active and inactive" icon={<Users />} />
-        <StatCard label="Active" value={summary ? (summary.byStatus.active ?? 0) : '—'} hint={`Can be used on new ${kind === 'customer' ? 'orders' : 'receipts'}`} icon={<UserCheck />} />
+        <StatCard label="Active" value={summary ? (summary.byStatus.active ?? 0) : '—'} hint={`Can be used on new ${kind === 'customer' ? 'orders' : 'records'}`} icon={<UserCheck />} />
         <StatCard label="Inactive" value={summary ? (summary.byStatus.inactive ?? 0) : '—'} hint="Kept for history" icon={<UserX />} />
         <StatCard label="Largest tier" value={topTier ? tierName(topTier[0]) : '—'} hint={topTier ? `${topTier[1]} active` : 'No tiers set'} icon={<Layers />} />
       </StatStrip>
@@ -165,7 +164,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
   const s = useSession();
   const router = useRouter();
   const canOrder = useCanWriteOrders();
-  const canReceive = useCanWriteReceipts();
+  const canReceive = useCanWriteReceipts(), plain = usePlainStock();
   const [c, setPartner] = useState<Partner>();
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -180,7 +179,7 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
   const next =
     c?.status !== 'active' ? null
     : kind === 'customer' ? s.moduleOn('orders') && canOrder && { label: 'New order', href: `/orders/new?${new URLSearchParams({ customer: c.id, name: c.name })}` }
-    : s.moduleOn('stock_records') && canReceive && { label: 'Receive goods', href: `/goods-receipts/new?${new URLSearchParams({ supplier: c.id, supplierName: c.name })}` };
+    : plain && canReceive && { label: 'Goods came in', href: '/stock/came-in' };
   return (
     <RecordPage
       back={{ href: `/${k.many}`, label: k.title }}
@@ -227,15 +226,6 @@ export function PartnerPage({ kind, id }: { kind: Kind; id: string }) {
               filters={{ customerId: c.id }}
               empty="No orders yet."
               row={(o) => ({ href: `/orders/${o.id}`, title: o.number, note: day(o.orderDate), badge: <Badge status={o.status}>{words(o.status)}</Badge>, value: exactMoney(o.total, o.currency) })}
-            />
-          )}
-          {c.isSupplier && s.moduleOn('stock_records') && s.can('inventory.view') && (
-            <RelatedList<Receipt>
-              title="Goods received"
-              path="/goods-receipts"
-              filters={{ supplierPartnerId: c.id }}
-              empty="Nothing received from them yet."
-              row={(r) => ({ href: `/goods-receipts/${r.id}`, title: r.number, note: day(r.receivedAt), badge: <Badge status={r.status}>{words(r.status)}</Badge> })}
             />
           )}
         </>

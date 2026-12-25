@@ -17,7 +17,7 @@ function FreshForm() {
   const back = plan.id ? `/plans/${plan.id}` : '/production';
   return (
     <ProductionForm location={location ?? plan.place} start={plan.lines && { ...blankLine(), ...plan.lines[0] }} onClose={() => router.replace(back)}
-      onSaved={async (page, made) => { await plan.join(made.type, made.id); router.replace(plan.id && made.type === 'production' ? back : page); }} />
+      onSaved={async (id) => { await plan.join('production', id); router.replace(plan.id ? back : `/production/${id}`); }} />
   );
 }
 

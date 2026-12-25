@@ -9,5 +9,5 @@ export default function NewPlanPage() {
   const key = useRouter().bfcacheId;
   const copy = useSearchParams().get('copy');
   if (!catalog) return <CatalogError error={error} />;
-  return <PlanForm key={`${key}${copy}`} from={catalog.plans.find((p) => p.id === copy)} features={catalog.features} />;
+  return <PlanForm key={`${key}${copy}`} from={catalog.plans.find((p) => p.id === copy)} features={catalog.features} models={catalog.models} />;
 }

@@ -45,24 +45,24 @@ export function InvoicesPage() {
         <StatCard label="Owed to you" value={t ? money(t.owed, cur) : '—'} hint={t ? many(t.open, 'open invoice') : ' '} icon={<ReceiptText />} />
         <StatCard label="Late" value={t ? money(t.late, cur) : '—'} hint={t ? (t.lateCount ? many(t.lateCount, 'invoice') + ' past the date' : 'Nothing late') : ' '} icon={<AlarmClock />} />
         <StatCard label="Received this month" value={t ? money(t.received, cur) : '—'} hint="Payments recorded" icon={<HandCoins />} />
-        <StatCard label="Delivered, not invoiced" value={t ? money(t.toInvoice, cur) : '—'} hint={t ? (t.toInvoiceCount ? many(t.toInvoiceCount, 'order') + ' waiting' : 'Everything is invoiced') : ' '} icon={<FileWarning />} />
+        <StatCard label="Not invoiced yet" value={t ? money(t.toInvoice, cur) : '—'} hint={t ? (t.toInvoiceCount ? `${t.toInvoiceCount} delivered and waiting` : 'Everything is invoiced') : ' '} icon={<FileWarning />} />
       </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
-        <Toolbar search={<SearchBox value={q} onChange={(v) => F.set({ q: v })} placeholder={waiting ? 'Search order or customer' : 'Search invoice, order or customer'} />} />
+        <Toolbar search={<SearchBox value={q} onChange={(v) => F.set({ q: v })} placeholder={waiting ? 'Search order, delivery or customer' : 'Search invoice, order or customer'} />} />
         <QuickFilters value={show} onChange={pick} items={[
           { value: '', label: 'All' }, { value: 'open', label: 'To pay', count: t?.open }, { value: 'overdue', label: 'Overdue', count: t?.lateCount, tone: 'bad' }, { value: 'paid', label: 'Paid' }, { value: 'void', label: 'Cancelled' },
-          { value: 'to-invoice', label: 'Delivered, not invoiced', count: t?.toInvoiceCount, tone: 'warn' },
+          { value: 'to-invoice', label: 'Not invoiced yet', count: t?.toInvoiceCount, tone: 'warn' },
         ]} />
         {waiting ? (
           <DataTable<ToInvoice>
-            rows={list.loading ? undefined : (list.rows as ToInvoice[] | undefined)} loading={list.loading} rowKey={(o) => o.id} rowHref={(o) => (may.make ? `/invoices/new?order=${o.id}` : `/orders/${o.id}`)}
+            rows={list.loading ? undefined : (list.rows as ToInvoice[] | undefined)} loading={list.loading} rowKey={(o) => o.id} rowHref={(o) => (may.make ? (o.kind === 'order' ? `/invoices/new?order=${o.id}` : `/invoices/new?customer=${o.customerPartnerId}&branch=${o.branchId}`) : o.kind === 'order' ? `/orders/${o.id}` : o.count === 1 ? `/shipments/${o.id}` : `/customers/${o.customerPartnerId}`)}
             columns={[
-              { key: 'number', header: 'Order', cell: (o) => <span className="font-medium">{o.number}</span> }, customer, ...branchCol,
-              { key: 'date', header: 'Order date', cell: (o) => day(o.orderDate) },
-              { key: 'amount', header: 'Delivered and not invoiced', align: 'right', cell: (o) => <span className="font-medium tabular-nums">{exactMoney(o.amount, o.currency)}</span> },
+              { key: 'number', header: 'What', cell: (o) => <span className="font-medium">{o.number ?? `${o.count} deliveries`}</span> }, customer, ...branchCol,
+              { key: 'date', header: 'Since', cell: (o) => (o.orderDate ? day(o.orderDate) : '—') },
+              { key: 'amount', header: 'To invoice', align: 'right', cell: (o) => <span className="font-medium tabular-nums">{exactMoney(o.amount, o.currency)}</span> },
             ]}
-            empty={<EmptyState title={q ? 'No orders match' : 'Everything delivered is invoiced'}>{q ? 'Try another search.' : 'Orders show up here as soon as goods are delivered without an invoice.'}</EmptyState>}
+            empty={<EmptyState title={q ? 'Nothing matches' : 'Everything delivered is invoiced'}>{q ? 'Try another search.' : 'Orders and deliveries show up here once they are delivered and have no invoice.'}</EmptyState>}
           />
         ) : (
           <DataTable<SalesInvoice>
@@ -77,7 +77,7 @@ export function InvoicesPage() {
               { key: 'status', header: 'Status', cell: (i) => <SalesBadge invoice={i} /> },
             ]}
             empty={q || show ? <EmptyState title="No invoices match" action={<Button variant="secondary" onClick={() => F.reset(['limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
-              : <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No invoices yet">{may.alone ? 'Make the first one.' : may.make ? 'Make one from an order: open the order, or look under “Delivered, not invoiced”.' : 'Invoices appear here once someone makes them.'}</EmptyState>}
+              : <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No invoices yet">{may.alone ? 'Make the first one.' : may.make ? 'Make one from an order: open the order, or look under “Not invoiced yet”.' : 'Invoices appear here once someone makes them.'}</EmptyState>}
           />
         )}
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} onLimit={(l) => F.set({ limit: String(l) })} />

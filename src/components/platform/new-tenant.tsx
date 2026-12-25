@@ -2,8 +2,9 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { TEAM_SIZES, TeamSize } from '@/components/admin/types';
 import { ThemeChoice } from '@/components/theme-choice';
-import { Button, FormPage, FormSection, Input, ListSelect, Steps, useToast } from '@/components/ui';
+import { Button, FormPage, FormSection, Input, ListSelect, Select, Steps, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { DEFAULT_BRAND, Theme, THEMES } from '@/lib/appearance';
 import { useForm, useSave } from '@/lib/records';
@@ -22,7 +23,7 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
   const [step, setStep] = useState(0);
   const [made, setMade] = useState<{ id: string; invited: Invited } | null>(null);
   const { busy, error, setError, run } = useSave();
-  const { f, set, bind, dirty } = useForm({ name: '', country: 'NG', setup: { packIds: [], model: null, planId: null, features: {}, limits: {} } as Setup, theme: 'glass' as Theme, color: DEFAULT_BRAND, fullName: '', email: '', phone: '' });
+  const { f, set, bind, dirty } = useForm({ name: '', country: 'NG', teamSize: '' as TeamSize | '', setup: { packIds: [], models: [], planId: null, features: {}, limits: {} } as Setup, theme: 'glass' as Theme, color: DEFAULT_BRAND, fullName: '', email: '', phone: '' });
   const preview = usePreview(f.setup);
   const { themes: own, extras = [] } = f.setup.limits;
   const listed = own !== undefined ? own : catalog.plans.find((p) => p.id === f.setup.planId)?.themes;
@@ -47,6 +48,7 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
         body: {
           name: f.name,
           country: f.country,
+          teamSize: f.teamSize || undefined,
           setup: f.setup,
           branding: { theme: f.theme, ...(f.color !== DEFAULT_BRAND && { brandColor: f.color }) },
           admin: { fullName: f.fullName, email: f.email, ...(f.phone.trim() && { phone: f.phone }) },
@@ -77,6 +79,10 @@ export function NewTenant({ catalog }: { catalog: Catalog }) {
           <FormSection title="The business" hint="The country sets its currency, time zone and phone numbers. They can change them later in Settings.">
             <Input label="Business name" required minLength={2} maxLength={150} {...bind('name')} />
             <ListSelect label="Country" required value={f.country} onChange={(country) => set({ country })} options={(countries.data ?? [{ code: 'NG', name: 'Nigeria' }]).map((c) => ({ id: c.code, label: c.name }))} />
+            <Select label="How many people work there?" required value={f.teamSize} onChange={(e) => set({ teamSize: e.target.value as TeamSize })} help={f.teamSize ? { one: 'No approvals. They start by themselves once somebody else joins.', few: 'A second person is asked only where goods or money go missing.', many: 'A second person approves everything.' }[f.teamSize] : 'This decides when a second person has to approve. They can change it in Settings.'}>
+              <option value="">Choose</option>
+              {TEAM_SIZES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </Select>
           </FormSection>
         )}
         {step === 1 && <SetupFields value={f.setup} onChange={(setup) => { setError(''); set({ setup }); }} catalog={catalog} preview={preview} />}

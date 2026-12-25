@@ -11,9 +11,8 @@ export interface Shipment {
   id: string;
   number: string;
   branchId: string;
-  sourceType: 'order' | 'transfer' | 'direct';
+  sourceType: 'order' | 'direct';
   orderId: string | null;
-  transferId: string | null;
   /** Direct deliveries: who asked for it and where it is picked up. */
   customerPartnerId: string | null;
   pickupAddress: Address | null;
@@ -35,6 +34,7 @@ export interface Shipment {
   truckType: string | null;
   truckDriver: string | null;
   truckDriverPhone: string | null;
+  truckDriverEmail: string | null;
   /** The user who goes along with the load. */
   followedBy: string | null;
   plannedDispatchAt: string | null;
@@ -53,6 +53,7 @@ export interface Shipment {
   customerNote: string | null;
   /** Direct deliveries: the price, what is collected for the goods, and who pays the price. Null when hidden from this user. */
   charge: number | null;
+  waitingCharge: number | null;
   collectGoods: number | null;
   feeFrom: FeeFrom | null;
 }

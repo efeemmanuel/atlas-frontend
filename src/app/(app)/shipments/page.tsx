@@ -55,7 +55,7 @@ export default function ShipmentsPage() {
 
   const tags = [
     ...(v.statuses && !v.chip ? [{ key: 'st', label: `Status: ${v.statuses.split(',').map(words).join(', ')}`, onRemove: () => F.set({ statuses: '' }) }] : []),
-    ...(v.carrier ? [{ key: 'carrier', label: v.carrier === 'internal' ? 'Own fleet' : 'Rented truck or company', onRemove: () => F.set({ carrier: '' }) }] : []),
+    ...(v.carrier ? [{ key: 'carrier', label: v.carrier === 'internal' ? 'Own fleet' : 'Somebody else', onRemove: () => F.set({ carrier: '' }) }] : []),
     ...(v.driverId ? [{ key: 'driver', label: `Driver: ${drivers[v.driverId]?.fullName ?? '…'}`, onRemove: () => F.set({ driverId: '' }) }] : []),
     ...(v.vehicleId ? [{ key: 'vehicle', label: `Vehicle: ${vehicles[v.vehicleId]?.registrationNumber ?? '…'}`, onRemove: () => F.set({ vehicleId: '' }) }] : []),
     ...(when ? [{ key: 'when', label: `Created: ${presetLabel(when, v.from, v.to)}`, onRemove: () => F.set({ when: '', from: '', to: '' }) }] : []),
@@ -127,11 +127,11 @@ export default function ShipmentsPage() {
             <FilterSection title="Status" hint="Pick one or more.">
               <MultiChips label="Status" value={d.statuses} onChange={(statuses) => set({ statuses })} items={STATUSES.map((k) => ({ value: k, label: words(k) }))} />
             </FilterSection>
-            <FilterSection title="Carrier" hint="Who takes it.">
-              <ChoiceChips label="Carrier" value={d.carrier} onChange={(carrier) => set({ carrier })} items={[{ value: '', label: 'Anyone' }, { value: 'internal', label: 'Own fleet' }, { value: 'external', label: 'Rented truck or company' }]} />
+            {s.moduleOn('fleet') && <FilterSection title="Carrier" hint="Who takes it.">
+              <ChoiceChips label="Carrier" value={d.carrier} onChange={(carrier) => set({ carrier })} items={[{ value: '', label: 'Anyone' }, { value: 'internal', label: 'Own fleet' }, { value: 'external', label: 'Somebody else' }]} />
               {seesDrivers && <SearchSelect label="Driver" none="Any driver" placeholder="Search drivers" url={(q) => `/drivers?q=${q}`} toOption={(x: { id: string; fullName: string; code: string }) => ({ id: x.id, label: x.fullName, note: x.code })} value={d.driverId ? { id: d.driverId, label: drivers[d.driverId]?.fullName ?? '…' } : null} onChange={(o) => set({ driverId: o?.id ?? '' })} />}
               {seesVehicles && <SearchSelect label="Vehicle" none="Any vehicle" placeholder="Search vehicles" url={(q) => `/vehicles?q=${q}`} toOption={(x: { id: string; registrationNumber: string; code: string }) => ({ id: x.id, label: x.registrationNumber, note: x.code })} value={d.vehicleId ? { id: d.vehicleId, label: vehicles[d.vehicleId]?.registrationNumber ?? '…' } : null} onChange={(o) => set({ vehicleId: o?.id ?? '' })} />}
-            </FilterSection>
+            </FilterSection>}
             <FilterSection title="Created">
               <ChoiceChips label="Created" value={d.when} onChange={(w) => set({ when: w })} items={DATE_PRESETS} />
               {d.when === 'custom' && (

@@ -4,20 +4,22 @@ import { Check, Copy, MessageCircle, Send, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { MessageDialog } from '@/components/command/message-dialog';
 import { useGet } from '@/components/platform/types';
-import { Badge, Button, Dialog, Input, Notice, Panel, useToast } from '@/components/ui';
+import { Badge, Button, Dialog, Input, Notice, Panel, Switch, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { isHidden, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 export const CHANNELS = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' };
-export const MOMENTS = { ready: 'Are you ready?', on_the_way: 'On the way', delayed: 'Running late', nearby: 'Almost there', delivered: 'Delivered', failed: "Couldn't deliver" };
+export const MOMENTS = { ready: 'Are you ready?', on_the_way: 'On the way', where_now: 'Where it is', delayed: 'Running late', nearby: 'Almost there', delivered: 'Delivered', failed: "Couldn't deliver" };
 interface Log {
   automatic: boolean;
-  channel: keyof typeof CHANNELS | null;
+  channels: (keyof typeof CHANNELS)[];
+  /** Where it is, every so many minutes; null when the business has that off. */
+  regular: { every: number; on: boolean } | null;
   refused: boolean;
   phone: string | null;
-  messages: { id: string; moment: keyof typeof MOMENTS | 'by_hand' | 'written'; channel: keyof typeof CHANNELS; sentTo: string | null; text: string; status: 'sending' | 'sent' | 'failed'; problem: string | null; at: string; sentBy: string | null }[];
+  messages: { id: string; moment: keyof typeof MOMENTS | 'by_hand' | 'written'; channel: keyof typeof CHANNELS; sentTo: string | null; text: string; status: 'sending' | 'sent' | 'failed'; problem: string | null; at: string; sentBy: string | null; /** How often this one went out: only the last is listed. */ times: number | null }[];
 }
 
 export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: string; number: string; status: string }) {
@@ -54,13 +56,14 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
     )}>
       {writing && <MessageDialog start={{ shipmentId, to: 'customer' }} onClose={() => setWriting(false)} onSent={reload} />}
       {error && <div className="mb-3"><Notice>{error}</Notice></div>}
-      <p className="text-sm text-muted">{log.refused ? 'This customer chose not to get messages.' : log.automatic ? `Atlas tells the customer by ${log.channel === 'email' ? 'email' : CHANNELS[log.channel!]} as things happen.` : 'Automatic messages are off. Turn them on in Settings, Deliveries.'}</p>
+      <p className="text-sm text-muted">{log.refused ? 'This customer chose not to get messages.' : log.automatic ? `Atlas tells the customer by ${log.channels.map((c) => (c === 'email' ? 'email' : CHANNELS[c])).join(' and ')} as things happen.` : 'Automatic messages are off. Turn them on in Settings, Deliveries.'}</p>
+      {log.regular && !['delivered', 'returned', 'delivery_failed'].includes(status) && <div className="mt-4"><Switch checked={log.regular.on} disabled={!may || busy} onChange={(on) => run(async () => { set(await api<Log>(`/shipments/${shipmentId}/customer-updates`, { method: 'PUT', body: { on } })); toast(on ? 'They hear where it is again.' : 'They no longer hear where it is.'); })} label={`Tell them where it is every ${log.regular.every} minutes`} help="For this delivery, while it is on the road." /></div>}
       {log.messages.length > 0 && (
         <ul className="mt-3 divide-y divide-line">
           {log.messages.map((m) => (
             <li key={m.id} className="py-3 text-sm last:pb-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium text-fg">{m.moment === 'by_hand' ? 'Sent by hand' : m.moment === 'written' ? 'Message' : MOMENTS[m.moment]}</span>
+                <span className="font-medium text-fg">{m.moment === 'by_hand' ? 'Sent by hand' : m.moment === 'written' ? 'Message' : MOMENTS[m.moment]}{!!m.times && m.times > 1 && <span className="font-normal text-muted">, {m.times} times. The last:</span>}</span>
                 <Badge tone={m.status === 'sent' ? 'ok' : m.status === 'failed' ? 'bad' : 'neutral'}>{m.status === 'sent' ? 'Sent' : m.status === 'failed' ? 'Not sent' : 'Sending'}</Badge>
               </div>
               <p className="mt-0.5 text-fg">{m.text}</p>

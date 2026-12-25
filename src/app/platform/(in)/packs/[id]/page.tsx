@@ -11,5 +11,5 @@ export default function EditPackPage() {
   const { catalog, error } = useCatalog();
   if (!catalog) return <CatalogError error={error} />;
   const pack = catalog.packs.find((p) => p.id === id);
-  return pack ? <PackForm key={key} pack={pack} features={catalog.features} /> : <PageNotFound />;
+  return pack ? <PackForm key={key} pack={pack} features={catalog.features} models={catalog.models.filter((m) => m.pack === pack.key)} /> : <PageNotFound />;
 }

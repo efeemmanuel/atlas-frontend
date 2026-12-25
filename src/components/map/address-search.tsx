@@ -26,7 +26,7 @@ function toAddress(f: Feature): FoundAddress & { key: string; title: string; sub
   return { key: `${p.osm_type}${p.osm_id}`, title: line1 || city, sub: [line1 && city, state].filter(Boolean).join(', '), line1: line1 || city, city, state, place: { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) } };
 }
 
-export function AddressSearch({ onPick, near }: { onPick: (a: FoundAddress) => void; near?: Place | null }) {
+export function AddressSearch({ onPick, near, label = 'Find the address', placeholder = 'Search a street, shop or area, e.g. Allen Avenue Ikeja', help = 'Fills in the address and the map pin. You can still change anything below.' }: { onPick: (a: FoundAddress) => void; near?: Place | null; label?: string; placeholder?: string; help?: string }) {
   const s = useSession();
   const country = s.branding.country?.toUpperCase();
   const [q, setQ] = useState('');
@@ -72,7 +72,7 @@ export function AddressSearch({ onPick, near }: { onPick: (a: FoundAddress) => v
 
   return (
     <div ref={box} className="relative">
-      <label className="mb-1.5 block text-sm font-medium text-fg" htmlFor="address-search">Find the address</label>
+      <label className="mb-1.5 block text-sm font-medium text-fg" htmlFor="address-search">{label}</label>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
         <input
@@ -82,7 +82,7 @@ export function AddressSearch({ onPick, near }: { onPick: (a: FoundAddress) => v
           aria-expanded={showing}
           aria-controls="address-search-list"
           className={`${CONTROL} h-10 pl-9`}
-          placeholder="Search a street, shop or area, e.g. Allen Avenue Ikeja"
+          placeholder={placeholder}
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
@@ -95,7 +95,7 @@ export function AddressSearch({ onPick, near }: { onPick: (a: FoundAddress) => v
           }}
         />
       </div>
-      <p className="mt-1 text-xs text-muted">Fills in the address and the map pin. You can still change anything below.</p>
+      <p className="mt-1 text-xs text-muted">{help}</p>
       {showing && (
         <div id="address-search-list" role="listbox" data-dropdown className="panel absolute inset-x-0 z-20 mt-1 overflow-hidden !bg-[linear-gradient(var(--surface),var(--surface)),linear-gradient(var(--bg),var(--bg))] text-sm">
           {state === 'busy' && !found.length && <p className="px-3 py-2.5 text-muted">Searching…</p>}

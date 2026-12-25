@@ -1,6 +1,6 @@
 /** The steps a shipment can take from its current status, each with its own short form. */
 'use client';
-import { Copy, MessageCircle } from 'lucide-react';
+import { Copy, Mail, MessageCircle, MessageSquareText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Dialog, FormDialog, Input, Notice, Option, SearchSelect, Segmented, Select, Skeleton, Textarea, useToast } from '@/components/ui';
 import { PaidFields, usePaid } from '@/components/cash/paid-fields';
@@ -48,7 +48,7 @@ export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime' | 
   const link: Action[] = can.links ? ['driverLink'] : [];
   /** Of these, the ones this person may do. */
   const may = (...a: Action[]) => a.filter((x) => can[NEEDS[x]]);
-  const coded = can.code && x.sourceType !== 'transfer';
+  const coded = can.code;
   switch (x.status) {
     case 'draft':
       return { main: may('assign')[0], more: may('cancel') };
@@ -62,8 +62,7 @@ export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime' | 
       return { main: all[0], more: all.slice(1) };
     }
     case 'delivery_failed':
-      // A transfer that comes back is received on the transfer itself.
-      return { main: may('retry')[0], more: [...(x.sourceType === 'transfer' ? [] : may('return')), ...may('truck'), ...delay] };
+      return { main: may('retry')[0], more: [...may('return'), ...may('truck'), ...delay] };
     default:
       return { more: delay };
   }
@@ -170,7 +169,7 @@ export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => 
 
   return (
     <FormDialog title={to ? `Put ${x.number} on ${to.label}?` : `Who carries ${x.number}?`} submitLabel="Assign" onClose={p.onClose} onSubmit={save} busy={busy} error={error}>
-      {ownPossible && <Segmented label="Carried by" value={f.provision} onChange={(provision) => set({ provision })} items={[{ value: 'internal', label: 'Our driver' }, { value: 'external', label: 'Rented truck or company' }]} />}
+      {ownPossible && <Segmented label="Carried by" value={f.provision} onChange={(provision) => set({ provision })} items={[{ value: 'internal', label: 'Our driver' }, { value: 'external', label: 'Somebody else' }]} />}
       {f.provision === 'internal' && (
         <>
           {x.sourceType === 'direct' && <RiderPicks chosen={driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />}
@@ -193,9 +192,9 @@ export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => 
   );
 }
 
-const truckOf = (x: Shipment) => ({ truckDriver: x.truckDriver ?? '', truckDriverPhone: x.truckDriverPhone ?? '', truckPlate: x.truckPlate ?? '', truckType: x.truckType ?? '', follower: undefined as Option | null | undefined });
+const truckOf = (x: Shipment) => ({ truckDriver: x.truckDriver ?? '', truckDriverPhone: x.truckDriverPhone ?? '', truckDriverEmail: x.truckDriverEmail ?? '', truckPlate: x.truckPlate ?? '', truckType: x.truckType ?? '', follower: undefined as Option | null | undefined });
 type TruckForm = ReturnType<typeof truckOf>;
-const truckBody = (f: TruckForm) => ({ truckDriver: text(f.truckDriver), truckDriverPhone: text(f.truckDriverPhone), truckPlate: text(f.truckPlate), truckType: text(f.truckType) });
+const truckBody = (f: TruckForm) => ({ truckDriver: text(f.truckDriver), truckDriverPhone: text(f.truckDriverPhone), truckDriverEmail: text(f.truckDriverEmail), truckPlate: text(f.truckPlate), truckType: text(f.truckType) });
 
 /** Who goes along now, by name. */
 function useFollower(x: Shipment): Option | null {
@@ -209,13 +208,14 @@ function TruckFields({ f, set }: { f: TruckForm; set: (v: Partial<TruckForm>) =>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Driver's name" maxLength={150} value={f.truckDriver} onChange={(e) => set({ truckDriver: e.target.value })} />
         <Input label="Driver's phone" type="tel" maxLength={20} placeholder="0803 123 4567" value={f.truckDriverPhone} onChange={(e) => set({ truckDriverPhone: e.target.value })} />
+        <Input label="Driver's email" type="email" maxLength={254} value={f.truckDriverEmail} onChange={(e) => set({ truckDriverEmail: e.target.value })} />
         <Input label="Plate number" maxLength={20} value={f.truckPlate} onChange={(e) => set({ truckPlate: e.target.value.toUpperCase() })} />
         <Select label="Kind of vehicle" value={f.truckType} onChange={(e) => set({ truckType: e.target.value })}>
           <option value="">Not known</option>
           {VEHICLE_TYPES.map((t) => <option key={t} value={t}>{words(t)}</option>)}
         </Select>
       </div>
-      <p className="text-sm text-muted">With a name and phone you can send the driver a link, and see where the goods are.</p>
+      <p className="text-sm text-muted">With a name, and a phone or email, you can send the driver a link, and see where the goods are.</p>
     </>
   );
 }
@@ -248,14 +248,18 @@ function DispatchDialog({ rows, ...p }: Props & { rows: QuantityRow[] }) {
   // Undefined while loading, null when the driver hasn't counted: then it starts from what was planned.
   const [count, setCount] = useState<Record<string, number> | null>();
   const q = useQuantities(rows, count ?? {});
+  /** Two people counted it: what they agreed on is what was loaded. */
+  const [twice, setTwice] = useState(false);
+  const counts = s.moduleOn('waybills');
   useEffect(() => {
+    if (counts) api<{ counting: unknown }>(`/shipments/${p.shipment.id}/waybill`).then((r) => setTwice(!!r.counting), () => null);
     api(`/shipments/${p.shipment.id}/proof`).then((r) => setCount(driverCount(r.custody) ?? null), (e) => { setError(e.message); setCount(null); });
-  }, [p.shipment.id, setError]);
+  }, [p.shipment.id, setError, counts]);
   return (
-    <FormDialog title={`Dispatch ${p.shipment.number}?`} submitLabel="Dispatch" onClose={p.onClose} onSubmit={() => post('dispatch', { lines: q.lines() }, 'dispatched')} busy={busy || count === undefined} error={error}>
-      <p className="text-sm text-muted">Check what was loaded. {p.shipment.sourceType !== 'direct' && s.moduleOn('inventory') ? "The goods leave stock now. This can't be undone." : "This can't be undone."}</p>
-      {count && rows.some((r) => count[r.id] !== undefined && count[r.id] !== r.expected) && <Notice tone="warn">The driver counted a different amount from the plan. Their count is filled in below.</Notice>}
-      {count === undefined ? <Skeleton className="h-16 w-full" /> : <Quantities value={q} what="Loaded" />}
+    <FormDialog title={`Dispatch ${p.shipment.number}?`} submitLabel="Dispatch" onClose={p.onClose} onSubmit={() => post('dispatch', twice ? {} : { lines: q.lines() }, 'dispatched')} busy={busy || count === undefined} error={error}>
+      <p className="text-sm text-muted">{twice ? 'It leaves with what two people counted.' : 'Check what was loaded.'} {p.shipment.sourceType !== 'direct' && s.moduleOn('inventory') ? "The goods leave stock now. This can't be undone." : "This can't be undone."}</p>
+      {!twice && count && rows.some((r) => count[r.id] !== undefined && count[r.id] !== r.expected) && <Notice tone="warn">The driver counted a different amount from the plan. Their count is filled in below.</Notice>}
+      {count === undefined ? <Skeleton className="h-16 w-full" /> : !twice && <Quantities value={q} what="Loaded" />}
     </FormDialog>
   );
 }
@@ -348,15 +352,12 @@ function ReturnDialog(p: Props) {
   const { busy, error, post } = useStep(p);
   const direct = p.shipment.sourceType === 'direct';
   const canStock = !direct && s.moduleOn('inventory') && s.can('locations.view');
-  // With theft protection goods come back first; what is spoiled is reported there, and somebody else decides.
-  const canWriteOff = direct || !s.branding.protection.losses;
-  const [to, setTo] = useState<'stock' | 'off'>(canStock || !canWriteOff ? 'stock' : 'off');
+  const [to, setTo] = useState<'stock' | 'off'>(canStock ? 'stock' : 'off');
   const [location, setLocation] = useState<Option | null>(null);
   const [note, setNote] = useState('');
   return (
     <FormDialog title="Return the goods?" submitLabel="Return goods" danger={to === 'off' && !direct} onClose={p.onClose} onSubmit={() => post('return', { ...(to === 'stock' ? { locationId: location?.id } : { writeOff: true }), note: text(note) }, 'returned')} busy={busy} error={error}>
-      {!canWriteOff && <Notice tone="info">Goods that are damaged or missing are reported under Damage &amp; losses once they are back.</Notice>}
-      {canStock && canWriteOff && <Segmented label="Where to" value={to} onChange={setTo} items={[{ value: 'stock', label: 'Back into stock' }, { value: 'off', label: 'Write off' }]} />}
+      {canStock && <Segmented label="Where to" value={to} onChange={setTo} items={[{ value: 'stock', label: 'Back into stock' }, { value: 'off', label: 'Write off' }]} />}
       <p className="text-sm text-muted">{direct ? "Everything goes back to the sender. This can't be undone." : to === 'stock' ? "Everything that was loaded goes back into stock. This can't be undone." : "The goods are lost or spoiled; nothing goes back into stock. This can't be undone."}</p>
       {to === 'stock' && <SearchSelect label="Warehouse" required placeholder="Search warehouses" value={location} onChange={setLocation} url={locationsUrl('', true)} toOption={toPlace} />}
       <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -369,19 +370,29 @@ const LINK_TEXT = {
   receiver: 'The receiver opens it on a phone, without signing in, to confirm what arrived. That marks the shipment delivered.',
 };
 
-/** The API shows a link only once, when it is made. */
-function LinkDialog({ role, shipment, onClose }: Props & { role: 'driver' | 'receiver' }) {
+export interface Link { url: string; expiresAt: string; sent: boolean | null }
+export const makeLink = (shipmentId: string, role: 'driver' | 'receiver', send?: 'sms' | 'email') => api<Link>(`/shipments/${shipmentId}/links`, { method: 'POST', body: { role, send } });
+
+/** The API shows a link only once, when it is made. `made`: a link that was just made elsewhere. */
+export function LinkDialog({ role, shipment, onClose, made }: { shipment: Shipment; onClose: () => void; role: 'driver' | 'receiver'; made?: Link }) {
   const s = useSession();
   const { busy, error, run } = useSave();
-  const [link, setLink] = useState<{ url: string; expiresAt: string }>();
-  const [copied, setCopied] = useState('');
-  const create = () => run(async () => setLink(await api(`/shipments/${shipment.id}/links`, { method: 'POST', body: { role } })));
+  const [link, setLink] = useState<Link | undefined>(made);
+  const [said, setSaid] = useState('');
+  const create = () => run(async () => setLink(await makeLink(shipment.id, role)));
   const own = useRecords<Driver>('/drivers', [role === 'driver' && s.can('drivers.view') ? shipment.driverId : null])[shipment.driverId ?? ''];
   const phone = role === 'receiver' ? shipment.receiverPhone : shipment.driverId ? own?.phone : shipment.truckDriverPhone;
+  const email = role === 'receiver' ? null : shipment.driverId ? own?.email : shipment.truckDriverEmail;
   const message = role === 'driver'
     ? `${s.branding.name}, delivery ${shipment.number}. Open this link, check the load, and turn on "Share my position" when you leave: ${link?.url}`
     : `${s.branding.name}, delivery ${shipment.number}. Open this link when your goods arrive, count them and confirm: ${link?.url}`;
-  const copy = () => navigator.clipboard.writeText(link!.url).then(() => setCopied('Copied'), () => setCopied('Select the link and copy it'));
+  const copy = () => navigator.clipboard.writeText(link!.url).then(() => setSaid('Copied.'), () => setSaid('Select the link and copy it.'));
+  // Atlas keeps no copy of a link, so sending it makes a new one; the one shown changes with it.
+  const send = (by: 'sms' | 'email') => run(async () => {
+    const next = await makeLink(shipment.id, role, by);
+    setLink(next);
+    setSaid(next.sent ? `Sent by ${by === 'sms' ? 'SMS' : 'email'}.` : `It couldn't be sent by ${by === 'sms' ? 'SMS' : 'email'}. Copy the link instead.`);
+  });
 
   if (!link)
     return (
@@ -392,13 +403,18 @@ function LinkDialog({ role, shipment, onClose }: Props & { role: 'driver' | 'rec
     );
   return (
     <Dialog open onClose={onClose} title="Link ready" footer={<Button variant="secondary" onClick={onClose}>Done</Button>}>
-      <Notice tone="warn">Copy it now: it isn&apos;t shown again. Anyone with the link can use it, so send it only to the {role}.</Notice>
+      {error && <Notice>{error}</Notice>}
+      <Notice tone="warn">It isn&apos;t shown again. Anyone with the link can use it, so send it only to the {role}.</Notice>
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1"><Input label="Link" readOnly value={link.url} onFocus={(e) => e.target.select()} /></div>
-        <Button icon={<Copy className="h-4 w-4" />} onClick={copy}>Copy</Button>
+        <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={copy}>Copy</Button>
       </div>
-      <p role="status" className="text-xs text-muted">{copied ? `${copied}. ` : ''}Works until {when(link.expiresAt, s.branding.timezone)}.</p>
-      <Button icon={<MessageCircle className="h-4 w-4" />} onClick={() => whatsapp(phone, message)}>Send from my WhatsApp</Button>
+      <p role="status" className="text-sm text-fg">{said || (made?.sent ? 'Sent by email.' : made?.sent === false ? "It couldn't be sent by email. Copy the link instead." : '')} <span className="text-xs text-muted">Works until {when(link.expiresAt, s.branding.timezone)}.</span></p>
+      <div className="flex flex-wrap gap-2">
+        <Button icon={<MessageCircle className="h-4 w-4" />} onClick={() => whatsapp(phone, message)}>Send from my WhatsApp</Button>
+        {role === 'driver' && phone && <Button variant="secondary" icon={<MessageSquareText className="h-4 w-4" />} disabled={busy} onClick={() => send('sms')}>Send by SMS</Button>}
+        {role === 'driver' && email && <Button variant="secondary" icon={<Mail className="h-4 w-4" />} disabled={busy} onClick={() => send('email')}>Send by email</Button>}
+      </div>
     </Dialog>
   );
 }

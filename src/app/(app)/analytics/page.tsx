@@ -3,7 +3,7 @@
 import { AheadTab } from '@/components/analytics/ahead';
 import { AlertsTab } from '@/components/analytics/own-alerts';
 import { ProcessesTab } from '@/components/analytics/processes';
-import { MoneyTab, OverviewTab, SalesTab, StockTab } from '@/components/analytics/tabs';
+import { hasMoney, MoneyTab, OverviewTab, SalesTab, StockTab } from '@/components/analytics/tabs';
 import { FleetTab, RoadsTab } from '@/components/analytics/trips';
 import { Overview, TabKey } from '@/components/analytics/types';
 import { withQuery } from '@/components/command/data';
@@ -16,7 +16,7 @@ import { useSession } from '@/lib/session';
 
 const TABS: { value: TabKey; label: string; show: (d: Overview, s: ReturnType<typeof useSession>) => boolean; body: typeof OverviewTab }[] = [
   { value: 'overview', label: 'Overview', show: () => true, body: OverviewTab },
-  { value: 'money', label: 'Money', show: (d) => d.now.invoiced !== undefined, body: MoneyTab },
+  { value: 'money', label: 'Money', show: hasMoney, body: MoneyTab },
   { value: 'sales', label: 'Sales', show: (d) => d.parts.includes('sales'), body: SalesTab },
   { value: 'stock', label: 'Stock and losses', show: (d) => d.parts.includes('stock'), body: StockTab },
   { value: 'processes', label: 'Processes', show: (_, s) => s.moduleOn('plans') && s.can('processes.view'), body: ProcessesTab },

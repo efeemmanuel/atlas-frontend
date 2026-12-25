@@ -31,8 +31,6 @@ export function RouteDetail({ id }: { id: string }) {
   });
   const planned = r?.status === 'planned';
   const may = { change: !!r && s.canAt('shipments.assign', r.branchId), send: !!r && s.canAt('shipments.dispatch', r.branchId) };
-  // Where two people count each load, a route leaves shipment by shipment.
-  const counted = s.branding.checks.shipmentLoading;
   const right = (x: Stop) => {
     if (x.deliveredAt) return <><Badge tone="ok">{clock(x.deliveredAt, zone)}</Badge>{x.arrivesAt && <span className="block tabular-nums">planned {clock(x.arrivesAt, zone)}</span>}</>;
     if (['delivery_failed', 'returned'].includes(x.status)) return <Badge status={x.status}>{words(x.status)}</Badge>;
@@ -53,7 +51,7 @@ export function RouteDetail({ id }: { id: string }) {
             {planned && may.change && <Button variant="ghost" icon={<Ban className="h-4 w-4" />} onClick={() => { save.setError(''); setAsking('cancel'); }}>Cancel route</Button>}
             <Button variant="secondary" icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>Print the stops</Button>
             {planned && may.change && <Button variant="secondary" icon={<Pencil className="h-4 w-4" />} onClick={() => router.push(`/routes/${id}/edit`)}>Change</Button>}
-            {planned && may.send && !counted && <Button icon={<Send className="h-4 w-4" />} onClick={() => { save.setError(''); setAsking('send'); }}>Send it out</Button>}
+            {planned && may.send && <Button icon={<Send className="h-4 w-4" />} onClick={() => { save.setError(''); setAsking('send'); }}>Send it out</Button>}
           </>
         )}
         steps={r && r.status !== 'cancelled' && <Steps label="Route progress" current={{ planned: 0, on_road: 1, done: 2, cancelled: 0 }[r.status]} finished={r.status === 'done'} items={[{ label: 'Planned', at: clock(r.leavesAt, zone) }, { label: 'On the road', at: r.leftAt ? clock(r.leftAt, zone) : undefined }, { label: 'Done', at: r.status === 'done' && r.lastAt ? clock(r.lastAt, zone) : undefined }]} />}
@@ -86,7 +84,6 @@ export function RouteDetail({ id }: { id: string }) {
       >
         {r && (
           <>
-            {planned && counted && <Notice tone="neutral">Two people count every load here, so send this route out from each shipment: open it and choose Count the load.</Notice>}
             {r.status === 'cancelled' && <Notice tone="neutral">This route was cancelled. Its shipments wait for another one.</Notice>}
             {r.stops.length > 0 && (
               <>

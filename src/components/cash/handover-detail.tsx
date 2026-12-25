@@ -39,7 +39,7 @@ export function CashHandoverDetail({ id }: { id: string }) {
           <Panel title="Details">
             <Facts>
               <Fact label="From">{h.driverId && s.can('drivers.view') ? <TextLink href={`/drivers/${h.driverId}`}>{h.who}</TextLink> : h.who}</Fact>
-              <Fact label="First count by">{h.countedBy}</Fact>
+              <Fact label={h.status === 'confirmed' && !h.confirmedBy ? 'Counted by' : 'First count by'}>{h.countedBy}</Fact>
               <Fact label="Second count by">{h.confirmedBy}</Fact>
               {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === h.branchId)?.name}</Fact>}
               <Fact label="Note">{h.note}</Fact>
@@ -52,7 +52,7 @@ export function CashHandoverDetail({ id }: { id: string }) {
         {h && h.expected !== null && h.counted !== null && (
           <StatStrip>
             <StatCard label="Collected" value={money(h.expected, h.currency)} hint="At the door" />
-            <StatCard label="Counted" value={money(h.counted, h.currency)} hint={h.status === 'confirmed' ? 'By two people' : 'By one person so far'} />
+            <StatCard label="Counted" value={money(h.counted, h.currency)} hint={h.status !== 'confirmed' ? 'By one person so far' : h.confirmedBy ? 'By two people' : 'By one person'} />
             <StatCard label={over ? 'Too much' : 'Still missing'} value={money(over || h.short || (h.status === 'waiting' ? Math.max(0, h.expected - h.counted) : 0), h.currency)} hint={h.short ? `${h.who} still owes it` : over ? 'More than was collected' : ' '} tone={h.short ? 'bad' : over ? 'warn' : undefined} />
           </StatStrip>
         )}

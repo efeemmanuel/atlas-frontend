@@ -77,7 +77,7 @@ export function OdometerForm<T>({ path, kind, from, onClose, onDone }: FormProps
 }
 
 /** Something paid on the road. The driver always adds the receipt; the office may do without. */
-export function ReceiptForm<T>({ path, types, currency, driver, onClose, onDone }: FormProps<T> & { types: CostKind[]; currency: string; driver?: boolean }) {
+export function ReceiptForm<T>({ path, types, currency, driver, checked, onClose, onDone }: FormProps<T> & { types: CostKind[]; currency: string; driver?: boolean; /** Somebody else looks at it first. */ checked?: boolean }) {
   const { busy, error, setError, run } = useSave();
   const { f, set, bind } = useForm({ costTypeId: '', amount: '', litres: '', note: '' });
   const [photos, setPhotos] = useState<Picked[]>([]);
@@ -85,7 +85,7 @@ export function ReceiptForm<T>({ path, types, currency, driver, onClose, onDone 
   const save = () => {
     if (!f.costTypeId) return setError('Choose what it was for.');
     if (driver && !photos.length) return setError('Add a photo of the receipt.');
-    void run(async () => onDone(await api<T>(`${path}/receipts`, { method: 'POST', body: { amount: Number(f.amount), costTypeId: f.costTypeId, litres: fuel ? Number(f.litres) : undefined, photoId: photos[0]?.id, note: text(f.note) ?? undefined } }), driver ? 'Sent to the office.' : 'Saved. Somebody else checks it.'));
+    void run(async () => onDone(await api<T>(`${path}/receipts`, { method: 'POST', body: { amount: Number(f.amount), costTypeId: f.costTypeId, litres: fuel ? Number(f.litres) : undefined, photoId: photos[0]?.id, note: text(f.note) ?? undefined } }), driver ? 'Sent to the office.' : checked ? 'Saved. Somebody else checks it.' : 'Saved, and counted as a cost of the trip.'));
   };
   return (
     <FormDialog title="Add a receipt" submitLabel={driver ? 'Send' : 'Save'} onClose={onClose} onSubmit={save} busy={busy} error={error}>

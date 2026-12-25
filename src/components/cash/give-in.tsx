@@ -1,4 +1,4 @@
-/** A driver is back with cash: which deliveries it is for, and what was counted. Somebody else counts it again afterwards. */
+/** A driver is back with cash: which deliveries it is for, and what was counted. Where the business wants it, somebody else counts it again afterwards. */
 'use client';
 import { useState } from 'react';
 import { useGet } from '@/components/platform/types';
@@ -27,7 +27,7 @@ export function GiveInForm({ driver, carrier, name, onClose, onSaved }: { driver
 
   const save = () => run(async () => {
     const h = await api<FullCashHandover>('/cash/handovers', { method: 'POST', body: { ...who, collections: chosen.map((c) => c.id), counted, ...(f.note.trim() && { note: f.note.trim() }) } });
-    toast(h.you.confirm ? `${h.number} saved. Count it once more.` : `${h.number} saved. Somebody else counts it now.`);
+    toast(h.status === 'confirmed' ? `${h.number} is in the office.` : h.you.confirm ? `${h.number} saved. Count it once more.` : `${h.number} saved. Somebody else counts it now.`);
     onSaved(h.id);
   });
   const summary = (
@@ -58,7 +58,7 @@ export function GiveInForm({ driver, carrier, name, onClose, onSaved }: { driver
       </FormSection>
       <FormSection title="Count the money" hint="With the driver beside you.">
         <div className="grid gap-4 sm:grid-cols-2"><Input label={`You counted (${cur})`} type="number" required min={0} step="0.01" inputMode="decimal" {...bind('counted')} /></div>
-        {diff < 0 && <Notice tone="warn" title={`${exactMoney(-diff, cur)} is missing.`}>Once a second person counts the same, it stays on {name} until they bring it.</Notice>}
+        {diff < 0 && <Notice tone="warn" title={`${exactMoney(-diff, cur)} is missing.`}>It stays on {name} until they bring it.</Notice>}
         {diff > 0 && <Notice tone="warn" title={`${exactMoney(diff, cur)} too much.`}>Count again, or look whether a delivery has a wrong amount.</Notice>}
         <Textarea label="Note (optional)" rows={2} maxLength={500} {...bind('note')} />
       </FormSection>

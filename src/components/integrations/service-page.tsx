@@ -71,7 +71,7 @@ export function ServicePage({ provider }: { provider: string }) {
     : !c ? { label: `Connect ${x.label}`, go: () => show('form') }
     : !c.live && c.lastTestOk ? { label: `Use ${x.label}`, go: () => act('use', 'is now in use') }
     : { label: TEST[x.kind], go: test };
-  const noAi = x?.kind === 'ai' && !s.moduleOn('ai_orders') && !s.moduleOn('ai_paperwork') && !s.moduleOn('assistant');
+  const noAi = x?.kind === 'ai' && !s.moduleOn('assistant');
   const checks = allChecks ? x?.checks : x?.checks.slice(0, 8);
 
   return (
@@ -105,7 +105,7 @@ export function ServicePage({ provider }: { provider: string }) {
         )}
       >
         {error && !open && <Notice>{error}</Notice>}
-        {noAi && <Notice tone="info">It&apos;s ready, but your business has no AI features yet, so nothing uses it. AI orders, AI paperwork and Ask Atlas come with your sector pack: ask Atlas to switch them on.</Notice>}
+        {noAi && <Notice tone="info">It&apos;s ready, but your business has no AI features yet, so nothing uses it. Ask Atlas comes with the Analytics pack.</Notice>}
         {x && !c && <Notice tone="info">{x.atlasDefault ? `Atlas’s own ${x.label} account does this for you now. Connect yours to send under your own name.` : may ? `You need an account with ${x.label}. Copy the key from there, then choose Connect.` : 'Nobody has connected this yet.'}</Notice>}
         {x?.kind === 'whatsapp' && may && (
           <Panel title="How to set it up">

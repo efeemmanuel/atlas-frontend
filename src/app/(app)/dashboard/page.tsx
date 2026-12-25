@@ -10,7 +10,7 @@
  * With 3D switched off, the scene is left out.
  */
 'use client';
-import { AlertTriangle, ArrowRight, Boxes, CircleDollarSign, ClipboardCheck, PackageCheck, ShoppingCart, Timer, Truck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Boxes, CircleDollarSign, PackageCheck, ShoppingCart, Timer, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { ReactNode, useEffect, useState } from 'react';
 import { GetStarted } from '@/components/dashboard-start';
@@ -166,7 +166,7 @@ export default function DashboardPage() {
                   {trend.rows.some((r: any) => r.orders) ? <TrendArea data={trend.rows} dataKey="orderValue" name="Order value" format={(n) => money(n, cur)} /> : <p className="py-8 text-center text-sm text-muted">No orders in this period.</p>}
                 </ChartPanel>
               ),
-    drivers: d.onTime && (
+    drivers: d.onTime && s.moduleOn('fleet') && (
               <Panel title="On time by driver" action={s.moduleOn('analytics') && s.can('analytics.view') && <Link href="/analytics" className="text-xs font-medium text-brand hover:underline">Analytics</Link>}>
                 <RankBars max={100} format={(n) => `${n}%`} rows={d.onTime.perDriver.slice(0, 5).map((r: any) => ({ name: r.name, value: r.rate ?? 0, note: `${r.delivered} delivered, ${r.late} late` }))} />
               </Panel>
@@ -189,12 +189,6 @@ export default function DashboardPage() {
                 ]} />
               </Panel>
             ),
-    waiting: (d.handovers || d.transfers) && (
-                <div className="grid grid-cols-2 gap-4">
-                  {d.handovers && <Panel href={d.handovers.link}><Mini icon={<ClipboardCheck />} label="Handovers waiting" value={d.handovers.waiting} tone={d.handovers.inRecount ? 'bad' : d.handovers.waiting ? 'warn' : undefined} /></Panel>}
-                  {d.transfers && <Panel href={d.transfers.link}><Mini icon={<Truck />} label="Transfers to receive" value={d.transfers.waitingToReceive} tone={d.transfers.waitingToReceive ? 'warn' : undefined} /></Panel>}
-                </div>
-              ),
     stock: d.stock && (
               <ChartPanel title="Stock by warehouse" subtitle="units on hand" table={{ headers: ['Warehouse', 'Products', 'On hand', 'Reserved'], rows: d.stock.byLocation.map((l: any) => [l.location, l.products, l.onHand, l.reserved]) }}>
                 <div className="flex items-start gap-4">
@@ -237,7 +231,7 @@ export default function DashboardPage() {
         <div className="stats grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{parts.stats}</div>
         {noticed}
         <div className={`${row} xl:grid-cols-2`}>{parts.deliveries}{parts.value}</div>
-        <div className={`${row} lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]`}>{parts.drivers}{parts.fleet}{parts.waiting}</div>
+        <div className={`${row} lg:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]`}>{parts.drivers}{parts.fleet}</div>
         <div className={`${row} lg:grid-cols-2`}>{parts.stock}{parts.activity}</div>
       </>
     ),
@@ -247,7 +241,7 @@ export default function DashboardPage() {
         {noticed}
         {parts.value}
         <div className={`${row} lg:grid-cols-2`}>{parts.deliveries}{parts.stock}</div>
-        <div className={`${row} lg:grid-cols-3`}>{parts.drivers}{parts.fleet}{parts.waiting}</div>
+        <div className={`${row} lg:grid-cols-3`}>{parts.drivers}{parts.fleet}</div>
         <div className={`${row} items-start lg:grid-cols-3`}>{tasks}{calendar}{parts.activity}</div>
       </>
     ),
@@ -259,14 +253,14 @@ export default function DashboardPage() {
         </div>
         <div className={`${row} items-start lg:grid-cols-3`}>{tasks}{calendar}{parts.activity}</div>
         <div className={`${row} lg:grid-cols-2`}>{parts.stock}{parts.fleet}</div>
-        <div className={`${row} lg:grid-cols-2`}>{parts.drivers}{parts.waiting}</div>
+        {parts.drivers}
       </>
     ),
     command: () => (
       <>
         <div className="stats grid grid-cols-2 gap-4 xl:grid-cols-4">{parts.stats}</div>
         <div className="gap-4 md:columns-2 2xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
-          {[noticed, parts.deliveries, tasks, parts.fleet, parts.value, calendar, parts.stock, parts.waiting, parts.drivers, parts.activity].map((x, i) => x && <div key={i}>{x}</div>)}
+          {[noticed, parts.deliveries, tasks, parts.fleet, parts.value, calendar, parts.stock, parts.drivers, parts.activity].map((x, i) => x && <div key={i}>{x}</div>)}
         </div>
       </>
     ),
@@ -274,7 +268,7 @@ export default function DashboardPage() {
       <>
         <div className="stats grid grid-cols-2 gap-2 xl:grid-cols-4">{parts.stats}</div>
         <div className="grid items-start gap-2 [&>*]:min-w-0 lg:grid-cols-2 2xl:grid-cols-4">
-          <div className="space-y-2">{noticed}{tasks}{parts.waiting}</div>
+          <div className="space-y-2">{noticed}{tasks}</div>
           <div className="space-y-2">{parts.deliveries}{parts.fleet}</div>
           <div className="space-y-2">{parts.value}{parts.stock}{parts.drivers}</div>
           <div className="space-y-2">{calendar}{parts.activity}</div>

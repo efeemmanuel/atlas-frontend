@@ -28,6 +28,7 @@ const placeOf = (c: Sheet) => (c.kind === 'send' ? `${c.place} to ${c.other}` : 
 
 interface Row { key: number; line: Omit<SheetLine, 'gap' | 'counted' | 'expected'>; quantity: string; batch: string; expires: string; extra?: boolean }
 function CountForm({ j, c }: { j: Plan; c: Sheet }) {
+  const everything = useSession().branding.approvals === 'all';
   const router = useRouter();
   const toast = useToast();
   const { busy, error, run } = useSave();
@@ -42,16 +43,17 @@ function CountForm({ j, c }: { j: Plan; c: Sheet }) {
   const products = [...new Set(f.rows.map((r) => r.line.productId))];
 
   const save = () => run(async () => {
-    await api(`/process-runs/${j.id}/counts/${c.id}/count`, { method: 'POST', body: {
+    const next = await api<Plan>(`/process-runs/${j.id}/counts/${c.id}/count`, { method: 'POST', body: {
       note: text(f.note), lines: f.rows.map((r) => ({ productId: r.line.productId, quantity: Number(r.quantity), ...(batches(r) && Number(r.quantity) > 0 && { batchNumber: text(r.batch) ?? undefined, expiresAt: r.expires || undefined }) })),
     } });
-    toast('Sent. Somebody else approves it now.');
+    const now = next.counting?.sheets.find((x) => x.id === c.id);
+    toast(now?.matched ? 'Everything is there. This count is closed.' : now?.you.approve ? 'Saved. Look at it and approve it.' : 'Sent. Somebody else looks at it now.');
     router.push(back);
   });
 
   return (
     <FormPage back={{ href: back, label: j.title }} title={`Count: ${SHEET_TITLE[c.kind].toLowerCase()}`} submitLabel="Send count" onClose={() => router.push(back)} onSubmit={save} busy={busy} error={error} dirty={dirty}
-      summary={<Panel title="How this works"><ol className="list-decimal space-y-2 pl-4 text-sm text-muted"><li>Count what is really there.</li><li>Write it down here. You are not told how many there should be, so nobody can just agree with the system.</li><li>Somebody else compares and approves. Only then does stock change.</li></ol></Panel>}
+      summary={<Panel title="How this works"><ol className="list-decimal space-y-2 pl-4 text-sm text-muted"><li>Count what is really there.</li><li>Write it down here. You are not told how many there should be, so nobody can just agree with the system.</li><li>{everything ? 'Somebody else compares and approves. Only then does stock change.' : 'If it is what should be there, the count closes by itself. If not, somebody looks at it first.'}</li></ol></Panel>}
     >
       <Notice tone="info"><span className="flex flex-wrap items-center gap-1.5"><EyeOff aria-hidden className="h-4 w-4 lg:hidden" /><b className="font-medium">{placeOf(c)}.</b> Count everything of these products there. If there is none, write 0.</span></Notice>
       {c.rounds.length > 0 && <Notice tone="warn" title={`${c.rounds.at(-1)!.sentBackBy ?? 'Somebody'} asks for a new count`}>{c.rounds.at(-1)!.why}</Notice>}
@@ -113,7 +115,7 @@ function CountRecord({ j, c: first }: { j: Plan; c: Sheet }) {
   return (
     <>
       <RecordPage back={{ href: back, label: j.title }} title={SHEET_TITLE[c.kind]} subtitle={`${c.step} · ${placeOf(c)}`}
-        badge={<Badge tone={c.status === 'approved' ? 'ok' : 'warn'}>{{ open: 'To count', counted: 'To approve', approved: 'Approved' }[c.status]}</Badge>}
+        badge={<Badge tone={c.status === 'approved' ? 'ok' : 'warn'}>{{ open: 'To count', counted: 'To approve', approved: c.matched ? 'Matched' : 'Approved' }[c.status]}</Badge>}
         actions={live && (
           <>
             {c.you.drop && <Button variant="secondary" onClick={() => open('drop')}>Drop this count</Button>}
@@ -137,7 +139,7 @@ function CountRecord({ j, c: first }: { j: Plan; c: Sheet }) {
         <Panel title="Who and when">
           <Facts>
             <Fact label="Counted by">{c.countedAt && `${c.countedBy ?? 'Someone who left'}, ${when(c.countedAt, zone)}`}</Fact>
-            <Fact label="Approved by">{c.approvedAt && `${c.approvedBy ?? 'Someone who left'}, ${when(c.approvedAt, zone)}`}</Fact>
+            <Fact label="Approved by">{c.matched ? 'Nobody had to: the count matched' : c.approvedAt && `${c.approvedBy ?? 'Someone who left'}, ${when(c.approvedAt, zone)}`}</Fact>
             <Fact label="Note of whoever counted">{c.note}</Fact>
             <Fact label="Why it differs">{c.gapReason}</Fact>
             <Fact label="Who pays">{c.payer && (c.payer === 'business' ? 'The business' : [c.payerName, c.payAmount && exactMoney(c.payAmount, currency), c.paidAt ? `paid ${when(c.paidAt, zone)}` : 'not paid yet'].filter(Boolean).join(', '))}</Fact>

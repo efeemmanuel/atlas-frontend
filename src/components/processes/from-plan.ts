@@ -12,7 +12,7 @@ import { Goods, Plan, RecordType } from './types';
 export interface PlanLine { key: number; product: ProductOption & { price?: number | null }; quantity: string }
 
 /** `done`: which figure says how much of the goods this form still has to add. */
-export function useFromPlan(done: 'made' | 'received' | 'left') {
+export function useFromPlan(done: 'made' | 'left') {
   const s = useSession();
   const toast = useToast();
   const asked = useSearchParams().get('plan');

@@ -20,7 +20,7 @@ export function PlanBadges({ plan: j }: { plan: Pick<PlanRow, 'status' | 'late' 
   );
 }
 
-/** The plans about one order, shipment or transfer. Nothing for people who can't see plans. */
+/** The plans about one order or shipment. Nothing for people who can't see plans. */
 export function RelatedPlans({ type, id, label, ended }: { type: RecordType; id: string; label: string; ended?: boolean }) {
   const s = useSession();
   const router = useRouter();

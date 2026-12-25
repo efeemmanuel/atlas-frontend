@@ -3,18 +3,21 @@
 import { Checkbox, FormSection, Input } from '@/components/ui';
 import { SCENE_PACKS, THEMES } from '@/lib/appearance';
 import { exactMoney } from '@/lib/format';
-import { Catalog, Feature, Plan, Setup } from './types';
+import { Catalog, Feature, Model, Plan, Setup } from './types';
 
-const groups = (features: Feature[]) => [
+const PACKS = [['logistics', 'Logistics'], ['supply_chain', 'Supply chain'], ['analytics', 'Analytics']];
+const groups = (features: Feature[], models: Model[]) => [
+  { title: 'Sector packs', hint: 'The price when a business asks for another pack beside the one it has.', items: PACKS.map(([key, name]) => ({ key: `pack:${key}`, name })) },
+  { title: 'Kinds of business', hint: 'The price when a business asks for another kind in a pack it has.', items: models.map((m) => ({ key: `kind:${m.key}`, name: m.name })) },
   { title: 'Features', hint: 'Asked when its sector packs and this plan don\'t already give it.', items: features.map((f) => ({ key: `feature:${f.key}`, name: f.name })) },
   { title: 'Themes', hint: '', items: THEMES.map((t) => ({ key: `theme:${t.key}`, name: t.name })) },
   { title: '3D packs', hint: '', items: SCENE_PACKS.map((t) => ({ key: `scene:${t.key}`, name: t.name })) },
 ];
 
-export function ExtraPrices({ value, onChange, features, included, currency, period }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; features: Feature[]; included: (key: string) => boolean; currency: string; period: Plan['period'] }) {
+export function ExtraPrices({ value, onChange, features, models, included, currency, period }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; features: Feature[]; models: Model[]; included: (key: string) => boolean; currency: string; period: Plan['period'] }) {
   return (
     <div className="space-y-6">
-      {groups(features).map((g) => {
+      {groups(features, models).map((g) => {
         const items = g.items.filter((i) => g.title === 'Features' || !included(i.key));
         return (
           <div key={g.title}>
@@ -36,13 +39,16 @@ export function ExtraTicks({ value, onChange, plan, catalog, had = [], prices = 
   const inPacks = catalog.packs.filter((p) => value.packIds.includes(p.id)).flatMap((p) => p.features);
   const has = (key: string) => {
     const [kind, what] = key.split(':');
+    // A pack is only charged for while it is chosen above.
+    if (kind === 'pack') return !catalog.packs.some((p) => p.key === what && value.packIds.includes(p.id));
+    if (kind === 'kind') return !value.models.includes(what);
     if (kind === 'feature') return value.features[what] === true || (inPacks.includes(what) && (!plan.features || plan.features.includes(what)));
     const name = kind === 'theme' ? 'themes' : 'scenePacks';
     const list = value.limits[name] !== undefined ? value.limits[name] : plan[name];
     return !list || list.includes(what);
   };
   const price = (key: string) => prices[key] ?? plan.addOns[key] ?? 0;
-  const shown = groups(catalog.features).map((g) => ({ ...g, items: g.items.filter((i) => (i.key in plan.addOns || had.includes(i.key)) && !has(i.key)) })).filter((g) => g.items.length);
+  const shown = groups(catalog.features, catalog.models).map((g) => ({ ...g, items: g.items.filter((i) => (i.key in plan.addOns || had.includes(i.key)) && !has(i.key)) })).filter((g) => g.items.length);
   if (!shown.length) return null;
   const every = plan.period === 'yearly' ? 'a year' : 'a month';
   const sum = shown.flatMap((g) => g.items).filter((i) => extras.includes(i.key)).reduce((n, i) => n + price(i.key), 0);

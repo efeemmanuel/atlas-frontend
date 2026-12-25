@@ -14,6 +14,7 @@ import { useSession } from '@/lib/session';
 import { useCanWriteOrders } from './access';
 import { DiscountNotice } from './discount-panel';
 import { OrderForm } from './order-form';
+import { SendOrder } from './send-order';
 import { FullOrder, Named, period } from './types';
 
 type Names = Record<string, Named | null>;
@@ -28,6 +29,7 @@ export function OrderDetail({ id }: { id: string }) {
   const [stock, setStock] = useState<Record<string, { available: number | null; enough: boolean }>>({});
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState<'confirm' | 'cancel' | null>(null);
+  const [leaving, setLeaving] = useState<'send' | 'collect' | null>(null);
   const [reason, setReason] = useState('');
   const { busy, error, setError, run } = useSave();
 
@@ -63,7 +65,18 @@ export function OrderDetail({ id }: { id: string }) {
 
   const draft = o?.status === 'draft';
   const canCancel = !!o && s.can('orders.cancel') && ['draft', 'confirmed', 'processing'].includes(o.status) && o.lines.every((l) => l.quantityDelivered === 0);
-  const canShip = !!o && s.moduleOn('shipments') && s.can('shipments.manage') && ['confirmed', 'processing', 'partially_fulfilled'].includes(o.status) && o.lines.some((l) => l.quantity > l.quantityShipped);
+  const open = !!o && ['confirmed', 'processing', 'partially_fulfilled'].includes(o.status) && o.lines.some((l) => l.quantity > l.quantityShipped);
+  const canShip = open && s.moduleOn('shipments') && s.canAt('shipments.manage', o.branchId);
+  const canSend = canShip && s.canAt('shipments.assign', o.branchId);
+  const fleet = s.moduleOn('fleet');
+  // In a process goods leave when somebody counts them out, not here.
+  const canHandOver = open && !s.moduleOn('plans') && s.canAt('orders.hand_over', o.branchId);
+  const handOver = () => run(async () => {
+    await api(`/orders/${id}/hand-over`, { method: 'POST' });
+    setOrder(await api(`/orders/${id}`));
+    toast(`${o!.number} is with the customer.`);
+    setLeaving(null);
+  });
   // Editing starts once every name is loaded, so the form can show them.
   const namesReady = !!o && o.lines.every((l) => l.productId in products && (!l.shipFromLocationId || !s.moduleOn('locations') || !s.can('locations.view') || l.shipFromLocationId in locations));
   const nameOf = (names: Names, key: string) => (key in names ? names[key]?.name : undefined);
@@ -82,7 +95,10 @@ export function OrderDetail({ id }: { id: string }) {
             {canCancel && <Button variant="ghost" onClick={() => ask('cancel')}>Cancel order</Button>}
             {draft && canWrite && <Button variant="secondary" disabled={!namesReady} onClick={() => setEditing(true)}>Edit</Button>}
             {draft && s.can('orders.confirm') && !['waiting', 'refused'].includes(o.discount?.status ?? '') && <Button onClick={() => ask('confirm')}>Confirm order</Button>}
-            {canShip && <Button onClick={() => router.push(`/shipments/new?order=${o.id}`)}>Create shipment</Button>}
+            {canHandOver && <Button variant={canShip ? 'secondary' : 'primary'} onClick={() => { setError(''); setLeaving('collect'); }}>Collected by the customer</Button>}
+            {canShip && canSend && !fleet && <Button variant="secondary" onClick={() => router.push(`/shipments/new?order=${o.id}`)}>Send a part</Button>}
+            {canSend && <Button variant={fleet ? 'secondary' : 'primary'} onClick={() => setLeaving('send')}>{fleet ? 'Send with somebody else' : 'Send it'}</Button>}
+            {canShip && (fleet || !canSend) && <Button onClick={() => router.push(`/shipments/new?order=${o.id}`)}>Create shipment</Button>}
           </>
         }
         steps={o && o.status !== 'cancelled' && <OrderSteps order={o} zone={s.branding.timezone} />}
@@ -132,11 +148,16 @@ export function OrderDetail({ id }: { id: string }) {
             {o.lines.some((l) => l.quantityShipped > 0) && <OrderJourney orderId={o.id} product={(p) => products[p]} />}
             {o.status !== 'cancelled' && <OrderInvoices orderId={o.id} ready={o.status !== 'draft'} />}
             <RelatedPlans type="order" id={o.id} label={o.number} ended={['fulfilled', 'cancelled'].includes(o.status)} />
-            {o.status !== 'draft' && <RelatedShipments title="Shipments" filters={{ orderId: o.id }} empty={canShip ? 'Nothing sent yet. Create a shipment to deliver this order.' : 'No shipments for this order.'} />}
+            {o.status !== 'draft' && <RelatedShipments title="Shipments" filters={{ orderId: o.id }} empty={canShip ? 'Nothing sent yet.' : 'No shipments for this order.'} />}
           </>
         )}
       </RecordPage>
 
+      {o && leaving === 'send' && <SendOrder order={o} onClose={() => setLeaving(null)} onSent={(shipment) => router.push(`/shipments/${shipment}`)} />}
+      <Confirm open={leaving === 'collect'} onClose={() => setLeaving(null)} onConfirm={handOver} title={`${o?.number} is with the customer?`} confirmLabel="Yes, they have it" busy={busy}>
+        <p>{s.moduleOn('inventory') ? 'The goods go out of your stock and the order is done.' : 'The order is done.'} This can&apos;t be undone.</p>
+        {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+      </Confirm>
       <Confirm open={asking === 'confirm'} onClose={() => setAsking(null)} onConfirm={() => change('confirm')} title={`Confirm ${o?.number}?`} confirmLabel="Confirm order" busy={busy}>
         <p>{s.moduleOn('inventory') ? "This reserves the stock. The order can't be edited afterwards." : "The order can't be edited afterwards."}</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}

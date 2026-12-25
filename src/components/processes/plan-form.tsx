@@ -21,8 +21,6 @@ export function useRecordTypes() {
   const s = useSession();
   return (Object.keys(RECORDS) as RecordType[]).filter((t) => s.moduleOn(RECORDS[t].module) && s.can(RECORDS[t].permission));
 }
-/** A count two people are making joins by itself, so it isn't offered. */
-export const useLinkTypes = () => useRecordTypes().filter((t) => t !== 'handover');
 export const recordsUrl = (type: RecordType) => (q: string) => `/process-runs/records?type=${type}&q=${q}`;
 export const toRecord = (r: { id: string; number: string; status: string }): Option => ({ id: r.id, label: r.number, note: r.status.replace(/_/g, ' ') });
 const toWay = (w: Way): WayOption => ({ id: w.processId ?? `ready:${w.template}`, label: w.name, note: w.template ? 'Ready-made' : 'Yours', steps: w.steps });
@@ -44,7 +42,7 @@ export function PlanForm({ plan, way = null, onClose, onSaved }: { plan?: Plan; 
   const s = useSession();
   const params = useSearchParams();
   const toast = useToast();
-  const types = useLinkTypes();
+  const types = useRecordTypes();
   const { busy, error, run } = useSave();
   const today = todayIn(s.branding.timezone);
   const given = plan ? undefined : types.find((t) => t === params.get('type'));
@@ -78,7 +76,7 @@ export function PlanForm({ plan, way = null, onClose, onSaved }: { plan?: Plan; 
   const save = () => run(async () => {
     const body = { title: name, ...days, locationId: f.location?.id ?? null, plannedVehicles: number(f.plannedVehicles) ?? null, note: text(f.note), ...((goods.length || plan) && { goods }), ...(counted && { comesFrom: f.comesFrom, supplierPartnerId: f.comesFrom === 'bought' ? (f.supplier?.id ?? null) : null }) };
     const saved = plan ? await api<Plan>(`/process-runs/${plan.id}`, { method: 'PUT', body }) : await api<Plan>('/process-runs', { method: 'POST', body: { ...body, ...how, branchId: f.branchId, ...(links && { links }) } });
-    toast(plan ? 'Changed.' : counted ? `${saved.number} is a draft. Somebody else opens it.` : saved.status === 'planned' ? `${saved.number} starts by itself on ${day(saved.startsOn!)}.` : `${saved.number} started.`);
+    toast(plan ? 'Changed.' : counted && saved.status === 'planned' ? `${saved.number} is a draft. ${saved.counting?.you.open ? 'Open it when it is right.' : 'Somebody else opens it.'}` : saved.status === 'planned' ? `${saved.number} starts by itself on ${day(saved.startsOn!)}.` : `${saved.number} started.`);
     onSaved(saved);
   });
 
@@ -88,7 +86,7 @@ export function PlanForm({ plan, way = null, onClose, onSaved }: { plan?: Plan; 
 
   return (
     <FormPage
-      back={plan ? { href: `/plans/${plan.id}`, label: plan.number } : { href: '/plans', label: 'Processes' }} title={plan ? `Change ${plan.title}` : 'New process'} submitLabel={plan ? 'Save changes' : counted ? 'Save draft' : f.startsOn > today ? 'Save' : 'Start'}
+      back={plan ? { href: `/plans/${plan.id}`, label: plan.number } : { href: '/plans', label: 'Processes' }} title={plan ? `Change ${plan.title}` : 'New process'} submitLabel={plan ? 'Save changes' : counted && (s.branding.approvals === 'all' || !goods.length) ? 'Save draft' : f.startsOn > today ? 'Save' : 'Start'}
       onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}
       summary={plan ? undefined : (
         <div className="space-y-4">

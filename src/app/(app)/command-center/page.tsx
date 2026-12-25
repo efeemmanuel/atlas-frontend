@@ -43,7 +43,7 @@ export default function CommandCenterPage() {
   const s = useSession();
   return (
     <>
-      <PageHeader title="Command center" subtitle="Your vehicles and deliveries, live" />
+      <PageHeader title="Command center" subtitle={s.moduleOn('fleet') ? 'Your vehicles and deliveries, live' : 'Your deliveries, live'} />
       {/* Each theme has its own layout, so changing the theme starts afresh. */}
       <CommandCenter key={s.branding.theme} />
     </>
@@ -204,11 +204,11 @@ function CommandCenter() {
     map: { title: 'Map', icon: <MapIcon />, body: mapWithCard },
     attention: { title: 'Needs attention', icon: <CircleAlert />, body: <AttentionList got={attention} items={items} picked={picked} onPick={show} onWrite={onWrite} onHandle={onHandle} /> },
     vehicles: {
-      title: 'Vehicles', icon: <Truck />,
+      title: s.moduleOn('fleet') ? 'Vehicles' : 'On the road', icon: <Truck />,
       body: <VehicleList items={items} loading={fleet.loading} error={fleet.error} picked={picked} onPick={pickItem} dropping={!!carry.held} over={over} />,
     },
     numbers: { title: 'Right now', icon: <Hash />, body: <Numbers figures={figures} /> },
-    waiting: { title: 'Waiting for a vehicle', icon: <PackageOpen />, body: <Waiting version={version} pick={mayDrop ? carry.pick : () => () => {}} onAssign={mayAssign ? (shipment) => setAssign({ shipment }) : undefined} held={carry.held?.item.id} /> },
+    waiting: { title: s.moduleOn('fleet') ? 'Waiting for a vehicle' : 'Waiting to go', icon: <PackageOpen />, body: <Waiting version={version} pick={mayDrop ? carry.pick : () => () => {}} onAssign={mayAssign ? (shipment) => setAssign({ shipment }) : undefined} held={carry.held?.item.id} /> },
     next: { title: 'What happens next', icon: <Clock />, body: <Next version={version} onPick={(id) => items.some((i) => i.id === id) && show(id)} onWrite={onWrite} /> },
     alerts: { title: 'Notifications', icon: <Bell />, body: <Alerts /> },
     drivers: { title: 'Drivers', icon: <UserRound />, body: <Drivers /> },
@@ -250,7 +250,7 @@ function CommandCenter() {
             </div>
           </Menu>
         )}
-        <Button size="sm" variant="ghost" aria-pressed={replaying} icon={<Rewind className="h-4 w-4" />} onClick={() => setReplaying(!replaying)}>Replay</Button>
+        {s.moduleOn('fleet') && <Button size="sm" variant="ghost" aria-pressed={replaying} icon={<Rewind className="h-4 w-4" />} onClick={() => setReplaying(!replaying)}>Replay</Button>}
         {wide && <Button size="sm" variant="ghost" icon={<TvIcon className="h-4 w-4" />} onClick={() => enter(true)}>TV</Button>}
         <Button size="sm" variant="ghost" aria-label={full ? 'Leave full screen' : 'Full screen'} title={full ? 'Leave full screen' : 'Full screen'} icon={full ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />} onClick={() => (full ? leave() : enter(false))} />
       </div>

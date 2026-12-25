@@ -9,8 +9,8 @@ import { ScheduleForm } from './schedule';
 
 /** Each list the API can save, and the area whose "save to a file" permission it needs. */
 const AREAS = {
-  products: 'products', customers: 'partners', suppliers: 'partners', locations: 'locations', orders: 'orders', shipments: 'shipments', transfers: 'transfers',
-  stock: 'inventory', 'goods-receipts': 'inventory', drivers: 'drivers', vehicles: 'vehicles', employees: 'employees', 'delivery-costs': 'costs', invoices: 'invoices', hires: 'hires', cash: 'cash', routes: 'shipments', plans: 'processes', 'process-counts': 'processes', analytics: 'analytics', 'analytics-list': 'analytics', 'analytics-trips': 'analytics', 'analytics-processes': 'analytics',
+  products: 'products', customers: 'partners', suppliers: 'partners', locations: 'locations', orders: 'orders', shipments: 'shipments',
+  stock: 'inventory', drivers: 'drivers', vehicles: 'vehicles', employees: 'employees', 'delivery-costs': 'costs', invoices: 'invoices', hires: 'hires', cash: 'cash', routes: 'shipments', plans: 'processes', 'process-counts': 'processes', analytics: 'analytics', 'analytics-list': 'analytics', 'analytics-trips': 'analytics', 'analytics-processes': 'analytics',
 };
 
 export function ExportButton({ list, filters, count, label }: { list: keyof typeof AREAS; label?: string; filters?: Record<string, string | undefined>; count?: number }) {

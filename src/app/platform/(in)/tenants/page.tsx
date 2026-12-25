@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { STATES } from '@/components/platform/inside-bar';
 import { usePlatform } from '@/components/platform/session';
+import { PackRequests } from '@/components/platform/pack-requests';
 import { PackDots, StateBadge, TenantMark } from '@/components/platform/tenant-bits';
 import { Pack, Plan, Tenant, useGet } from '@/components/platform/types';
 import { Model } from '@/components/three/lazy';
@@ -29,6 +30,7 @@ export default function TenantsPage() {
   return (
     <div>
       <PageHeader title="Businesses" subtitle="Everyone on Atlas" actions={can('businesses.create') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/platform/tenants/new')}>Bring in a business</Button>} />
+      <PackRequests onDone={list.reload} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search business, person or email" />}>
@@ -44,7 +46,7 @@ export default function TenantsPage() {
           rowHref={(t) => `/platform/tenants/${t.id}`}
           columns={[
             { key: 'name', header: 'Business', cell: (t) => <span className="flex items-center gap-3"><TenantMark tenant={t} /><span className="font-medium">{t.name}</span></span> },
-            { key: 'packs', header: 'Sector packs', cell: (t) => <><PackDots packs={t.packs} />{t.modelName && <span className="block text-xs font-normal text-muted">{t.modelName}</span>}</> },
+            { key: 'packs', header: 'Sector packs', cell: (t) => <><PackDots packs={t.packs} />{t.modelNames.length > 0 && <span className="block text-xs font-normal text-muted">{t.modelNames.join(', ')}</span>}</> },
             { key: 'plan', header: 'Plan', cell: (t) => t.plan ?? '—' },
             { key: 'people', header: 'People', align: 'right', cell: (t) => num(t.people) },
             { key: 'active', header: 'Last active', className: 'whitespace-nowrap', cell: (t) => (t.lastActive ? ago(t.lastActive) : 'Never') },

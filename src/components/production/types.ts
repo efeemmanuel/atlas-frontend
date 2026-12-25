@@ -27,8 +27,7 @@ export interface Production extends CreateProduction {
   createdAt: string;
 }
 
-/** Where a second person must check, recording production starts a handover, which has its own permission. */
 export function useCanRecordProduction() {
   const s = useSession();
-  return s.can(s.branding.checks.production ? 'handovers.make' : 'production.record') && s.can('locations.view') && s.can('products.view');
+  return s.can('production.record') && s.can('locations.view') && s.can('products.view');
 }

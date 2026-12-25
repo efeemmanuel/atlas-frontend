@@ -7,9 +7,10 @@ import { api } from '@/lib/api';
 import { day, num } from '@/lib/format';
 import { useList } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { locationsUrl, productsUrl, toPlace, toProduct } from './pickers';
+import { locationsUrl, productsUrl, toPlace, toProduct, useCanAdjust, usePlainStock } from './pickers';
+import { PutRight } from './put-right';
 
-interface Row {
+export interface Row {
   productId: string;
   sku: string;
   productName: string;
@@ -56,7 +57,7 @@ const SHOW = [
   { value: 'all', label: 'Include empty' },
 ];
 
-export function LevelsTab({ onBatch, onMovements, overview, ...filters }: StockFilters & { onBatch: (id: string) => void; onMovements: (p: Option) => void; overview?: Overview }) {
+export function LevelsTab({ onBatch, onMovements, onChanged, overview, ...filters }: StockFilters & { onBatch: (id: string) => void; onMovements: (p: Option) => void; onChanged: () => void; overview?: Overview }) {
   const s = useSession();
   const { product, location, setProduct, setLocation } = filters;
   const [q, setQ] = useState('');
@@ -65,6 +66,8 @@ export function LevelsTab({ onBatch, onMovements, overview, ...filters }: StockF
   const [limit, setLimit] = useState(20);
   const [panel, setPanel] = useState(false);
   const [open, setOpen] = useState<Row | null>(null);
+  const [wrong, setWrong] = useState<Row | null>(null);
+  const plain = usePlainStock(), mayAdjust = useCanAdjust();
   const flag = ['expired', 'expiring', 'recalled'].includes(show) ? show : '';
   // Low stock must include empty rows: a product that has run out is the lowest of all.
   const list = useList<Row>('/stock', { q, productId: product?.id ?? '', locationId: location?.id ?? '', lowStock: show === 'low' ? 'true' : '', includeEmpty: show === 'low' || show === 'all' ? 'true' : '', flag, sort }, limit);
@@ -108,7 +111,7 @@ export function LevelsTab({ onBatch, onMovements, overview, ...filters }: StockF
           q || product || location || show ? (
             <EmptyState title={show === 'low' ? 'Nothing is low' : 'No stock matches'}>{show === 'low' ? 'Only products with a reorder level are checked.' : 'Try another search, chip or filter.'}</EmptyState>
           ) : (
-            <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No stock yet">Stock appears here once a goods receipt is posted or opening stock is entered.</EmptyState>
+            <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No stock yet">{plain ? 'Press "Goods came in" when you buy or make something.' : 'Stock appears here once goods came in or opening stock is entered.'}</EmptyState>
           )
         }
       />
@@ -120,7 +123,8 @@ export function LevelsTab({ onBatch, onMovements, overview, ...filters }: StockF
           </FilterSection>
         )}
       </FilterDrawer>
-      {open && <ProductStock key={open.productId} row={open} onClose={() => setOpen(null)} onBatch={(id) => { setOpen(null); onBatch(id); }} onMovements={() => { setOpen(null); onMovements({ id: open.productId, label: open.productName }); }} />}
+      {wrong && <PutRight row={wrong} onClose={() => setWrong(null)} onDone={onChanged} />}
+      {open && <ProductStock onWrong={plain && mayAdjust ? () => { setWrong(open); setOpen(null); } : undefined} key={open.productId} row={open} onClose={() => setOpen(null)} onBatch={(id) => { setOpen(null); onBatch(id); }} onMovements={() => { setOpen(null); onMovements({ id: open.productId, label: open.productName }); }} />}
     </>
   );
 }
@@ -133,7 +137,7 @@ interface Summary {
   locations: { locationId: string; locationName: string; onHand: number; reserved: number; available: number; lowStock: boolean }[];
 }
 
-function ProductStock({ row, onClose, onBatch, onMovements }: { row: Row; onClose: () => void; onBatch: (id: string) => void; onMovements: () => void }) {
+function ProductStock({ row, onWrong, onClose, onBatch, onMovements }: { onWrong?: () => void; row: Row; onClose: () => void; onBatch: (id: string) => void; onMovements: () => void }) {
   const [sum, setSum] = useState<Summary>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -142,7 +146,7 @@ function ProductStock({ row, onClose, onBatch, onMovements }: { row: Row; onClos
   const amount = (n: number) => `${num(n)} ${row.unitCode}`;
 
   return (
-    <Drawer open onClose={onClose} title={row.productName} footer={<>{row.batchId && <Button variant="secondary" onClick={() => onBatch(row.batchId!)}>Batch {row.batchNumber}</Button>}<Button onClick={onMovements}>See movements</Button></>}>
+    <Drawer open onClose={onClose} title={row.productName} footer={<>{row.batchId && <Button variant="secondary" onClick={() => onBatch(row.batchId!)}>Batch {row.batchNumber}</Button>}{onWrong && <Button variant="secondary" onClick={onWrong}>Put it right</Button>}<Button onClick={onMovements}>See movements</Button></>}>
       {error && <Notice>{error}</Notice>}
       {!sum && !error && <Skeleton className="h-32 w-full" />}
       {sum && (

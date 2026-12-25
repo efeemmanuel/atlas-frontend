@@ -7,17 +7,18 @@ import { api } from '@/lib/api';
 import { useSave } from '@/lib/records';
 import { Organisation } from './types';
 
-const WHEN: Record<keyof typeof MOMENTS, string> = { ready: 'The day before: will somebody be there to receive it?', on_the_way: 'It leaves, with the time it should arrive', delayed: 'It will be more than half an hour later than they were told', nearby: 'It is about 15 minutes away', delivered: 'It is delivered', failed: "It couldn't be delivered" };
+const EVERY = [5, 10, 15, 30, 60, 120, 180];
+const WHEN: Record<Exclude<keyof typeof MOMENTS, 'where_now'>, string> = { ready: 'The day before: will somebody be there to receive it?', on_the_way: 'It leaves, with the time it should arrive', delayed: 'It will be more than half an hour later than they were told', nearby: 'It is about 15 minutes away', delivered: 'It is delivered', failed: "It couldn't be delivered" };
 
 export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: boolean }) {
   const toast = useToast();
   const { busy, error, run } = useSave();
-  const start = { proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours), lostSignalHours: String(org.settings.lostSignalHours ?? 2), stopMinutes: String(org.settings.stopMinutes ?? 30), offRouteKm: String(org.settings.offRouteKm ?? 2), askDriverMinutes: String(org.settings.askDriverMinutes ?? 10), tellArrivals: org.settings.tellArrivals ?? true, deliveriesUntil: String(org.settings.deliveriesUntil ?? 18), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? 'email') as string, customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(MOMENTS) };
+  const start = { proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours), lostSignalHours: String(org.settings.lostSignalHours ?? 2), stopMinutes: String(org.settings.stopMinutes ?? 30), offRouteKm: String(org.settings.offRouteKm ?? 2), askDriverMinutes: String(org.settings.askDriverMinutes ?? 10), tellArrivals: org.settings.tellArrivals ?? true, deliveriesUntil: String(org.settings.deliveriesUntil ?? 18), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? ['email']) as string[], customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(WHEN), customerUpdatesEvery: String(org.settings.customerUpdatesEvery ?? 0) };
   const [saved, setSaved] = useState(start);
   const [f, setF] = useState(start);
   const save = () =>
     run(async () => {
-      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...f, deliveryLinkHours: Number(f.deliveryLinkHours), lostSignalHours: Number(f.lostSignalHours), stopMinutes: Number(f.stopMinutes), offRouteKm: Number(f.offRouteKm), askDriverMinutes: Number(f.askDriverMinutes), deliveriesUntil: Number(f.deliveriesUntil) } } });
+      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...f, deliveryLinkHours: Number(f.deliveryLinkHours), lostSignalHours: Number(f.lostSignalHours), stopMinutes: Number(f.stopMinutes), offRouteKm: Number(f.offRouteKm), askDriverMinutes: Number(f.askDriverMinutes), deliveriesUntil: Number(f.deliveriesUntil), customerUpdatesEvery: Number(f.customerUpdatesEvery) } } });
       setSaved(f);
       toast('Delivery settings saved.');
     });
@@ -47,22 +48,39 @@ export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: 
             <Switch checked={f.tellArrivals} onChange={(v) => setF({ ...f, tellArrivals: v })} label="Tell the office when a load arrives" help="At the customer or at the warehouse it goes to. Zones on the map have their own choice." />
           </div>
           <div className="space-y-5 border-t border-line pt-5">
-            <Switch checked={f.customerUpdates} onChange={(v) => setF({ ...f, customerUpdates: v })} label="Tell customers about their deliveries" help="Atlas sends each message by itself, once, with a link where they can follow it live." />
+            <Switch checked={f.customerUpdates} onChange={(v) => setF({ ...f, customerUpdates: v })} label="Tell customers about their deliveries" help="Atlas sends the messages by itself, with a link where they can follow it live." />
             {f.customerUpdates && (
               <>
-                <div className="sm:w-72">
-                  <Select label="Usually by" value={f.customerUpdatesBy} onChange={(e) => setF({ ...f, customerUpdatesBy: e.target.value })} help="A customer's own choice comes first. The service must be connected under Integrations.">
-                    {Object.entries(CHANNELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </Select>
+                <div role="group" aria-label="How to tell them" className="space-y-2.5">
+                  <p className="text-sm font-medium text-fg">By</p>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2.5">
+                    {Object.entries(CHANNELS).map(([k, v]) => <Checkbox key={k} label={v} checked={f.customerUpdatesBy.includes(k)} onChange={(e) => setF({ ...f, customerUpdatesBy: Object.keys(CHANNELS).filter((c) => (c === k ? e.target.checked : f.customerUpdatesBy.includes(c))) })} />)}
+                  </div>
+                  <p className="text-xs text-muted">Each one ticked gets every message. A customer&apos;s own choice comes first. Connect the services under Integrations.</p>
+                  {!f.customerUpdatesBy.length && <Notice tone="warn">Tick at least one.</Notice>}
                 </div>
                 <div role="group" aria-label="When to tell them" className="space-y-2.5">
                   <p className="text-sm font-medium text-fg">When</p>
-                  {Object.entries(WHEN).map(([k, v]) => <Checkbox key={k} label={v} checked={f.customerUpdatesWhen.includes(k)} onChange={(e) => setF({ ...f, customerUpdatesWhen: Object.keys(MOMENTS).filter((m) => (m === k ? e.target.checked : f.customerUpdatesWhen.includes(m))) })} />)}
+                  {Object.entries(WHEN).map(([k, v]) => <Checkbox key={k} label={v} checked={f.customerUpdatesWhen.includes(k)} onChange={(e) => setF({ ...f, customerUpdatesWhen: Object.keys(WHEN).filter((m) => (m === k ? e.target.checked : f.customerUpdatesWhen.includes(m))) })} />)}
+                </div>
+                <div className="space-y-4">
+                  <Switch checked={f.customerUpdatesEvery !== '0'} onChange={(v) => setF({ ...f, customerUpdatesEvery: v ? '15' : '0' })} label="Keep telling them where it is" help="While it is on the road they hear where the goods are and when they arrive. It stops by itself when they arrive." />
+                  {f.customerUpdatesEvery !== '0' && (
+                    <>
+                      <div className="sm:w-72">
+                        <Select label="Send it every" value={f.customerUpdatesEvery} onChange={(e) => setF({ ...f, customerUpdatesEvery: e.target.value })}>
+                          {EVERY.map((n) => <option key={n} value={n}>{n < 60 ? `${n} minutes` : n === 60 ? 'hour' : `${n / 60} hours`}</option>)}
+                        </Select>
+                      </div>
+                      <p className="text-xs text-muted">Only while the driver shares their position. Atlas skips a message when nothing changed, and at night unless it arrives within two hours. The customer can stop these messages on their page.</p>
+                      {Number(f.customerUpdatesEvery) < 30 && f.customerUpdatesBy.some((c) => c !== 'email') && <Notice tone="warn">SMS and WhatsApp cost money per message. A trip of 6 hours can be up to {(360 / Number(f.customerUpdatesEvery)) * f.customerUpdatesBy.filter((c) => c !== 'email').length} messages for one customer.</Notice>}
+                    </>
+                  )}
                 </div>
               </>
             )}
           </div>
-          {!readOnly && <div className="flex justify-end"><Button type="submit" busy={busy} disabled={JSON.stringify(f) === JSON.stringify(saved)}>Save</Button></div>}
+          {!readOnly && <div className="flex justify-end"><Button type="submit" busy={busy} disabled={JSON.stringify(f) === JSON.stringify(saved) || (f.customerUpdates && !f.customerUpdatesBy.length)}>Save</Button></div>}
         </fieldset>
       </form>
     </Panel>
