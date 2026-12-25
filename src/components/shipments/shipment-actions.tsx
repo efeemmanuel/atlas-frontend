@@ -3,7 +3,7 @@
 import { Copy, MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, Dialog, FormDialog, Input, Notice, Option, SearchSelect, Segmented, Select, Skeleton, Textarea, useToast } from '@/components/ui';
-import { Driver, Vehicle, VEHICLE_TYPES } from '@/components/fleet/types';
+import { Driver, Vehicle, VEHICLE_TYPES, withClient } from '@/components/fleet/types';
 import { useGet } from '@/components/platform/types';
 import { locationsUrl, toPlace } from '@/components/stock/pickers';
 import { api } from '@/lib/api';
@@ -174,7 +174,7 @@ export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => 
         <>
           {x.sourceType === 'direct' && <RiderPicks chosen={driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />}
           <SearchSelect label="Driver" required placeholder="Search name, code or phone" empty="No driver is free with a valid licence." value={driver} onChange={(d) => set({ driver: d, ...(d?.own && !to && { vehicle: d.own }) })} url={(q) => `/drivers/assignable?date=${date}&q=${q}`} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: `${d.code}${branch(d.branchId)}`, own: d.assigned ? { id: d.assigned.id, label: d.assigned.registration } : undefined })} />
-          <SearchSelect label="Vehicle" required placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={vehicle} onChange={(v) => set({ vehicle: v, ...(v?.own && !driver && { driver: v.own }) })} url={(q) => `/vehicles/assignable?date=${date}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: `${v.code}${branch(v.branchId)}`, own: v.assigned ? { id: v.assigned.id, label: v.assigned.name } : undefined })} />
+          <SearchSelect label="Vehicle" required placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={vehicle} onChange={(v) => set({ vehicle: v, ...(v?.own && !driver && { driver: v.own }) })} url={(q) => `/vehicles/assignable?date=${date}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: `${v.code}${branch(v.branchId)}${withClient(v)}`, own: v.assigned ? { id: v.assigned.id, label: v.assigned.name } : undefined })} />
         </>
       )}
       {f.provision === 'external' && (

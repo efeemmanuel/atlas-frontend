@@ -3,7 +3,7 @@
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toBranch, useFirstBranch } from '@/components/fleet/branch-field';
-import { Driver, Vehicle } from '@/components/fleet/types';
+import { Driver, Vehicle, withClient } from '@/components/fleet/types';
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
 import { PlaceField } from '@/components/map/place-field';
@@ -138,7 +138,7 @@ export function DeliveryForm({ delivery: x, customer, onClose, onSaved }: { deli
               <RiderPicks chosen={f.driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <SearchSelect label="Driver" none="Nobody yet" required={!!f.vehicle} placeholder="Search name, code or phone" empty="No driver is free with a valid licence." value={f.driver} onChange={(d) => set({ driver: d, ...(d?.own && { vehicle: d.own }) })} url={(q) => `/drivers/assignable?date=${dayFor}&q=${q}`} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: d.code, own: d.assigned ? { id: d.assigned.id, label: d.assigned.registration } : undefined })} />
-                <SearchSelect label="Vehicle" none="None yet" required={!!f.driver} placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={f.vehicle} onChange={(v) => set({ vehicle: v, ...(v?.own && !f.driver && { driver: v.own }) })} url={(q) => `/vehicles/assignable?date=${dayFor}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: v.code, own: v.assigned ? { id: v.assigned.id, label: v.assigned.name } : undefined })} />
+                <SearchSelect label="Vehicle" none="None yet" required={!!f.driver} placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={f.vehicle} onChange={(v) => set({ vehicle: v, ...(v?.own && !f.driver && { driver: v.own }) })} url={(q) => `/vehicles/assignable?date=${dayFor}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: `${v.code}${withClient(v)}`, own: v.assigned ? { id: v.assigned.id, label: v.assigned.name } : undefined })} />
               </div>
             </>
           )}

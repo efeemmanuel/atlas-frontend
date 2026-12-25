@@ -15,6 +15,7 @@ interface Hit { type: string; id: string; title: string; note: string | null }
 const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string) => string }> = {
   order: { label: 'Order', icon: ShoppingCart, href: (id) => `/orders/${id}` },
   route: { label: 'Route', icon: Route, href: (id) => `/routes/${id}` },
+  hire: { label: 'Vehicle given out', icon: Truck, href: (id) => `/vehicles/given-out/${id}` },
   invoice: { label: 'Invoice', icon: ReceiptText, href: (id) => `/invoices/${id}` },
   shipment: { label: 'Shipment', icon: Truck, href: (id) => `/shipments/${id}` },
   transfer: { label: 'Transfer', icon: ArrowLeftRight, href: (id) => `/transfers/${id}` },

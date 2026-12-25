@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { num, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { HirePanel } from '@/components/hires/panels';
 import { AssignedPanel } from './assigned';
 import { OutPanel } from './out-now';
 import { makeAndModel, Vehicle, vehicleState } from './types';
@@ -43,7 +44,7 @@ export function VehicleDetail({ id }: { id: string }) {
       <RecordPage
         back={{ href: '/vehicles', label: 'Vehicles' }}
         title={v?.registrationNumber ?? 'Vehicle'}
-        badge={v && <Badge status={vehicleState(v)}>{words(vehicleState(v))}</Badge>}
+        badge={v && <><Badge status={vehicleState(v)}>{words(vehicleState(v))}</Badge>{v.given && <Badge tone="info">With {v.given.name}</Badge>}</>}
         error={loadError}
         loading={!v}
         actions={
@@ -82,6 +83,7 @@ export function VehicleDetail({ id }: { id: string }) {
         {v && (
           <>
             <AssignedPanel vehicle={v} onChanged={load} />
+            <HirePanel by="vehicle" id={v.id} name={v.registrationNumber} empty="Not given out to a paying driver or a client." out={!!v.given} stopped={v.status === 'retired'} />
             <OutPanel now={v.now} show="driver" />
             {s.moduleOn('costs') && s.can('costs.view') && <VehicleResults id={v.id} />}
             <VehicleDocuments vehicle={v} canManage={may('documents')} />
