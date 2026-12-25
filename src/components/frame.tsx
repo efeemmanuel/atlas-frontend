@@ -10,7 +10,7 @@
  * --top is what a sticky part of a page stays under; --foot what a bar at the bottom stays above.
  */
 'use client';
-import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Menu as MenuIcon, Search, Wifi, WifiOff, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Menu as MenuIcon, Search, Wifi, WifiOff, X } from 'lucide-react';
 import Link from 'next/link';
 import { CSSProperties, ReactNode, RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Theme } from '@/lib/appearance';
@@ -139,6 +139,7 @@ export function TopTitle({ section, plain }: { section?: string; plain?: string 
   const t = usePageTitleValue();
   if (!t) return <div className="min-w-0 flex-1" />;
   const inside = !!t.crumbs && t.crumbs.length > 1;
+  if (section === (inside ? t.crumbs![0].label : t.title)) section = undefined; // "Customers" in the group Customers: once is enough
   return (
     <div className="top-title min-w-0 flex-1 pl-1">
       {(inside || section) && (
@@ -153,7 +154,10 @@ export function TopTitle({ section, plain }: { section?: string; plain?: string 
         </nav>
       )}
       {plain && <p className="hidden truncate text-[15px] font-semibold text-fg md:block">{plain}</p>}
-      <h1 className={`truncate text-lg font-semibold leading-tight tracking-tight text-fg ${plain ? 'md:hidden' : ''}`}>{t.title}</h1>
+      {inside && t.own && <Link href={t.crumbs![0].href ?? '#'} className="flex min-w-0 items-center gap-1 text-[15px] font-medium text-fg sm:hidden"><ChevronLeft className="h-4 w-4 shrink-0" /><span className="truncate">{t.crumbs![0].label}</span></Link>}
+      {inside && t.own
+        ? <p className="hidden truncate text-sm font-medium text-fg sm:block">{t.title}</p>
+        : <h1 className={`text-[15px] font-semibold leading-tight tracking-tight text-fg max-sm:line-clamp-2 sm:truncate sm:text-lg ${plain ? 'md:hidden' : ''}`}>{t.title}</h1>}
       {t.subtitle && !inside && !plain && <p className="top-note hidden truncate text-xs text-muted sm:block">{t.subtitle}</p>}
     </div>
   );
@@ -163,11 +167,13 @@ function BigTitle() {
   const t = usePageTitleValue();
   if (!t) return null;
   if (t.crumbs && t.crumbs.length > 1) {
-    return (
+    return (<>
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted">
         {t.crumbs.slice(0, -1).map((c) => <span key={c.label} className="flex items-center gap-1.5">{c.href ? <Link href={c.href} className="hover:text-fg">{c.label}</Link> : c.label}<ChevronRight className="h-3.5 w-3.5" /></span>)}
         <span className="text-fg">{t.title}</span>
       </nav>
+      {!t.own && <h1 className="mt-2 truncate text-[28px] font-semibold leading-tight tracking-tight text-fg">{t.title}</h1>}
+    </>
     );
   }
   return (
@@ -221,7 +227,7 @@ function SideMenu({ items, sections, active, head, small, onToggle }: Nav & { he
         {sections.map((sec) => <NavGroup key={sec.section} section={sec} active={active} small={small} />)}
       </nav>
       {onToggle && (
-        <button onClick={onToggle} className="mx-3 mb-3 flex items-center justify-center gap-2 rounded-ctl py-2 text-xs text-muted hover:bg-surface-2 hover:text-fg" aria-label={small ? 'Expand menu' : 'Collapse menu'}>
+        <button onClick={onToggle} className="flex h-12 shrink-0 items-center justify-center gap-2 border-t border-line text-xs text-muted hover:bg-surface-2 hover:text-fg" aria-label={small ? 'Expand menu' : 'Collapse menu'}>
           {small ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse</>}
         </button>
       )}

@@ -13,7 +13,7 @@ import { CostKind, Fuel, isFuel, MoneyEntry, span, Trip } from './types';
 
 type Open = 'check' | 'release' | 'seal' | 'start' | 'end' | 'given' | 'back' | 'receipt' | 'price' | { act: 'count' | 'refuse' | 'undo'; entry: MoneyEntry } | null;
 
-export function TripPanel({ shipmentId, own, onChanged }: { shipmentId: string; own: boolean; onChanged: () => void }) {
+export function TripPanel({ shipmentId, own, cancelled, onChanged }: { shipmentId: string; own: boolean; cancelled: boolean; onChanged: () => void }) {
   const s = useSession();
   const toast = useToast();
   const path = `/shipments/${shipmentId}/trip`;
@@ -97,7 +97,12 @@ export function TripPanel({ shipmentId, own, onChanged }: { shipmentId: string; 
     </div>
   );
 
-  const items: TrackItem[] = [
+  // A cancelled trip never left: show only what was written down for it.
+  if (cancelled && !last && !seals?.list.length && !money?.entries.length) return null;
+  const items: TrackItem[] = cancelled ? [
+    ...(last || seals?.list.length ? [{ id: 'before', title: 'Before it leaves', state: 'waiting' as const, children: before || null }] : []),
+    ...(money?.entries.length ? [{ id: 'road', title: 'Money', state: 'waiting' as const, children: during || null }] : []),
+  ] : [
     ...(before ? [{ id: 'before', title: 'Before it leaves', state: t.before ? (failed ? 'bad' as const : 'active' as const) : 'done' as const, children: before }] : []),
     ...(during || !t.before ? [{ id: 'road', title: 'On the road', state: t.before ? 'waiting' as const : t.ended ? 'done' as const : 'active' as const, children: during || null }] : []),
     ...(back ? [{ id: 'back', title: 'Back', state: t.ended ? 'active' as const : 'waiting' as const, children: back }] : []),

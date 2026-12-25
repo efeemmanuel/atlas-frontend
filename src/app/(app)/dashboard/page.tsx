@@ -19,7 +19,7 @@ import { Period, PeriodPicker, periodFor } from '@/components/period';
 import { Model, useBrand, YardScene } from '@/components/three/lazy';
 import { Badge, EmptyState, Notice, Panel, Skeleton, StatCard } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ago, change, money, num, previous, words } from '@/lib/format';
+import { ago, change, day, money, num, previous, words } from '@/lib/format';
 import { useLook, useWide } from '@/lib/look';
 import { useSession } from '@/lib/session';
 import { CalendarPanel } from '@/components/tasks/calendar-panel';
@@ -67,7 +67,7 @@ export default function DashboardPage() {
     <div className="flex flex-wrap items-end justify-between gap-4 pt-3 md:pt-6">
       <div>
         <h1 className={`font-semibold tracking-tight text-fg ${theme === 'clean' ? 'text-3xl' : 'text-2xl'}`}>{hello}</h1>
-        <p className="mt-1 text-sm text-muted">{branchName} · {period.from} to {period.to}</p>
+        <p className="mt-1 text-sm text-muted">{branchName} · {day(period.from)} to {day(period.to)}</p>
       </div>
       {picker}
     </div>
@@ -358,7 +358,7 @@ function AlertsBanner({ alerts }: { alerts: { open: number; link: string; byRule
       </span>
       <span className="flex flex-wrap gap-2">
         {Object.entries(alerts.byRule).map(([k, v]) => (
-          <Link key={k} href={`/notifications?rule=${k}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-fg hover:bg-surface-2">
+          <Link key={k} href={`/notifications?rule=${k}`} className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface px-2.5 py-0.5 text-xs font-medium text-fg hover:bg-surface-2">
             {words(k)} <span className="tabular-nums text-bad">{v}</span>
           </Link>
         ))}

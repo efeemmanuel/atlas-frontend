@@ -29,12 +29,34 @@
   --warn: #f79009;
   --bad: #f04438;
   --info: #2e90fa;
+  /* The same colours as words: darker on light pages, lighter on dark ones, so small text on a pale badge stays readable. */
+  --ok-ink: #067647;
+  --warn-ink: #a94406;
+  --bad-ink: #b42318;
+  --info-ink: #175cd3;
+  --brand-ink: var(--brand);
+  /* The edge of something you can type in or press. --rim, where a theme has one, is the edge of a panel. */
+  --edge: color-mix(in srgb, var(--fg) 20%, transparent);
 
   --radius: 14px;
   --radius-sm: 10px;
   --shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
   --blur: 0px;
   --sidebar: var(--surface);
+}
+
+@supports (color: oklch(from red l c h)) {
+  :root { --brand-ink: oklch(from var(--brand) min(l, 0.5) c h); }
+}
+.dark {
+  --ok-ink: #47cd89;
+  --warn-ink: #fdb022;
+  --bad-ink: #f97066;
+  --info-ink: #6bb1fb;
+  --brand-ink: color-mix(in oklab, var(--brand) 50%, white);
+}
+@supports (color: oklch(from red l c h)) {
+  .dark { --brand-ink: oklch(from var(--brand) max(l, 0.76) c h); }
 }
 
 /* Glass: frosted panels over a soft scene (default). */
@@ -44,8 +66,10 @@
   --bg-art: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 60%),
     radial-gradient(900px 500px at -10% 110%, #c7d7f5aa, transparent 60%);
   --surface: rgb(255 255 255 / 0.66);
-  --surface-2: rgb(255 255 255 / 0.5);
-  --line: rgb(255 255 255 / 0.75);
+  --surface-2: rgb(16 24 40 / 0.045);
+  --line: rgb(16 24 40 / 0.09);
+  --rim: rgb(255 255 255 / 0.75);
+  --muted: #5b657a;
   --radius: 20px;
   --radius-sm: 12px;
   --shadow: 0 8px 32px rgb(31 41 72 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.6);
@@ -60,6 +84,7 @@
   --surface: rgb(22 29 50 / 0.62);
   --surface-2: rgb(30 38 64 / 0.5);
   --line: rgb(255 255 255 / 0.08);
+  --rim: var(--line);
   --fg: #eef2ff;
   --muted: #98a2b3;
   --shadow: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.05);
@@ -142,6 +167,12 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --color-info: var(--info);
+  --color-edge: var(--edge);
+  --text-color-ok: var(--ok-ink);
+  --text-color-warn: var(--warn-ink);
+  --text-color-bad: var(--bad-ink);
+  --text-color-info: var(--info-ink);
+  --text-color-brand: var(--brand-ink);
   --color-sidebar: var(--sidebar);
   --radius-panel: var(--radius);
   --radius-ctl: var(--radius-sm);
@@ -168,7 +199,7 @@ body, .page-bg {
 /* A panel: the one surface style every theme draws differently. */
 .panel {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--rim, var(--line));
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   backdrop-filter: blur(var(--blur)) saturate(1.4);
@@ -213,8 +244,31 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
   /* What opens beside the menu is as dark as the menu, or its light words would stand on white. */
   --surface: #12151b;
   --bg: #12151b;
+  --edge: color-mix(in srgb, var(--fg) 20%, transparent);
+  --ok-ink: #47cd89;
+  --warn-ink: #fdb022;
+  --bad-ink: #f97066;
+  --info-ink: #6bb1fb;
+  --brand-ink: color-mix(in oklab, var(--brand) 50%, white);
   color: var(--fg);
 }
+@supports (color: oklch(from red l c h)) {
+  [data-theme="midnight"] .menu-dark,
+  [data-theme="tower"] .menu-dark { --brand-ink: oklch(from var(--brand) max(l, 0.76) c h); }
+}
+
+/* Every drop-down of the browser gets the arrow our own ones have. */
+select:not([multiple]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b859a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 1rem;
+  padding-right: 2.1rem;
+}
+
+/* The bar with a form's buttons floats a little above the bottom: nothing of the form shows in that gap. */
+.form-bar::after { content: ''; position: absolute; inset-inline: -1px; top: calc(100% + 1px); height: 1rem; background: var(--bg-art), var(--bg); background-attachment: fixed; }
 
 /* Scrollbars: thin and quiet, in the theme's colours. */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--muted) 35%, transparent) transparent; }
@@ -260,7 +314,7 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
 
   /* ------------------------------------------------ Glass: floating side menu */
   [data-layout="side"] .frame-row { gap: 12px; padding: 12px; }
-  [data-layout="side"] .frame-top { top: calc(12px + var(--bar)); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(var(--blur)) saturate(1.4); }
+  [data-layout="side"] .frame-top { top: calc(12px + var(--bar)); border: 1px solid var(--rim, var(--line)); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(var(--blur)) saturate(1.4); }
   [data-layout="side"] .frame-line { padding-inline: 16px; }
   [data-layout="side"] .frame-main { padding-inline: 4px; }
 
@@ -271,6 +325,7 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
   [data-layout="top"] .frame-title, [data-layout="top"] .frame-main { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: 28px; }
   [data-layout="top"] .frame-title { padding-top: 28px; padding-bottom: 18px; }
   [data-layout="top"] .page-actions { position: relative; z-index: 11; margin-top: -66px; margin-bottom: 26px; width: fit-content; max-width: 38%; margin-left: auto; min-height: 40px; }
+  [data-layout="top"] .form-page { margin-inline: 0; }
   [data-layout="top"] .stats > * { border-left: 1px solid var(--line); }
   [data-layout="top"] .stats > :first-child { border-left: 0; }
   [data-layout="top"] .panel-flush { backdrop-filter: none; background: none; border: 0; box-shadow: none; border-radius: 0; }
@@ -305,11 +360,12 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
   /* ------------------------------------------- Command: stage, dock and tiles */
   [data-layout="dock"] { --top: calc(5rem + var(--bar)); --chrome: 184px; }
   [data-layout="dock"] .frame-top { background: none; border: 0; padding: 10px 14px 0; margin-bottom: 6px; pointer-events: none; }
-  [data-layout="dock"] .frame-line { pointer-events: auto; min-height: 56px; padding: 6px 10px 6px 12px; background: linear-gradient(var(--surface), var(--surface)), color-mix(in srgb, var(--bg) 80%, transparent); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); backdrop-filter: blur(16px) saturate(1.4); }
+  [data-layout="dock"] .frame-line { pointer-events: auto; min-height: 56px; padding: 6px 10px 6px 12px; background: linear-gradient(var(--surface), var(--surface)), color-mix(in srgb, var(--bg) 80%, transparent); border: 1px solid var(--rim, var(--line)); border-radius: 999px; box-shadow: var(--shadow); backdrop-filter: blur(16px) saturate(1.4); }
   [data-layout="dock"] .frame-main { width: 100%; max-width: 1600px; margin-inline: auto; padding: 0 24px 24px; }
   [data-layout="dock"] .frame-stage { position: relative; overflow: hidden; height: 236px; margin: -66px 0 0; padding: 106px 40px 0; }
   [data-layout="dock"] .frame-stage h1 { font-size: 38px; }
   [data-layout="dock"] .page-actions { position: relative; z-index: 11; margin-top: -62px; margin-bottom: 20px; min-height: 42px; width: fit-content; max-width: 60%; margin-left: auto; }
+  [data-layout="dock"] .page-actions > * { backdrop-filter: blur(10px); }
   [data-layout="dock"] .record-hero { padding: 28px 32px; background: radial-gradient(600px 220px at 100% 0%, var(--brand-soft), transparent 75%), var(--surface); }
   [data-layout="dock"] .record-hero h1 { font-size: 28px; }
 
@@ -318,7 +374,7 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
   [data-layout="rail"] .frame-top { margin-bottom: 12px; }
   [data-layout="rail"] .frame-line { min-height: 48px; padding: 4px 12px; }
   [data-layout="rail"] .top-title { display: flex; align-items: center; gap: 8px; }
-  [data-layout="rail"] .top-title h1 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
+  [data-layout="rail"] .top-title h1 { flex-shrink: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
   [data-layout="rail"] .crumbs { flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
   [data-layout="rail"] .top-note { margin-left: 6px; }
   [data-layout="rail"] .frame-main { padding: 0 12px 44px; }
@@ -357,6 +413,7 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
 [data-layout="rail"] .panel-pad > .panel-head { margin: -14px -14px 14px; padding: 7px 14px; min-height: 36px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
 [data-layout="rail"] .panel-flush > .panel-head { padding: 7px 14px; min-height: 36px; margin: 0; background: var(--surface-2); border-bottom: 1px solid var(--line); }
 [data-layout="rail"] .panel-head h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; }
+[data-layout="rail"] .panel-head h2 .block { text-transform: none; letter-spacing: 0; }
 [data-layout="rail"] .panel-mark { width: 6px; height: 6px; border-radius: 0; }
 [data-layout="rail"] .stats { gap: 8px; margin-bottom: 8px; }
 [data-layout="rail"] .stats .stat { padding: 9px 12px; height: 100%; border-left: 3px solid var(--brand); }

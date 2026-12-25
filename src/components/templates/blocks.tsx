@@ -104,7 +104,7 @@ function BlockFields({ b, fields, onChange }: { b: Block; fields: Field[]; onCha
       {b.type === 'picture' && (
         <>
           <Input label="Address of the picture" value={b.url ?? ''} onChange={(e) => onChange({ url: e.target.value })} placeholder="https://" error={error} help="It has to be on the internet, so mail programs can load it." />
-          {t.upload && <label className="inline-flex h-8 cursor-pointer items-center rounded-ctl border border-line bg-surface px-3 text-xs font-medium text-fg focus-within:ring-2 focus-within:ring-brand hover:bg-surface-2">{busy ? 'Uploading…' : 'Upload a picture'}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={upload} /></label>}
+          {t.upload && <label className="inline-flex h-8 cursor-pointer items-center rounded-ctl border border-edge bg-surface px-3 text-xs font-medium text-fg focus-within:ring-2 focus-within:ring-brand hover:bg-surface-2">{busy ? 'Uploading…' : 'Upload a picture'}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={upload} /></label>}
           <Input label="What it shows" value={b.text ?? ''} onChange={(e) => onChange({ text: e.target.value })} help="Read out, or shown when pictures are off." maxLength={200} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Select label="Width" value={String(b.width ?? 100)} onChange={(e) => onChange({ width: Number(e.target.value) })}>{[25, 50, 75, 100].map((n) => <option key={n} value={n}>{n}%</option>)}</Select>

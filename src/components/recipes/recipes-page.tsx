@@ -18,7 +18,7 @@ export function RecipesPage() {
   const add = s.can('recipes.manage') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/recipes/new')}>New recipe</Button>;
   return (
     <div>
-      <PageHeader title="Recipes" subtitle="What each product is made of. Production takes these materials out of stock." actions={add} />
+      <PageHeader title="Recipes" subtitle="What each product is made of" actions={add} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search product or SKU" />} />

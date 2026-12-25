@@ -25,9 +25,9 @@ export function PeriodPicker({ value, onChange, long }: { value: Period; /** Off
       />
       {value.preset === 'custom' && (
         <div className="flex items-center gap-1.5 text-sm">
-          <input type="date" aria-label="From" value={value.from} max={value.to} onChange={(e) => onChange({ ...value, from: e.target.value })} className="h-9 rounded-ctl border border-line bg-surface px-2 text-fg" />
+          <input type="date" aria-label="From" value={value.from} max={value.to} onChange={(e) => onChange({ ...value, from: e.target.value })} className="h-9 rounded-ctl border border-edge bg-surface px-2 text-fg" />
           <span className="text-muted">to</span>
-          <input type="date" aria-label="To" value={value.to} min={value.from} onChange={(e) => onChange({ ...value, to: e.target.value })} className="h-9 rounded-ctl border border-line bg-surface px-2 text-fg" />
+          <input type="date" aria-label="To" value={value.to} min={value.from} onChange={(e) => onChange({ ...value, to: e.target.value })} className="h-9 rounded-ctl border border-edge bg-surface px-2 text-fg" />
         </div>
       )}
     </div>

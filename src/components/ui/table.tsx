@@ -142,7 +142,7 @@ export function Pager({ page, limit, total, onChange, onLimit }: { page: number;
       {onLimit && (
         <label className="flex items-center gap-2">
           <span className="sr-only">Rows per page</span>
-          <select value={limit} onChange={(e) => onLimit(Number(e.target.value))} className="h-8 rounded-ctl border border-line bg-surface px-2 text-sm text-fg outline-none">
+          <select value={limit} onChange={(e) => onLimit(Number(e.target.value))} className="h-8 rounded-ctl border border-edge bg-surface pl-2 text-sm text-fg outline-none">
             {[10, 20, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
           </select>
         </label>

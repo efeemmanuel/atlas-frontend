@@ -92,7 +92,7 @@ export function Toolbar({ search, children, tiles = true }: { search?: ReactNode
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {children}
         {tiles && (
-          <button type="button" onClick={() => setListView(view === 'tiles' ? 'table' : 'tiles')} title={view === 'tiles' ? 'Show as a table' : 'Show as tiles'} aria-label={view === 'tiles' ? 'Show as a table' : 'Show as tiles'} className="hidden h-10 w-10 items-center justify-center rounded-ctl border border-line bg-surface text-fg transition hover:bg-surface-2 md:inline-flex">
+          <button type="button" onClick={() => setListView(view === 'tiles' ? 'table' : 'tiles')} title={view === 'tiles' ? 'Show as a table' : 'Show as tiles'} aria-label={view === 'tiles' ? 'Show as a table' : 'Show as tiles'} className="hidden h-10 w-10 items-center justify-center rounded-ctl border border-edge bg-surface text-fg transition hover:bg-surface-2 md:inline-flex">
             {view === 'tiles' ? <Rows3 className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
           </button>
         )}
@@ -103,7 +103,7 @@ export function Toolbar({ search, children, tiles = true }: { search?: ReactNode
 
 export function FilterButton({ count, onClick }: { count: number; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={`inline-flex h-10 items-center gap-2 rounded-ctl border px-3.5 text-sm font-medium transition hover:bg-surface-2 ${count ? 'border-brand bg-brand-soft text-fg' : 'border-line bg-surface text-fg'}`}>
+    <button type="button" onClick={onClick} className={`inline-flex h-10 items-center gap-2 rounded-ctl border px-3.5 text-sm font-medium transition hover:bg-surface-2 ${count ? 'border-brand bg-brand-soft text-fg' : 'border-edge bg-surface text-fg'}`}>
       <SlidersHorizontal className="h-4 w-4" />
       Filters
       {count > 0 && <span className="rounded-full bg-brand px-1.5 text-[11px] font-semibold text-brand-fg">{count}</span>}
@@ -113,10 +113,10 @@ export function FilterButton({ count, onClick }: { count: number; onClick: () =>
 
 export function SortMenu({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   return (
-    <label className="relative inline-flex h-10 items-center rounded-ctl border border-line bg-surface text-sm text-fg hover:bg-surface-2">
+    <label className="relative inline-flex h-10 items-center rounded-ctl border border-edge bg-surface text-sm text-fg hover:bg-surface-2">
       <ArrowUpDown className="pointer-events-none absolute left-3 h-4 w-4 text-muted" />
       <span className="sr-only">Sort by</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="h-full cursor-pointer appearance-none bg-transparent pl-9 pr-4 font-medium outline-none">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="h-full cursor-pointer bg-transparent pl-9 font-medium outline-none">
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </label>
@@ -139,7 +139,7 @@ export function QuickFilters({ value, onChange, items }: { value: string; onChan
             role="radio"
             aria-checked={on}
             onClick={() => onChange(i.value)}
-            className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-[13px] font-medium transition ${on ? 'border-fg bg-fg text-bg' : i.tone && i.count ? CHIP_TONE[i.tone] : 'border-line bg-surface text-fg hover:bg-surface-2'}`}
+            className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-[13px] font-medium transition ${on ? 'border-fg bg-fg text-bg' : i.tone && i.count ? CHIP_TONE[i.tone] : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}
           >
             {i.label}
             {i.count != null && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? 'bg-bg/20' : 'bg-surface-2 text-fg'}`}>{i.count}</span>}
@@ -157,7 +157,7 @@ export function ActiveFilters({ items, onClear }: { items: { key: string; label:
     <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-2/40 px-4 py-2.5">
       <span className="text-xs font-medium text-muted">Filtered by</span>
       {items.map((i) => (
-        <span key={i.key} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface py-0.5 pl-2.5 pr-1 text-xs font-medium text-fg">
+        <span key={i.key} className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface py-0.5 pl-2.5 pr-1 text-xs font-medium text-fg">
           {i.label}
           <button type="button" onClick={i.onRemove} aria-label={`Remove ${i.label}`} className="rounded-full p-0.5 text-muted hover:bg-surface-2 hover:text-fg"><X className="h-3 w-3" /></button>
         </span>
@@ -223,7 +223,7 @@ export function ChoiceChips({ value, onChange, items, label }: { value: string; 
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2 sm:col-span-2">
       {items.map((i) => (
         <button type="button" key={`v:${i.value}`} role="radio" aria-checked={value === i.value} onClick={() => onChange(i.value)}
-          className={`rounded-ctl border px-3.5 py-2 text-sm font-medium transition ${value === i.value ? 'border-fg bg-fg text-bg' : 'border-line bg-surface text-fg hover:bg-surface-2'}`}>
+          className={`rounded-ctl border px-3.5 py-2 text-sm font-medium transition ${value === i.value ? 'border-fg bg-fg text-bg' : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}>
           {i.label}
         </button>
       ))}
@@ -244,7 +244,7 @@ export function MultiChips({ value, onChange, items, label }: { value: string; o
     <div role="group" aria-label={label} className="flex flex-wrap gap-2 sm:col-span-2">
       {items.map((i) => (
         <button type="button" key={i.value} aria-pressed={on.has(i.value)} onClick={() => toggle(i.value)}
-          className={`inline-flex items-center gap-1.5 rounded-ctl border px-3 py-2 text-sm font-medium transition ${on.has(i.value) ? 'border-brand bg-brand-soft text-fg' : 'border-line bg-surface text-fg hover:bg-surface-2'}`}>
+          className={`inline-flex items-center gap-1.5 rounded-ctl border px-3 py-2 text-sm font-medium transition ${on.has(i.value) ? 'border-brand bg-brand-soft text-fg' : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}>
           {on.has(i.value) && <Check className="h-3.5 w-3.5 text-brand" />}
           {i.label}
         </button>
@@ -267,7 +267,7 @@ export function SavedViews({ list, values, onPick }: { list: string; values: Val
   return (
     <Menu
       trigger={() => (
-        <button type="button" className="inline-flex h-10 items-center gap-2 rounded-ctl border border-line bg-surface px-3.5 text-sm font-medium text-fg hover:bg-surface-2">
+        <button type="button" className="inline-flex h-10 items-center gap-2 rounded-ctl border border-edge bg-surface px-3.5 text-sm font-medium text-fg hover:bg-surface-2">
           <Bookmark className="h-4 w-4" />
           <span className="max-w-32 truncate">{current?.name ?? 'Views'}</span>
         </button>
@@ -301,7 +301,7 @@ export function SavedViews({ list, values, onPick }: { list: string; values: Val
 
 /** A row of stat cards above a list. */
 export function StatStrip({ children }: { children: ReactNode }) {
-  return <div className="stats mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
+  return <div className="stats mb-4 grid grid-cols-2 gap-3 max-lg:[&>:nth-child(odd):last-child]:col-span-2 lg:grid-flow-col lg:auto-cols-fr">{children}</div>;
 }
 
 /** Initials in a soft circle, for people and companies in lists. */

@@ -39,11 +39,12 @@ export default function AnalyticsPage() {
   const Body = tab?.body;
   return (
     <div>
-      <PageHeader title="Analytics" subtitle={`${day(period.from)} to ${day(period.to)}${d?.upTo ? `. Up to date until ${when(d.upTo, s.branding.timezone)}; new records join every ten minutes` : ''}`} actions={<ExportButton list="analytics" filters={filters} />} />
-      <div className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
+      <PageHeader title="Analytics" subtitle={`${day(period.from)} to ${day(period.to)}${d?.upTo ? `, up to date until ${when(d.upTo, s.branding.timezone)}` : ''}`} />
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
         <PeriodPicker long value={{ ...period, preset }} onChange={(p) => F.set({ preset: p.preset, from: p.preset === 'custom' ? p.from : '', to: p.preset === 'custom' ? p.to : '' })} />
         <Segmented label="Compare with" value={v.against as 'before' | 'year'} onChange={(against) => F.set({ against })} items={[{ value: 'before', label: 'Against the period before' }, { value: 'year', label: 'Last year' }]} />
-        <div className="w-36"><ListSelect label="Add up per" options={[{ id: 'auto', label: d && !v.by ? `Best fit (${d.by})` : 'Best fit' }, { id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }, { id: 'quarter', label: 'Quarter' }]} value={v.by || 'auto'} onChange={(by) => F.set({ by: by === 'auto' ? '' : by })} /></div>
+        <div className="w-44"><ListSelect hideLabel label="Add up per" options={[{ id: 'auto', label: d && !v.by ? `Best fit (${d.by})` : 'Best fit' }, { id: 'day', label: 'Per day' }, { id: 'week', label: 'Per week' }, { id: 'month', label: 'Per month' }, { id: 'quarter', label: 'Per quarter' }]} value={v.by || 'auto'} onChange={(by) => F.set({ by: by === 'auto' ? '' : by })} /></div>
+        <div className="ml-auto"><ExportButton list="analytics" filters={filters} /></div>
       </div>
       {error && <Notice>{error}</Notice>}
       {!d && !error && <div className="grid gap-4 md:grid-cols-2">{Array.from({ length: 4 }).map((_, i) => <Panel key={i}><Skeleton className="h-52 w-full" /></Panel>)}</div>}

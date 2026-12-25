@@ -10,6 +10,8 @@ export interface PageTitle {
   subtitle?: ReactNode;
   /** The trail above the title, e.g. ['Orders', 'ORD-00004'] or ['Stock']. */
   crumbs?: { label: string; href?: string }[];
+  /** The page shows its title itself (a record), so the bar only says where it belongs. */
+  own?: boolean;
 }
 
 const Ctx = createContext<{ value: PageTitle | null; set: (t: PageTitle | null) => void } | null>(null);
@@ -27,7 +29,7 @@ export function usePageTitleValue() {
 export function useSetPageTitle(t: PageTitle) {
   const ctx = useContext(Ctx);
   const set = ctx?.set;
-  const key = JSON.stringify({ t: t.title, s: typeof t.subtitle === 'string' ? t.subtitle : '', c: t.crumbs });
+  const key = JSON.stringify({ t: t.title, s: typeof t.subtitle === 'string' ? t.subtitle : '', c: t.crumbs, o: t.own });
   useEffect(() => {
     if (!set) return;
     set(t);

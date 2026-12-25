@@ -45,7 +45,7 @@ export function KindPage({ kind }: { kind: string }) {
 
   const live = own ? false : at === STANDARD ? !used : !!row?.inUse;
   const item = (id: string, name: string, note: string, inUse: boolean) => (
-    <button type="button" key={id} aria-current={at === id} onClick={() => setChosen(id)} className={`flex w-full items-center justify-between gap-3 rounded-ctl border px-3.5 py-3 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${at === id ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:bg-surface-2'}`}>
+    <button type="button" key={id} aria-current={at === id} onClick={() => setChosen(id)} className={`flex w-full items-center justify-between gap-3 rounded-ctl border px-3.5 py-3 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${at === id ? 'border-brand bg-brand-soft' : 'border-edge bg-surface hover:bg-surface-2'}`}>
       <span className="min-w-0"><span className="block truncate text-sm font-medium text-fg">{name}</span><span className="block truncate text-xs text-muted">{note}</span></span>
       {inUse && <Badge tone="ok">In use</Badge>}
     </button>

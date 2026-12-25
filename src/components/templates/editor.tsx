@@ -104,7 +104,7 @@ export function TemplateEditor({ kind: k, from, id }: { kind: Kind; /** The temp
             {f.mode === 'blocks' && f.design ? <BlockEditor design={f.design} onChange={(design) => set({ design })} fields={k.fields} /> : (
               <>
                 <FieldText label="HTML" rows={22} mono value={f.body} onChange={(body) => set({ body })} fields={k.fields} maxLength={60000} help="Write it, paste it, or bring a file. {{#note}}…{{/note}} around a part shows it only when there is a note." />
-                <label className="inline-flex h-8 cursor-pointer items-center rounded-ctl border border-line bg-surface px-3 text-xs font-medium text-fg focus-within:ring-2 focus-within:ring-brand hover:bg-surface-2">Open an HTML file<input type="file" accept=".html,.htm,text/html" className="sr-only" onChange={file} /></label>
+                <label className="inline-flex h-8 cursor-pointer items-center rounded-ctl border border-edge bg-surface px-3 text-xs font-medium text-fg focus-within:ring-2 focus-within:ring-brand hover:bg-surface-2">Open an HTML file<input type="file" accept=".html,.htm,text/html" className="sr-only" onChange={file} /></label>
               </>
             )}
           </FormSection>

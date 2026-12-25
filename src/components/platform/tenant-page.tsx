@@ -64,7 +64,6 @@ export function TenantPage({ id }: { id: string }) {
         title={t?.name ?? 'Business'}
         badge={t && <>{t.logoUrl && <TenantMark tenant={t} />}<StateBadge state={t.state} /></>}
         subtitle={t && [`Joined ${day(t.createdAt.slice(0, 10))}`, new Intl.DisplayNames('en', { type: 'region' }).of(t.country), t.lastActive ? `last active ${ago(t.lastActive)}` : 'nobody has signed in yet'].join(' · ')}
-        wide
         side={t && tab === 'overview' && <TenantSide tenant={t} onTab={setTab} />}
         error={error}
         loading={loading}

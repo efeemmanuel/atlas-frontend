@@ -32,7 +32,7 @@ export function BatchesTab({ product, setProduct, onBatch }: { product: Option |
   return (
     <>
       <div className="flex flex-wrap gap-3 border-b border-line p-4">
-        {s.can('products.view') && <div className="min-w-52 flex-1"><SearchSelect label="Product" hideLabel none="All products" placeholder="All products" value={product} onChange={setProduct} url={productsUrl} toOption={toProduct} /></div>}
+        {s.can('products.view') && <div className="min-w-52 flex-1 sm:max-w-72"><SearchSelect label="Product" hideLabel none="All products" placeholder="All products" value={product} onChange={setProduct} url={productsUrl} toOption={toProduct} /></div>}
         <div className="w-52">
           <Select aria-label="Expiry" value={within} onChange={(e) => setWithin(e.target.value)}>
             <option value="">Any expiry</option>

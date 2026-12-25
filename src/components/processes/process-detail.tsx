@@ -70,8 +70,8 @@ export function ProcessDetail({ id }: { id: string }) {
               note: (
                 <span className="block space-y-1">
                   <Badge dot={false} tone={VERSION_TONE[v.status]}>{VERSION_TEXT[v.status]}</Badge>
-                  <span className="block">By {v.by ?? 'someone who left'}{v.note && `: ${v.note}`}</span>
-                  {v.decidedAt && v.status !== 'withdrawn' && <span className="block">{v.status === 'refused' ? 'Refused' : 'Approved'} by {v.decidedBy ?? 'someone who left'}, {when(v.decidedAt, zone)}{v.decisionNote && `: ${v.decisionNote}`}</span>}
+                  <span className="block">{v.by ? <>By {v.by}{v.note && `: ${v.note}`}</> : v.note || 'By someone who left'}</span>
+                  {v.decidedAt && v.status !== 'withdrawn' && (v.by || v.decidedBy) && <span className="block">{!v.decidedBy && v.decisionNote ? v.decisionNote : <>{v.status === 'refused' ? 'Refused' : 'Approved'} by {v.decidedBy ?? 'someone who left'}, {when(v.decidedAt, zone)}{v.decisionNote && `: ${v.decisionNote}`}</>}</span>}
                 </span>
               ),
             }))} />

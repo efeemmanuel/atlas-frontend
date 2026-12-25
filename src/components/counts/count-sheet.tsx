@@ -137,7 +137,7 @@ export function CountSheet({ sheet, onSheet, onCells, flushRef }: {
           <input
             type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); jump(); } }}
             aria-label="Find a line" placeholder="Find or scan a product, SKU, barcode or batch"
-            className="h-10 min-w-56 flex-1 rounded-ctl border border-line bg-surface px-3.5 text-sm text-fg outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand-soft"
+            className="h-10 min-w-56 flex-1 rounded-ctl border border-edge bg-surface px-3.5 text-sm text-fg outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand-soft"
           />
           {s.can('products.view') && <Button variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Not on the sheet</Button>}
         </div>

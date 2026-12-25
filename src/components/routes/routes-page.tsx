@@ -63,7 +63,7 @@ export function RoutesPage() {
           columns={[
             { key: 'number', header: 'Route', cell: (r) => <><span className="font-medium">{r.number}</span><span className="block text-xs text-muted">{r.day === today ? 'Today' : day(r.day)}, {clock(r.leavesAt, zone)}</span></> },
             { key: 'who', header: 'Who drives', cell: (r) => <Crew r={r} /> },
-            { key: 'stops', header: 'Progress', cell: (r) => <div className="w-32"><Meter label="Delivered" value={r.delivered} of={r.shipments} text={`${r.delivered} of ${r.shipments}`} /></div> },
+            { key: 'stops', header: 'Progress', cell: (r) => !r.shipments ? '—' : <div className="w-32"><Meter label="Delivered" value={r.delivered} of={r.shipments} text={`${r.delivered} of ${r.shipments}`} /></div> },
             { key: 'start', header: 'Starts at', cell: (r) => r.start ?? '—' },
             { key: 'km', header: 'Distance', align: 'right', cell: (r) => <span className="tabular-nums">{distance(r.km)}<span className="block text-xs text-muted">{span(r.minutes)}</span></span> },
             { key: 'status', header: 'Status', cell: (r) => <RouteBadge status={r.status} /> },

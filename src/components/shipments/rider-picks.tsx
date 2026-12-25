@@ -14,7 +14,7 @@ export function RiderPicks({ chosen, onPick }: { chosen?: string; onPick: (r: Ri
         {data.map((r) => {
           const on = chosen === r.driverId;
           return (
-            <button key={r.driverId + r.vehicleId} type="button" aria-pressed={on} onClick={() => onPick(r)} className={`flex items-center gap-2 rounded-ctl border px-2.5 py-1.5 text-left text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:bg-surface-2'}`}>
+            <button key={r.driverId + r.vehicleId} type="button" aria-pressed={on} onClick={() => onPick(r)} className={`flex items-center gap-2 rounded-ctl border px-2.5 py-1.5 text-left text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${on ? 'border-brand bg-brand-soft' : 'border-edge bg-surface hover:bg-surface-2'}`}>
               <Avatar name={r.driver} size="sm" />
               <span className="text-fg">{r.driver}<span className="block text-xs text-muted">{r.vehicle} · {r.open} to do</span></span>
             </button>

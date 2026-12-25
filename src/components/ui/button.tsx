@@ -14,7 +14,7 @@ type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 const VARIANT: Record<Variant, string> = {
   primary: 'bg-brand text-brand-fg shadow-sm hover:brightness-110 active:brightness-95',
-  secondary: 'border border-line bg-surface text-fg hover:bg-surface-2',
+  secondary: 'border border-edge bg-surface text-fg hover:bg-surface-2',
   ghost: 'text-fg hover:bg-surface-2',
   danger: 'bg-bad text-white hover:brightness-110',
 };

@@ -31,7 +31,16 @@ export function PageHeader({ title, badge, subtitle, actions, back, flush }: { t
     title,
     subtitle: back ? undefined : subtitle,
     crumbs: back ? [{ label: back.label, href: back.href }, { label: title }] : undefined,
+    own: flush,
   });
+  if (back && !flush && inShell) {
+    return subtitle || actions ? (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="text-sm text-muted">{subtitle}</div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+    ) : null;
+  }
   if (!back && !flush && inShell) {
     return actions ? <div className="page-actions mb-4 flex flex-wrap items-center justify-end gap-2">{actions}</div> : null;
   }
@@ -57,7 +66,7 @@ export function PageHeader({ title, badge, subtitle, actions, back, flush }: { t
 export function StatCard({ label, about, value, hint, icon, change, goodWhen = 'up', href, tone }: { label: string; about?: string; value: ReactNode; hint?: string; icon?: ReactNode; change?: number | null; goodWhen?: 'up' | 'down'; href?: string; tone?: 'bad' | 'warn' }) {
   const good = change == null || change === 0 ? null : (change > 0) === (goodWhen === 'up');
   return (
-    <Panel href={href} className="stat">
+    <Panel href={href} className="stat h-full">
       <div className="stat-main @container flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="stat-label text-xs font-medium text-muted">{label}{about && <>{' '}<About text={about} /></>}</p>

@@ -31,7 +31,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
 
 export function Segmented<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; title?: string }[]; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-line bg-surface-2 p-1">
+    <div role="radiogroup" aria-label={label} className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-full border border-line bg-surface-2 p-1">
       {items.map((i) => (
         <button
           type="button"
@@ -40,7 +40,7 @@ export function Segmented<T extends string>({ value, onChange, items, label }: {
           aria-checked={value === i.value}
           title={i.title}
           onClick={() => onChange(i.value)}
-          className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand [&>svg]:h-3.5 [&>svg]:w-3.5 ${value === i.value ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg'}`}
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand [&>svg]:h-3.5 [&>svg]:w-3.5 ${value === i.value ? 'bg-surface text-fg shadow-sm dark:bg-fg/15' : 'text-muted hover:text-fg'}`}
         >
           {i.label}
         </button>

@@ -32,7 +32,7 @@ const phoneOf = (items: FleetItem[], id: string) => {
   return who?.phone && !isHidden(who.phone) ? { name: who.name, phone: who.phone } : null;
 };
 const Call = ({ who, big }: { who: { name: string; phone: string }; big?: boolean }) => (
-  <a href={`tel:${who.phone}`} aria-label={`Call ${who.name}`} className={`inline-flex items-center gap-1.5 rounded-ctl border border-line bg-surface font-medium text-fg outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand ${big ? 'h-9 px-3.5 text-sm' : 'h-7 px-2.5 text-xs'}`}><Phone className="h-3.5 w-3.5" aria-hidden />Call{big ? ` ${who.name}` : ''}</a>
+  <a href={`tel:${who.phone}`} aria-label={`Call ${who.name}`} className={`inline-flex items-center gap-1.5 rounded-ctl border border-edge bg-surface font-medium text-fg outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand ${big ? 'h-9 px-3.5 text-sm' : 'h-7 px-2.5 text-xs'}`}><Phone className="h-3.5 w-3.5" aria-hidden />Call{big ? ` ${who.name}` : ''}</a>
 );
 
 /** Everything that needs somebody, worst first, with what to do beside it. */

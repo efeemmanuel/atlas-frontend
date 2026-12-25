@@ -19,7 +19,7 @@ export default function PacksPage() {
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {packs.map((p, i) => (
             <PackCard key={p.id} pack={p} index={i} features={features.data!} menu={can('packs.manage') && (
-              <Link href={`/platform/packs/${p.id}`} aria-label={`Edit ${p.name}`} title="Edit" className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-fg shadow-sm outline-none backdrop-blur hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-fg"><Pencil aria-hidden className="h-4 w-4" /></Link>
+              <Link href={`/platform/packs/${p.id}`} aria-label={`Edit ${p.name}`} title="Edit" className="flex h-9 w-9 items-center justify-center rounded-full border border-edge bg-surface text-fg shadow-sm outline-none backdrop-blur hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-fg"><Pencil aria-hidden className="h-4 w-4" /></Link>
             )} />
           ))}
         </div>
