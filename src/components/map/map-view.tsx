@@ -57,8 +57,10 @@ interface Props {
   areas?: Area[];
   /** Points joined by a dashed line, e.g. a truck and where it is going. */
   line?: Place[] | null;
-  /** Points joined by a solid line in the brand colour: the way already driven. */
-  trail?: Place[] | null;
+  /** Points joined by a solid line in the brand colour: the way already driven. In pieces where nobody knows what was in between. */
+  trail?: Place[] | Place[][] | null;
+  /** The whole way of a day, quiet, under the part already driven. The map opens on all of it. */
+  way?: Place[][] | null;
   /** Moves the map here when it changes. */
   focus?: Place | null;
   /** Shows every pin again when this number changes. */
@@ -86,7 +88,7 @@ export function MapView(props: Props) {
   return <MapCanvas {...props} country={branding.country} motion={motion} />;
 }
 
-export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, gentle, still, buttons = 'top-right', covered = NOTHING, under = 0, follow, onLeave, country, motion }: Props & { country: string; motion: boolean }) {
+export function MapCanvas({ pins, areas, line, trail, way, focus, fit = 0, onPick, gentle, still, buttons = 'top-right', covered = NOTHING, under = 0, follow, onLeave, country, motion }: Props & { country: string; motion: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map>();
   /** Goes up each time a style is ready: a new one (light / dark) starts without our lines. */
@@ -159,12 +161,12 @@ export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, ge
     if (!map || !counted.length || (fitted.current?.map === map && fitted.current.fit === fit)) return;
     const first = fitted.current?.map !== map;
     fitted.current = { map, fit };
-    const all = counted.reduce((b, p) => b.extend([p.lng, p.lat]), new LngLatBounds());
+    const all = [...counted, ...(way ?? []).flat()].reduce((b, p) => b.extend([p.lng, p.lat]), new LngLatBounds());
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const c = open.current;
     const padding = { left: 60 + c.left * w, right: 60 + c.right * w, top: 60 + c.top * h, bottom: 60 + c.bottom * h };
     map.fitBounds(all, { padding, maxZoom: 13, pitch: 0, animate: motion && !first });
-  }, [map, pins, fit, motion]);
+  }, [map, pins, way, fit, motion]);
 
   useEffect(() => {
     if (!map || !focus) return;
@@ -183,6 +185,7 @@ export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, ge
 
   useAreas(map, styled, areas);
   useLine(map, styled, 'trip', line, { 'line-color': 'var(--fg)', 'line-width': 2.5, 'line-opacity': 0.7, 'line-dasharray': [1, 2] });
+  useLine(map, styled, 'way', way, { 'line-color': 'var(--muted)', 'line-width': 3, 'line-opacity': 0.45 });
   useLine(map, styled, 'trail', trail, { 'line-color': 'var(--brand)', 'line-width': 4, 'line-opacity': 0.8 });
 
   return (
@@ -240,15 +243,16 @@ function useAreas(map: Map | undefined, styled: number, areas: Area[] | undefine
 }
 
 /** A line on the map, redrawn after every new style. Colours written as var(--name) are read from the theme. */
-function useLine(map: Map | undefined, styled: number, id: string, places: Place[] | null | undefined, paint: LineLayerSpecification['paint'] & { 'line-color': string }) {
-  const points = JSON.stringify(places?.map((p) => [p.lng, p.lat]) ?? []);
+function useLine(map: Map | undefined, styled: number, id: string, places: Place[] | Place[][] | null | undefined, paint: LineLayerSpecification['paint'] & { 'line-color': string }) {
+  const pieces = (Array.isArray(places?.[0]) ? places : [places ?? []]) as Place[][];
+  const points = JSON.stringify(pieces.filter((x) => x.length > 1).map((x) => x.map((p) => [p.lng, p.lat])));
   const { 'line-color': colour, ...rest } = paint;
   const look = JSON.stringify(rest);
   useEffect(() => {
     // Mid style swap (theme change, or falling back after the pictures failed) a line can't be added yet;
     // the next 'style.load' bumps `styled` and this runs again.
     if (!map || !styled) return;
-    const data = { type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: JSON.parse(points as string) as [number, number][] } };
+    const data = { type: 'Feature' as const, properties: {}, geometry: { type: 'MultiLineString' as const, coordinates: JSON.parse(points as string) as [number, number][][] } };
     try {
       const source = map.getSource<GeoJSONSource>(id);
       if (source) return void source.setData(data);

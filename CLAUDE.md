@@ -78,6 +78,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Routes (`src/components/routes`): the API gives the order and the times; the screen never works them out. Always say where the times come from (`SOURCE`). Suggested routes are accepted by a person.
 - The live map (`/command-center`, `components/command`) is a map that fills the screen with one slim panel over it (attention, vehicles, waiting, next). "Arrange my own panels" turns it into a board of panels (`Board`, `lib/board.ts`), kept per device.
   An SOS (`SosBar`) stays on top with a sound until handled. The rider's side is `shipments/road-help.tsx` on their link.
+- Replay (`/command-center/replay`, `command/replay.tsx`): one rider's day. The words of the stops and the times nothing is known come from the API; there the line stops and the bike waits, never a guessed way. A stop has the same number on the map and in the list.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. Pages without a sign-in use `PublicMap`. A branch needs its place on the map before a route can start there.
 - `assigned` is the rider a vehicle is given to, changed in `AssignedPanel`; `now` says who is out with what (`components/fleet/out-now.tsx`).
 - Suggested riders are the closest to the pickup, only once the address is on the map; the API says what is `missing`. `FoundNote` finds a typed address, a person puts it on the map.

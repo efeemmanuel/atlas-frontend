@@ -288,6 +288,8 @@ export const QUESTIONS: Question[] = [
     answer: 'So that the code proves something. If the office or the rider could see it, a delivery could be closed without the receiver. The code goes to your client, who passes it on. If you turned on “Tell receivers directly”, it goes to the receiver.' },
   { id: 'no-network', topic: 'riders', needs: ['fleet.view'], ask: 'What if the rider has no network?', guide: 'send-a-rider-their-page', words: 'offline internet data',
     answer: 'They go on working. A page they opened before still opens, and what they do is kept on the phone. It is sent by itself when there is network again, with the time it really happened. They must open the page once with network first.' },
+  { id: 'where-were-they', topic: 'riders', needs: ['fleet.view'], ask: 'Can I see where a rider went yesterday?', guide: 'follow-riders', words: 'replay history route gps past day',
+    answer: 'Yes. Open the **Live map** and press **Replay**, then choose the rider and the day. You see the way they went, each stop and how long they stood still. It goes back 30 days. Where the phone had no signal, Atlas says so and doesn’t guess.' },
   { id: 'rider-app', topic: 'riders', needs: ['fleet.view'], ask: 'Does a rider have to install an app?', guide: 'send-a-rider-their-page', words: 'download play store password',
     answer: 'No. They get a link and open it on their phone. No app and no password. It is the same link every day.' },
   { id: 'lost-phone', topic: 'riders', needs: ['fleet.view', 'shipments.dispatch'], ask: 'A rider lost their phone. What should I do?', guide: 'send-a-rider-their-page', words: 'stolen link security',

@@ -5,6 +5,7 @@
  */
 'use client';
 import { Bell, CircleAlert, Clock, Ellipsis, Hash, LayoutGrid, Map as MapIcon, MapPinned, Maximize, MessageCircle, Minimize, PackageOpen, PanelLeftClose, PanelLeftOpen, RotateCcw, Rewind, Scan, Truck, Tv as TvIcon, UserRound, Users } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AssignDialog } from '@/components/shipments/shipment-actions';
 import { Shipment } from '@/components/shipments/types';
@@ -12,7 +13,6 @@ import { age, ahead, behind, FleetItem, freshness, inTrouble, moves, span, Trip,
 import { PanelId, useLayout } from '@/components/command/layout';
 import { Alerts, Drivers, Numbers, useFigures, Waiting } from '@/components/command/panels';
 import { Held, usePickUp } from '@/components/command/pick-up';
-import { useReplay } from '@/components/command/replay';
 import { MessageDialog } from '@/components/command/message-dialog';
 import { Attention, AttentionList, HandleDialog, Next, SosBar, useAttention, Writing } from '@/components/command/road';
 import { StoryDrawer } from '@/components/command/story';
@@ -52,12 +52,12 @@ function CommandCenter() {
   const s = useSession();
   const now = useNow(5_000);
   const toast = useToast();
+  const router = useRouter();
   const wide = useWide();
   const [version, setVersion] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [focus, setFocus] = useState<Place | null>(null);
   const [fit, setFit] = useState(0);
-  const [replaying, setReplaying] = useState(false);
   const [tv, setTv] = useState(false);
   const [full, setFull] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -109,7 +109,6 @@ function CommandCenter() {
   const enter = (forTv: boolean) => {
     setFull(true);
     setTv(forTv);
-    setReplaying(false);
     // Some phones can't fill the screen; the page still fills the window.
     document.documentElement.requestFullscreen?.().catch(() => null);
   };
@@ -132,8 +131,6 @@ function CommandCenter() {
   }, [full, leave]);
 
   // ------------------------------------------------ the map
-  const pickInReplay = useCallback((id: string) => setPicked((was) => (was === id ? null : id)), []);
-  const replay = useReplay(replaying, picked, pickInReplay);
   const map = (at: { picked: string | null; focus: Place | null; fit: number }) => {
     const chosen = items.find((i) => i.id === at.picked);
     const goal = chosen?.shipment?.destination;
@@ -142,45 +139,42 @@ function CommandCenter() {
     pins.push(...(fleet.loading ? [] : (zones ?? [])).map((z) => ({ id: z.id, lat: z.latitude, lng: z.longitude, label: z.danger ? `${z.name}, danger area` : z.name, node: <ZonePin danger={z.danger} />, z: 0, quiet: true })));
     let line: Place[] | null = null;
     // The road it really takes, when the traffic service knows it; else a straight line to where it is going.
-    const mine = !replaying && chosen && at.picked === picked;
+    const mine = chosen && at.picked === picked;
     const road = mine && trip?.route ? ahead(trip.route, chosen.position) : null;
     // The road already driven, solid, up to the vehicle; the road left, dashed, from it.
     const driven = mine && trip?.driven?.length ? behind(trip.driven, chosen.position) : null;
-    if (replaying) pins.push(...replay.pins);
-    else {
-      for (const i of items) {
-        if (!i.position) continue;
-        const free = i.state === 'free';
-        const on = at.picked === i.id || over === i.id;
-        pins.push({
-          id: i.id, lat: i.position.latitude, lng: i.position.longitude, label: `${nameOf(i)}, ${STATES[i.state].label.toLowerCase()}`, z: on ? 5 : inTrouble(i) ? 4 : 3, onClick: () => pickItem(i.id), drop: free ? i.id : undefined,
-          heading: moves(i) ? i.position.heading : null, seenAt: i.position.seenAt,
-          node: moves(i) ? <MovingPin type={i.vehicle?.type ?? 'motorcycle'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} fresh={freshness(i.position.seenAt, now)} /> : <VehiclePin type={i.vehicle?.type ?? 'motorcycle'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
-        });
-      }
-      // Under the chosen vehicle, upright whichever way it turns: what is left of the trip, and how fresh the position is.
-      if (chosen?.position && chosen.shipment && !tv) {
-        const { kmLeft, minutesLeft } = chosen.shipment;
-        const fresh = freshness(chosen.position.seenAt, now);
-        pins.push({
-          id: 'tag', lat: chosen.position.latitude, lng: chosen.position.longitude, seenAt: chosen.position.seenAt, z: 6,
-          label: `${kmLeft != null ? `${kmLeft.toFixed(kmLeft < 10 ? 1 : 0)} km left, ` : ''}seen ${age(chosen.position.seenAt, now)} ago`,
-          node: (
-            <span className="pointer-events-none mt-24 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-edge bg-surface px-2.5 py-1 text-xs font-medium text-fg shadow-md">
-              {kmLeft != null && <span className="tabular-nums">{kmLeft.toFixed(kmLeft < 10 ? 1 : 0)} km</span>}
-              {minutesLeft != null && <span className="tabular-nums text-muted">· {span(minutesLeft)}</span>}
-              <span className={`tabular-nums ${fresh === 'live' ? 'text-muted' : fresh === 'late' ? 'text-warn' : 'text-muted line-through decoration-muted/50'}`}>{kmLeft != null || minutesLeft != null ? '· ' : ''}seen {age(chosen.position.seenAt, now)} ago</span>
-            </span>
-          ),
-        });
-      }
-      if (goal?.latitude != null && goal.longitude != null) {
-        const there = { lat: goal.latitude, lng: goal.longitude };
-        pins.push({ id: 'goal', ...there, label: goal.name ?? 'Going here', node: <GoalPin />, z: 2 });
-        if (chosen?.position) line = [{ lat: chosen.position.latitude, lng: chosen.position.longitude }, there];
-      }
+    for (const i of items) {
+      if (!i.position) continue;
+      const free = i.state === 'free';
+      const on = at.picked === i.id || over === i.id;
+      pins.push({
+        id: i.id, lat: i.position.latitude, lng: i.position.longitude, label: `${nameOf(i)}, ${STATES[i.state].label.toLowerCase()}`, z: on ? 5 : inTrouble(i) ? 4 : 3, onClick: () => pickItem(i.id), drop: free ? i.id : undefined,
+        heading: moves(i) ? i.position.heading : null, seenAt: i.position.seenAt,
+        node: moves(i) ? <MovingPin type={i.vehicle?.type ?? 'motorcycle'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} fresh={freshness(i.position.seenAt, now)} /> : <VehiclePin type={i.vehicle?.type ?? 'motorcycle'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
+      });
     }
-    return <MapView pins={pins} areas={zones?.map((z) => ({ lat: z.latitude, lng: z.longitude, radiusM: z.radiusM, danger: z.danger }))} line={road ?? line} trail={replaying ? replay.trail : driven} follow={following && !replaying && !tv ? at.picked : null} onLeave={() => setFollowing(false)} under={!chosen || replaying || tv ? 0 : following ? 90 : 290} focus={at.focus} fit={at.fit} still={replaying} buttons="bottom-right" covered={wide && !board && open && !tv ? { left: SLIM / Math.max(SLIM * 2, window.innerWidth - (full ? 0 : 240)), right: 0, top: 0, bottom: 0 } : undefined} />;
+    // Under the chosen vehicle, upright whichever way it turns: what is left of the trip, and how fresh the position is.
+    if (chosen?.position && chosen.shipment && !tv) {
+      const { kmLeft, minutesLeft } = chosen.shipment;
+      const fresh = freshness(chosen.position.seenAt, now);
+      pins.push({
+        id: 'tag', lat: chosen.position.latitude, lng: chosen.position.longitude, seenAt: chosen.position.seenAt, z: 6,
+        label: `${kmLeft != null ? `${kmLeft.toFixed(kmLeft < 10 ? 1 : 0)} km left, ` : ''}seen ${age(chosen.position.seenAt, now)} ago`,
+        node: (
+          <span className="pointer-events-none mt-24 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-edge bg-surface px-2.5 py-1 text-xs font-medium text-fg shadow-md">
+            {kmLeft != null && <span className="tabular-nums">{kmLeft.toFixed(kmLeft < 10 ? 1 : 0)} km</span>}
+            {minutesLeft != null && <span className="tabular-nums text-muted">· {span(minutesLeft)}</span>}
+            <span className={`tabular-nums ${fresh === 'live' ? 'text-muted' : fresh === 'late' ? 'text-warn' : 'text-muted line-through decoration-muted/50'}`}>{kmLeft != null || minutesLeft != null ? '· ' : ''}seen {age(chosen.position.seenAt, now)} ago</span>
+          </span>
+        ),
+      });
+    }
+    if (goal?.latitude != null && goal.longitude != null) {
+      const there = { lat: goal.latitude, lng: goal.longitude };
+      pins.push({ id: 'goal', ...there, label: goal.name ?? 'Going here', node: <GoalPin />, z: 2 });
+      if (chosen?.position) line = [{ lat: chosen.position.latitude, lng: chosen.position.longitude }, there];
+    }
+    return <MapView pins={pins} areas={zones?.map((z) => ({ lat: z.latitude, lng: z.longitude, radiusM: z.radiusM, danger: z.danger }))} line={road ?? line} trail={driven} follow={following && !tv ? at.picked : null} onLeave={() => setFollowing(false)} under={!chosen || tv ? 0 : following ? 90 : 290} focus={at.focus} fit={at.fit} buttons="bottom-right" covered={wide && !board && open && !tv ? { left: SLIM / Math.max(SLIM * 2, window.innerWidth - (full ? 0 : 240)), right: 0, top: 0, bottom: 0 } : undefined} />;
   };
 
   if (!layout.ready) return <Skeleton className="h-[70vh] w-full" />;
@@ -194,9 +188,8 @@ function CommandCenter() {
   const current = items.find((i) => i.id === picked);
   const mapWithCard = (
     <div className="relative h-full">
-      {/* Entering and leaving the replay shows the whole area again. */}
-      {map({ picked, focus, fit: replay.ready ? fit + 1000 : fit })}
-      {current && !replaying && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[26] flex justify-center [&>*]:pointer-events-auto" style={wide && !board && open ? { left: SLIM } : undefined}><VehicleCard key={current.id} item={current} trip={trip} onWrite={current.shipment && onWrite ? () => onWrite({ shipmentId: current.shipment!.id }) : undefined} onStory={current.shipment && seesShipments ? () => setStory(current.id) : undefined} following={following} onFollow={current.position ? () => setFollowing(!following) : undefined} onClose={() => { setPicked(null); setFollowing(false); }} /></div>}
+      {map({ picked, focus, fit })}
+      {current && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[26] flex justify-center [&>*]:pointer-events-auto" style={wide && !board && open ? { left: SLIM } : undefined}><VehicleCard key={current.id} item={current} trip={trip} onWrite={current.shipment && onWrite ? () => onWrite({ shipmentId: current.shipment!.id }) : undefined} onStory={current.shipment && seesShipments ? () => setStory(current.id) : undefined} following={following} onFollow={current.position ? () => setFollowing(!following) : undefined} onClose={() => { setPicked(null); setFollowing(false); }} /></div>}
     </div>
   );
   const about: Record<PanelId, Omit<BoardPanel, 'id'>> = {
@@ -227,14 +220,14 @@ function CommandCenter() {
 
   const live = (
     <span className="flex items-center gap-1.5 text-xs text-muted" title={fleet.at ? `Updated ${new Intl.DateTimeFormat('en-GB', { timeStyle: 'medium', timeZone: s.branding.timezone }).format(fleet.at)}` : undefined}>
-      <span aria-hidden className={`h-2 w-2 rounded-full ${replaying ? 'bg-info' : fleet.error ? 'bg-bad' : 'bg-ok'}`} />
-      {replaying ? 'Replay' : fleet.error ? 'No connection' : fleet.at ? 'Live' : 'Loading'}
+      <span aria-hidden className={`h-2 w-2 rounded-full ${fleet.error ? 'bg-bad' : 'bg-ok'}`} />
+      {fleet.error ? 'No connection' : fleet.at ? 'Live' : 'Loading'}
     </span>
   );
   const tools = (
     <>
       {onWrite && <Button size="sm" variant="ghost" icon={<MessageCircle className="h-4 w-4" />} onClick={() => onWrite({})}>Message</Button>}
-      <Button size="sm" variant="ghost" aria-pressed={replaying} icon={<Rewind className="h-4 w-4" />} onClick={() => setReplaying(!replaying)}>Replay</Button>
+      <Button size="sm" variant="ghost" icon={<Rewind className="h-4 w-4" />} onClick={() => router.push(withQuery('/command-center/replay', { rider: picking?.driver?.id ?? '' }))}>Replay</Button>
       <Button size="sm" variant="ghost" aria-label={full ? 'Leave full screen' : 'Full screen'} icon={full ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />} onClick={() => (full ? leave() : enter(false))} />
       <Menu trigger={() => <Button size="sm" variant="ghost" aria-label="More" icon={<Ellipsis className="h-4 w-4" />} />}>
         <MenuItem icon={<Scan />} onClick={() => setFit((n) => n + 1)}>Show everything</MenuItem>
@@ -303,15 +296,13 @@ function CommandCenter() {
     </>
   );
 
-  const replayBar = replaying && replay.bar(() => setReplaying(false));
   const broken = fleet.error && !fleet.data && <Notice>{fleet.error}</Notice>;
 
   if (wide && board)
     return (
       <div className={`flex flex-col gap-3 ${full ? 'page-bg fixed inset-0 z-[35] p-3' : 'h-[calc(100dvh-var(--bar)-var(--chrome))] min-h-[560px]'}`}>
-        {!replaying && sos}
+        {sos}
         <div className="flex flex-wrap items-center gap-3"><h1 className="text-lg font-semibold tracking-tight text-fg">Live map</h1>{live}<div className="ml-auto flex items-center gap-1">{panelMenu}{tools}</div></div>
-        {replayBar}
         {broken}
         <div className="min-h-0 flex-1"><Board panels={panels} places={layout.places} onChange={layout.set} /></div>
         {dialogs}
@@ -326,7 +317,7 @@ function CommandCenter() {
           <div className="panel solid absolute right-3 top-3 z-20 flex items-center p-1">{tools}</div>
         </div>
         <div className="relative z-[27] -mt-4 rounded-t-panel bg-surface shadow-[var(--shadow-float)]">
-          {(replayBar || sos || broken) && <div className="space-y-2 p-3 pb-0">{!replaying && sos}{replayBar}{broken}</div>}
+          {(sos || broken) && <div className="space-y-2 p-3 pb-0">{sos}{broken}</div>}
           {slim}
         </div>
         {dialogs}
@@ -340,7 +331,7 @@ function CommandCenter() {
         ? <section aria-label="Live map" className="panel solid absolute left-4 top-4 z-20 flex max-h-[calc(100%-2rem)] w-[372px] flex-col overflow-hidden">{slim}</section>
         : <div className="panel solid absolute left-4 top-4 z-20 flex items-center p-1"><Button size="sm" variant="ghost" icon={<PanelLeftOpen className="h-4 w-4" />} onClick={() => setOpen(true)}>Show the panel{urgent.length ? ` (${urgent.length})` : ''}</Button></div>}
       <div className="panel solid absolute right-4 top-4 z-30 flex items-center gap-0.5 p-1">{tools}</div>
-      {((!replaying && sos) || replayBar || broken) && <div className="absolute right-4 top-[4.25rem] z-20 space-y-2" style={{ left: open ? SLIM : 16 }}>{!replaying && sos}{replayBar}{broken}</div>}
+      {(sos || broken) && <div className="absolute right-4 top-[4.25rem] z-20 space-y-2" style={{ left: open ? SLIM : 16 }}>{sos}{broken}</div>}
       {dialogs}
     </div>
   );
