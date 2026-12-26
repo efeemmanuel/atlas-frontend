@@ -11,7 +11,7 @@ import { doneOn, Opened, OneDelivery, SAVED } from '@/components/shipments/deliv
 import { Ask, Question, RoadHelp } from '@/components/shipments/road-help';
 import { SharePosition } from '@/components/shipments/share-position';
 import { statusWords } from '@/components/shipments/types';
-import { Badge, Button, EmptyState, LinkButton, Notice, Panel, Skeleton } from '@/components/ui';
+import { Badge, Button, EmptyState, Fact, Facts, LinkButton, Notice, Panel, Skeleton } from '@/components/ui';
 import { addressLine, clock, exactMoney } from '@/lib/format';
 import { useKept, useOffline, useSaved, useToken } from '@/lib/offline';
 import { KeptPanel } from './kept-panel';
@@ -26,6 +26,8 @@ interface Day {
   consent: ConsentWords | null;
   /** Cash still with them. */
   holds: number;
+  /** What they earned, when they are paid for each delivery. */
+  pay: { today: number; owed: number } | null;
   /** `key` opens this one: /delivery-links/<key>. */
   deliveries: (Opened & { key: string })[];
   done: { number: string; receiver: string | null; at: string }[];
@@ -79,6 +81,7 @@ export function RiderPage() {
           {todo.map((d) => <Row key={d.key} d={d} onOpen={() => go(d.key)} />)}
           {!todo.length && <Panel><EmptyState title={saved.length ? 'All done here' : 'Nothing to deliver'}>{saved.length ? 'Find some network so Atlas gets what you saved.' : 'New deliveries show here by themselves.'}</EmptyState></Panel>}
           {x.holds > 0 && <Panel title="Cash with you"><p className="text-2xl font-semibold tabular-nums text-fg">{exactMoney(x.holds, x.currency)}</p><p className="mt-1 text-sm text-muted">Give it in at the office. What waits on this phone is not in it yet.</p></Panel>}
+          {x.pay && <Panel title="What you earned"><Facts><Fact label="Today">{exactMoney(x.pay.today, x.currency)}</Fact><Fact label="Not paid to you yet">{exactMoney(x.pay.owed, x.currency)}</Fact></Facts></Panel>}
           {/* The work comes first; asking needs network. */}
           {road && x.consent && got.fresh && share}
           {road && <RoadHelp path={`/delivery-links/${road.key}`} office={x.office} />}

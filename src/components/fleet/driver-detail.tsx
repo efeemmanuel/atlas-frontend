@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { day, daysBack, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { RiderPay } from '@/components/rider-pay/panel';
 import { OwnPageLink } from '@/components/own-page-link';
 import { DriverForm } from './driver-form';
 import { DriverCash } from '@/components/cash/panels';
@@ -81,6 +82,7 @@ export function DriverDetail({ id }: { id: string }) {
             <AssignedPanel driver={d} onChanged={load} />
             {s.can('pod.record') && d.status !== 'inactive' && <OwnPageLink path={`/rider-pages/${d.id}`} name={d.fullName} phone={d.phone} sees="what they carry, the receivers' phones and the cash they hold" about={`${d.fullName} sees every delivery they carry and hands it over, without signing in and also without network.`} message={`${s.branding.name}: your deliveries are here, every day. Open it once with network, then it also works without:`} />}
             <DriverCash id={d.id} name={d.fullName} />
+            <RiderPay id={d.id} />
             <OutPanel now={d.now} show="vehicle" />
             <Panel title="Details">
               <Facts>

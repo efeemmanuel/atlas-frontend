@@ -2,6 +2,7 @@
 'use client';
 import { useState } from 'react';
 import { FEE_FROM, FeeFrom } from '@/components/cash/types';
+import { PAY_HOW, PayHow } from '@/components/rider-pay/types';
 import { CHANNELS, MOMENTS } from '@/components/shipments/customer-updates';
 import { Button, Checkbox, Input, Notice, Panel, Select, Switch, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -18,13 +19,13 @@ export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: 
   const s = useSession();
   const { deliveryCode, proofOfDeliveryRequired: proof, proofMethod: how } = org.settings;
   const asked = (what: 'code' | 'signature') => (what === 'code' && deliveryCode) || (proof && (how === what || how === 'both'));
-  const start = { feeFrom: org.settings.feeFrom, code: asked('code'), signature: asked('signature'), deliveryLinkHours: String(org.settings.deliveryLinkHours), lostSignalHours: String(org.settings.lostSignalHours ?? 2), stopMinutes: String(org.settings.stopMinutes ?? 30), offRouteKm: String(org.settings.offRouteKm ?? 2), askDriverMinutes: String(org.settings.askDriverMinutes ?? 10), tellArrivals: org.settings.tellArrivals ?? true, deliveriesUntil: String(org.settings.deliveriesUntil ?? 18), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? ['email']) as string[], customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(WHEN), customerUpdatesEvery: String(org.settings.customerUpdatesEvery ?? 0) };
+  const start = { feeFrom: org.settings.feeFrom, riderPay: org.settings.riderPay ?? 'none', riderPayValue: org.settings.riderPayValue ? String(org.settings.riderPayValue) : '', code: asked('code'), signature: asked('signature'), deliveryLinkHours: String(org.settings.deliveryLinkHours), lostSignalHours: String(org.settings.lostSignalHours ?? 2), stopMinutes: String(org.settings.stopMinutes ?? 30), offRouteKm: String(org.settings.offRouteKm ?? 2), askDriverMinutes: String(org.settings.askDriverMinutes ?? 10), tellArrivals: org.settings.tellArrivals ?? true, deliveriesUntil: String(org.settings.deliveriesUntil ?? 18), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? ['email']) as string[], customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(WHEN), customerUpdatesEvery: String(org.settings.customerUpdatesEvery ?? 0) };
   const [saved, setSaved] = useState(start);
   const [f, setF] = useState(start);
   const save = () =>
     run(async () => {
       const { code, signature, ...rest } = f;
-      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...rest, deliveryCode: code, proofOfDeliveryRequired: signature, proofMethod: 'signature', deliveryLinkHours: Number(f.deliveryLinkHours), lostSignalHours: Number(f.lostSignalHours), stopMinutes: Number(f.stopMinutes), offRouteKm: Number(f.offRouteKm), askDriverMinutes: Number(f.askDriverMinutes), deliveriesUntil: Number(f.deliveriesUntil), customerUpdatesEvery: Number(f.customerUpdatesEvery) } } });
+      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...rest, riderPayValue: f.riderPay === 'none' ? 0 : Number(f.riderPayValue), deliveryCode: code, proofOfDeliveryRequired: signature, proofMethod: 'signature', deliveryLinkHours: Number(f.deliveryLinkHours), lostSignalHours: Number(f.lostSignalHours), stopMinutes: Number(f.stopMinutes), offRouteKm: Number(f.offRouteKm), askDriverMinutes: Number(f.askDriverMinutes), deliveriesUntil: Number(f.deliveriesUntil), customerUpdatesEvery: Number(f.customerUpdatesEvery) } } });
       setSaved(f);
       await s.reloadBranding();
       toast('Delivery settings saved.');
@@ -38,6 +39,12 @@ export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: 
             <Select label="Who usually pays for a delivery" help="A new delivery starts with this. It can be changed on each one." value={f.feeFrom} onChange={(e) => setF({ ...f, feeFrom: e.target.value as FeeFrom })}>
               {Object.entries(FEE_FROM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </Select>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select label="What a rider earns for a delivery" help="A rider who is paid another way has it on their own page. A change counts for deliveries from then on." value={f.riderPay} onChange={(e) => setF({ ...f, riderPay: e.target.value as PayHow })}>
+              {Object.entries(PAY_HOW).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </Select>
+            {f.riderPay !== 'none' && <Input label={f.riderPay === 'percent' ? 'Percentage' : `Amount (${org.currency})`} type="number" inputMode="decimal" required min={0.01} max={f.riderPay === 'percent' ? 100 : undefined} step="0.01" value={f.riderPayValue} onChange={(e) => setF({ ...f, riderPayValue: e.target.value })} />}
           </div>
           <Switch checked={f.code} onChange={(code) => setF({ ...f, code })} label="Only delivered with the receiver's code" help="They see 4 digits on their delivery page and say them once they have the goods. Without a code the rider takes a photo, and you are told." />
           <Switch checked={f.signature} onChange={(signature) => setF({ ...f, signature })} label="Also ask for a name and signature" help="On the rider's phone, at the door." />

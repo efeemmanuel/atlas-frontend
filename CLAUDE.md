@@ -56,6 +56,8 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Without network (`lib/offline.ts`, `public/sw.js`): `/r` and `/d` open and work, answers wait on the phone and go out later with `ref` (counts once) and `ago` (when it really was). Everything there happens inside one page:
   another page can't load then. Read the key with `useToken()`, never `useParams()`. A code that can't be checked needs a photo. It works only in the built app (`npm run build`, `npm start`), over https or localhost.
 - Cash (`src/components/cash`): second tab of Today, never a menu item. `PaidFields` asks what was paid at the door. The second count never shows the first number: a null number means hidden, say "Hidden", never 0.
+- Rider pay (`src/components/rider-pay`, `usePayRights()`): what a rider earns for a delivery (Settings, Deliveries, or their own way on their page), what they are owed, and paying them. `/today/close` (`cash/close-page.tsx`) is the end of the day:
+  what each rider still has and what waits for the office. The API counts (`/day/close`); a null figure is not for this person and stays out.
 - Where a delivery is: `WhereItIs`, from `/shipments/:id/where`; always say how old the place is and whose phone it came from. `SharePosition` works only while its page is open.
 - Routes (`src/components/routes`): the API gives the order and the times; the screen never works them out. Always say where the times come from (`SOURCE`). Suggested routes are accepted by a person.
 - The command center (`components/command`) is one screen: the map, "Needs attention", "What happens next" and panels people arrange themselves (`Board`, `lib/board.ts`).
