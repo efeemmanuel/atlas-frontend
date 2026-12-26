@@ -57,7 +57,7 @@ export function AlertDrawer({ id, onClose, onChanged }: { id: string; onClose: (
               <p className="mt-1 text-muted">{a.message}</p>
               {branch && s.branches.length > 1 && <p className="mt-1 text-xs text-muted">{branch.name}</p>}
             </div>
-            {about && s.moduleOn(about.module) && s.can(about.permission) && <p><TextLink href={about.href(a.entityId)}>{about.label}</TextLink></p>}
+            {about && s.can(about.permission) && <p><TextLink href={about.href(a.entityId)}>{about.label}</TextLink></p>}
             <section>
               <h3 className="mb-3 text-sm font-semibold text-fg">History</h3>
               <Timeline items={a.history.map((h) => ({ id: h.id, status: h.action, label: h.action === 'resolved' ? 'Cleared by itself' : words(h.action), at: when(h.occurredAt, s.branding.timezone), note: [h.actorId && person(h.actorId), h.action !== 'resolved' && h.note].filter(Boolean).join(': ') }))} />
@@ -83,7 +83,7 @@ function CloseDialog({ alert: a, onClose, onDone }: { alert: FullAlert; onClose:
   return (
     <FormDialog title="Close this notification?" submitLabel="Close notification" onClose={onClose} onSubmit={save} busy={busy} error={error}>
       <p className="text-sm text-muted">If the problem is still there at the next check, a new one opens.</p>
-      <Textarea label="What was done" required maxLength={500} placeholder="Reordered 100 cartons" value={note} onChange={(e) => setNote(e.target.value)} />
+      <Textarea label="What was done" required maxLength={500} placeholder="Called the rider, on the way again" value={note} onChange={(e) => setNote(e.target.value)} />
     </FormDialog>
   );
 }

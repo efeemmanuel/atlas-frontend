@@ -21,10 +21,10 @@ export interface Custody {
   note: string | null;
   recordedAt: string;
 }
-const KIND = { loading_confirmed: 'Driver confirmed the load', delivered: 'Receiver confirmed delivery', correction: 'Correction' };
+const KIND = { loading_confirmed: 'Rider confirmed the goods', delivered: 'Receiver confirmed delivery', correction: 'Correction' };
 const PROOF = { code: 'Proved by code', signature: 'Proved by signature', both: 'Proved by code and signature', none: 'No proof was required' };
 
-/** The driver's last count of the load, with any correction made to it. */
+/** The rider's last count of the goods, with any correction made to it. */
 export function driverCount(records: Custody[]) {
   const last = records.filter((r) => r.kind === 'loading_confirmed').at(-1);
   const count = records.filter((r) => last && r.correctsId === last.id).at(-1) ?? last;
@@ -55,7 +55,7 @@ export function Proof({ shipmentId, rows, canCorrect }: { shipmentId: string; ro
             <ul className="space-y-1 text-xs text-muted">
               {r.lines.map((l) => {
                 const row = rows.find((x) => x.id === l.shipmentLineId);
-                return <li key={l.shipmentLineId}>{row?.label}: <span className="text-fg">{num(l.quantity)} {row?.unit}</span>{l.reason && <span className="text-warn"> · {l.reason}</span>}</li>;
+                return <li key={l.shipmentLineId}>{row?.label}: <span className="text-fg">{num(l.quantity)}</span>{l.reason && <span className="text-warn"> · {l.reason}</span>}</li>;
               })}
             </ul>
             {r.note && <p className="text-xs text-muted">{r.note}</p>}
@@ -84,7 +84,7 @@ function CorrectDialog({ shipmentId, record, rows, onClose, onDone }: { shipment
     });
   return (
     <FormDialog title="Correct this record" submitLabel="Add correction" onClose={onClose} onSubmit={save} busy={busy} error={error}>
-      <p className="text-sm text-muted">The original stays as it is. Stock and the order don&apos;t change.</p>
+      <p className="text-sm text-muted">The original stays as it is.</p>
       <Quantities value={q} what="Correct quantity" capped={false} />
       <Textarea label="Why" required minLength={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
     </FormDialog>

@@ -6,11 +6,11 @@ import './globals.css';
 
 const geist = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
 
-export const metadata: Metadata = { title: 'Atlas', description: 'Logistics and supply chain, end to end' };
+export const metadata: Metadata = { title: 'Atlas', description: 'Know who has your goods, and who has your money' };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-theme="glass" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PAINT_FIRST }} />
       </head>

@@ -31,11 +31,11 @@ export function MessagePage() {
       <PageHeader title={m.mine ? `From ${m.sentBy}` : `To ${m.to}`} subtitle={`${when(m.at, tz)}${m.mine ? '' : m.seenAt ? `, read ${when(m.seenAt, tz)}` : ', not read yet'}`} actions={m.mine && <Button icon={<Reply className="h-4 w-4" />} onClick={() => setReplying(true)}>Reply</Button>} />
       <Panel><p className="whitespace-pre-wrap text-fg">{m.text}</p></Panel>
       {t && (
-        <Panel title="The trip, as it was then" action={m.shipmentId && s.can('shipments.view') && <TextLink href={`/shipments/${m.shipmentId}`}>Open the shipment</TextLink>}>
+        <Panel title="The trip, as it was then" action={m.shipmentId && s.can('shipments.view') && <TextLink href={`/shipments/${m.shipmentId}`}>Open the delivery</TextLink>}>
           <Facts>
             <Fact label="Delivery">{t.number}, {words(t.status).toLowerCase()}</Fact>
             <Fact label="Vehicle">{t.vehicle}</Fact>
-            <Fact label="Driver">{t.driver}</Fact>
+            <Fact label="Rider">{t.driver}</Fact>
             <Fact label="Customer">{t.customer}</Fact>
             <Fact label="Going to">{t.destination}</Fact>
             <Fact label="Goods">{t.goods.join(', ')}</Fact>

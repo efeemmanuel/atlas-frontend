@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { text, useSave } from '@/lib/records';
 
 export interface Ask { id: string; kind: 'stopped' | 'off_route'; minutes: number }
-const REASONS = { rest: 'Resting or eating', fuel: 'Buying fuel', traffic: 'Traffic', checkpoint: 'Checkpoint', road_closed: 'Road is closed', customer: 'Waiting for a customer', other: 'Something else' };
+const REASONS = { rest: 'Resting or eating', fuel: 'Buying fuel', traffic: 'Traffic', checkpoint: 'Checkpoint', road_closed: 'Road is closed', customer: 'Waiting for the receiver', other: 'Something else' };
 const REPORTS = { breakdown: 'Breakdown', accident: 'Accident', checkpoint: 'Held at a checkpoint', police: 'Stopped by the police', bad_road: 'Bad or closed road', other: 'Something else' };
 /** 112 works in Nigeria, Ghana, Kenya, South Africa and Britain. */
 const emergency = (country: string) => (country === 'US' ? '911' : '112');

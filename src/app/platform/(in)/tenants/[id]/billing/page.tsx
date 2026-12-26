@@ -43,7 +43,7 @@ function Form({ a }: { a: AccountDetail }) {
       dirty={dirty}
       summary={<Panel title="Next invoice">{f.on ? <><p className="text-sm text-muted">{day(f.date)}, to pay within {a.daysToPay} {a.daysToPay === 1 ? 'day' : 'days'}</p><Lines lines={lines} {...total} taxName={a.next.taxName} taxRate={a.next.taxRate} currency={a.currency} /></> : <p className="text-sm text-muted">None. This business is not billed by itself.</p>}</Panel>}
     >
-      <FormSection title="When" hint={a.plan ? `${a.plan}: ${priceOf(a) || 'no price'}. To change the plan or price, use Packs & plan.` : 'It has no plan, so only the extras below are billed.'}>
+      <FormSection title="When" hint={a.plan ? `${a.plan}: ${priceOf(a) || 'no price'}. To change the plan or price, use Plan & limits.` : 'It has no plan, so only the extras below are billed.'}>
         <Switch label="Make invoices by itself" help={`Every ${a.period === 'yearly' ? 'year' : 'month'}, starting on the date you choose. Free until then.`} checked={f.on} onChange={(on) => set({ on })} />
         {f.on && <div className="sm:w-60"><Input label="Next invoice" type="date" required value={f.date} onChange={(e) => set({ date: e.target.value })} /></div>}
         {f.on && total.total <= 0 && <Notice tone="info">There is nothing to charge yet, so no invoice will be made until it has a price or an extra.</Notice>}

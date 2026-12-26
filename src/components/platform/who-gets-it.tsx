@@ -1,4 +1,4 @@
-/** Saving a change to a pack or plan that businesses already use: who gets it, everyone or only new ones? */
+/** Saving a change to a plan that businesses already use: who gets it, everyone or only new ones? */
 'use client';
 import { useState } from 'react';
 import { Button, Dialog, Notice, Skeleton } from '@/components/ui';
@@ -60,7 +60,7 @@ function Ask({ filter, name, busy, error, onClose, onPick }: { filter: string; n
   );
 }
 
-/** Reorder, retire and delete, shared by packs and plans. */
+/** Reorder, retire and delete, for plans. */
 export const catalogAction = (kind: 'plans') => ({
   order: (rows: { id: string }[]) => api(`/platform/${kind}/order`, { method: 'PUT', body: { ids: rows.map((r) => r.id) } }),
   status: (id: string, status: 'active' | 'retired') => api(`/platform/${kind}/${id}`, { method: 'PATCH', body: { status } }),

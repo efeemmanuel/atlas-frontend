@@ -32,7 +32,7 @@ export function StopList({ stops, zone, onMove, links, right }: { stops: Stop[];
                   {s.kind === 'pickup' ? `Pick up for ${s.receiver}` : s.receiver}
                 </p>
                 <p className="text-xs text-muted">{s.address ?? 'No address'}</p>
-                <p className="mt-0.5 text-xs text-muted">{links ? <TextLink href={`/shipments/${s.shipmentId}`}>{s.number}</TextLink> : s.number}{s.kind === 'drop' && s.items.length > 0 && ` · ${s.items.map((x) => `${num(x.quantity)} ${x.unit ?? ''} ${x.name}`.replace(/\s+/g, ' ')).join(', ')}`}</p>
+                <p className="mt-0.5 text-xs text-muted">{links ? <TextLink href={`/shipments/${s.shipmentId}`}>{s.number}</TextLink> : s.number}{s.kind === 'drop' && !!s.items?.length && ` · ${s.items.map((x) => `${num(x.quantity)} ${x.name}`).join(', ')}`}</p>
               </div>
               <div className="flex items-center gap-1 text-right text-xs text-muted">
                 <span>

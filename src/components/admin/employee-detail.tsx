@@ -122,10 +122,10 @@ function Roles({ employee }: { employee: Employee }) {
       <ul className="divide-y divide-line text-sm">
         {given?.map((a) => (
           <li key={a.id} className="flex items-center justify-between gap-3 py-3">
-            <span className="min-w-0 text-fg">{a.roleName}{s.moduleOn('branches') && <span className="block text-xs text-muted">{where(a)}</span>}</span>
+            <span className="min-w-0 text-fg">{a.roleName}{<span className="block text-xs text-muted">{where(a)}</span>}</span>
             {canManage && (
               <span className="flex shrink-0">
-                {s.moduleOn('branches') && (s.branches.length > 1 || a.scopeType === 'branches') && <Button size="sm" variant="ghost" aria-label={`Change branches for ${a.roleName}`} onClick={() => setOpen(a)}>Branches</Button>}
+                {(s.branches.length > 1 || a.scopeType === 'branches') && <Button size="sm" variant="ghost" aria-label={`Change branches for ${a.roleName}`} onClick={() => setOpen(a)}>Branches</Button>}
                 <Button size="sm" variant="ghost" aria-label={`Remove ${a.roleName}`} onClick={() => { removal.setError(''); setRemoving(a); }}>Remove</Button>
               </span>
             )}

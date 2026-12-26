@@ -9,7 +9,7 @@ export interface FleetItem {
   id: string;
   branchId: string;
   state: MapState;
-  /** Null when a transport company carries the goods. */
+  /** Null when somebody from outside carries the goods. */
   vehicle: { id: string; registrationNumber: string; type: string } | null;
   position: { latitude: number; longitude: number; accuracyM: number | null; heading: number | null; seenAt: string } | null;
   stoppedSince: string | null;
@@ -32,7 +32,7 @@ export interface FleetItem {
     traffic: boolean;
   } | null;
 }
-export interface Trip { goods: { name: string; quantity: number; unit: string | null }[]; route: [number, number][] | null; trafficMinutes: number | null; driven?: [number, number][] | null }
+export interface Trip { goods: { name: string; quantity: number }[]; route: [number, number][] | null; trafficMinutes: number | null; driven?: [number, number][] | null }
 /** The road already driven, joined to where the vehicle is now so the line reaches it. */
 export function behind(driven: [number, number][] | null | undefined, at: { latitude: number; longitude: number } | null) {
   const points = (driven ?? []).map(([lat, lng]) => ({ lat, lng }));
@@ -67,12 +67,11 @@ export function ahead(route: [number, number][], at: { latitude: number; longitu
   const far = points.map((p) => (p.lat - at.latitude) ** 2 + ((p.lng - at.longitude) * Math.cos((at.latitude * Math.PI) / 180)) ** 2);
   return [{ lat: at.latitude, lng: at.longitude }, ...points.slice(far.indexOf(Math.min(...far)) + 1)];
 }
-export interface MapPlace { id: string; name: string; type: 'warehouse' | 'store' | 'factory_floor' | 'third_party_warehouse'; status: string; latitude: number; longitude: number }
 
-export const nameOf = (i: FleetItem) => i.vehicle?.registrationNumber ?? i.shipment?.truck?.plate ?? i.shipment?.provider ?? 'Transport company';
+export const nameOf = (i: FleetItem) => i.vehicle?.registrationNumber ?? i.shipment?.truck?.plate ?? i.shipment?.provider ?? 'Somebody from outside';
 /** Our driver, or whoever drives the rented truck. */
 export const driverOf = (i: FleetItem) => (i.driver ? { name: i.driver.fullName, phone: i.driver.phone } : i.shipment?.truck?.driver ? { name: i.shipment.truck.driver, phone: i.shipment.truck.truckDriverPhone } : null);
-export const typeOf = (i: FleetItem) => i.vehicle?.type ?? i.shipment?.truck?.type ?? 'truck';
+export const typeOf = (i: FleetItem) => i.vehicle?.type ?? i.shipment?.truck?.type ?? 'motorcycle';
 export const inTrouble = (i: FleetItem) => TROUBLE.includes(i.state);
 /** On its way and heard lately: drawn from above, turned the way it goes. */
 export const moves = (i: FleetItem) => i.position?.heading != null && !!i.shipment && ['on_road', 'late'].includes(i.state) && Date.now() - Date.parse(i.position.seenAt) < 15 * 60_000;
@@ -80,8 +79,8 @@ const order = Object.keys(STATES);
 /** Trouble first, then by name. */
 export const troubleFirst = (items: FleetItem[]) => [...items].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || nameOf(a).localeCompare(nameOf(b)));
 
-/** "40 BAG Rice"; goods written in words have no unit. */
-export const amount = (g: Trip['goods'][number]) => [num(g.quantity), g.unit, g.name].filter(Boolean).join(' ');
+/** "2 Box of shoes" */
+export const amount = (g: Trip['goods'][number]) => `${num(g.quantity)} ${g.name}`;
 
 /** "3 h 5 min" */
 export function span(minutes: number) {

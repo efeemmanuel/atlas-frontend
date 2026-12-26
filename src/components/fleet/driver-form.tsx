@@ -1,4 +1,4 @@
-/** Add or edit a driver. */
+/** Add or edit a rider. */
 'use client';
 import { FormDrawer, Input, Select, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -41,7 +41,7 @@ export function DriverForm({ driver: d, onClose, onSaved }: { driver: Driver | n
     });
 
   return (
-    <FormDrawer title={d ? `Edit ${d.fullName}` : 'Add driver'} submitLabel={d ? 'Save' : 'Add driver'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
+    <FormDrawer title={d ? `Edit ${d.fullName}` : 'Add rider'} submitLabel={d ? 'Save' : 'Add rider'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty}>
       <Input label="Full name" required maxLength={150} {...bind('fullName')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Phone" type="tel" required maxLength={25} {...bind('phone')} />

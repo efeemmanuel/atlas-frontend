@@ -23,7 +23,7 @@ interface Look {
   label: string;
   /** For filters: the label is only read out, not shown. */
   hideLabel?: boolean;
-  /** Adds a first choice that clears the value, e.g. "All products". */
+  /** Adds a first choice that clears the value, e.g. "All clients". */
   none?: string;
   /** What the search looks at, e.g. "Search name or phone". */
   placeholder?: string;
@@ -35,7 +35,7 @@ interface Look {
 }
 
 interface Source<O extends Option> {
-  /** The list address for a search text, e.g. (q) => `/products?search=${q}`. The text is already URL-safe; the limit is added here. */
+  /** The list address for a search text, e.g. (q) => `/partners?q=${q}`. The text is already URL-safe; the limit is added here. */
   url?: (q: string) => string;
   toOption?: (row: any) => O;
   /** Or the choices themselves. */

@@ -1,4 +1,4 @@
-/** Records linked to the one on the page, five at a time: a customer's orders, an order's shipments, a driver's deliveries. */
+/** Records linked to the one on the page, five at a time: a client's or a rider's deliveries. */
 'use client';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
@@ -49,10 +49,10 @@ export function RelatedList<T extends { id: string }>({ title, action, path, fil
   );
 }
 
-/** Shipments of one order or one driver. Shows nothing to people who can't see shipments. */
-export function RelatedShipments({ title, filters, empty }: { title: string; filters: { orderId: string } | { driverId: string }; empty: string }) {
+/** Deliveries of one client or one rider. Shows nothing to people who can't see deliveries. */
+export function RelatedShipments({ title = 'Deliveries', filters, empty = 'No deliveries yet.' }: { title?: string; filters: { customerId: string } | { driverId: string }; empty?: string }) {
   const s = useSession();
-  if (!s.moduleOn('shipments') || !s.can('shipments.view')) return null;
+  if (!s.can('shipments.view')) return null;
   return (
     <RelatedList<Shipment>
       title={title}

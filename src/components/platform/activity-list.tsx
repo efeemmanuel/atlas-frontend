@@ -23,7 +23,7 @@ export const KINDS: Record<Kind, { label: string; I: LucideIcon; look: string }>
   visits: { label: 'Visits', I: DoorOpen, look: 'bg-info/12 text-info' },
   inside: { label: 'Inside a business', I: SquarePen, look: 'bg-warn/12 text-warn' },
   billing: { label: 'Billing', I: CreditCard, look: 'bg-ok/12 text-ok' },
-  catalog: { label: 'Packs and plans', I: Layers, look: 'bg-brand-soft text-fg' },
+  catalog: { label: 'Plans', I: Layers, look: 'bg-brand-soft text-fg' },
   support: { label: 'Support', I: LifeBuoy, look: 'bg-info/12 text-info' },
   team: { label: 'Atlas team', I: UsersRound, look: 'bg-brand-soft text-fg' },
   signin: { label: 'Sign-ins', I: KeyRound, look: 'bg-muted/15 text-muted' },
@@ -101,7 +101,7 @@ function Said({ entry: e, noName }: { entry: Entry; noName?: boolean }) {
   const biz = !e.tenant ? <b className="font-semibold">a business</b> : can('businesses.view') ? <TextLink href={`/platform/tenants/${e.tenantId}`}>{e.tenant}</TextLink> : <b className="font-semibold">{e.tenant}</b>;
   const it = e.subject && (place && e.entityId && can(place.needs) ? <TextLink href={`${place.to}/${e.entityId}`}>{e.subject}</TextLink> : <b className="font-semibold">{e.subject}</b>);
   const said = e.did;
-  // Nothing to name: "unlocked someone", but "created the order".
+  // Nothing to name: "unlocked someone", but "created the delivery".
   const words = (it ? said : said.replace(' {it}', '')).split(/(\{it\}|\{biz\})/);
   if (noName) words[0] = words[0].replace(/^./, (c) => c.toUpperCase());
   return (

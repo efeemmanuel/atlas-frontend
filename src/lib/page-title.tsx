@@ -8,7 +8,7 @@ import { createContext, ReactNode, useContext, useEffect, useState } from 'react
 export interface PageTitle {
   title: string;
   subtitle?: ReactNode;
-  /** The trail above the title, e.g. ['Orders', 'ORD-00004'] or ['Stock']. */
+  /** The trail above the title, e.g. ['Deliveries', 'SHP-00004'] or ['Routes']. */
   crumbs?: { label: string; href?: string }[];
   /** The page shows its title itself (a record), so the bar only says where it belongs. */
   own?: boolean;

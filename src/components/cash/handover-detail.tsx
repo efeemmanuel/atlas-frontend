@@ -20,7 +20,7 @@ export function CashHandoverDetail({ id }: { id: string }) {
   const { busy, error: failed, run } = useSave();
   const zone = s.branding.timezone;
   const close = () => setDoing(null), done = () => { close(); reload(); };
-  const cancel = () => run(async () => { setDoing(null); await api(`/cash/handovers/${id}/cancel`, { method: 'POST' }); toast('Cancelled. The cash is with the driver again.'); reload(); });
+  const cancel = () => run(async () => { setDoing(null); await api(`/cash/handovers/${id}/cancel`, { method: 'POST' }); toast('Cancelled. The cash is with the rider again.'); reload(); });
   const you = h?.you, over = h && h.counted !== null && h.expected !== null ? Math.max(0, h.counted - h.expected) : 0;
   return (
     <>
@@ -61,7 +61,7 @@ export function CashHandoverDetail({ id }: { id: string }) {
       </RecordPage>
       {h && doing === 'count' && <SecondCountDialog handover={h} onClose={close} onDone={done} />}
       {h && (doing === 'brought' || doing === 'letOff') && <MissingDialog handover={h} letOff={doing === 'letOff'} onClose={close} onDone={done} />}
-      <Confirm open={doing === 'cancel'} onClose={close} onConfirm={cancel} title="Cancel this count?" confirmLabel="Cancel the count" danger>The cash is with the driver again, as if it was never given in. Then it can be counted from the start.</Confirm>
+      <Confirm open={doing === 'cancel'} onClose={close} onConfirm={cancel} title="Cancel this count?" confirmLabel="Cancel the count" danger>The cash is with the rider again, as if it was never given in. Then it can be counted from the start.</Confirm>
     </>
   );
 }

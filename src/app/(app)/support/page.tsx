@@ -1,10 +1,9 @@
 /** Support: ask the people who run Atlas for help, and follow the answers. */
 'use client';
-import { Plus } from 'lucide-react';
+import { Package, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Kind, KINDS, STATUS, SupportFull, SupportRow } from '@/components/support/types';
-import { Model } from '@/components/three/lazy';
 import { Badge, Button, Checkbox, DataTable, EmptyState, FormDialog, Input, Notice, PageHeader, Pager, Panel, QuickFilters, SearchBox, Select, Textarea, Toolbar, useToast, useUrlFilters } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ago } from '@/lib/format';
@@ -38,7 +37,7 @@ export default function SupportPage() {
           ]}
           empty={F.values.q || F.values.status
             ? <EmptyState title="No requests match">Try another search or filter.</EmptyState>
-            : <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No requests yet">Stuck, or missing something? Write to us and the reply shows here and by email.</EmptyState>}
+            : <EmptyState icon={<Package />} title="No requests yet">Stuck, or missing something? Write to us and the reply shows here and by email.</EmptyState>}
         />
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
       </Panel>
@@ -64,7 +63,7 @@ function AskDialog({ onClose }: { onClose: () => void }) {
       <Select label="What is it about?" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Kind })}>
         {Object.entries(KINDS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
       </Select>
-      <Input label="Subject" required minLength={3} maxLength={150} placeholder="Shipment page is empty" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
+      <Input label="Subject" required minLength={3} maxLength={150} placeholder="A delivery page is empty" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />
       <Textarea label="Message" required rows={5} maxLength={5000} help="Say what you did and what happened. Never send a password." value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} />
       <Checkbox label="Urgent" help="Work has stopped because of this" checked={f.urgent} onChange={(e) => setF({ ...f, urgent: e.target.checked })} />
     </FormDialog>

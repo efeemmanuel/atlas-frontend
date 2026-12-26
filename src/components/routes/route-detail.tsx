@@ -6,10 +6,9 @@ import { useState } from 'react';
 import { span, useLive } from '@/components/command/data';
 import { Badge, Button, Confirm, Fact, Facts, Meter, Notice, Panel, RecordPage, Steps, TextLink, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ago, clock, day, exactMoney, money, words } from '@/lib/format';
+import { ago, clock, day, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { LoadMeter } from './route-form';
 import { RouteMap } from './route-map';
 import { StopList } from './stop-list';
 import { distance, FullRoute, RouteBadge, SOURCE, Stop, totalTime } from './types';
@@ -18,7 +17,7 @@ export function RouteDetail({ id }: { id: string }) {
   const s = useSession();
   const router = useRouter();
   const toast = useToast();
-  const zone = s.branding.timezone, cur = s.branding.currency;
+  const zone = s.branding.timezone;
   const [version, setVersion] = useState(0);
   const { data: r, error } = useLive<FullRoute>(`/routes/${id}`, 20, version);
   const [asking, setAsking] = useState<'send' | 'cancel' | null>(null);
@@ -59,7 +58,7 @@ export function RouteDetail({ id }: { id: string }) {
           <>
             <Panel title="Who drives">
               <Facts>
-                <Fact label="Driver">{r.driverId ? <TextLink href={`/drivers/${r.driverId}`}>{r.driver}</TextLink> : null}</Fact>
+                <Fact label="Rider">{r.driverId ? <TextLink href={`/drivers/${r.driverId}`}>{r.driver}</TextLink> : null}</Fact>
                 <Fact label="Vehicle">{r.vehicleId ? <TextLink href={`/vehicles/${r.vehicleId}`}>{r.vehicle}</TextLink> : null}</Fact>
                 <Fact label="Last seen">{r.position && ago(r.position.seenAt)}</Fact>
                 <Fact label="Planned by">{r.plannedBy && (r.suggested ? `${r.plannedBy}, as Atlas suggested` : r.plannedBy)}</Fact>
@@ -69,26 +68,22 @@ export function RouteDetail({ id }: { id: string }) {
             <Panel title="Planned and real">
               <Facts>
                 <Fact label="Distance">{distance(r.km)}</Fact>
-                <Fact label="Really driven">{r.actual.km !== null && `${distance(r.actual.km)}${r.comesBack ? ', without the way back' : ''}`}</Fact>
                 <Fact label="Time with stops">{totalTime(r)}</Fact>
                 <Fact label="Really took">{r.actual.minutes !== null && `${span(r.actual.minutes)} to the last stop`}</Fact>
-                <Fact label="Expected cost">{r.costs?.expected && money(r.costs.expected, cur)}</Fact>
-                <Fact label="Costs recorded">{r.costs && r.costs.spent > 0 && exactMoney(r.costs.spent, cur)}</Fact>
               </Facts>
-              <div className="mt-4"><LoadMeter load={r.load} /></div>
               <p className="mt-3 text-xs text-muted">{SOURCE[r.source]}</p>
             </Panel>
-            {r.note && <Panel title="Note for the driver"><p className="whitespace-pre-line text-sm text-fg">{r.note}</p></Panel>}
+            {r.note && <Panel title="Note for the rider"><p className="whitespace-pre-line text-sm text-fg">{r.note}</p></Panel>}
           </>
         )}
       >
         {r && (
           <>
-            {r.status === 'cancelled' && <Notice tone="neutral">This route was cancelled. Its shipments wait for another one.</Notice>}
+            {r.status === 'cancelled' && <Notice tone="neutral">This route was cancelled. Its deliveries wait for another one.</Notice>}
             {r.stops.length > 0 && (
               <>
                 <Panel pad={false}>
-                  <RouteMap className="h-[26rem] overflow-hidden rounded-panel" stops={r.stops} path={r.path} comesBack={r.comesBack} start={r.startLat !== null && r.startLng !== null ? { name: r.start ?? 'the warehouse', lat: r.startLat, lng: r.startLng } : null}
+                  <RouteMap className="h-[26rem] overflow-hidden rounded-panel" stops={r.stops} path={r.path} comesBack={r.comesBack} start={r.startLat !== null && r.startLng !== null ? { name: r.start ?? 'the branch', lat: r.startLat, lng: r.startLng } : null}
                     vehicle={r.position && { ...r.position, label: r.vehicle ?? 'The vehicle', type: r.vehicleType ?? 'truck' }} />
                 </Panel>
                 <Panel className="paper" title={`${r.number}, ${day(r.day)}`}>
@@ -103,11 +98,11 @@ export function RouteDetail({ id }: { id: string }) {
         )}
       </RecordPage>
       <Confirm open={asking === 'send'} onClose={() => setAsking(null)} onConfirm={() => act('dispatch', `${r?.number} is on the road.`)} title={`Send out ${r?.number}?`} confirmLabel="Send it out" busy={save.busy}>
-        <p>All {r?.shipments} shipments leave with {r?.driver ?? 'the driver'}, and their goods come out of stock. If one of them can&apos;t leave, none does.</p>
+        <p>All {r?.shipments} deliveries leave with {r?.driver ?? 'the rider'}. If one of them can&apos;t leave, none does.</p>
         {save.error && <div className="mt-3"><Notice>{save.error}</Notice></div>}
       </Confirm>
       <Confirm open={asking === 'cancel'} onClose={() => setAsking(null)} onConfirm={() => act('cancel', `${r?.number} cancelled.`)} title={`Cancel ${r?.number}?`} confirmLabel="Cancel route" danger busy={save.busy}>
-        <p>The shipments stay, without a driver, and can go on another route.</p>
+        <p>The deliveries stay, without a rider, and can go on another route.</p>
         {save.error && <div className="mt-3"><Notice>{save.error}</Notice></div>}
       </Confirm>
     </>

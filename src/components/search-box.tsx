@@ -1,38 +1,28 @@
 /** Ctrl+K: jump to a screen, or find a record by its number, name, code or phone. Only what this user may open. */
 'use client';
-import { Sparkles, Building2, BusFront, Factory, Handshake, LucideIcon, Package, ReceiptText, Route, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
+import { Handshake, LucideIcon, Package, ReceiptText, Route, Search, Truck, UserRound, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { words } from '@/lib/format';
 import { NavItem, NavSection } from '@/lib/nav';
 import { useDebounced } from '@/lib/records';
-import { askNext, useAssistantRights } from './assistant/types';
 
 interface Hit { type: string; id: string; title: string; note: string | null }
 
 /** How each kind of record the API finds is named, and where it opens. */
 const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string) => string }> = {
-  order: { label: 'Order', icon: ShoppingCart, href: (id) => `/orders/${id}` },
   route: { label: 'Route', icon: Route, href: (id) => `/routes/${id}` },
-  bus_trip: { label: 'Trip', icon: BusFront, href: (id) => `/trips/${id}` },
-  hire: { label: 'Vehicle given out', icon: Truck, href: (id) => `/vehicles/given-out/${id}` },
   invoice: { label: 'Invoice', icon: ReceiptText, href: (id) => `/invoices/${id}` },
-  shipment: { label: 'Shipment', icon: Truck, href: (id) => `/shipments/${id}` },
-  customer: { label: 'Customer', icon: Handshake, href: (id) => `/customers/${id}` },
-  supplier: { label: 'Supplier', icon: Building2, href: (id) => `/suppliers/${id}` },
-  product: { label: 'Product', icon: Package, href: (id) => `/products?open=${id}` },
-  location: { label: 'Warehouse', icon: Warehouse, href: (id) => `/warehouses?open=${id}` },
+  shipment: { label: 'Delivery', icon: Package, href: (id) => `/shipments/${id}` },
+  customer: { label: 'Client', icon: Handshake, href: (id) => `/customers/${id}` },
   vehicle: { label: 'Vehicle', icon: Truck, href: (id) => `/vehicles/${id}` },
-  driver: { label: 'Driver', icon: UserRound, href: (id) => `/drivers/${id}` },
-  production: { label: 'Production', icon: Factory, href: (id) => `/production/${id}` },
-  job: { label: 'Process', icon: Workflow, href: (id) => `/plans/${id}` },
+  driver: { label: 'Rider', icon: UserRound, href: (id) => `/drivers/${id}` },
   employee: { label: 'Employee', icon: Users, href: (id) => `/employees/${id}` },
 };
 
 export function SearchBox({ sections, home, onClose }: { sections: NavSection[]; home: NavItem | null; onClose: () => void }) {
   const router = useRouter();
-  const rights = useAssistantRights();
   const [q, setQ] = useState('');
   const [at, setAt] = useState(0);
   const typed = q.trim();
@@ -59,12 +49,9 @@ export function SearchBox({ sections, home, onClose }: { sections: NavSection[];
     const k = KINDS[h.type];
     return k ? [{ key: h.type + h.id, href: k.href(h.id), icon: k.icon, title: h.title, note: /^[a-z_]+$/.test(h.note ?? '') ? words(h.note!) : (h.note ?? ''), group: k.label }] : [];
   });
-  // Several words are more likely a question than a name.
-  const question = rights.ask && /\S+\s+\S+\s+\S/.test(typed) ? [{ key: 'ask', href: '/ask', icon: Sparkles, title: typed, note: '', group: 'Ask Atlas' }] : [];
-  const rows = [...screens, ...records, ...question];
+  const rows = [...screens, ...records];
 
   const go = (href: string) => {
-    if (href === '/ask' && question.length) askNext(typed);
     router.push(href);
     onClose();
   };
@@ -95,7 +82,7 @@ export function SearchBox({ sections, home, onClose }: { sections: NavSection[];
               if (e.key === 'ArrowUp') { e.preventDefault(); move(Math.max(at - 1, 0)); }
               if (e.key === 'Enter' && rows[at]) go(rows[at].href);
             }}
-            placeholder="Order number, customer, product, phone or screen"
+            placeholder="Delivery number, client, rider, phone or screen"
             className="h-14 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-muted"
           />
         </div>

@@ -11,11 +11,11 @@ import { amount, FleetItem, freshness, inTrouble, driverOf, nameOf, typeOf, span
 
 /** What to know about it in one line: why it needs attention, or how far it still has to go. */
 function news(i: FleetItem) {
-  if (i.state === 'sos') return 'The driver asked for help';
-  if (i.state === 'problem') return 'The driver reported a breakdown or an accident';
+  if (i.state === 'sos') return 'The rider asked for help';
+  if (i.state === 'problem') return 'The rider reported a breakdown or an accident';
   if (i.state === 'failed') return 'The delivery failed and the goods are still on it';
   if (i.state === 'stopped' && i.stoppedSince) return `Standing still ${ago(i.stoppedSince).replace(' ago', '')}`;
-  if (i.state === 'silent') return i.position ? `Last heard ${ago(i.position.seenAt)}` : "The driver isn't sharing a position";
+  if (i.state === 'silent') return i.position ? `Last heard ${ago(i.position.seenAt)}` : "The rider isn't sharing a position";
   if (i.shipment?.minutesLeft != null) return `${i.shipment.kmLeft} km left, about ${span(i.shipment.minutesLeft)}${i.state === 'late' ? '. It is past its delivery date' : ''}`;
   if (i.state === 'late') return 'Past its delivery date';
   return null;
@@ -27,11 +27,10 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
   error: string;
   picked: string | null;
   onPick: (id: string) => void;
-  /** A shipment is being carried: free vehicles light up. */
+  /** A delivery is being carried: free vehicles light up. */
   dropping: boolean;
   over: string | null;
 }) {
-  const own = useSession().moduleOn('fleet');
   const [q, setQ] = useState('');
   const [show, setShow] = useState('');
   const groups: Record<string, (i: FleetItem) => boolean> = { '': () => true, trouble: inTrouble, road: (i) => ['sos', 'problem', 'failed', 'late', 'stopped', 'silent', 'on_road'].includes(i.state), free: (i) => i.state === 'free' };
@@ -39,15 +38,15 @@ export function VehicleList({ items, loading, error, picked, onPick, dropping, o
   const found = items.filter((i) => groups[show](i) && (!q || `${nameOf(i)} ${driverOf(i)?.name ?? ''} ${i.shipment?.number ?? ''} ${i.shipment?.destination.name ?? ''}`.toLowerCase().includes(q.toLowerCase())));
 
   if (loading) return <div className="space-y-2 p-3">{[1, 2, 3].map((k) => <Skeleton key={k} className="h-14 w-full" />)}</div>;
-  if (!items.length) return error ? <div className="p-3"><Notice>{error}</Notice></div> : own ? <EmptyState title="No vehicles yet">Vehicles you add show here and on the map.</EmptyState> : <EmptyState title="Nothing on the road">A delivery shows here and on the map from the moment it leaves.</EmptyState>;
+  if (!items.length) return error ? <div className="p-3"><Notice>{error}</Notice></div> : <EmptyState title="No vehicles yet">Vehicles you add show here and on the map.</EmptyState>;
   return (
     <div className="flex h-full flex-col">
-      {items.length > 8 && <div className="flex px-3 pb-2.5"><SearchBox value={q} onChange={setQ} placeholder="Vehicle, driver or shipment" /></div>}
+      {items.length > 8 && <div className="flex px-3 pb-2.5"><SearchBox value={q} onChange={setQ} placeholder="Vehicle, rider or delivery" /></div>}
       <QuickFilters value={show} onChange={setShow} items={[
         { value: '', label: 'All', count: count('') },
         { value: 'trouble', label: 'Need attention', count: count('trouble'), tone: 'warn' },
         { value: 'road', label: 'On the road', count: count('road') },
-        ...(own ? [{ value: 'free', label: 'Free', count: count('free') }] : []),
+        { value: 'free', label: 'Free', count: count('free') },
       ]} />
       {error && <div className="px-3 pb-2"><Notice tone="warn">{error}</Notice></div>}
       <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto border-t border-line">
@@ -121,14 +120,14 @@ export function VehicleCard({ item: i, trip, onClose, big, following, onFollow, 
               {goods.length > 0 && <><dt className="text-muted">Goods</dt><dd className="text-fg">{goods.slice(0, 3).map((g) => `${amount(g)}`).join(', ')}{goods.length > 3 && ` and ${goods.length - 3} more`}</dd></>}
             </dl>
           )}
-          <p className={`mt-1.5 text-xs ${i.position && freshness(i.position.seenAt) === 'late' ? 'text-warn' : 'text-muted'}`}>{i.position ? `Seen here ${ago(i.position.seenAt)}` : 'Not on the map yet. It shows once a driver shares their position from the delivery link.'}</p>
+          <p className={`mt-1.5 text-xs ${i.position && freshness(i.position.seenAt) === 'late' ? 'text-warn' : 'text-muted'}`}>{i.position ? `Seen here ${ago(i.position.seenAt)}` : 'Not on the map yet. It shows once a rider shares their position from the delivery link.'}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             {onFollow && <Button size="sm" icon={<Navigation className="h-3.5 w-3.5" />} onClick={onFollow}>Follow</Button>}
             {onWrite && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={onWrite}>Message</Button>}
             {onStory && <Button size="sm" variant="secondary" icon={<ScrollText className="h-3.5 w-3.5" />} onClick={onStory}>Full story</Button>}
             {who && (!who.phone || isHidden(who.phone)) && <span className="font-medium text-fg">{who.name}</span>}
             {who?.phone && !isHidden(who.phone) && <a href={`tel:${who.phone}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline"><Phone className="h-3.5 w-3.5 text-muted" />{who.name}</a>}
-            {x && !onStory && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the shipment</TextLink>}
+            {x && !onStory && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the delivery</TextLink>}
             {i.vehicle && <Link href={`/vehicles/${i.vehicle.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Vehicle</Link>}
           </div>
         </>

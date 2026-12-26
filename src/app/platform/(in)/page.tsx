@@ -4,7 +4,7 @@ import { Building2, CirclePause, Moon, Plus, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { ChartPanel, CountBars } from '@/components/charts';
 import { usePlatform } from '@/components/platform/session';
-import { PackDots, StateBadge, TenantMark } from '@/components/platform/tenant-bits';
+import { StateBadge, TenantMark } from '@/components/platform/tenant-bits';
 import { CatalogError } from '@/components/platform/setup-fields';
 import { Tenant, useGet } from '@/components/platform/types';
 import { Button, DataTable, EmptyState, PageHeader, Panel, StatCard, StatStrip, TextLink } from '@/components/ui';
@@ -40,7 +40,7 @@ export default function OverviewPage() {
                 rowHref={(t) => `/platform/tenants/${t.id}`}
                 columns={[
                   { key: 'name', header: 'Business', cell: (t) => <span className="flex items-center gap-3"><TenantMark tenant={t} /><span><span className="font-medium">{t.name}</span><span className="block text-xs text-muted">Joined {ago(t.createdAt)}</span></span></span> },
-                  { key: 'packs', header: 'Packs', cell: (t) => <PackDots packs={t.packs} /> },
+                  { key: 'plan', header: 'Plan', cell: (t) => t.plan ?? '—' },
                   { key: 'state', header: 'State', cell: (t) => <StateBadge state={t.state} /> },
                 ]}
                 empty={<EmptyState title="No businesses yet">Bring in the first one to start.</EmptyState>}

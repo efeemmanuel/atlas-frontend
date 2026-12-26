@@ -23,7 +23,7 @@ export function DoorMoney({ shipment: x }: { shipment: FullShipment }) {
   const s = useSession();
   const may = useCashRights();
   const goods = x.collectGoods ?? 0, fee = x.feeFrom === 'receiver' ? (x.charge ?? 0) : 0, expected = Math.round((goods + fee) * 100) / 100;
-  const has = s.moduleOn('cash') && s.can('private.prices') && expected > 0;
+  const has = s.can('private.prices') && expected > 0;
   const { data, error, reload } = useGet<{ data: Collection[] }>(has && may.view && x.status === 'delivered' ? `/cash/collections?shipmentId=${x.id}` : null);
   const [open, setOpen] = useState<'correct' | 'bank' | null>(null);
   if (!has) return null;

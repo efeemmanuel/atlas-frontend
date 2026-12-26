@@ -1,29 +1,21 @@
-/** One shipment's page: where it goes, who carries it, what's on it, proof and history, and its next step. */
+/** One delivery's page: where it goes, who carries it, what's on it, proof and history, and its next step. */
 'use client';
 import { DoorMoney } from '@/components/cash/panels';
 import { DeliveryInvoices } from '@/components/invoices/panels';
 import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { ShipmentCosts } from '@/components/costs/shipment-costs';
-import { RelatedPlans } from '@/components/processes/plan-parts';
-import { period } from '@/components/orders/types';
 import { Badge, Button, Fact, Facts, Menu, MenuItem, Notice, Panel, RecordPage, Steps, TextLink, Timeline } from '@/components/ui';
 import { api } from '@/lib/api';
 import { addressLine, isHidden, num, when, words } from '@/lib/format';
 import { useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { TripPanel } from '@/components/trips/trip-panel';
-import { LoadPanel } from '@/components/waybills/load-panel';
 import { CustomerAnswer } from './customer-answer';
 import { CustomerUpdates } from './customer-updates';
 import { DeliveryForm } from './delivery-form';
 import { Proof } from './proof';
 import { Action, actionsFor, ActionDialog, LABELS } from './shipment-actions';
-import { ShipmentForm } from './shipment-form';
-import { FullShipment, ShipmentLine, ShipmentReason } from './types';
+import { FullShipment, period, ShipmentReason } from './types';
 import { WhereItIs } from './where-it-is';
-
-type Named = { id: string; name: string; unitCode?: string };
 
 export function ShipmentDetail({ id }: { id: string }) {
   const s = useSession();
@@ -33,40 +25,31 @@ export function ShipmentDetail({ id }: { id: string }) {
   const [reasons, setReasons] = useState<ShipmentReason[]>([]);
   const [action, setAction] = useState<Action | null>(null);
   const [version, setVersion] = useState(0);
-  const [spent, setSpent] = useState(0);
   const load = useCallback(() => api(`/shipments/${id}`).then(setShipment, (e) => setLoadError(e.message)), [id]);
   useEffect(() => {
     load();
     api('/shipment-reasons?kind=delay').then(setReasons, () => null);
   }, [load]);
 
-  const seesPlaces = s.moduleOn('locations') && s.can('locations.view');
-  const orders = useRecords<{ id: string; number: string }>('/orders', s.moduleOn('orders') && s.can('orders.view') ? [x?.orderId] : []);
-  const products = useRecords<Named>('/products', s.can('products.view') ? (x?.lines ?? []).map((l) => l.productId) : []);
-  const locations = useRecords<Named>('/locations', seesPlaces ? [x?.originLocationId, x?.destinationLocationId] : []);
   const drivers = useRecords<{ id: string; fullName: string; phone: string }>('/drivers', s.can('drivers.view') ? [x?.driverId] : []);
   const vehicles = useRecords<{ id: string; registrationNumber: string }>('/vehicles', s.can('vehicles.view') ? [x?.vehicleId] : []);
-  const routes = useRecords<{ id: string; number: string }>('/routes', s.moduleOn('routes') ? [x?.routeId] : []);
+  const routes = useRecords<{ id: string; number: string }>('/routes', [x?.routeId]);
   const route = x?.routeId ? routes[x.routeId] : null;
   const driver = x?.driverId ? drivers[x.driverId] : null;
-  const customers = useRecords<Named>('/partners', s.moduleOn('customers') && s.can('partners.view') ? [x?.customerPartnerId] : []);
+  const customers = useRecords<{ id: string; name: string }>('/partners', s.can('partners.view') ? [x?.customerPartnerId] : []);
   const customer = x?.customerPartnerId ? customers[x.customerPartnerId] : null;
-  const direct = x?.sourceType === 'direct';
-  const nameOf = (l: ShipmentLine) => (l.productId && products[l.productId]?.name) || l.description || `Line ${l.lineNumber}`;
-  const unitOf = (l: ShipmentLine) => (l.productId && products[l.productId]?.unitCode) || '';
 
-  const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record'), code: s.branding.protection.code, noCode: s.can('pod.nocode') };
+  const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record'), code: s.branding.deliveryCode, noCode: s.can('pod.nocode') };
   const { main, more } = x ? actionsFor(x, can) : { main: undefined, more: [] };
-  const rows = (x?.lines ?? []).map((l) => ({ id: l.id, label: nameOf(l), unit: unitOf(l), expected: l.quantityLoaded ?? l.quantityPlanned }));
+  const rows = (x?.lines ?? []).map((l) => ({ id: l.id, label: l.description ?? `Item ${l.lineNumber}`, expected: l.quantityLoaded ?? l.quantityPlanned }));
   const delay = reasons.find((r) => r.id === x?.delayReasonId)?.name;
 
-  if (x && editing && direct) return <DeliveryForm delivery={x} customer={customer?.name} onClose={() => setEditing(false)} onSaved={(saved) => { setShipment(saved); setEditing(false); }} />;
-  if (x && editing) return <ShipmentForm shipment={x} onClose={() => setEditing(false)} onSaved={(saved) => { setShipment(saved); setEditing(false); }} />;
+  if (x && editing) return <DeliveryForm delivery={x} customer={customer?.name} onClose={() => setEditing(false)} onSaved={(saved) => { setShipment(saved); setEditing(false); }} />;
   return (
     <>
       <RecordPage
-        back={{ href: '/shipments', label: 'Shipments' }}
-        title={x?.number ?? 'Shipment'}
+        back={{ href: '/shipments', label: 'All deliveries' }}
+        title={x?.number ?? 'Delivery'}
         badge={x && <><Badge status={x.status}>{words(x.status)}</Badge>{(x.late || x.onTime === false) && <Badge status="late">Late</Badge>}</>}
         error={loadError}
         loading={!x}
@@ -77,7 +60,7 @@ export function ShipmentDetail({ id }: { id: string }) {
                 {more.map((a) => <MenuItem key={a} danger={a === 'cancel' || a === 'fail'} onClick={() => setAction(a)}>{LABELS[a]}</MenuItem>)}
               </Menu>
             )}
-            {x && (x.status === 'draft' || (direct && ['assigned', 'ready'].includes(x.status))) && s.can('shipments.manage') && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
+            {x && (x.status === 'draft' || ['assigned', 'ready'].includes(x.status)) && s.can('shipments.manage') && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
             {main && <Button onClick={() => setAction(main)}>{LABELS[main]}</Button>}
           </>
         }
@@ -90,16 +73,14 @@ export function ShipmentDetail({ id }: { id: string }) {
       >
         {x && (
           <>
-            {(x.late || x.onTime === false) && (x.delayReasonId ? <Notice tone="warn" title={`Late: ${delay ?? 'reason recorded'}`}>{x.delayNote}</Notice> : <Notice tone="warn">This shipment is late and has no reason yet.</Notice>)}
+            {(x.late || x.onTime === false) && (x.delayReasonId ? <Notice tone="warn" title={`Late: ${delay ?? 'reason recorded'}`}>{x.delayNote}</Notice> : <Notice tone="warn">This delivery is late and has no reason yet.</Notice>)}
             <CustomerAnswer shipment={x} onSaved={setShipment} />
             <Panel title="Details">
               <Facts>
-                {direct && customer && <Fact label="Customer"><TextLink href={`/customers/${customer.id}`}>{customer.name}</TextLink></Fact>}
-                {direct && x.pickupAddress && <Fact label="Pick up from">{addressLine(x.pickupAddress)}</Fact>}
-                {x.orderId && <Fact label="Order">{orders[x.orderId] ? <TextLink href={`/orders/${x.orderId}`}>{orders[x.orderId]!.number}</TextLink> : '—'}</Fact>}
+                {customer && <Fact label="Client"><TextLink href={`/customers/${customer.id}`}>{customer.name}</TextLink></Fact>}
+                {x.pickupAddress && <Fact label="Pick up from">{addressLine(x.pickupAddress)}</Fact>}
                 <Fact label="Expected delivery">{period(x)}</Fact>
-                {seesPlaces && x.originLocationId && <Fact label="Leaves from">{locations[x.originLocationId]?.name ?? '—'}</Fact>}
-                <Fact label="Going to">{x.destinationAddress ? addressLine(x.destinationAddress) : ((x.destinationLocationId && locations[x.destinationLocationId]?.name) || '—')}</Fact>
+                <Fact label="Going to">{x.destinationAddress ? addressLine(x.destinationAddress) : '—'}</Fact>
                 <Fact label="Receiver">{[x.receiverName, x.receiverPhone, x.receiverEmail].filter(Boolean).join(' · ') || '—'}</Fact>
                 {x.provision === 'external' ? (
                   <>
@@ -109,7 +90,7 @@ export function ShipmentDetail({ id }: { id: string }) {
                   </>
                 ) : (
                   <>
-                    <Fact label="Driver">{driver ? <><TextLink href={`/drivers/${driver.id}`}>{driver.fullName}</TextLink> · <TextLink href={`tel:${driver.phone}`}>{driver.phone}</TextLink></> : x.driverId ? 'Assigned' : 'Not assigned'}</Fact>
+                    <Fact label="Rider">{driver ? <><TextLink href={`/drivers/${driver.id}`}>{driver.fullName}</TextLink> · <TextLink href={`tel:${driver.phone}`}>{driver.phone}</TextLink></> : x.driverId ? 'Assigned' : 'Not assigned'}</Fact>
                     <Fact label="Vehicle">{!x.vehicleId ? 'Not assigned' : vehicles[x.vehicleId] ? <TextLink href={`/vehicles/${x.vehicleId}`}>{vehicles[x.vehicleId]!.registrationNumber}</TextLink> : 'Assigned'}</Fact>
                   </>
                 )}
@@ -118,28 +99,24 @@ export function ShipmentDetail({ id }: { id: string }) {
                 {x.note && <Fact label="Note">{x.note}</Fact>}
               </Facts>
             </Panel>
-            {direct && !['cancelled', 'returned'].includes(x.status) && <DoorMoney key={`money-${x.status}`} shipment={x} />}
+            {!['cancelled', 'returned'].includes(x.status) && <DoorMoney key={`money-${x.status}`} shipment={x} />}
             <DeliveryInvoices key={`invoice-${x.status}-${version}`} shipment={x} />
             {['assigned', 'ready', 'dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <WhereItIs key={`where-${x.status}`} shipment={x} driver={driver ? { name: driver.fullName, phone: driver.phone } : { name: x.truckDriver, phone: x.truckDriverPhone }} onLink={can.links ? () => setAction('driverLink') : undefined} version={version} />}
-            {s.moduleOn('waybills') && <LoadPanel key={`load-${x.status}-${version}`} shipmentId={x.id} status={x.status} driver={driver?.fullName ?? x.truckDriver ?? null} />}
-            {x.status !== 'draft' && <TripPanel key={`trip-${x.status}-${version}`} shipmentId={x.id} own={x.provision === 'internal'} cancelled={x.status === 'cancelled'} onChanged={() => setSpent(spent + 1)} />}
-            <Panel title={direct ? 'Items' : 'Products'}>
+            <Panel title="Items">
               <ul className="divide-y divide-line text-sm">
                 {x.lines.map((l) => (
                   <li key={l.id} className="flex justify-between gap-3 py-3">
                     <span className="min-w-0 text-fg">
-                      {nameOf(l)}
+                      {l.description}
                       {l.quantityLoaded != null && <span className="block text-xs text-muted">{num(l.quantityLoaded)} loaded{l.quantityDelivered != null && ` · ${num(l.quantityDelivered)} delivered`}</span>}
                     </span>
-                    <span className="shrink-0 tabular-nums text-fg">{num(l.quantityPlanned)} {unitOf(l)}</span>
+                    <span className="shrink-0 tabular-nums text-fg">{num(l.quantityPlanned)}</span>
                   </li>
                 ))}
               </ul>
             </Panel>
             {x.status !== 'cancelled' && <CustomerUpdates key={`told-${x.status}`} shipmentId={x.id} number={x.number} status={x.status} />}
-            <RelatedPlans type="shipment" id={x.id} label={x.number} ended={['delivered', 'cancelled'].includes(x.status)} />
             {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={s.can('pod.correct')} />}
-            {s.moduleOn('costs') && s.can('costs.view') && <ShipmentCosts key={`costs-${spent}`} shipmentId={x.id} branchId={x.branchId} cancelled={x.status === 'cancelled'} />}
           </>
         )}
       </RecordPage>
@@ -156,7 +133,7 @@ function ShipmentSteps({ shipment: x, zone }: { shipment: FullShipment; zone?: s
   const failed = ['delivery_failed', 'returned'].includes(x.status);
   return (
     <Steps
-      label="Shipment progress"
+      label="Delivery progress"
       current={current}
       finished={x.status === 'delivered'}
       failed={failed}

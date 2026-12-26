@@ -40,14 +40,6 @@ export type ApprovalLevel = 'none' | 'important' | 'all';
 export type ApprovalChoice = 'auto' | ApprovalLevel;
 export const TEAM_SIZES: { value: TeamSize; label: string }[] = [{ value: 'one', label: 'Only the owner' }, { value: 'few', label: '2 to 10 people' }, { value: 'many', label: 'More than 10 people' }];
 export interface ApprovalRules { teamSize?: TeamSize | null; approvals?: ApprovalChoice; cashSecondCountFrom?: number }
-/** Theft protection. */
-export interface ProtectionRules { fixedPrices: boolean; codeToCustomer: boolean }
-/** The trip: what is checked before leaving, waiting, fuel, the way back; and the owners' evening summary. */
-export interface TripRules {
-  safetyCheck: boolean; safetyItems: { name: string; must: boolean }[]; sealTrucks: boolean; countTwice: boolean; borderPapers: string[]; freeWaitMinutes: number; waitPrice: number; fuelExtraPercent: number; returnKm: number;
-  feeFrom: FeeFrom;
-  eveningSummary: boolean; eveningAt: number;
-}
 export interface Organisation {
   tradingName: string;
   legalName: string | null;
@@ -57,5 +49,5 @@ export interface Organisation {
   country: string;
   currency: string;
   timezone: string;
-  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; lostSignalHours: number; stopMinutes: number; offRouteKm: number; askDriverMinutes: number; tellArrivals: boolean; deliveriesUntil: number; customerUpdates: boolean; customerUpdatesBy: ('email' | 'sms' | 'whatsapp')[]; customerUpdatesWhen: string[]; customerUpdatesEvery: number } & ApprovalRules & ProtectionRules & TripRules;
+  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; lostSignalHours: number; stopMinutes: number; offRouteKm: number; askDriverMinutes: number; tellArrivals: boolean; deliveriesUntil: number; customerUpdates: boolean; customerUpdatesBy: ('email' | 'sms' | 'whatsapp')[]; customerUpdatesWhen: string[]; customerUpdatesEvery: number; feeFrom: FeeFrom; deliveryCode: boolean; eveningSummary: boolean; eveningAt: number } & ApprovalRules;
 }

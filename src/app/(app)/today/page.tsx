@@ -1,4 +1,4 @@
-/** The day's deliveries: customer, rider, vehicle, items, address and next step in one place. */
+/** The day's deliveries: receiver, rider, vehicle, items, address and next step in one place. */
 'use client';
 import { AlertTriangle, CalendarCheck, ChevronLeft, ChevronRight, CircleCheckBig, Clock, Package, Plus, Route, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -10,14 +10,13 @@ import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
 import { NextStepDialog, useNextStep } from '@/components/shipments/next-step';
 import { LABELS } from '@/components/shipments/shipment-actions';
 import { Delivery, itemsText } from '@/components/shipments/types';
-import { Model } from '@/components/three/lazy';
 import { Avatar, Badge, Button, DataTable, EmptyState, Input, Meter, Notice, PageHeader, Panel, QuickFilters, SearchBox, Segmented, Skeleton, StatCard, StatStrip, TextLink, Toolbar, useUrlFilters } from '@/components/ui';
 import { addressLine, clock, day, exactMoney, todayIn, words } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
 interface Day { counts: Record<'all' | 'waiting' | 'on_road' | 'delivered' | 'late' | 'failed' | 'unassigned', number>; proofRequired: boolean; data: Delivery[] }
 const shift = (d: string, by: number) => new Date(Date.parse(`${d}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
-const goingTo = (d: Delivery) => (d.destinationAddress ? addressLine(d.destinationAddress) : d.destinationName) || '—';
+const goingTo = (d: Delivery) => (d.destinationAddress && addressLine(d.destinationAddress)) || '—';
 
 export default function TodayPage() {
   const s = useSession();
@@ -43,32 +42,32 @@ export default function TodayPage() {
   const empty = v.q || v.show !== 'all' ? (
     <EmptyState title="No deliveries match" action={<Button variant="secondary" onClick={() => F.set({ q: '', show: 'all' })}>Clear filters</Button>}>Try another search or filter.</EmptyState>
   ) : (
-    <EmptyState art={<Model kind="van" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={isToday ? 'Nothing to deliver today' : `Nothing on ${day(date)}`}>{canCreate ? 'Add a delivery: who it is for, where it goes and who carries it.' : 'Deliveries show here on the day they are due.'}</EmptyState>
+    <EmptyState icon={<Truck />} title={isToday ? 'Nothing to deliver today' : `Nothing on ${day(date)}`}>{canCreate ? 'Add a delivery: who it is for, where it goes and who carries it.' : 'Deliveries show here on the day they are due.'}</EmptyState>
   );
 
   return (
     <div>
       <PageHeader title={isToday ? 'Today' : day(date)} subtitle={isToday ? `${day(today)}: every delivery, who carries it and where it stands` : 'Every delivery of that day'} actions={<>
-        {s.moduleOn('routes') && s.can('shipments.assign') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
+        {s.can('shipments.assign') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
         {canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/today/new')}>New delivery</Button>}
       </>} />
       <TodayTabs at="deliveries" />
       <StatStrip>
-        <StatCard label="Waiting" value={n?.waiting ?? '—'} hint={n?.unassigned ? `${n.unassigned} without a driver` : 'Not left yet'} icon={<Package />} tone={n?.unassigned ? 'warn' : undefined} />
+        <StatCard label="Waiting" value={n?.waiting ?? '—'} hint={n?.unassigned ? `${n.unassigned} without a rider` : 'Not left yet'} icon={<Package />} tone={n?.unassigned ? 'warn' : undefined} />
         <StatCard label="On the road" value={n?.on_road ?? '—'} hint="Right now" icon={<Truck />} />
         <StatCard label="Delivered" value={n?.delivered ?? '—'} hint={n ? `Of ${n.all}` : undefined} icon={<CircleCheckBig />} />
         {n?.failed ? <StatCard label="Failed" value={n.failed} hint="Try again or return" icon={<AlertTriangle />} tone="bad" /> : <StatCard label="Late" value={n?.late ?? '—'} hint="From earlier days" icon={<Clock />} tone={n?.late ? 'warn' : undefined} />}
       </StatStrip>
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       <Panel pad={false}>
-        <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search name, driver, address or number" />}>
+        <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search name, rider, address or number" />}>
           <div className="flex items-center gap-1">
             <Button size="icon" variant="ghost" aria-label="Day before" icon={<ChevronLeft className="h-4 w-4" />} onClick={() => go(shift(date, -1))} />
             <Input aria-label="Day" type="date" value={date} onChange={(e) => e.target.value && go(e.target.value)} />
             <Button size="icon" variant="ghost" aria-label="Day after" icon={<ChevronRight className="h-4 w-4" />} onClick={() => go(shift(date, 1))} />
             {!isToday && <Button size="sm" variant="ghost" icon={<CalendarCheck className="h-3.5 w-3.5" />} onClick={() => go(today)}>Today</Button>}
           </div>
-          <Segmented label="Show as" value={v.view as 'list' | 'driver'} onChange={(view) => F.set({ view })} items={[{ value: 'list', label: 'List' }, { value: 'driver', label: 'By driver' }]} />
+          <Segmented label="Show as" value={v.view as 'list' | 'driver'} onChange={(view) => F.set({ view })} items={[{ value: 'list', label: 'List' }, { value: 'driver', label: 'By rider' }]} />
         </Toolbar>
         <QuickFilters value={v.show} onChange={(show) => F.set({ show })} items={[
           { value: 'all', label: 'All', count: n?.all }, { value: 'waiting', label: 'Waiting', count: n?.waiting }, { value: 'on_road', label: 'On the road', count: n?.on_road, tone: 'info' },
@@ -83,7 +82,7 @@ export default function TodayPage() {
             rowKey={(d) => d.id}
             rowHref={(d) => `/shipments/${d.id}`}
             columns={[
-              { key: 'to', header: 'Deliver to', cell: (d) => <><span className="font-medium">{d.receiver ?? d.destinationName ?? d.number}</span><span className="block max-w-64 truncate text-xs font-normal text-muted">{goingTo(d)}</span><span className="block text-xs font-normal text-muted">{[d.number, d.customer !== d.receiver && d.customer && `for ${d.customer}`].filter(Boolean).join(' · ')}</span></> },
+              { key: 'to', header: 'Deliver to', cell: (d) => <><span className="font-medium">{d.receiver ?? d.number}</span><span className="block max-w-64 truncate text-xs font-normal text-muted">{goingTo(d)}</span><span className="block text-xs font-normal text-muted">{[d.number, d.customer !== d.receiver && d.customer && `for ${d.customer}`].filter(Boolean).join(' · ')}</span></> },
               { key: 'items', header: 'Items', cell: (d) => <span className="block max-w-56 truncate" title={itemsText(d.items)}>{itemsText(d.items) || '—'}{!!d.collectAtDoor && <span className="block text-xs text-muted">{d.status === 'delivered' ? 'Was to collect' : 'Collect'} {exactMoney(d.collectAtDoor, s.branding.currency)}</span>}</span> },
               { key: 'by', header: 'Carried by', cell: (d) => <Carrier d={d} /> },
               { key: 'step', header: 'Next', cell: (d) => step(d) || <span className="text-muted">—</span> },
@@ -121,7 +120,7 @@ function Carrier({ d }: { d: Delivery }) {
   );
 }
 
-/** One card per driver: what they carry today and how far along they are. Deliveries nobody has yet come first. */
+/** One card per rider: what they carry today and how far along they are. Deliveries nobody has yet come first. */
 function ByDriver({ rows, loading, empty, step, zone }: { rows?: Delivery[]; loading: boolean; empty: React.ReactNode; step: (d: Delivery) => React.ReactNode; zone?: string }) {
   if (loading) return <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48 w-full" />)}</div>;
   if (!rows?.length) return <>{empty}</>;

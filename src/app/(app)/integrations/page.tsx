@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { HealthBadge, UseBadge } from '@/components/integrations/badges';
-import { Kind, KINDS, permissionFor, Service } from '@/components/integrations/types';
+import { Kind, KINDS, Service } from '@/components/integrations/types';
 import { EmptyState, Notice, PageHeader, SearchBox, Skeleton, Tabs, useUrlFilters } from '@/components/ui';
 import { api } from '@/lib/api';
 import { when } from '@/lib/format';
@@ -72,7 +72,7 @@ function Card({ service: x }: { service: Service }) {
           </>
         ) : x.atlasDefault ? 'Atlas sends for you until you connect your own account.' : 'Connect your own account with this service.'}
       </div>
-      <p className="mt-4 flex items-center gap-1 text-sm font-medium text-fg">{c ? 'View connection' : s.can(permissionFor(x.kind)) ? 'Connect' : 'View'}<ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden /></p>
+      <p className="mt-4 flex items-center gap-1 text-sm font-medium text-fg">{c ? 'View connection' : s.can('integrations.manage') ? 'Connect' : 'View'}<ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden /></p>
     </Link>
   );
 }

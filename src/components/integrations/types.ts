@@ -1,8 +1,7 @@
 /** What the integration screens share: the shapes the API sends, and the words for each kind of service. */
-import type { ConsentWords } from '@/components/consent/consent-box';
-import { Bot, HardDrive, LucideIcon, Mail, MessageCircle, MessageSquare } from 'lucide-react';
+import { HardDrive, LucideIcon, Mail, MessageCircle, MessageSquare } from 'lucide-react';
 
-export type Kind = 'email' | 'sms' | 'whatsapp' | 'storage' | 'ai';
+export type Kind = 'email' | 'sms' | 'whatsapp' | 'storage';
 
 export interface Connection {
   id: string;
@@ -31,16 +30,13 @@ export interface Service {
 
 export interface FullService extends Service {
   checks: { id: string; ok: boolean; source: 'check' | 'test' | 'use'; detail: string; createdAt: string }[];
-  /** An AI: what somebody has to agree to before a key is saved. */
-  consent?: ConsentWords | null;
   changes: { id: string; action: string; at: string; by: string | null; keys: string[] | null }[];
 }
 
 export const KINDS: Record<Kind, { title: string; icon: LucideIcon; usedFor: string }> = {
-  ai: { title: 'AI', icon: Bot, usedFor: 'Ask Atlas' },
   email: { title: 'Email', icon: Mail, usedFor: 'invitations, password resets and delivery updates' },
-  sms: { title: 'SMS', icon: MessageSquare, usedFor: 'delivery codes and updates for customers' },
-  whatsapp: { title: 'WhatsApp', icon: MessageCircle, usedFor: 'delivery updates for customers' },
+  sms: { title: 'SMS', icon: MessageSquare, usedFor: 'delivery codes and updates for receivers' },
+  whatsapp: { title: 'WhatsApp', icon: MessageCircle, usedFor: 'delivery updates for receivers' },
   storage: { title: 'File storage', icon: HardDrive, usedFor: 'photos, logos and documents' },
 };
 
@@ -48,14 +44,3 @@ export const FIELDS: Record<string, string> = { fromEmail: 'Send from (email)', 
 
 /** The message a business gets approved by Meta. The API fills {{1}} to {{5}} in this order. */
 export const WHATSAPP_TEMPLATE = 'Hello {{1}}. News about {{2}} from {{3}}: {{4}} See it here: {{5}} Thank you.';
-
-/** The permission that lets someone change this kind of service. */
-export const permissionFor = (kind: Kind) => (kind === 'ai' ? 'integrations.ai' : 'integrations.manage');
-
-const CHANGED = 'atlas:integrations';
-/** Call after a service changes, so the AI button in the top bar follows at once. */
-export const integrationsChanged = () => window.dispatchEvent(new Event(CHANGED));
-export function onIntegrationsChanged(f: () => void) {
-  window.addEventListener(CHANGED, f);
-  return () => window.removeEventListener(CHANGED, f);
-}

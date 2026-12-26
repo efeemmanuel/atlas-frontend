@@ -1,4 +1,4 @@
-/** Write to a customer (WhatsApp, email or SMS) or to colleagues (behind their bell), starting from a ready message. */
+/** Write to a client or receiver (WhatsApp, email or SMS) or to colleagues (behind their bell), starting from a ready message. */
 'use client';
 import { X } from 'lucide-react';
 import { useState } from 'react';
@@ -53,8 +53,8 @@ export function MessageDialog({ start, onClose, onSent }: { start: Writing; onCl
     });
   const check = () => {
     if (to === 'team' && !people.length) return setError('Choose who should get it.');
-    if (to === 'customer' && !c?.customer) return setError('Choose the customer.');
-    if (to === 'customer' && !channel) return setError('There is no way to reach this customer yet. Add a phone number or email, or connect a service under Integrations.');
+    if (to === 'customer' && !c?.customer) return setError('Choose the client.');
+    if (to === 'customer' && !channel) return setError('There is no way to reach this person yet. Add a phone number or email, or connect a service under Integrations.');
     void send();
   };
 

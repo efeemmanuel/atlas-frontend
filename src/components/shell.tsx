@@ -2,24 +2,21 @@
  * App shell: what a signed-in person of a business sees round every screen.
  *   The menu holds only the screens they may open; a screen they can't open is not shown either, even by typing its address.
  *   Top bar: search (Ctrl+K), branch picker, light/dark, notifications bell, account menu.
- * How it is laid out (side menu, top menu, dock…) comes from the theme: see frame.tsx.
+ * How it is laid out: see frame.tsx.
  */
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
-import { ChevronDown, CircleUserRound, LifeBuoy, Loader2, LogOut, Monitor, Moon, ScrollText, Sun } from 'lucide-react';
+import { ChevronDown, LifeBuoy, Loader2, LogOut, Monitor, Moon, ScrollText, Sun } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageTitleProvider } from '@/lib/page-title';
 import { Mode } from '@/lib/appearance';
-import { closest, HOME, NavItem, navItemFor, sectionsFor } from '@/lib/nav';
+import { closest, HOME, NAV, NavItem, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { callsInFlight, watchCalls } from '@/lib/api';
 import { TermsDialog, useTerms } from './consent/terms-gate';
 import { Frame } from './frame';
-import { AwayButton } from './staff/away-button';
-import { WorkplaceProvider } from './staff/workplace';
 import { Bell, businessFeed } from './notifications/bell';
-import { AiButton } from './integrations/ai-button';
 import { InsideBar, leaveBusiness } from './platform/inside-bar';
 import { SearchBox } from './search-box';
 import { EmptyState, ListSelect, Menu, MenuItem, PageNotFound, Toaster } from './ui';
@@ -32,16 +29,10 @@ export function Shell({ children }: { children: ReactNode }) {
   const terms = useTerms();
   const [reading, setReading] = useState(false);
 
-  const seesAlerts = s.moduleOn('alerts') && s.can('alerts.view');
-  const seesJobs = s.moduleOn('plans') && s.can('processes.view') && (s.can('processes.update') || s.can('processes.approve') || s.can('processes.count'));
-  const allowed = (i?: NavItem) => {
-    if (!i) return true;
-    const { module, permission } = i.instead && !s.moduleOn(i.module) ? i.instead : i;
-    return s.moduleOn(module) && s.can(permission) && !(i.own && s.platform);
-  };
-  const staff = s.moduleOn('staff') && !s.platform;
+  const seesAlerts = s.can('alerts.view');
+  const allowed = (i?: NavItem) => !i || s.can(i.permission);
   const home = allowed(HOME) ? HOME : null;
-  const sections = useMemo(() => sectionsFor(s.branding.packs).map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
   const first = home?.href ?? sections[0]?.items[0]?.href;
   const here = navItemFor(path);
   const canSeeHere = allowed(here);
@@ -69,7 +60,6 @@ export function Shell({ children }: { children: ReactNode }) {
   const [switching, switchBranch] = useBranchSwitch(s.setBranchId);
 
   return (
-    <WorkplaceProvider value={{ api: '/staff', home: '', atlas: false, me: s.user.id, can: s.can, timezone: s.branding.timezone, branches: s.branches, branchId: s.branchId, show3d: s.branding.show3d, motion: s.motion }}>
     <PageTitleProvider>
     <Toaster>
       {switching && <SwitchBar place={s.branches.find((b) => b.id === s.branchId)?.name ?? 'All my branches'} />}
@@ -89,14 +79,10 @@ export function Shell({ children }: { children: ReactNode }) {
             {s.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         )}
-        status={{ place: s.branches.find((b) => b.id === s.branchId)?.name ?? (branchList ? 'All my branches' : s.branding.name), person: s.user.fullName, timezone: s.branding.timezone }}
-        scene={{ show: s.branding.show3d, motion: s.motion }}
         tools={
           <>
-            <AiButton />
-            {staff && <AwayButton />}
             <ModeButton mode={s.mode} setMode={s.setMode} />
-            {(seesAlerts || seesJobs || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : !s.platform && s.can('support.use') ? '/support' : !s.platform && s.can('billing.view') ? '/billing' : seesJobs ? '/plans' : staff ? '/my-space' : undefined} motion={s.motion} />}
+            {(seesAlerts || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : !s.platform && s.can('support.use') ? '/support' : !s.platform && s.can('billing.view') ? '/billing' : undefined} motion={s.motion} />}
             <Menu
               trigger={() => (
                 <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">
@@ -115,7 +101,6 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
               <div className="my-1 h-px bg-line" />
               <PhoneMode mode={s.mode} setMode={s.setMode} />
-              {staff && <MenuItem icon={<CircleUserRound />} onClick={() => router.push('/my-space')}>My space</MenuItem>}
               {s.can('support.use') && <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>}
               {terms && <MenuItem icon={<ScrollText />} onClick={() => setReading(true)}>{terms.title}</MenuItem>}
               {s.platform
@@ -137,7 +122,6 @@ export function Shell({ children }: { children: ReactNode }) {
       {searchOpen && <SearchBox sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
     </Toaster>
     </PageTitleProvider>
-    </WorkplaceProvider>
   );
 }
 

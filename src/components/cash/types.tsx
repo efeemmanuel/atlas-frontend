@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui';
 import { useSession } from '@/lib/session';
 
 export type FeeFrom = 'receiver' | 'goods' | 'client' | 'paid';
-export const FEE_FROM: Record<FeeFrom, string> = { receiver: 'The receiver, on top of the goods', goods: 'Taken out of the money for the goods', client: 'The customer, later', paid: 'It is paid already' };
+export const FEE_FROM: Record<FeeFrom, string> = { receiver: 'The receiver, on top of the goods', goods: 'Taken out of the money for the goods', client: 'The client, later', paid: 'It is paid already' };
 
 export interface Collection {
   id: string; shipmentId: string; shipment: string; receiver: string | null; branchId: string; driverId: string | null; who: string; customerPartnerId: string | null; client: string | null; currency: string;
@@ -40,12 +40,12 @@ export function MoneyBadge({ money: c }: { money: Collection }) {
   if (c.payoutId) return <Badge tone="ok">Paid to the client</Badge>;
   if (c.status === 'office') return c.collected ? <Badge tone="info">In the office</Badge> : <Badge>Nothing paid</Badge>;
   if (c.status === 'handing') return <Badge tone="warn">Being counted</Badge>;
-  return c.method === 'transfer' ? <Badge tone="warn">Check the bank</Badge> : <Badge tone="warn">With the driver</Badge>;
+  return c.method === 'transfer' ? <Badge tone="warn">Check the bank</Badge> : <Badge tone="warn">With the rider</Badge>;
 }
 
 /** What this user may do. All of it needs seeing prices too. */
 export function useCashRights() {
   const s = useSession();
-  const view = s.moduleOn('cash') && s.can('private.prices') && s.can('cash.view');
+  const view = s.can('private.prices') && s.can('cash.view');
   return { view, receive: view && s.can('cash.receive'), confirm: view && s.can('cash.confirm'), payout: view && s.can('cash.payout'), forgive: view && s.can('cash.forgive') };
 }

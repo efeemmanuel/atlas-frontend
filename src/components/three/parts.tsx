@@ -24,25 +24,6 @@ export const COLORS = {
   truck: '#f5f7fa',
 };
 
-/** A closed road loop with a dashed centre line; returns the path vehicles drive along. */
-export function useLoop(w: number, d: number, r = 1.2, y = 0.06) {
-  return useMemo(() => {
-    const pts: THREE.Vector3[] = [];
-    const hw = w / 2, hd = d / 2;
-    const corner = (cx: number, cz: number, a0: number) => {
-      for (let i = 0; i <= 6; i++) {
-        const a = a0 + (i / 6) * (Math.PI / 2);
-        pts.push(new THREE.Vector3(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r));
-      }
-    };
-    corner(hw - r, hd - r, 0);
-    corner(-hw + r, hd - r, Math.PI / 2);
-    corner(-hw + r, -hd + r, Math.PI);
-    corner(hw - r, -hd + r, (3 * Math.PI) / 2);
-    return new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.1);
-  }, [w, d, r, y]);
-}
-
 export function Road({ curve, width = 0.9 }: { curve: THREE.CatmullRomCurve3; width?: number }) {
   const { road, line } = useMemo(() => {
     const road = new THREE.TubeGeometry(curve, 160, width / 2, 2, true);
@@ -153,35 +134,6 @@ export function RoundTree({ position, s = 1 }: { position: [number, number, numb
       <mesh position={[0, 0.38, 0]} castShadow>
         <icosahedronGeometry args={[0.2, 1]} />
         <meshStandardMaterial color={COLORS.treeDark} roughness={0.8} flatShading />
-      </mesh>
-    </group>
-  );
-}
-
-/** An office tower with window bands and an accent stripe. */
-export function Tower({ position, h = 2, w = 0.8, d = 0.8, accent = COLORS.accent }: { position: [number, number, number]; h?: number; w?: number; d?: number; accent?: string }) {
-  const bands = Math.floor(h / 0.22);
-  return (
-    <group position={position}>
-      <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[w, h, d]} />
-        <meshStandardMaterial color={COLORS.wall} roughness={0.8} />
-      </mesh>
-      {Array.from({ length: bands }).map((_, i) => (
-        <mesh key={i} position={[0, 0.25 + i * 0.22, d / 2 + 0.001]}>
-          <planeGeometry args={[w * 0.82, 0.1]} />
-          <meshStandardMaterial color={COLORS.glass} roughness={0.15} metalness={0.5} />
-        </mesh>
-      ))}
-      {Array.from({ length: bands }).map((_, i) => (
-        <mesh key={`s${i}`} position={[w / 2 + 0.001, 0.25 + i * 0.22, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[d * 0.82, 0.1]} />
-          <meshStandardMaterial color={COLORS.glass} roughness={0.15} metalness={0.5} />
-        </mesh>
-      ))}
-      <mesh position={[-w / 2 - 0.001, h / 2, 0]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[d * 0.2, h]} />
-        <meshStandardMaterial color={accent} />
       </mesh>
     </group>
   );

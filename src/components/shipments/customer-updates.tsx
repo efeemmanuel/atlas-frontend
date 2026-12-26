@@ -1,4 +1,4 @@
-/** On a shipment for a customer: the page they can follow it on, and what they were told. */
+/** On a delivery: the page they can follow it on, and what they were told. */
 'use client';
 import { Check, Copy, MessageCircle, Send, Share2 } from 'lucide-react';
 import { useState } from 'react';
@@ -46,7 +46,7 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
   if (!log) return null;
   const words = `Follow your delivery ${number} from ${s.branding.name} here: ${url}`;
   return (
-    <Panel title="Customer updates" action={(may || s.can('messages.send')) && (
+    <Panel title="Messages to the receiver" action={(may || s.can('messages.send')) && (
       <div className="flex flex-wrap gap-2">
         {s.can('messages.send') && !log.refused && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => setWriting(true)}>Write a message</Button>}
         {may && ['draft', 'assigned', 'ready'].includes(status) && !log.refused && <Button size="sm" variant="secondary" busy={busy} icon={<Send className="h-3.5 w-3.5" />} onClick={send}>Ask if they are ready</Button>}
@@ -56,7 +56,7 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
     )}>
       {writing && <MessageDialog start={{ shipmentId, to: 'customer' }} onClose={() => setWriting(false)} onSent={reload} />}
       {error && <div className="mb-3"><Notice>{error}</Notice></div>}
-      <p className="text-sm text-muted">{log.refused ? 'This customer chose not to get messages.' : log.automatic ? `Atlas tells the customer by ${log.channels.map((c) => (c === 'email' ? 'email' : CHANNELS[c])).join(' and ')} as things happen.` : 'Automatic messages are off. Turn them on in Settings, Deliveries.'}</p>
+      <p className="text-sm text-muted">{log.refused ? 'They chose not to get messages.' : log.automatic ? `Atlas tells the receiver by ${log.channels.map((c) => (c === 'email' ? 'email' : CHANNELS[c])).join(' and ')} as things happen.` : 'Automatic messages are off. Turn them on in Settings, Deliveries.'}</p>
       {log.regular && !['delivered', 'returned', 'delivery_failed'].includes(status) && <div className="mt-4"><Switch checked={log.regular.on} disabled={!may || busy} onChange={(on) => run(async () => { set(await api<Log>(`/shipments/${shipmentId}/customer-updates`, { method: 'PUT', body: { on } })); toast(on ? 'They hear where it is again.' : 'They no longer hear where it is.'); })} label={`Tell them where it is every ${log.regular.every} minutes`} help="For this delivery, while it is on the road." /></div>}
       {log.messages.length > 0 && (
         <ul className="mt-3 divide-y divide-line">

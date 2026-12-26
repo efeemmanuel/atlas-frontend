@@ -1,9 +1,12 @@
-/** Branches: the offices or regions a business runs. Locations, vehicles, drivers and orders belong to one. */
+/** Branches: the offices or regions a business runs. Vehicles, riders and deliveries belong to one. */
 'use client';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Store } from 'lucide-react';
 import { useState } from 'react';
+import { AddressSearch } from '@/components/map/address-search';
+import { PlacePin } from '@/components/map/icons';
+import type { Place } from '@/components/map/map-view';
+import { PlaceField } from '@/components/map/place-field';
 import { StatusAction } from '@/components/status-action';
-import { Model } from '@/components/three/lazy';
 import { Badge, Button, DataTable, EmptyState, FormDrawer, Input, Notice, PageHeader, Pager, Panel, Select, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { words } from '@/lib/format';
@@ -14,7 +17,7 @@ interface Branch {
   id: string;
   code: string;
   name: string;
-  address: { line1?: string | null; city?: string | null; state?: string | null };
+  address: { line1?: string | null; city?: string | null; state?: string | null; latitude?: number | null; longitude?: number | null };
   contactName: string | null;
   contactPhone: string | null;
   contactEmail: string | null;
@@ -66,7 +69,7 @@ export default function BranchesPage() {
             q || status ? (
               <EmptyState title="No branches match">Try another search or clear the filters.</EmptyState>
             ) : (
-              <EmptyState art={<Model kind="store" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No branches yet">Branches appear here once someone adds them.</EmptyState>
+              <EmptyState icon={<Store />} title="No branches yet">Branches appear here once someone adds them.</EmptyState>
             )
           }
         />
@@ -82,12 +85,13 @@ function BranchForm({ branch: b, onClose, onDone }: { branch: Branch | null; onC
   const toast = useToast();
   const { busy, error, run } = useSave();
   const readOnly = !!b && !s.can('branches.manage');
-  const { f, bind, dirty } = useForm({
+  const { f, set, bind, dirty } = useForm({
     name: b?.name ?? '',
     code: b?.code ?? '',
     line1: b?.address.line1 ?? '',
     city: b?.address.city ?? '',
     state: b?.address.state ?? '',
+    place: b?.address.latitude != null && b.address.longitude != null ? { lat: b.address.latitude, lng: b.address.longitude } : (null as Place | null),
     contactName: b?.contactName ?? '',
     contactPhone: b?.contactPhone ?? '',
     contactEmail: b?.contactEmail ?? '',
@@ -97,7 +101,7 @@ function BranchForm({ branch: b, onClose, onDone }: { branch: Branch | null; onC
       const body = {
         name: f.name,
         code: f.code,
-        address: { line1: text(f.line1), city: text(f.city), state: text(f.state) },
+        address: { line1: text(f.line1), city: text(f.city), state: text(f.state), ...(f.place && { latitude: f.place.lat, longitude: f.place.lng }) },
         contactName: text(f.contactName),
         contactPhone: f.contactPhone, // a blank one clears it
         contactEmail: text(f.contactEmail),
@@ -122,6 +126,7 @@ function BranchForm({ branch: b, onClose, onDone }: { branch: Branch | null; onC
         <Input label="Name" required maxLength={150} {...bind('name')} />
         <Input label="Code" required minLength={2} maxLength={10} placeholder="LAG" {...bind('code')} />
       </div>
+      {!readOnly && <AddressSearch near={f.place} help="Fills in the address and the map pin. Routes start here." onPick={(x) => set({ line1: x.line1, city: x.city ?? '', state: x.state ?? '', place: x.place })} />}
       <Input label="Address" maxLength={200} {...bind('line1')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="City" maxLength={100} {...bind('city')} />
@@ -129,6 +134,7 @@ function BranchForm({ branch: b, onClose, onDone }: { branch: Branch | null; onC
         <Input label="Contact name" maxLength={150} {...bind('contactName')} />
         <Input label="Contact phone" type="tel" maxLength={25} {...bind('contactPhone')} />
       </div>
+      <PlaceField value={f.place} readOnly={readOnly} onChange={(place) => set({ place })} pin={<PlacePin />} />
       <Input label="Contact email" type="email" maxLength={254} {...bind('contactEmail')} />
     </FormDrawer>
   );

@@ -1,6 +1,7 @@
 /** Message templates: what the API sends, for a business (/templates) and for the Atlas team (/platform/templates). */
 'use client';
-import { useWorkplace } from '@/components/staff/workplace';
+import { useMaybePlatform } from '@/components/platform/session';
+import { useMaybeSession } from '@/lib/session';
 
 export type BlockType = 'logo' | 'heading' | 'text' | 'button' | 'picture' | 'line' | 'space';
 export interface Block { type: BlockType; text?: string; link?: string; url?: string; align?: 'left' | 'center' | 'right'; small?: boolean; width?: number }
@@ -31,11 +32,17 @@ export interface SentDetail extends Sent { people: { id: string; name: string; b
 /** Messages somebody writes and sends themselves. */
 export const FREE = 'free';
 export const FONTS = ['Arial', 'Verdana', 'Trebuchet MS', 'Georgia', 'Times New Roman', 'Courier New'];
-export const AUDIENCES: Record<Audience, string> = { customers: 'Customers', people: 'Colleagues', businesses: 'Businesses' };
+export const AUDIENCES: Record<Audience, string> = { customers: 'Clients', people: 'Colleagues', businesses: 'Businesses' };
 export const SENT_WORDS = { waiting: ['Waiting', 'info'], sending: ['Going out', 'warn'], done: ['Sent', 'ok'], cancelled: ['Cancelled', 'neutral'] } as const;
 
 /** Which API and addresses these screens use here. */
 export function useTemplates() {
-  const w = useWorkplace();
-  return { api: w.atlas ? '/platform/templates' : '/templates', home: `${w.home}/templates`, atlas: w.atlas, timezone: w.timezone, manage: w.can('templates.manage'), send: w.can('templates.send'), upload: !w.atlas && w.can('files.upload'), integrations: !w.atlas && w.can('integrations.view'), settings: !w.atlas && w.can('settings.view') };
+  const platform = useMaybePlatform();
+  const s = useMaybeSession();
+  const atlas = !!platform;
+  const can = (permission: string) => !!(platform ?? s)?.can(permission);
+  return {
+    api: atlas ? '/platform/templates' : '/templates', home: atlas ? '/platform/templates' : '/templates', atlas, timezone: s?.branding.timezone ?? 'Africa/Lagos', manage: can('templates.manage'), send: can('templates.send'),
+    upload: !atlas && can('files.upload'), integrations: !atlas && can('integrations.view'), settings: !atlas && can('settings.view'),
+  };
 }

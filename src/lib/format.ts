@@ -8,7 +8,7 @@ export function money(n: number | null, currency = 'NGN') {
   if (n == null) return HIDDEN;
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency, notation: Math.abs(n) >= 1e7 ? 'compact' : 'standard', maximumFractionDigits: Math.abs(n) >= 1e7 ? 1 : 0 }).format(n);
 }
-/** Money to the kobo, for prices and order totals (money() rounds, for headline figures). */
+/** Money to the kobo, for prices and invoice totals (money() rounds, for headline figures). */
 export function exactMoney(n: number | null, currency = 'NGN') {
   if (n == null) return HIDDEN;
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);

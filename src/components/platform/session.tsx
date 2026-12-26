@@ -1,8 +1,8 @@
-/** Who runs Atlas: the platform admin signed in, and how their own screens look (kept on this device). */
+/** Who runs Atlas: the platform admin signed in. */
 'use client';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import { applyBusiness, applyMode, Mode, motionAllowed, Theme } from '@/lib/appearance';
+import { applyBusiness, applyMode, Mode, motionAllowed } from '@/lib/appearance';
 
 interface PlatformSession {
   admin: { id: string; fullName: string; email: string; roles: string[]; isSuper: boolean; can: string[] };
@@ -10,12 +10,13 @@ interface PlatformSession {
   can: (permission: string) => boolean;
   mode: Mode;
   setMode: (m: Mode) => void;
-  theme: Theme;
-  setTheme: (t: Theme) => void;
   motion: boolean;
   signOut: () => Promise<void>;
 }
 const Ctx = createContext<PlatformSession | null>(null);
+
+/** For parts a business's screens share: null there. */
+export const useMaybePlatform = () => useContext(Ctx);
 
 export function usePlatform() {
   const s = useContext(Ctx);
@@ -29,14 +30,13 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<PlatformSession['admin']>();
   const [error, setError] = useState('');
   const [mode, setModeState] = useState(() => stored('atlas.mode', 'system') as Mode);
-  const [theme, setThemeState] = useState(() => stored('atlas.platform.theme', 'glass') as Theme);
 
   useEffect(() => {
     api('/platform/me').then(setAdmin, (e) => setError(e.message));
   }, []);
   useEffect(() => {
-    applyBusiness({ theme, brandColor: null, animations: true });
-  }, [theme]);
+    applyBusiness({ brandColor: null });
+  }, []);
   useEffect(() => {
     applyMode(mode);
     if (mode !== 'system') return;
@@ -55,12 +55,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         can: (k) => admin.can.includes(k),
         mode,
         setMode: setModeState,
-        theme,
-        setTheme: (t) => {
-          localStorage.setItem('atlas.platform.theme', t);
-          setThemeState(t);
-        },
-        motion: motionAllowed(true),
+        motion: motionAllowed(),
         signOut: async () => {
           await api('/platform-session', { method: 'DELETE' }).catch(() => null);
           window.location.href = '/platform/login';

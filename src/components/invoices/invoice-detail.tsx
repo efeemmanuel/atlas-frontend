@@ -1,4 +1,4 @@
-/** One invoice: the paper the customer gets, what came in, and for those who may know, what it earned. */
+/** One invoice: the paper the client gets, and what came in. */
 'use client';
 import { Ban, HandCoins, Printer, Send } from 'lucide-react';
 import { useState } from 'react';
@@ -12,7 +12,7 @@ import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { PaidDialog, PayDialog, ReverseDialog } from './pay-dialog';
 import { SendDialog } from './send-dialog';
-import { billedTo, byWay, FullSalesInvoice, InvoicePayment, SalesBadge, SalesLine, useInvoiceRights, WHATS } from './types';
+import { billedTo, byWay, FullSalesInvoice, InvoicePayment, SalesBadge, useInvoiceRights, WHATS } from './types';
 
 export function InvoiceDetail({ id }: { id: string }) {
   const s = useSession();
@@ -30,9 +30,9 @@ export function InvoiceDetail({ id }: { id: string }) {
   });
   const again = () => { setAsking(null); reload(); };
   const open = i?.status === 'open';
-  // Until the customer has it, sending is the next step; then the money; then the receipt.
+  // Until the client has it, sending is the next step; then the money; then the receipt.
   const has = i?.sent.some((x) => open || x.what === 'receipt');
-  const seesCustomers = s.moduleOn('customers') && s.can('partners.view');
+  const seesCustomers = s.can('partners.view');
   return (
     <>
       <RecordPage
@@ -47,7 +47,7 @@ export function InvoiceDetail({ id }: { id: string }) {
             {open && i.paid === 0 && may.cancel && <Button variant="ghost" icon={<Ban className="h-4 w-4" />} onClick={() => ask('void')}>Cancel it</Button>}
             <Button variant="secondary" icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>Print or save as PDF</Button>
             {open && may.pay && !has && may.make && <Button variant="secondary" icon={<HandCoins className="h-4 w-4" />} onClick={() => ask('paid')}>Yes, paid</Button>}
-            {i.status !== 'void' && may.make && <Button variant={has ? 'secondary' : 'primary'} icon={<Send className="h-4 w-4" />} onClick={() => ask('send')}>{open ? (has ? 'Send again' : 'Send to customer') : 'Send receipt'}</Button>}
+            {i.status !== 'void' && may.make && <Button variant={has ? 'secondary' : 'primary'} icon={<Send className="h-4 w-4" />} onClick={() => ask('send')}>{open ? (has ? 'Send again' : 'Send to client') : 'Send receipt'}</Button>}
             {open && may.pay && (has || !may.make) && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => ask('paid')}>Yes, paid</Button>}
           </>
         )}
@@ -72,10 +72,8 @@ export function InvoiceDetail({ id }: { id: string }) {
               ) : <p className="text-sm text-muted">Nothing came in yet.</p>}
               {open && <p className="mt-3 flex justify-between border-t border-line pt-3 text-sm text-muted">Left to pay <span className="font-semibold tabular-nums text-fg">{exactMoney(i.left, i.currency)}</span></p>}
             </Panel>
-            {s.can('private.costs') && i.status !== 'void' && <Profit lines={i.lines} currency={i.currency} />}
             <Panel title="Details">
               <Facts>
-                <Fact label="Order">{i.order && (s.moduleOn('orders') && s.can('orders.view') ? <TextLink href={`/orders/${i.orderId}`}>{i.order}</TextLink> : i.order)}</Fact>
                 <Fact label="Branch">{s.branches.length > 1 && s.branches.find((b) => b.id === i.branchId)?.name}</Fact>
                 <Fact label="Made by">{i.by}, {when(i.createdAt, s.branding.timezone)}</Fact>
                 <Fact label="Sent">{i.sent.length > 0 && i.sent.slice(-5).map((x, n) => <span key={n} className="block">{WHATS[x.what].sent} by {byWay(x.by)}, {when(x.at, s.branding.timezone)}</span>)}</Fact>
@@ -102,25 +100,5 @@ export function InvoiceDetail({ id }: { id: string }) {
         </FormDialog>
       )}
     </>
-  );
-}
-
-/** Before tax, and only over lines whose cost is known. */
-function Profit({ lines, currency }: { lines: SalesLine[]; currency: string }) {
-  const goods = lines.filter((l) => l.productId), known = goods.filter((l) => l.unitCost !== null);
-  if (!goods.length) return null;
-  const sold = known.reduce((t, l) => t + l.amount, 0), cost = known.reduce((t, l) => t + l.quantity * (l.unitCost ?? 0), 0), profit = sold - cost;
-  return (
-    <Panel title="What it earned">
-      {known.length ? (
-        <>
-          <Facts>
-            <Fact label="Goods cost you">{exactMoney(cost, currency)}</Fact>
-            <Fact label="Profit before tax"><span className={`font-semibold ${profit < 0 ? 'text-bad' : 'text-ok'}`}>{exactMoney(profit, currency)}{sold > 0 && ` (${Math.round((profit / sold) * 100)}%)`}</span></Fact>
-          </Facts>
-          {known.length < goods.length && <p className="mt-3 text-xs text-muted">Leaves out {goods.length - known.length} {goods.length - known.length === 1 ? 'product' : 'products'} without a cost price.</p>}
-        </>
-      ) : <p className="text-sm text-muted">These products have no cost price yet. Enter what they cost when you receive goods, or under Products, Prices.</p>}
-    </Panel>
   );
 }

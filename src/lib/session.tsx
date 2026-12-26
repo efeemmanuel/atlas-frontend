@@ -1,18 +1,11 @@
 /**
  * SessionContext (React's built-in context): who is signed in, their business, permissions,
- * modules that are on, branding and the branch picked in the top bar. Loaded once per page load.
+ * branding and the branch picked in the top bar. Loaded once per page load.
  */
 'use client';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api, setOpenedIn } from './api';
-import { applyBusiness, applyMode, Mode, motionAllowed, ScenePack, Theme } from './appearance';
-
-/** Theft protection, all off until the API says otherwise. */
-const NO_PROTECTION = { prices: false, code: false };
-const loadBranding = async () => {
-  const b = await api<Branding>('/settings/branding');
-  return { ...b, protection: b.protection ?? NO_PROTECTION };
-};
+import { applyBusiness, applyMode, Mode, motionAllowed } from './appearance';
 
 export interface Branding {
   name: string;
@@ -21,24 +14,12 @@ export interface Branding {
   country: string;
   currency: string;
   timezone: string;
-  modules: string[];
-  /** Its sector packs and kinds of business, by key. The menu and the work follow them. */
-  packs: string[];
-  kinds: string[];
-  /** Theft protection: fixed prices, codes only to the customer's own number. */
-  protection: { prices: boolean; code: boolean };
-  /** When a second person has to agree. `all`: everything; `important`: only where goods or money go missing. */
+  /** A delivery is only closed with the receiver's code. */
+  deliveryCode: boolean;
+  /** When a second person has to agree. `all`: everything; `important`: only where money can go missing. */
   approvals: 'none' | 'important' | 'all';
   /** Who usually pays for a delivery, as the business set it. */
-  feeFrom?: 'receiver' | 'goods' | 'client' | 'paid';
-  theme: Theme;
-  /** Themes its plan allows. */
-  themes: string[];
-  scenePack: ScenePack;
-  /** 3D packs its plan allows. */
-  scenePacks: string[];
-  show3d: boolean;
-  animations: boolean;
+  feeFrom: 'receiver' | 'goods' | 'client' | 'paid';
   /** Sign-in, password and invitation pages show this look too. */
   themedSignIn: boolean;
   /** For the business's own sign-in link: /login?b=<slug>. */
@@ -50,6 +31,9 @@ interface Branch {
   name: string;
   status: 'active' | 'inactive';
   isDefault: boolean;
+  /** Where it is on the map, when somebody said so. */
+  latitude: number | null;
+  longitude: number | null;
 }
 interface Session {
   user: { id: string; fullName: string; email: string; isOwner: boolean };
@@ -66,14 +50,13 @@ interface Session {
   canEverywhere: (permission: string) => boolean;
   /** Holds the permission for this branch. */
   canAt: (permission: string, branchId: string) => boolean;
-  moduleOn: (key?: string) => boolean;
   signOut: () => Promise<void>;
   /** This user's light / dark choice. */
   mode: Mode;
   setMode: (m: Mode) => void;
-  /** Animations allowed: business switch on and the device doesn't ask for reduced motion. */
+  /** Animations allowed: the device doesn't ask for reduced motion. */
   motion: boolean;
-  /** Re-read branding after an admin changes the appearance, business details or modules. */
+  /** Re-read branding after an admin changes the appearance or business details. */
   reloadBranding: () => Promise<void>;
   /** Re-read the branches after one is added or changed. */
   reloadBranches: () => Promise<void>;
@@ -84,6 +67,9 @@ const SessionContext = createContext<Session | null>(null);
 /** Who is signed in, for shared parts that also work outside a business (the platform admin's screens). */
 export const useUserId = () => useContext(SessionContext)?.user.id ?? 'platform';
 
+/** For parts the Atlas team's screens share: null there. */
+export const useMaybeSession = () => useContext(SessionContext);
+
 export function useSession() {
   const s = useContext(SessionContext);
   if (!s) throw new Error('useSession must be used inside <SessionProvider>');
@@ -91,17 +77,17 @@ export function useSession() {
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<{ user: Session['user']; tenant: Session['tenant']; platform: boolean; branding: Branding; branches: Branch[]; perms: Map<string, 'all' | string[]>; modules: Set<string> }>();
+  const [data, setData] = useState<{ user: Session['user']; tenant: Session['tenant']; platform: boolean; branding: Branding; branches: Branch[]; perms: Map<string, 'all' | string[]> }>();
   const [error, setError] = useState('');
   const [branchId, setBranchIdState] = useState('');
 
   useEffect(() => {
     (async () => {
       try {
-        const [me, perms, branding, branches] = await Promise.all([api('/auth/me'), api<{ key: string; branches: 'all' | string[] }[]>('/auth/me/permissions'), loadBranding(), api<Branch[]>('/auth/me/branches')]);
+        const [me, perms, branding, branches] = await Promise.all([api('/auth/me'), api<{ key: string; branches: 'all' | string[] }[]>('/auth/me/permissions'), api<Branding>('/settings/branding'), api<Branch[]>('/auth/me/branches')]);
         setOpenedIn(me.platform ? me.tenant.id : 'own');
         const permMap = new Map(perms.map((p) => [p.key, p.branches]));
-        setData({ user: me.user, tenant: me.tenant, platform: !!me.platform, branding, branches, perms: permMap, modules: new Set(branding.modules) });
+        setData({ user: me.user, tenant: me.tenant, platform: !!me.platform, branding, branches, perms: permMap });
         setBranchIdState(localStorage.getItem('atlas.branch') ?? '');
       } catch (e) {
         setError((e as Error).message);
@@ -123,14 +109,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', on);
   }, [mode]);
 
-  // The business's theme, colour and animation switch apply to every screen.
+  // The business's colour applies to every screen.
   useEffect(() => {
     if (data) applyBusiness(data.branding);
   }, [data]);
 
   const reloadBranding = useCallback(async () => {
-    const branding = await loadBranding();
-    setData((d) => (d ? { ...d, branding, modules: new Set(branding.modules) } : d));
+    const branding = await api<Branding>('/settings/branding');
+    setData((d) => (d ? { ...d, branding } : d));
   }, []);
 
   const reloadBranches = useCallback(async () => {
@@ -167,11 +153,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const can = (p?: string | string[]) => !p || (Array.isArray(p) ? p.some((k) => data.perms.has(k)) : data.perms.has(p));
   const canEverywhere = (p: string) => data.perms.get(p) === 'all';
   const canAt = (p: string, branchId: string) => canEverywhere(p) || !!data.perms.get(p)?.includes(branchId);
-  const moduleOn = (k?: string) => !k || data.modules.has(k);
-  // Without Branch management the business works as one place: its main branch, and no choosing anywhere.
-  const oneBranch = !moduleOn('branches');
-  const branches = oneBranch ? [data.branches.find((b) => b.isDefault) ?? data.branches[0]].filter(Boolean) : data.branches;
-  return <SessionContext.Provider value={{ ...data, branches, branchId: oneBranch ? '' : branchId, setBranchId, can, canEverywhere, canAt, moduleOn, signOut, mode, setMode, motion: motionAllowed(data.branding.animations), reloadBranding, reloadBranches }}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={{ ...data, branchId, setBranchId, can, canEverywhere, canAt, signOut, mode, setMode, motion: motionAllowed(), reloadBranding, reloadBranches }}>{children}</SessionContext.Provider>;
 }
 
 /** Shown for the moment the account loads. */

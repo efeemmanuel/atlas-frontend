@@ -1,4 +1,4 @@
-/** Zones on the map: places and danger areas. Atlas notes when a load gets there or leaves, and tells the office if asked to. */
+/** Zones on the map: places and danger areas. Atlas notes when a rider gets there or leaves, and tells the office if asked to. */
 'use client';
 import { MapPin, Plus, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
@@ -27,7 +27,7 @@ export function ZonesDrawer({ zones, onClose, onChanged }: { zones: Zone[]; onCl
   return (
     <Drawer open onClose={onClose} title="Zones" footer={may && zones.length > 0 && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setEdit('new')}>Add a zone</Button>}>
       {!zones.length ? (
-        <EmptyState title="No zones yet" action={may && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setEdit('new')}>Add a zone</Button>}>Mark a junction, a park or a dangerous stretch, and hear when a load gets there. Your warehouses and customers count by themselves.</EmptyState>
+        <EmptyState title="No zones yet" action={may && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setEdit('new')}>Add a zone</Button>}>Mark a junction, a park or a dangerous stretch, and hear when a rider gets there. Your branches and receivers count by themselves.</EmptyState>
       ) : (
         <ul className="divide-y divide-line">
           {zones.map((z) => {
@@ -65,14 +65,14 @@ function ZoneForm({ zone, onClose, onDone }: { zone: Zone | null; onClose: () =>
     <>
       <FormDrawer title={zone ? zone.name : 'Add a zone'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={JSON.stringify(f) !== JSON.stringify(start)} actions={zone && <Button variant="ghost" onClick={() => setAsking(true)}>Remove</Button>}>
         <Input label="Name" required minLength={2} maxLength={100} value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder="Lokoja junction" />
-        <Switch checked={f.danger} onChange={(danger) => set({ danger })} label="Danger area" help="Shown in red. A load that enters goes on the list of what needs attention." />
+        <Switch checked={f.danger} onChange={(danger) => set({ danger })} label="Danger area" help="Shown in red. A rider who enters goes on the list of what needs attention." />
         <AddressSearch near={f.place} onPick={(a) => set({ place: a.place, name: f.name || a.line1 })} />
         <PlaceField value={f.place} onChange={(place) => set({ place })} pin={<ZonePin danger={f.danger} />} radiusM={Number(f.radius) || undefined} danger={f.danger} />
         <Input label="How far around it (metres)" type="number" required min={100} max={20000} value={f.radius} onChange={(e) => set({ radius: e.target.value })} />
-        <Select label="Tell the office when a load is" value={f.tell} onChange={(e) => set({ tell: e.target.value as Zone['tell'] })}>{Object.entries(TELL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+        <Select label="Tell the office when a rider is" value={f.tell} onChange={(e) => set({ tell: e.target.value as Zone['tell'] })}>{Object.entries(TELL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
         {branches.length > 1 && <ListSelect label="For" none={all ? 'All branches' : undefined} required={!all} options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId })} />}
       </FormDrawer>
-      <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={remove} title={`Remove ${zone?.name}?`} confirmLabel="Remove" danger>Loads are no longer noted there. What was noted before stays.</Confirm>
+      <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={remove} title={`Remove ${zone?.name}?`} confirmLabel="Remove" danger>Riders are no longer noted there. What was noted before stays.</Confirm>
     </>
   );
 }

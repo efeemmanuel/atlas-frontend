@@ -9,7 +9,7 @@ import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { HealthBadge, UseBadge } from './badges';
 import { ConnectForm } from './connect-form';
-import { FIELDS, FullService, integrationsChanged, KINDS, permissionFor, WHATSAPP_TEMPLATE } from './types';
+import { FIELDS, FullService, KINDS, WHATSAPP_TEMPLATE } from './types';
 
 const BACK = { href: '/integrations', label: 'Integrations' };
 const SOURCE = { check: 'Checked by Atlas', test: 'Test', use: 'While in use' };
@@ -17,7 +17,7 @@ const CHANGES: Record<string, string> = {
   'integration.connected': 'Connected', 'integration.saved': 'Details saved', 'integration.changed': 'Details changed', 'integration.switched_on': 'Switched on',
   'integration.switched_off': 'Switched off', 'integration.removed': 'Removed',
 };
-const TEST = { email: 'Send a test email', sms: 'Send a test SMS', whatsapp: 'Send a test message', storage: 'Upload a test picture', ai: 'Ask a test question' };
+const TEST = { email: 'Send a test email', sms: 'Send a test SMS', whatsapp: 'Send a test message', storage: 'Upload a test picture' };
 
 export function ServicePage({ provider }: { provider: string }) {
   const s = useSession();
@@ -36,7 +36,7 @@ export function ServicePage({ provider }: { provider: string }) {
 
   const c = x?.connection;
   const kind = x && KINDS[x.kind];
-  const may = !!x && s.can(permissionFor(x.kind));
+  const may = !!x && s.can('integrations.manage');
   const zone = s.branding.timezone;
   const show = (what: NonNullable<typeof open>) => {
     setError('');
@@ -45,7 +45,6 @@ export function ServicePage({ provider }: { provider: string }) {
   const done = (got: FullService) => {
     setX(got);
     setOpen(null);
-    integrationsChanged();
   };
   const act = (what: 'use' | 'off' | 'remove', said: string) =>
     run(async () => {
@@ -62,7 +61,6 @@ export function ServicePage({ provider }: { provider: string }) {
         setOpen(null);
       } finally {
         await load();
-        integrationsChanged();
       }
     });
   const test = () => (x!.kind === 'sms' || x!.kind === 'whatsapp' ? show('to') : look('test'));
@@ -71,7 +69,6 @@ export function ServicePage({ provider }: { provider: string }) {
     : !c ? { label: `Connect ${x.label}`, go: () => show('form') }
     : !c.live && c.lastTestOk ? { label: `Use ${x.label}`, go: () => act('use', 'is now in use') }
     : { label: TEST[x.kind], go: test };
-  const noAi = x?.kind === 'ai' && !s.moduleOn('assistant');
   const checks = allChecks ? x?.checks : x?.checks.slice(0, 8);
 
   return (
@@ -79,11 +76,11 @@ export function ServicePage({ provider }: { provider: string }) {
       <RecordPage
         back={BACK}
         title={x?.label ?? 'Integration'}
-        badge={x && <><UseBadge service={x} idle={noAi} />{c && <HealthBadge connection={c} />}</>}
+        badge={x && <><UseBadge service={x} />{c && <HealthBadge connection={c} />}</>}
         subtitle={kind && `${kind.title}. Used for: ${kind.usedFor}`}
         error={loadError}
         loading={!x}
-        steps={x && <Steps label="Set-up progress" current={!c ? 0 : c.live ? 2 : 1} finished={!!c?.live && c.lastTestOk !== false} failed={!!c && c.lastTestOk === false} items={[{ label: 'Connect' }, { label: 'Test' }, { label: noAi ? 'Ready' : 'In use' }]} />}
+        steps={x && <Steps label="Set-up progress" current={!c ? 0 : c.live ? 2 : 1} finished={!!c?.live && c.lastTestOk !== false} failed={!!c && c.lastTestOk === false} items={[{ label: 'Connect' }, { label: 'Test' }, { label: 'In use' }]} />}
         actions={may && x && (
           <>
             {c && (
@@ -105,7 +102,6 @@ export function ServicePage({ provider }: { provider: string }) {
         )}
       >
         {error && !open && <Notice>{error}</Notice>}
-        {noAi && <Notice tone="info">It&apos;s ready, but your business has no AI features yet, so nothing uses it. Ask Atlas comes with the Analytics pack.</Notice>}
         {x && !c && <Notice tone="info">{x.atlasDefault ? `Atlas’s own ${x.label} account does this for you now. Connect yours to send under your own name.` : may ? `You need an account with ${x.label}. Copy the key from there, then choose Connect.` : 'Nobody has connected this yet.'}</Notice>}
         {x?.kind === 'whatsapp' && may && (
           <Panel title="How to set it up">
@@ -129,7 +125,7 @@ export function ServicePage({ provider }: { provider: string }) {
               </Facts>
             </Panel>
             <Panel title="Health" action={may && x.canCheck && <Button size="sm" variant="secondary" busy={busy} onClick={() => look('check')}>Check now</Button>}>
-              <p className="mb-4 text-sm text-muted">{!x.canCheck ? `${x.label} can only be checked by sending a test.` : c.live ? `Atlas checks this every half hour. ${x.kind === 'ai' ? 'Each check asks a tiny question (a few tokens).' : 'Checks send nothing.'}` : 'Atlas checks this every half hour once it is in use.'}</p>
+              <p className="mb-4 text-sm text-muted">{!x.canCheck ? `${x.label} can only be checked by sending a test.` : c.live ? 'Atlas checks this every half hour. Checks send nothing.' : 'Atlas checks this every half hour once it is in use.'}</p>
               {!x.checks.length ? <p className="text-sm text-muted">Nothing yet.</p> : (
                 <ul className="divide-y divide-line">
                   {checks!.map((h) => (
@@ -154,14 +150,14 @@ export function ServicePage({ provider }: { provider: string }) {
         </FormDialog>
       )}
       <Confirm open={open === 'off'} onClose={() => setOpen(null)} onConfirm={() => act('off', 'is switched off')} busy={busy} title={`Switch off ${x?.label}?`} confirmLabel="Switch off">
-        {error || `Its details stay saved. ${after(x)}`}
+        {error || `Its details stay saved. ${AFTER}`}
       </Confirm>
       <Confirm open={open === 'remove'} onClose={() => setOpen(null)} onConfirm={() => act('remove', 'is removed')} busy={busy} title={`Remove ${x?.label}?`} confirmLabel="Remove" danger>
-        {error || `The saved key and health history are deleted. ${c?.live ? after(x) : 'You can connect it again later.'}`}
+        {error || `The saved key and health history are deleted. ${c?.live ? AFTER : 'You can connect it again later.'}`}
       </Confirm>
     </>
   );
 }
 
-const after = (x?: FullService) =>
-  x?.kind === 'ai' ? 'AI stops working until you switch one on again.' : 'If Atlas provides this service, that is used instead; otherwise this stops working until you switch one on.';
+const AFTER =
+  'If Atlas provides this service, that is used instead; otherwise this stops working until you switch one on.';

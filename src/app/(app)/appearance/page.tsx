@@ -1,30 +1,21 @@
 /**
  * Appearance (admins, appearance.manage): the look everyone in the business sees.
- * Theme, 3D pack, brand colour, logo, 3D and animations. Changes preview at once and apply to
- * everyone after Save. Each person still picks light or dark for themselves.
+ * Brand colour, logo and the sign-in page. Changes preview at once and apply to everyone after Save. Each person still picks light or dark for themselves.
  */
 'use client';
 import { ImageUp, Monitor, Moon, RotateCcw, Sun } from 'lucide-react';
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
-import { Model } from '@/components/three/lazy';
-import { SceneChoice } from '@/components/three/scene-choice';
-import { ThemeChoice } from '@/components/theme-choice';
-import { Button, Input, Notice, PageHeader, Panel, Segmented, Switch, TextLink, useToast } from '@/components/ui';
+import { Button, Input, Notice, PageHeader, Panel, Segmented, Switch, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { motionAllowed, applyBusiness, DEFAULT_BRAND, ScenePack, SWATCHES, Theme } from '@/lib/appearance';
-import { exactMoney } from '@/lib/format';
+import { applyBusiness, DEFAULT_BRAND, SWATCHES } from '@/lib/appearance';
 import { useSession } from '@/lib/session';
 
 export default function AppearancePage() {
   const s = useSession();
   const toast = useToast();
   const b = s.branding;
-  const [theme, setTheme] = useState<Theme>(b.theme);
-  const [scenePack, setScenePack] = useState<ScenePack>(b.scenePack);
   const [color, setColor] = useState(b.brandColor ?? DEFAULT_BRAND);
   const [logoUrl, setLogoUrl] = useState(b.logoUrl ?? '');
-  const [show3d, setShow3d] = useState(b.show3d);
-  const [animations, setAnimations] = useState(b.animations);
   const [themedSignIn, setThemedSignIn] = useState(b.themedSignIn);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -34,28 +25,18 @@ export default function AppearancePage() {
 
   // Live preview while choosing (only on this screen until saved).
   useEffect(() => {
-    if (valid) applyBusiness({ theme, scenePack, brandColor: color, animations }, false);
-  }, [theme, scenePack, color, animations, valid]);
+    if (valid) applyBusiness({ brandColor: color }, false);
+  }, [color, valid]);
   // Leaving without saving puts the saved look back.
   useEffect(() => () => applyBusiness(s.branding), [s.branding]);
 
-  // What the plan asks for a look it doesn't include, if Atlas offers it.
-  const [offers, setOffers] = useState<Record<string, string>>({});
-  useEffect(() => {
-    api('/settings/appearance/offers').then(
-      (o: { currency: string; period: string; prices: Record<string, number> }) => setOffers(Object.fromEntries(Object.entries(o.prices).map(([k, p]) => [k, p ? `${exactMoney(p, o.currency)} a ${o.period === 'yearly' ? 'year' : 'month'}` : 'Free to add']))),
-      () => undefined,
-    );
-  }, []);
-
-  const locked = [!b.themes.includes(theme) && 'theme', !b.scenePacks.includes(scenePack) && '3D pack'].filter(Boolean).join(' and ');
-  const dirty = theme !== b.theme || scenePack !== b.scenePack || color !== (b.brandColor ?? DEFAULT_BRAND) || logoUrl !== (b.logoUrl ?? '') || show3d !== b.show3d || animations !== b.animations || themedSignIn !== b.themedSignIn;
+  const dirty = color !== (b.brandColor ?? DEFAULT_BRAND) || logoUrl !== (b.logoUrl ?? '') || themedSignIn !== b.themedSignIn;
 
   async function save() {
     setBusy(true);
     setError('');
     try {
-      await api('/settings/appearance', { method: 'PATCH', body: { ...(theme !== b.theme && { theme }), ...(scenePack !== b.scenePack && { scenePack }), brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null, show3d, animations, themedSignIn } });
+      await api('/settings/appearance', { method: 'PATCH', body: { brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null, themedSignIn } });
       await s.reloadBranding();
       toast('Appearance saved. Everyone in your business will see it.');
     } catch (e) {
@@ -83,25 +64,9 @@ export default function AppearancePage() {
 
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
         <div className="space-y-4">
-          <Panel title="Theme">
-            <ThemeChoice value={theme} onChange={setTheme} color={valid ? color : DEFAULT_BRAND} allowed={b.themes} offers={offers} />
-          </Panel>
-
-          <Panel title="3D pack">
-            <p className="mb-4 text-sm text-muted">Scenes on the dashboard and on top of lists, and the small models around the app, come from the pack you choose.</p>
-            {show3d ? <SceneChoice value={scenePack} onChange={setScenePack} allowed={b.scenePacks} offers={offers} motion={motionAllowed(animations)} /> : <Notice tone="info">3D illustrations are off. Switch them on under Effects to choose a pack.</Notice>}
-          </Panel>
-
-          <Panel title="Effects">
-            <div className="space-y-5">
-              <Switch checked={show3d} onChange={setShow3d} label="3D illustrations" help="Warehouses, vehicles and scenes in 3D. Off shows simple flat icons (lighter on older phones)." />
-              <Switch checked={animations} onChange={setAnimations} label="Animations" help="Moving trucks, routes and smooth transitions. People whose device asks for less motion never see them." />
-            </div>
-          </Panel>
-
           <Panel title="Sign-in pages">
             <div className="space-y-4">
-              <Switch checked={themedSignIn} onChange={setThemedSignIn} label="Use this look on sign-in pages" help="Sign in, forgotten password and invitation pages take your theme, colour, name and 3D pack, each theme with its own layout. Off keeps Atlas's own sign-in page." />
+              <Switch checked={themedSignIn} onChange={setThemedSignIn} label="Use this look on sign-in pages" help="Sign in, forgotten password and invitation pages take your colour, logo and name. Off keeps Atlas's own sign-in page." />
               {themedSignIn && b.slug && <SignInLink slug={b.slug} />}
             </div>
           </Panel>
@@ -151,24 +116,16 @@ export default function AppearancePage() {
             <Segmented label="Light or dark" value={s.mode} onChange={s.setMode} items={[{ value: 'light', label: <><Sun /> Light</> }, { value: 'dark', label: <><Moon /> Dark</> }, { value: 'system', label: <><Monitor /> Device</> }]} />
           </Panel>
 
-          <Panel title="3D preview">
-            <div className="flex flex-wrap justify-center gap-2">
-              <Model kind="warehouse" show3d={show3d} motion={motionAllowed(animations)} size={100} />
-              <Model kind="truck" show3d={show3d} motion={motionAllowed(animations)} size={100} />
-              <Model kind="van" show3d={show3d} motion={motionAllowed(animations)} size={100} />
-              <Model kind="parcel" show3d={show3d} motion={motionAllowed(animations)} size={100} />
-            </div>
-          </Panel>
         </div>
       </div>
 
       {/* save bar */}
       <div inert={!dirty} className={`fixed inset-x-3 bottom-[calc(0.75rem+var(--foot,0px))] z-30 transition md:left-auto md:right-6 md:w-[480px] ${dirty ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}>
         <div className="panel flex items-center justify-between gap-3 solid p-3 pl-4 shadow-xl">
-          <span className="text-sm text-fg">{locked ? <>You are trying a {locked} your plan doesn&apos;t have. {s.can('support.use') ? <TextLink href="/support">Ask Atlas for it</TextLink> : 'Ask Atlas support for it.'}</> : 'You have unsaved changes.'}</span>
+          <span className="text-sm text-fg">You have unsaved changes.</span>
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => { setTheme(b.theme); setScenePack(b.scenePack); setColor(b.brandColor ?? DEFAULT_BRAND); setLogoUrl(b.logoUrl ?? ''); setShow3d(b.show3d); setAnimations(b.animations); }}>Discard</Button>
-            {!locked && <Button onClick={save} busy={busy} disabled={!valid}>Save for everyone</Button>}
+            <Button variant="ghost" onClick={() => { setColor(b.brandColor ?? DEFAULT_BRAND); setLogoUrl(b.logoUrl ?? ''); setThemedSignIn(b.themedSignIn); }}>Discard</Button>
+            <Button onClick={save} busy={busy} disabled={!valid}>Save for everyone</Button>
           </div>
         </div>
       </div>

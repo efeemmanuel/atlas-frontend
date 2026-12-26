@@ -1,5 +1,5 @@
 /**
- * The place of a warehouse or address on the map: click the map to drop the pin, use this device's position,
+ * The place of a branch or address on the map: click the map to drop the pin, use this device's position,
  * or paste coordinates (as Google Maps copies them: "6.4541, 3.3947").
  */
 'use client';
@@ -77,7 +77,7 @@ export function PlaceField({ value, onChange, pin, readOnly, radiusM, danger }: 
           {!readOnly && <p className="text-xs text-muted">{value ? 'Not quite right? Click the exact spot on the map to move the pin.' : 'Click the map where the place is.'}</p>}
         </>
       ) : (
-        <p className="text-xs text-muted">No pin yet. Search the address above, use “I am here now”, or pick it on the map. Drivers use the pin to find the place.</p>
+        <p className="text-xs text-muted">No pin yet. Search the address above, use “I am here now”, or pick it on the map. Riders use the pin to find the place.</p>
       )}
       {!readOnly && (coords || problem ? (
         <Input aria-label="Coordinates" placeholder="Paste coordinates, e.g. 6.4541, 3.3947" value={typed} onChange={(e) => type(e.target.value)} pattern="\s*-?\d+(\.\d+)?[,\s]+-?\d+(\.\d+)?\s*" title="Two numbers with a comma between, e.g. 6.4541, 3.3947" error={problem || undefined} />

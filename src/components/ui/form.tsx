@@ -72,21 +72,6 @@ export function Checkbox({ label, help, note, ...rest }: Omit<InputHTMLAttribute
   );
 }
 
-/** One choice out of a few, each with a line that explains it. */
-export function ChoiceCards({ label, value, onChange, items }: { label: string; value: string; onChange: (v: string) => void; items: { value: string; label: string; about: string }[] }) {
-  const name = useId();
-  return (
-    <div role="radiogroup" aria-label={label} className="grid gap-3 sm:grid-cols-2">
-      {items.map((i) => (
-        <label key={i.value} className={`flex cursor-pointer items-start gap-3 rounded-ctl border p-4 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand ${value === i.value ? 'border-brand bg-brand-soft' : 'border-edge hover:bg-surface-2'}`}>
-          <input type="radio" name={name} checked={value === i.value} onChange={() => onChange(i.value)} className="mt-0.5 h-4 w-4 shrink-0 accent-brand outline-none" />
-          <span className="min-w-0"><span className="block font-medium text-fg">{i.label}</span><span className="block text-xs text-muted">{i.about}</span></span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
 /** An on/off switch (for settings). */
 export function Switch({ checked, onChange, label, help, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: string; disabled?: boolean }) {
   return (

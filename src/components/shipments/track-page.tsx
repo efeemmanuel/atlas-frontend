@@ -1,4 +1,4 @@
-/** What a customer sees of their delivery: when it comes, where it is, and who to call. No session here; the token is the key. */
+/** What a receiver sees of their delivery: when it comes, where it is, and who to call. No session here; the token is the key. */
 'use client';
 import { Mail, Phone } from 'lucide-react';
 import { useParams } from 'next/navigation';
@@ -7,7 +7,7 @@ import { ahead, useLive } from '@/components/command/data';
 import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
 import { PublicMap } from '@/components/map/lazy';
 import type { Pin } from '@/components/map/map-view';
-import { EmptyState, Notice, Panel, Skeleton, Steps, Switch, Timeline } from '@/components/ui';
+import { EmptyState, Notice, Panel, Skeleton, Steps, Switch } from '@/components/ui';
 import { DEFAULT_BRAND } from '@/lib/appearance';
 import { api } from '@/lib/api';
 import { ago, day } from '@/lib/format';
@@ -27,8 +27,6 @@ interface Tracked {
   position: { latitude: number; longitude: number; heading: number | null; seenAt: string } | null;
   destination: { latitude: number; longitude: number } | null;
   route: [number, number][] | null;
-  /** Checkpoints it has passed, oldest first. */
-  passed: { name: string; at: string }[];
   /** They hear every so many minutes where it is, and can stop that here. */
   regular: { every: number; on: boolean } | null;
 }
@@ -108,7 +106,6 @@ export function TrackPage() {
           <p className="px-4 py-3 text-xs text-muted">Seen here {ago(x.position.seenAt)}. It moves by itself; no need to reload.</p>
         </Panel>
       )}
-      {x.passed.length > 0 && <Panel title="On its way"><Timeline items={x.passed.map((p, i) => ({ id: String(i), status: 'delivered', label: `Passed ${p.name}`, at: clock(p.at) })).reverse()} /></Panel>}
       {x.regular && <Regular key={String(x.regular.on)} path={`/track/${token}/regular`} regular={x.regular} onSaved={() => setVersion(version + 1)} />}
       {who && <Panel><p className="text-sm text-fg">{who}.</p></Panel>}
       {(b.phone || b.email) && (

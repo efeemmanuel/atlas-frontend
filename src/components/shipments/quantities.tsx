@@ -1,4 +1,4 @@
-/** How many of each product: loaded, delivered, received or corrected. Used by staff and on the delivery link page. */
+/** How many of each item: loaded, delivered, received or corrected. Used by staff and on the delivery link page. */
 'use client';
 import { useState } from 'react';
 import { Input } from '@/components/ui';
@@ -7,7 +7,6 @@ import { num } from '@/lib/format';
 export interface QuantityRow {
   id: string;
   label: string;
-  unit: string;
   expected: number;
 }
 type Values = Record<string, { quantity: string; reason: string }>;
@@ -35,7 +34,7 @@ export function Quantities({ value: q, what, capped = true, reasons }: { value: 
         return (
           <li key={r.id} className="space-y-3 rounded-ctl border border-line p-3">
             <div className="flex items-end justify-between gap-3">
-              <p className="min-w-0 text-sm font-medium text-fg">{r.label}<span className="block text-xs font-normal text-muted">{num(r.expected)} {r.unit} expected</span></p>
+              <p className="min-w-0 text-sm font-medium text-fg">{r.label}<span className="block text-xs font-normal text-muted">{num(r.expected)} expected</span></p>
               <div className="w-28 shrink-0"><Input aria-label={`${what}: ${r.label}`} type="number" inputMode="decimal" required min={0} max={capped ? r.expected : undefined} step="0.001" value={v.quantity} onChange={(e) => q.set(r, { quantity: e.target.value })} /></div>
             </div>
             {reasons && short && <Input label="What happened to the rest?" required maxLength={200} placeholder="2 cartons crushed" value={v.reason} onChange={(e) => q.set(r, { reason: e.target.value })} />}
