@@ -5,7 +5,7 @@ import { Meter, Notice, Panel, Skeleton, TextLink } from '@/components/ui';
 import { num } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
-interface Plan { plan: string | null; maxUsers: number | null; maxBranches: number | null; users: number; branches: number }
+interface Plan { plan: string | null; maxUsers: number | null; maxBranches: number | null; maxQuestions: number | null; users: number; branches: number }
 
 export function PlanPanel() {
   const s = useSession();
@@ -20,7 +20,8 @@ export function PlanPanel() {
         <p className="text-lg font-semibold text-fg">{p.plan ?? 'No plan yet'}</p>
         {line('People who sign in', p.users, p.maxUsers)}
         {line('Branches', p.branches, p.maxBranches)}
-        <p className="text-sm text-muted">Need more? {s.can('support.use') ? <TextLink href="/support">Ask Atlas</TextLink> : 'Ask Atlas support'}.</p>
+        <p className="flex justify-between text-sm"><span className="text-muted">AI questions a month</span><span className="tabular-nums text-fg">{p.maxQuestions === null ? 'No limit' : `Up to ${num(p.maxQuestions)}`}</span></p>
+        <p className="text-sm text-muted">Need more? {s.can('support.use') ? <TextLink href="/support">Write to Atlas support</TextLink> : 'Write to Atlas support'}.</p>
       </div>
     </Panel>
   );

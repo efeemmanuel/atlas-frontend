@@ -22,8 +22,9 @@ export function PlanForm({ plan, from }: { plan?: Plan; from?: Plan }) {
     period: base?.period ?? ('monthly' as Plan['period']),
     maxUsers: `${base?.maxUsers ?? ''}`,
     maxBranches: `${base?.maxBranches ?? ''}`,
+    maxQuestions: `${base?.maxQuestions ?? ''}`,
   });
-  const body = { ...f, price: number(f.price) ?? 0, maxUsers: number(f.maxUsers), maxBranches: number(f.maxBranches) };
+  const body = { ...f, price: number(f.price) ?? 0, maxUsers: number(f.maxUsers), maxBranches: number(f.maxBranches), maxQuestions: number(f.maxQuestions) };
   const { save, busy, error, dialog } = useWhoGetsIt(`planId=${plan?.id}`, plan?.name ?? '');
   const submit = () =>
     save((applyTo) => (plan ? api(`/platform/plans/${plan.id}`, { method: 'PATCH', body: { ...body, applyTo } }) : api('/platform/plans', { method: 'POST', body })), () => {
@@ -45,6 +46,7 @@ export function PlanForm({ plan, from }: { plan?: Plan; from?: Plan }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Most people" type="number" min={1} step={1} inputMode="numeric" {...bind('maxUsers')} placeholder="No limit" />
           <Input label="Most branches" type="number" min={1} step={1} inputMode="numeric" {...bind('maxBranches')} placeholder="No limit" />
+          <Input label="Most AI questions a month" type="number" min={1} step={1} inputMode="numeric" {...bind('maxQuestions')} placeholder="No limit" help="After that, Ask Atlas answers with the figures only." />
         </div>
       </FormSection>
     </FormPage>

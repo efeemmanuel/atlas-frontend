@@ -13,7 +13,7 @@ export function SetupFields({ value, onChange, plans: all, had }: {
   const plans = all.filter((p) => p.status === 'active' || had?.planId === p.id);
   const plan = plans.find((p) => p.id === value.planId);
   return (
-    <FormSection title="Plan" hint="The price, and how many people and branches it may have.">
+    <FormSection title="Plan" hint="The price, and how many people, branches and AI questions it may have.">
       {plans.length ? (
         <Select label="Plan" value={value.planId ?? ''} onChange={(e) => onChange({ ...value, planId: e.target.value || null })} help={plan ? plan.description : 'Without a plan there is no price and no limit.'}>
           <option value="">No plan</option>
@@ -23,6 +23,7 @@ export function SetupFields({ value, onChange, plans: all, had }: {
       <div className="grid gap-4 sm:grid-cols-2">
         <Limit label="People" name="maxUsers" value={value} plan={plan} onChange={onChange} />
         <Limit label="Branches" name="maxBranches" value={value} plan={plan} onChange={onChange} />
+        <Limit label="AI questions a month" name="maxQuestions" value={value} plan={plan} onChange={onChange} />
         {plan && <Input label={`Own price (${plan.currency})`} type="number" min={0} step="0.01" inputMode="decimal" placeholder={`${plan.price}`} help="Leave empty for the plan's price." value={value.limits.price ?? ''} onChange={(e) => onChange({ ...value, limits: { ...value.limits, price: e.target.value === '' ? undefined : Number(e.target.value) } })} />}
       </div>
     </FormSection>
@@ -30,14 +31,14 @@ export function SetupFields({ value, onChange, plans: all, had }: {
 }
 
 /** As the plan says, no limit, or a number of its own. */
-function Limit({ label, name, value, plan, onChange }: { label: string; name: 'maxUsers' | 'maxBranches'; value: Setup; plan?: Plan; onChange: (s: Setup) => void }) {
+function Limit({ label, name, value, plan, onChange }: { label: string; name: 'maxUsers' | 'maxBranches' | 'maxQuestions'; value: Setup; plan?: Plan; onChange: (s: Setup) => void }) {
   const own = value.limits[name];
   const kind = own === undefined ? 'plan' : own === null ? 'none' : 'own';
   const put = (v: number | null | undefined) => onChange({ ...value, limits: { ...value.limits, [name]: v } });
   const planned = plan?.[name] ?? null;
   return (
     <div className="space-y-2">
-      <Select label={label} value={kind} onChange={(e) => put(e.target.value === 'plan' ? undefined : e.target.value === 'none' ? null : (planned ?? 10))}>
+      <Select label={label} value={kind} onChange={(e) => put(e.target.value === 'plan' ? undefined : e.target.value === 'none' ? null : (planned ?? (name === 'maxQuestions' ? 200 : 10)))}>
         <option value="plan">{plan ? `As in the plan (${planned ?? 'no limit'})` : 'No limit'}</option>
         {plan && <option value="none">No limit</option>}
         <option value="own">Own limit</option>

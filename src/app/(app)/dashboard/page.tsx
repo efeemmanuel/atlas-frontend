@@ -5,7 +5,10 @@
 'use client';
 import { AlertTriangle, ArrowRight, PackageCheck, PackageX, Timer, Truck } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
+import { AskBar } from '@/components/assistant/ask-bar';
+import { askNext, useAssistantRights } from '@/components/assistant/types';
 import { ChartPanel, OnTimeBars, RankBars } from '@/components/charts';
 import { GetStarted, StartStep } from '@/components/dashboard-start';
 import { Period, PeriodPicker, periodFor } from '@/components/period';
@@ -30,6 +33,8 @@ interface Trend { interval: string; rows: { date: string; delivered: number; onT
 
 export default function DashboardPage() {
   const s = useSession();
+  const router = useRouter();
+  const rights = useAssistantRights();
   const [period, setPeriod] = useState<Period>(() => periodFor('30'));
   const [d, setD] = useState<Dashboard>();
   const [prev, setPrev] = useState<Dashboard>();
@@ -69,6 +74,7 @@ export default function DashboardPage() {
         </div>
         <PeriodPicker value={period} onChange={setPeriod} />
       </section>
+      {rights.ask && <div className="panel p-3"><AskBar placeholder="Ask Atlas: who still has cash?" onAsk={(q) => { askNext(q); router.push('/ask'); }} /></div>}
       {!!d?.alerts.open && <AlertsBanner alerts={d.alerts} />}
       <FollowingBar />
       {error && <Notice>{error}</Notice>}

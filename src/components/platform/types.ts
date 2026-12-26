@@ -8,6 +8,8 @@ export interface Plan {
   id: string; name: string; description: string; price: number; currency: string; period: 'monthly' | 'yearly';
   /** null = no limit */
   maxUsers: number | null; maxBranches: number | null;
+  /** To Ask Atlas, a month, with the AI. */
+  maxQuestions: number | null;
   status: 'active' | 'retired'; tenants: number;
 }
 export type State = 'active' | 'quiet' | 'waiting' | 'suspended';
@@ -19,7 +21,7 @@ export interface Tenant {
 export interface Setup {
   planId: string | null;
   /** What is here wins over the plan; null = no limit. */
-  limits: { maxUsers?: number | null; maxBranches?: number | null; price?: number; };
+  limits: { maxUsers?: number | null; maxBranches?: number | null; maxQuestions?: number | null; price?: number; };
 }
 export interface TenantDetail extends Tenant {
   owner: { fullName: string; email: string; phone: string | null } | null;

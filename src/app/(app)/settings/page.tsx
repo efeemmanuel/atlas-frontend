@@ -5,9 +5,9 @@ import { useEffect, useState } from 'react';
 import { Approvals } from '@/components/admin/approvals';
 import { BusinessForm } from '@/components/admin/business-form';
 import { DeliveryRules } from '@/components/admin/delivery-rules';
-import { EveningSummary } from '@/components/admin/evening-summary';
 import { InvoiceSettings } from '@/components/admin/invoice-settings';
 import { PlanPanel } from '@/components/admin/plan-panel';
+import { OwnerMessages } from '@/components/admin/owner-messages';
 import { Organisation } from '@/components/admin/types';
 import { Notice, PageHeader, Skeleton, Tabs } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -38,7 +38,7 @@ export default function SettingsPage() {
       {org && (
         <>
           {/* Kept while on another tab, so typed changes aren't lost. */}
-          <div hidden={now !== 'business'}><BusinessForm org={org} readOnly={readOnly} /><div className="mt-4"><EveningSummary org={org} readOnly={readOnly} /></div></div>
+          <div hidden={now !== 'business'}><BusinessForm org={org} readOnly={readOnly} /><div className="mt-4"><OwnerMessages org={org} readOnly={readOnly} /></div></div>
           <div hidden={now !== 'deliveries'}><DeliveryRules org={org} readOnly={readOnly} /></div>
           {now === 'approvals' && <Approvals org={org} onSaved={setOrg} readOnly={readOnly} />}
           {now === 'invoices' && <InvoiceSettings readOnly={readOnly} />}

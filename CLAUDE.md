@@ -4,7 +4,7 @@ Project Atlas: software for dispatch companies in Nigeria (about 5 to 50 riders)
 your money, even when the network is bad." This repo is the web app (Next.js 16, Tailwind 4). The API is the separate repo `efeemmanuel/atlas_api` (NestJS);
 read its controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 differs from older versions).
 
-Atlas does one thing: deliveries for other people. No stock, orders, production, haulage, passengers, AI, sector packs or themes: they were taken out on
+Atlas does one thing: deliveries for other people. No stock, orders, production, haulage, passengers, sector packs or themes: they were taken out on
 purpose (the full version is kept on `feature/bus-driver-link`). Don't bring them back without asking the owner.
 
 Words on screen: the **client** (seller) sends goods and pays us; the **receiver** gets them; the **rider** carries them, on any vehicle; say **delivery**, **branch**, **notification**.
@@ -31,7 +31,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it. Hide branch fields and columns while there is only one.
 - A new business sees `GetStarted` on its dashboard; the API says which steps are left (`start`). An empty list has the button to add the first one in it.
 - The people who run Atlas have separate screens under `src/app/platform` with their own sign-in (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`) and parts in
-  `src/components/platform`. Only they bring in a business and set its plan and limits (people, branches, price). Inside a business they use the ordinary screens (`useSession().platform` is true) under a bar that names it.
+  `src/components/platform`. Only they bring in a business and set its plan and limits (people, branches, AI questions, price). Inside a business they use the ordinary screens (`useSession().platform` is true) under a bar that names it.
 - Parts both sides use (templates, billing papers, exports) never call `useSession()` or `usePlatform()`; `useTemplates()` goes by whichever is there.
 
 ## Look and feel
@@ -71,6 +71,11 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - When a second person approves follows the size of the team (Settings, Approvals). Say "somebody else approves" only when the API says so (`you`, `status`).
 - Message templates: fields, samples, the preview and what is wrong all come from the API; never build an email's HTML here. It is only ever shown in `MessagePreview`, a frame where nothing can run.
 - Tick boxes for data (`src/components/consent`): the words come from the API, the box starts empty, and the button waits for it.
+
+## Ask Atlas
+- `/ask` (`components/assistant`, permission `ai.ask`): a question in words, the AI's answer, and always the tables behind it. The API counts and says why there are no words (`note`); the screen never works anything out.
+  Typing works without an AI too. `askNext()` sends a question there from another screen (search, dashboard). `brief` is the morning message.
+- Which AI is a setting (Integrations, kind `ai`), never a name in the code. Somebody agrees first to what goes to it (`consent`).
 
 ## Charts, money, dates
 - One measure per chart, never two y-axes. A single series uses the brand colour and has no legend; on time and late use the status colours with a legend.

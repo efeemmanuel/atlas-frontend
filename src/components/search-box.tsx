@@ -1,12 +1,13 @@
 /** Ctrl+K: jump to a screen, or find a record by its number, name, code or phone. Only what this user may open. */
 'use client';
-import { Handshake, LucideIcon, Package, ReceiptText, Route, Search, Truck, UserRound, Users } from 'lucide-react';
+import { Handshake, LucideIcon, MessageCircleQuestion, Package, ReceiptText, Route, Search, Truck, UserRound, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { words } from '@/lib/format';
 import { NavItem, NavSection } from '@/lib/nav';
 import { useDebounced } from '@/lib/records';
+import { askNext, useAssistantRights } from './assistant/types';
 
 interface Hit { type: string; id: string; title: string; note: string | null }
 
@@ -23,6 +24,7 @@ const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string
 
 export function SearchBox({ sections, home, onClose }: { sections: NavSection[]; home: NavItem | null; onClose: () => void }) {
   const router = useRouter();
+  const rights = useAssistantRights();
   const [q, setQ] = useState('');
   const [at, setAt] = useState(0);
   const typed = q.trim();
@@ -49,9 +51,12 @@ export function SearchBox({ sections, home, onClose }: { sections: NavSection[];
     const k = KINDS[h.type];
     return k ? [{ key: h.type + h.id, href: k.href(h.id), icon: k.icon, title: h.title, note: /^[a-z_]+$/.test(h.note ?? '') ? words(h.note!) : (h.note ?? ''), group: k.label }] : [];
   });
-  const rows = [...screens, ...records];
+  // Several words are more likely a question than a name.
+  const question = rights.ask && /\S+\s+\S+\s+\S/.test(typed) ? [{ key: 'ask', href: '/ask', icon: MessageCircleQuestion, title: typed, note: '', group: 'Ask Atlas' }] : [];
+  const rows = [...screens, ...records, ...question];
 
   const go = (href: string) => {
+    if (href === '/ask' && question.length) askNext(typed);
     router.push(href);
     onClose();
   };
@@ -82,7 +87,7 @@ export function SearchBox({ sections, home, onClose }: { sections: NavSection[];
               if (e.key === 'ArrowUp') { e.preventDefault(); move(Math.max(at - 1, 0)); }
               if (e.key === 'Enter' && rows[at]) go(rows[at].href);
             }}
-            placeholder="Delivery number, client, rider, phone or screen"
+            placeholder="Delivery number, client, rider, screen or a question"
             className="h-14 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-muted"
           />
         </div>

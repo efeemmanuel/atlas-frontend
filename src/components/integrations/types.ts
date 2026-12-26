@@ -1,7 +1,8 @@
 /** What the integration screens share: the shapes the API sends, and the words for each kind of service. */
-import { HardDrive, LucideIcon, Mail, MessageCircle, MessageSquare } from 'lucide-react';
+import type { ConsentWords } from '@/components/consent/consent-box';
+import { Bot, HardDrive, LucideIcon, Mail, MessageCircle, MessageSquare } from 'lucide-react';
 
-export type Kind = 'email' | 'sms' | 'whatsapp' | 'storage';
+export type Kind = 'email' | 'sms' | 'whatsapp' | 'storage' | 'ai';
 
 export interface Connection {
   id: string;
@@ -30,6 +31,8 @@ export interface Service {
 
 export interface FullService extends Service {
   checks: { id: string; ok: boolean; source: 'check' | 'test' | 'use'; detail: string; createdAt: string }[];
+  /** An AI: what somebody has to agree to before a key is saved. */
+  consent?: ConsentWords | null;
   changes: { id: string; action: string; at: string; by: string | null; keys: string[] | null }[];
 }
 
@@ -37,6 +40,7 @@ export const KINDS: Record<Kind, { title: string; icon: LucideIcon; usedFor: str
   email: { title: 'Email', icon: Mail, usedFor: 'invitations, password resets and delivery updates' },
   sms: { title: 'SMS', icon: MessageSquare, usedFor: 'delivery codes and updates for receivers' },
   whatsapp: { title: 'WhatsApp', icon: MessageCircle, usedFor: 'delivery updates for receivers' },
+  ai: { title: 'AI', icon: Bot, usedFor: 'Ask Atlas' },
   storage: { title: 'File storage', icon: HardDrive, usedFor: 'photos, logos and documents' },
 };
 

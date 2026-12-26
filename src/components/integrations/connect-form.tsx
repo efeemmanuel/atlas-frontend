@@ -1,7 +1,8 @@
 /** Connect a service, change its details, or only replace its key. Saved keys are never shown again. */
 'use client';
 import { useState } from 'react';
-import { FormDialog, Input, useToast } from '@/components/ui';
+import { Checkbox, FormDialog, Input, useToast } from '@/components/ui';
+import { ConsentText } from '@/components/consent/consent-box';
 import { api } from '@/lib/api';
 import { useSave } from '@/lib/records';
 import { FIELDS, FullService } from './types';
@@ -16,7 +17,7 @@ export function ConnectForm({ service: x, onlyKey, onClose, onDone }: { service:
   const filled = (keys: string[], from: Record<string, string>) => Object.fromEntries(keys.filter((k) => from[k]?.trim()).map((k) => [k, from[k].trim()]));
   const save = () =>
     run(async () => {
-      const got = await api<FullService>(`/integrations/${x.key}`, { method: 'PUT', body: { settings: filled([...x.settings, ...(x.optionalSettings ?? [])], settings), ...(typed && { secrets: filled(x.secrets, secrets) }) } });
+      const got = await api<FullService>(`/integrations/${x.key}`, { method: 'PUT', body: { settings: filled([...x.settings, ...(x.optionalSettings ?? [])], settings), ...(typed && { secrets: filled(x.secrets, secrets) }), ...(x.consent && { agreed: x.consent.version }) } });
       const { live, lastTestOk } = got.connection!;
       if (lastTestOk === false) toast(`${x.label} saved, but it did not accept these details.`, 'bad');
       else toast(live ? `${x.label} is connected and in use.` : `${x.label} saved. ${lastTestOk ? 'Switch it on when you are ready.' : 'Test it next.'}`);
@@ -30,6 +31,13 @@ export function ConnectForm({ service: x, onlyKey, onClose, onDone }: { service:
       {x.secrets.map((k) => (
         <Input key={k} label={FIELDS[k] ?? k} type="password" autoComplete="new-password" required={onlyKey || !saved || typed} help={saved && !onlyKey ? `Leave blank to keep the saved one (${x.connection!.secretHint[k] ?? 'saved'})` : undefined} value={secrets[k] ?? ''} onChange={(e) => setSecrets({ ...secrets, [k]: e.target.value })} />
       ))}
+      {x.consent && (
+        <div className="space-y-3 rounded-ctl border border-line bg-surface-2 p-4">
+          <p className="text-sm font-medium text-fg">{x.consent.title}</p>
+          <ConsentText words={x.consent} />
+          <Checkbox required label={`I agree that this may go to the AI service (now ${x.label})`} />
+        </div>
+      )}
       <p className="text-xs text-muted">Keys are stored encrypted and never shown again.{x.connection?.live && x.canCheck && ' This service is in use, so new details are only saved if they work.'}</p>
     </FormDialog>
   );

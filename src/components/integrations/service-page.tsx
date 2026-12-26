@@ -17,7 +17,7 @@ const CHANGES: Record<string, string> = {
   'integration.connected': 'Connected', 'integration.saved': 'Details saved', 'integration.changed': 'Details changed', 'integration.switched_on': 'Switched on',
   'integration.switched_off': 'Switched off', 'integration.removed': 'Removed',
 };
-const TEST = { email: 'Send a test email', sms: 'Send a test SMS', whatsapp: 'Send a test message', storage: 'Upload a test picture' };
+const TEST = { email: 'Send a test email', sms: 'Send a test SMS', whatsapp: 'Send a test message', storage: 'Upload a test picture', ai: 'Ask a test question' };
 
 export function ServicePage({ provider }: { provider: string }) {
   const s = useSession();
@@ -102,7 +102,7 @@ export function ServicePage({ provider }: { provider: string }) {
         )}
       >
         {error && !open && <Notice>{error}</Notice>}
-        {x && !c && <Notice tone="info">{x.atlasDefault ? `Atlas’s own ${x.label} account does this for you now. Connect yours to send under your own name.` : may ? `You need an account with ${x.label}. Copy the key from there, then choose Connect.` : 'Nobody has connected this yet.'}</Notice>}
+        {x && !c && <Notice tone="info">{x.atlasDefault ? `Atlas’s own ${x.label} account does this for you now. Connect yours to ${x.kind === 'ai' ? 'choose the model and pay for it yourself' : 'send under your own name'}.` : may ? `You need an account with ${x.label}. Copy the key from there, then choose Connect.` : 'Nobody has connected this yet.'}</Notice>}
         {x?.kind === 'whatsapp' && may && (
           <Panel title="How to set it up">
             <ol className="list-decimal space-y-2 pl-5 text-sm text-fg">
@@ -125,7 +125,7 @@ export function ServicePage({ provider }: { provider: string }) {
               </Facts>
             </Panel>
             <Panel title="Health" action={may && x.canCheck && <Button size="sm" variant="secondary" busy={busy} onClick={() => look('check')}>Check now</Button>}>
-              <p className="mb-4 text-sm text-muted">{!x.canCheck ? `${x.label} can only be checked by sending a test.` : c.live ? 'Atlas checks this every half hour. Checks send nothing.' : 'Atlas checks this every half hour once it is in use.'}</p>
+              <p className="mb-4 text-sm text-muted">{!x.canCheck ? `${x.label} can only be checked by sending a test.` : x.kind === 'ai' ? 'Seen while it is used. Checking now asks it one tiny question.' : c.live ? 'Atlas checks this every half hour. Checks send nothing.' : 'Atlas checks this every half hour once it is in use.'}</p>
               {!x.checks.length ? <p className="text-sm text-muted">Nothing yet.</p> : (
                 <ul className="divide-y divide-line">
                   {checks!.map((h) => (

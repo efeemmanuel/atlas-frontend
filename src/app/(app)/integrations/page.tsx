@@ -70,7 +70,7 @@ function Card({ service: x }: { service: Service }) {
             <HealthBadge connection={c} />
             <p className="mt-2 text-xs">{c.lastTestedAt ? `Last checked ${when(c.lastTestedAt, s.branding.timezone)}` : 'Send a test to make sure it works.'}</p>
           </>
-        ) : x.atlasDefault ? 'Atlas sends for you until you connect your own account.' : 'Connect your own account with this service.'}
+        ) : x.atlasDefault ? 'Atlas does this for you until you connect your own account.' : 'Connect your own account with this service.'}
       </div>
       <p className="mt-4 flex items-center gap-1 text-sm font-medium text-fg">{c ? 'View connection' : s.can('integrations.manage') ? 'Connect' : 'View'}<ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden /></p>
     </Link>

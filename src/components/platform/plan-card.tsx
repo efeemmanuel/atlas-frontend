@@ -1,5 +1,5 @@
 /** A plan as a card: its price and limits. */
-import { Building2, Users } from 'lucide-react';
+import { Building2, MessageCircleQuestion, Users } from 'lucide-react';
 import { ReactNode } from 'react';
 import { exactMoney, num } from '@/lib/format';
 import { businesses, Plan } from './types';
@@ -9,6 +9,7 @@ export function PlanCard({ plan, menu }: { plan: Omit<Plan, 'id' | 'tenants' | '
   const lines = [
     [Users, upTo(plan.maxUsers, 'person', 'people')],
     [Building2, upTo(plan.maxBranches, 'branch', 'branches')],
+    [MessageCircleQuestion, `${upTo(plan.maxQuestions, 'AI question', 'AI questions')} a month`],
   ] as const;
   return (
     <article aria-label={plan.name} className={`panel rise relative flex flex-col p-5 ${plan.status === 'retired' ? 'opacity-70' : ''}`}>
