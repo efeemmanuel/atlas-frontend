@@ -1,15 +1,18 @@
-/** Many deliveries of one client at once, from a list somebody sent. All are saved, or none. */
+/** Deliveries out of a message, a list or a voice note: one or many of one client at once. A person checks them; all are saved, or none. */
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { AgreeDialog, Speak, useTools } from '@/components/assistant/tools';
+import { useAssistantRights } from '@/components/assistant/types';
 import { FEE_FROM, FeeFrom } from '@/components/cash/types';
 import { toBranch, useFirstBranch } from '@/components/fleet/branch-field';
 import { useCanCreateDeliveries, useUsual } from '@/components/shipments/delivery-form';
-import { FormPage, FormSection, Input, ListSelect, Option, PageNotFound, SearchSelect, Select, useToast } from '@/components/ui';
+import { Button, FormPage, FormSection, Input, ListSelect, Option, PageNotFound, SearchSelect, Select, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { addressLine, todayIn } from '@/lib/format';
+import { addressLine, day, todayIn } from '@/lib/format';
 import { useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { canRead, readMessage } from './order-reader';
 import { newRow, Row, RowsEditor, toDelivery } from './rows-editor';
 
 export function PastePage() {
@@ -38,6 +41,20 @@ function PasteForm() {
     const u = customer && (await usual(customer.id));
     if (u) set({ ...(u.feeFrom && { feeFrom: u.feeFrom }), ...(u.pickup && { pickup: addressLine(u.pickup) }) });
   };
+  const tools = useTools(), rights = useAssistantRights();
+  const [agreeing, setAgreeing] = useState(false);
+  /** What the message says about all of them goes into the form, but never over what somebody chose already. */
+  const read = async (text: string) => {
+    const { rows, said, answer: a } = await readMessage(text, tools.data), told: string[] = [];
+    if (a?.client && !f.customer) { await choose(a.client); told.push(`Client: ${a.client.label}.`); }
+    else if (a?.clientSaid && !f.customer) told.push(`It names “${a.clientSaid}” as the client. Choose them at the top.`);
+    if (a?.pickup && !f.pickup.trim()) { set({ pickup: a.pickup }); told.push('The pickup is filled in.'); }
+    if (a?.deliverOn && a.deliverOn !== f.deliverOn && f.deliverOn === today) { set({ deliverOn: a.deliverOn }); told.push(`Deliver on ${day(a.deliverOn)}.`); }
+    return { rows, said: [said, ...told].filter(Boolean).join(' ') };
+  };
+  const readerNote = canRead(tools.data)
+    ? <p className="text-xs text-muted">What you paste goes to {tools.data!.orders.by} as it is, to be read. Nothing is saved before you press save.</p>
+    : tools.data?.orders.consent && rights.agree && <Button size="sm" variant="ghost" onClick={() => setAgreeing(true)}>Let the AI read messages written in any way</Button>;
   const save = () => {
     if (!f.customer && rows.some((r) => Number(r.collect) > 0)) return setError('Choose the client first, so Atlas knows whose money is collected.');
     return run(async () => {
@@ -50,7 +67,7 @@ function PasteForm() {
     });
   };
   return (
-    <FormPage back={{ href: '/today', label: 'Today' }} title="Many deliveries" submitLabel={rows.length === 1 ? 'Save delivery' : `Save ${rows.length} deliveries`} onClose={() => router.replace('/today')} onSubmit={save} busy={busy} error={error} dirty={dirty || rows.length > 1 || !!rows[0]?.name}>
+    <FormPage back={{ href: '/today', label: 'Today' }} title="From a message" submitLabel={rows.length === 1 ? 'Save delivery' : `Save ${rows.length} deliveries`} onClose={() => router.replace('/today')} onSubmit={save} busy={busy} error={error} dirty={dirty || rows.length > 1 || !!rows[0]?.name}>
       <FormSection title="The same for all of them">
         <div className="grid gap-4 sm:grid-cols-2">
           {s.can('partners.view') && <SearchSelect label="Client" none="No saved client" placeholder="Search name, code or phone" value={f.customer} onChange={choose} url={(q) => `/partners?status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}
@@ -61,7 +78,8 @@ function PasteForm() {
           {prices && <Select label="Who pays it" value={feeFrom} onChange={(e) => set({ feeFrom: e.target.value as FeeFrom })}>{payers.map((k) => <option key={k} value={k}>{FEE_FROM[k]}</option>)}</Select>}
         </div>
       </FormSection>
-      <FormSection title="The deliveries"><RowsEditor rows={rows} onChange={setRows} currency={s.branding.currency} priced={prices} collects={prices} most={100} /></FormSection>
+      <FormSection title="The deliveries"><RowsEditor rows={rows} onChange={setRows} currency={s.branding.currency} priced={prices} collects={prices} most={100} places reader={{ read, speak: (add) => <Speak notes onWords={add} />, note: readerNote }} /></FormSection>
+      {agreeing && tools.data && <AgreeDialog task="orders" tool={tools.data.orders} onClose={() => setAgreeing(false)} onAgreed={(t) => { tools.set(t); setAgreeing(false); toast('Switched on.'); }} />}
     </FormPage>
   );
 }

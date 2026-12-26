@@ -50,7 +50,7 @@ export default function TodayPage() {
       <PageHeader title={isToday ? 'Today' : day(date)} subtitle={isToday ? `${day(today)}: every delivery, who carries it and where it stands` : 'Every delivery of that day'} actions={<>
         {s.can('shipments.assign') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
         {s.can('pod.record') && isToday && !!n?.untold && <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" />} onClick={() => router.push('/today/tell')}>Tell receivers ({n.untold})</Button>}
-        {canCreate && <Button variant="secondary" icon={<ClipboardPaste className="h-4 w-4" />} onClick={() => router.push('/today/paste')}>Many at once</Button>}
+        {canCreate && <Button variant="secondary" icon={<ClipboardPaste className="h-4 w-4" />} onClick={() => router.push('/today/paste')}>From a message</Button>}
         {canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/today/new')}>New delivery</Button>}
       </>} />
       <TodayTabs at="deliveries" />

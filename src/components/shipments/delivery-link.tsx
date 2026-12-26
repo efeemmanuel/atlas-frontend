@@ -117,7 +117,7 @@ export function OneDelivery({ path, got, kept, onDone, reload }: { path: string;
 const useRefOf = () => useState(() => crypto.randomUUID?.() ?? '')[0];
 
 /** Adds the phone's position, only if the person turns it on. */
-function usePlace() {
+function usePlace(door?: boolean) {
   const [place, setPlace] = useState<{ latitude: number; longitude: number } | null>(null);
   const [problem, setProblem] = useState('');
   const toggle = (on: boolean) => {
@@ -130,7 +130,7 @@ function usePlace() {
       { timeout: 10_000 },
     );
   };
-  return { place, field: <Switch checked={!!place} onChange={toggle} label="Add my location" help={problem || 'Optional. Records where this was confirmed.'} /> };
+  return { place, field: <Switch checked={!!place} onChange={toggle} label={door ? 'Remember this place' : 'Add my location'} help={problem || (door ? 'The next rider finds this address on the map.' : 'Optional. Records where this was confirmed.')} /> };
 }
 
 function ConfirmLoad({ path, label, rows, onDone }: { path: string; label: string; rows: QuantityRow[]; onDone: (kept: boolean) => void }) {
@@ -173,7 +173,7 @@ function Receive({ path, label, rows, business, proof, collect, byDriver, onDone
   const [counting, setCounting] = useState(!byDriver);
   const [asking, setAsking] = useState(false);
   const paid = usePaid(collect?.amount ?? null);
-  const { place, field } = usePlace();
+  const { place, field } = usePlace(byDriver);
   const { busy, error, setError, run } = useSave();
   const needsCode = proof.required && proof.method !== 'signature';
   const needsSignature = proof.required && proof.method !== 'code';

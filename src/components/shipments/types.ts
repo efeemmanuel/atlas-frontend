@@ -95,7 +95,7 @@ export interface Delivery {
   vehicleType: string | null;
   items: { name: string; quantity: number }[];
 }
-export interface Rider { driverId: string; driver: string; vehicleId: string; vehicle: string; vehicleType: string; open: number }
+export interface Rider { driverId: string; driver: string; vehicleId: string; vehicle: string; vehicleType: string; open: number; /** The reasons, in words. */ why: string[]; best: boolean }
 /** "2 Box of shoes, 1 Letter" */
 export const itemsText = (items: Delivery['items']) => items.map((i) => `${num(i.quantity)} ${i.name}`).join(', ');
 

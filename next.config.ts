@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
         { key: 'X-Frame-Options', value: 'DENY' },
         // A tracking or reset link must not travel to another site in the "came from" line.
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), screen-wake-lock=(self), microphone=(), payment=(), usb=()' },
+        { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), screen-wake-lock=(self), microphone=(self), payment=(), usb=()' },
         ...(live ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : []),
       ],
     },

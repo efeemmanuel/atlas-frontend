@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { addressLine, day, exactMoney, num, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { placeQuery, PlaceNote, useKnownPlaces } from './known-place';
 import { RiderPicks } from './rider-picks';
 import { Address, FullShipment } from './types';
 
@@ -150,7 +151,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
           <Input label="Who receives it" required maxLength={150} {...bind('receiverName')} />
           <Input label="Their phone" type="tel" maxLength={20} placeholder="0803 123 4567" help="For delivery updates by WhatsApp or SMS." {...bind('receiverPhone')} />
         </div>
-        <SpotFields label="Deliver to" required value={f.to} onChange={(to) => set({ to })} customerId={seesCustomers ? f.customer?.id : undefined} map />
+        <SpotFields label="Deliver to" required value={f.to} onChange={(to) => set({ to })} customerId={seesCustomers ? f.customer?.id : undefined} phone={f.receiverPhone} map />
         <Input label="Their email" type="email" maxLength={254} {...bind('receiverEmail')} />
       </FormSection>
       <FormSection title="What is delivered">
@@ -188,7 +189,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
           )}
           {mayAssign && !outside && (
             <>
-              <RiderPicks chosen={f.driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />
+              <RiderPicks job={{ branchId: f.branchId, date: dayFor, ...(f.to.pin && { latitude: String(f.to.pin.lat), longitude: String(f.to.pin.lng) }), ...(f.from.pin && { fromLatitude: String(f.from.pin.lat), fromLongitude: String(f.from.pin.lng) }) }} chosen={f.driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <SearchSelect label="Rider" none="Nobody yet" required={!!f.vehicle} placeholder="Search name, code or phone" empty="No rider is free with a valid licence." value={f.driver} onChange={(d) => set({ driver: d, ...(d?.own && { vehicle: d.own }) })} url={(q) => `/drivers/assignable?date=${dayFor}&q=${q}`} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: d.code, own: d.assigned ? { id: d.assigned.id, label: d.assigned.registration } : undefined })} />
                 <SearchSelect label="Vehicle" none="None yet" required={!!f.driver} placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={f.vehicle} onChange={(v) => set({ vehicle: v, ...(v?.own && !f.driver && { driver: v.own }) })} url={(q) => `/vehicles/assignable?date=${dayFor}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: v.code, own: v.assigned ? { id: v.assigned.id, label: v.assigned.name } : undefined })} />
@@ -203,14 +204,16 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
 }
 
 /** An address: typed, or one tap on an address the client already has. */
-function SpotFields({ label, value: v, onChange, customerId, required, map }: { label: string; value: Spot; onChange: (v: Spot) => void; customerId?: string; required?: boolean; map?: boolean }) {
+function SpotFields({ label, value: v, onChange, customerId, required, map, phone }: { /** Of the receiver: where they got the last one. */ phone?: string; label: string; value: Spot; onChange: (v: Spot) => void; customerId?: string; required?: boolean; map?: boolean }) {
   const type = (c: Partial<Spot>) => onChange({ ...v, ...c, ...(v.saved && { pin: null, saved: false }) });
   const needed = !required && !v.line1.trim();
+  const ask = map && !v.pin ? placeQuery({ line1: v.line1, city: v.city, phone }) : null, known = useKnownPlaces([ask])(ask);
   return (
     <div className="space-y-3">
       {customerId && !v.line1.trim() && <SavedAddresses key={customerId} label={label} customerId={customerId} onPick={(a) => onChange({ ...spot(a), saved: true })} />}
       {map && <AddressSearch near={v.pin} onPick={(f) => onChange({ line1: f.line1, city: f.city, state: f.state, pin: f.place, saved: false })} />}
       <Input label={label} required={required} maxLength={200} placeholder="14 Allen Avenue" value={v.line1} onChange={(e) => type({ line1: e.target.value })} />
+      {known && <PlaceNote place={known} used={false} onUse={(p) => onChange({ line1: p.by === 'receiver' ? p.line1 : v.line1, city: v.city || (p.city ?? ''), state: v.state || (p.state ?? ''), pin: { lat: p.latitude, lng: p.longitude }, saved: false })} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="City" maxLength={100} disabled={needed} value={v.city} onChange={(e) => type({ city: e.target.value })} />
         <Input label="State" maxLength={100} disabled={needed} value={v.state} onChange={(e) => type({ state: e.target.value })} />

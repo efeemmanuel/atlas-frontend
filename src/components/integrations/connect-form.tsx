@@ -35,7 +35,7 @@ export function ConnectForm({ service: x, onlyKey, onClose, onDone }: { service:
         <div className="space-y-3 rounded-ctl border border-line bg-surface-2 p-4">
           <p className="text-sm font-medium text-fg">{x.consent.title}</p>
           <ConsentText words={x.consent} />
-          <Checkbox required label={`I agree that this may go to the AI service (now ${x.label})`} />
+          <Checkbox required label={`I agree that this may go to the service (now ${x.label})`} />
         </div>
       )}
       <p className="text-xs text-muted">Keys are stored encrypted and never shown again.{x.connection?.live && x.canCheck && ' This service is in use, so new details are only saved if they work.'}</p>
