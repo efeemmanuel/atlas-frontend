@@ -25,7 +25,9 @@ export function clock(t: string, timeZone?: string) {
 }
 /** A plain date from the API (YYYY-MM-DD), which has no timezone. */
 export function day(d: string) {
-  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+  // Some answers carry a full time (2026-12-26T00:00:00.000Z): only the date part counts.
+  const date = new Date(`${String(d).slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? String(d) : new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
 }
 /** A moment as a datetime-local input shows it (YYYY-MM-DDTHH:mm), in the business's timezone. */
 export function toLocalInput(t: string, timeZone?: string) {
