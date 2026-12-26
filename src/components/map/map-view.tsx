@@ -12,6 +12,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Notice } from '@/components/ui';
 import { useSession } from '@/lib/session';
+import { Drive, Mover, Step, upTo } from './drive';
 
 setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString());
 
@@ -31,8 +32,12 @@ export interface Pin extends Place {
   node: ReactNode;
   /** Which way it is heading, in degrees from north: the map turns the picture. Left out = always upright. */
   heading?: number | null;
-  /** When it was seen here. The pin then takes as long to get here as the vehicle did, so it keeps moving. */
+  /** When it was seen here: the pin drives here instead of jumping. */
   seenAt?: string;
+  /** The last stretch it drove, from the API: it follows the road. */
+  recent?: Step[] | null;
+  /** Goes along with that pin. */
+  with?: string;
   /** Higher ones sit on top. */
   z?: number;
   onClick?: () => void;
@@ -57,8 +62,10 @@ interface Props {
   areas?: Area[];
   /** Points joined by a dashed line, e.g. a truck and where it is going. */
   line?: Place[] | null;
-  /** Points joined by a solid line in the brand colour: the way already driven. */
-  trail?: Place[] | null;
+  /** Points joined by a solid line in the brand colour: the way already driven. In pieces where nobody knows what was in between. */
+  trail?: Place[] | Place[][] | null;
+  /** The whole way of a day, quiet, under the part already driven. The map opens on all of it. */
+  way?: Place[][] | null;
   /** Moves the map here when it changes. */
   focus?: Place | null;
   /** Shows every pin again when this number changes. */
@@ -86,9 +93,10 @@ export function MapView(props: Props) {
   return <MapCanvas {...props} country={branding.country} motion={motion} />;
 }
 
-export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, gentle, still, buttons = 'top-right', covered = NOTHING, under = 0, follow, onLeave, country, motion }: Props & { country: string; motion: boolean }) {
+export function MapCanvas({ pins, areas, line, trail, way, focus, fit = 0, onPick, gentle, still, buttons = 'top-right', covered = NOTHING, under = 0, follow, onLeave, country, motion }: Props & { country: string; motion: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map>();
+  const [drive, setDrive] = useState<Drive>();
   /** Goes up each time a style is ready: a new one (light / dark) starts without our lines. */
   const [styled, setStyled] = useState(0);
   const [problem, setProblem] = useState<'' | 'pictures' | 'browser'>('');
@@ -144,8 +152,10 @@ export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, ge
       m.setStyle(dark ? DARK : LIGHT);
     });
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    queueMicrotask(() => setMap(m));
+    const wheels = new Drive(m);
+    queueMicrotask(() => { setDrive(wheels); setMap(m); });
     return () => {
+      wheels.stop();
       theme.disconnect();
       m.remove();
       setMap(undefined);
@@ -159,12 +169,12 @@ export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, ge
     if (!map || !counted.length || (fitted.current?.map === map && fitted.current.fit === fit)) return;
     const first = fitted.current?.map !== map;
     fitted.current = { map, fit };
-    const all = counted.reduce((b, p) => b.extend([p.lng, p.lat]), new LngLatBounds());
+    const all = [...counted, ...(way ?? []).flat()].reduce((b, p) => b.extend([p.lng, p.lat]), new LngLatBounds());
     const { clientWidth: w, clientHeight: h } = map.getContainer();
     const c = open.current;
     const padding = { left: 60 + c.left * w, right: 60 + c.right * w, top: 60 + c.top * h, bottom: 60 + c.bottom * h };
     map.fitBounds(all, { padding, maxZoom: 13, pitch: 0, animate: motion && !first });
-  }, [map, pins, fit, motion]);
+  }, [map, pins, way, fit, motion]);
 
   useEffect(() => {
     if (!map || !focus) return;
@@ -183,12 +193,28 @@ export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, ge
 
   useAreas(map, styled, areas);
   useLine(map, styled, 'trip', line, { 'line-color': 'var(--fg)', 'line-width': 2.5, 'line-opacity': 0.7, 'line-dasharray': [1, 2] });
+  useLine(map, styled, 'way', way, { 'line-color': 'var(--muted)', 'line-width': 3, 'line-opacity': 0.45 });
   useLine(map, styled, 'trail', trail, { 'line-color': 'var(--brand)', 'line-width': 4, 'line-opacity': 0.8 });
+
+  // A line up to a bike that is still on its way there: drawn again while it drives.
+  useEffect(() => {
+    if (!map || !drive || !styled) return;
+    const lines = [['trip', line], ['trail', trail]] as const;
+    drive.tell(() => {
+      for (const [id, places] of lines) {
+        const last = inPieces(places).at(-1);
+        if (!last?.length) continue;
+        const pin = pins.find((p) => (p.recent || p.seenAt) && !p.with && [last[0], last.at(-1)!].some((e) => e.lat === p.lat && e.lng === p.lng)), m = pin && drive.movers.get(pin.id);
+        if (m) map.getSource<GeoJSONSource>(id)?.setData(shapeOf([...inPieces(places).slice(0, -1), upTo(last, pin, m.at, m.rest())]));
+      }
+    });
+    return () => drive.tell();
+  }, [map, drive, styled, pins, line, trail]);
 
   return (
     <div className="relative isolate h-full w-full overflow-hidden rounded-[inherit]">
       <div ref={box} className={`h-full w-full ${onPick ? '[&_canvas]:!cursor-crosshair' : ''}`} />
-      {map && pins.map((p) => <MapPin key={p.id} map={map} pin={p} motion={motion && !still} followed={follow === p.id} under={under} />)}
+      {map && drive && pins.map((p) => <MapPin key={p.id} map={map} drive={drive} pin={p} motion={motion && !still} followed={follow === p.id} under={under} />)}
       {problem && (
         <div className="page-bg absolute m-3 max-w-md rounded-ctl" style={{ left: `${covered.left * 100}%`, top: `${covered.top * 100}%` }}>
           <Notice tone="warn">{problem === 'browser' ? "This browser can't show maps. Try another one." : "The map pictures can't load right now. The pins are still in the right places."}</Notice>
@@ -239,16 +265,19 @@ function useAreas(map: Map | undefined, styled: number, areas: Area[] | undefine
   }, [map, styled, shape]);
 }
 
+const inPieces = (places: Place[] | Place[][] | null | undefined) => (Array.isArray(places?.[0]) ? places : [places ?? []]) as Place[][];
+const shapeOf = (pieces: Place[][]) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'MultiLineString' as const, coordinates: pieces.filter((x) => x.length > 1).map((x) => x.map((p) => [p.lng, p.lat] as [number, number])) } });
+
 /** A line on the map, redrawn after every new style. Colours written as var(--name) are read from the theme. */
-function useLine(map: Map | undefined, styled: number, id: string, places: Place[] | null | undefined, paint: LineLayerSpecification['paint'] & { 'line-color': string }) {
-  const points = JSON.stringify(places?.map((p) => [p.lng, p.lat]) ?? []);
+function useLine(map: Map | undefined, styled: number, id: string, places: Place[] | Place[][] | null | undefined, paint: LineLayerSpecification['paint'] & { 'line-color': string }) {
+  const points = JSON.stringify(shapeOf(inPieces(places)));
   const { 'line-color': colour, ...rest } = paint;
   const look = JSON.stringify(rest);
   useEffect(() => {
     // Mid style swap (theme change, or falling back after the pictures failed) a line can't be added yet;
     // the next 'style.load' bumps `styled` and this runs again.
     if (!map || !styled) return;
-    const data = { type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: JSON.parse(points as string) as [number, number][] } };
+    const data = JSON.parse(points) as ReturnType<typeof shapeOf>;
     try {
       const source = map.getSource<GeoJSONSource>(id);
       if (source) return void source.setData(data);
@@ -261,70 +290,60 @@ function useLine(map: Map | undefined, styled: number, id: string, places: Place
 }
 
 const QUICK = 1500;
-/** Turning from 350 to 10 degrees goes 20 one way, not 340 the other. */
-const turn = (from: number, to: number) => ((to - from + 540) % 360) - 180;
+const stepsOf = (p: Pin): Step[] => (p.recent?.length ? p.recent.map((x) => [...x] as Step) : [[Date.parse(p.seenAt!) / 1000, p.lat, p.lng]]);
 
-/** One pin. When its place changes it glides there, unless animations are off. The followed one takes the map along. */
-function MapPin({ map, pin, motion, followed, under }: { map: Map; pin: Pin; motion: boolean; followed: boolean; under: number }) {
+/** One pin. Somebody who was seen drives there (drive.ts), unless animations are off; anything else stands where it is. */
+function MapPin({ map, drive, pin, motion, followed, under }: { map: Map; drive: Drive; pin: Pin; motion: boolean; followed: boolean; under: number }) {
   const [el] = useState(() => document.createElement('div'));
   const marker = useRef<Marker>(undefined);
-  const { lat, lng, z = 0, heading = null, seenAt } = pin;
-  const seen = useRef(seenAt);
-  /** Until when the map is still flying to the pin it began to follow. */
-  const flying = useRef(0);
-  const camera = useRef(false);
+  const { id, lat, lng, z = 0, heading = null, seenAt, recent, with: goesWith } = pin;
 
   useEffect(() => {
-    const m = new Marker({ element: el, anchor: 'center' }).setLngLat([lng, lat]).addTo(map);
+    // Between two pixels too: slow driving stays smooth.
+    const m = new Marker({ element: el, anchor: 'center', subpixelPositioning: true }).setLngLat([lng, lat]).addTo(map);
     marker.current = m;
     return () => {
       marker.current = undefined;
+      drive.movers.delete(id);
+      drive.riders.delete(id);
       m.remove();
     };
-  }, [map, el]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    camera.current = followed;
-    if (!followed) return;
-    const at = marker.current?.getLngLat() ?? { lng, lat };
-    flying.current = motion ? performance.now() + QUICK : 0;
-    map.easeTo({ center: [at.lng, at.lat], zoom: 17, pitch: 60, padding: { top: 0, bottom: under, left: 0, right: 0 }, ...(heading !== null && { bearing: heading }), duration: QUICK, animate: motion });
-    return () => {
-      camera.current = false;
-    };
-  }, [map, followed]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [map, drive, el, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const m = marker.current;
     if (!m) return;
     const flat = heading === null ? 'viewport' : 'map';
     m.setRotationAlignment(flat).setPitchAlignment(flat);
-    const from = m.getLngLat();
-    const turned = m.getRotation();
-    const turning = heading === null ? -turned : turn(turned, heading);
-    const gap = seenAt && seen.current ? Date.parse(seenAt) - Date.parse(seen.current) : 0;
-    seen.current = seenAt;
-    const put = (k: number) => {
-      const at: [number, number] = [from.lng + (lng - from.lng) * k, from.lat + (lat - from.lat) * k];
-      m.setLngLat(at);
-      // It turns into the new direction early, then drives on.
-      m.setRotation(turned + turning * Math.min(1, k * 4));
-      if (camera.current && performance.now() > flying.current) map.jumpTo({ center: at, ...(heading !== null && { bearing: m.getRotation() }) });
-    };
-    if (!motion || (from.lng === lng && from.lat === lat)) return put(1);
-    // Seen ten seconds later: ten seconds to get there. After a long silence it doesn't crawl for minutes.
-    const takes = gap > QUICK && gap <= 60_000 ? Math.min(gap, 20_000) : QUICK;
-    const start = performance.now();
-    let frame = requestAnimationFrame(function step(now) {
-      const t = Math.min(1, Math.max(0, now - start) / takes);
-      put(takes === QUICK ? t * (2 - t) : t);
-      if (t < 1) frame = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [map, lat, lng, heading, seenAt, motion]);
+    if (goesWith) {
+      m.setLngLat([lng, lat]);
+      drive.riders.set(id, { with: goesWith, marker: m });
+      drive.along();
+      return;
+    }
+    if (!seenAt) {
+      m.setLngLat([lng, lat]).setRotation(heading ?? 0);
+      return;
+    }
+    const mover = drive.movers.get(id);
+    if (mover) mover.hear(stepsOf(pin), heading);
+    else drive.movers.set(id, new Mover(id, m, stepsOf(pin), heading));
+    if (motion) drive.start();
+    else { drive.movers.get(id)!.arrive(); drive.along(); drive.told(); }
+  }, [map, drive, id, lat, lng, heading, seenAt, recent, goesWith, motion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    el.style.zIndex = String(z);
+    if (!followed) return;
+    const m = drive.movers.get(id), at = m?.at ?? { lng, lat }, facing = m?.turned ?? heading;
+    // The map flies to it first, then drives along.
+    drive.follow(id, motion ? performance.now() + QUICK : 0);
+    map.easeTo({ center: at, zoom: 17, pitch: 60, padding: { top: 0, bottom: under, left: 0, right: 0 }, ...(facing !== null && { bearing: facing }), duration: QUICK, animate: motion });
+    if (motion) drive.start();
+    return () => drive.letGo(id);
+  }, [map, drive, followed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    el.style.setProperty('z-index', String(z));
   }, [el, z]);
 
   return createPortal(

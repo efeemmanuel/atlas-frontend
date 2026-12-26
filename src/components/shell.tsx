@@ -7,6 +7,7 @@
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
 import { ChevronDown, LifeBuoy, Loader2, LogOut, Monitor, Moon, ScrollText, Sun } from 'lucide-react';
+import { HelpMenu } from '@/components/support/help-menu';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { PageTitleProvider } from '@/lib/page-title';
@@ -86,15 +87,16 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         tools={
           <>
+            <HelpMenu path={path} />
             <ModeButton mode={s.mode} setMode={s.setMode} />
-            {(seesAlerts || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : '/support'} motion={s.motion} />}
+            {(seesAlerts || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : '/support/requests'} motion={s.motion} />}
             <Menu
               trigger={() => (
                 <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-brand-fg">{initials(s.user.fullName)}</span>
                   <span className="hidden text-left leading-tight xl:block">
-                    <span className="block text-sm font-medium text-fg">{s.user.fullName}</span>
-                    <span className="block text-xs text-muted">{s.platform ? 'Platform admin' : s.user.isOwner ? 'Owner' : s.user.email}</span>
+                    <span className="block max-w-36 truncate text-sm font-medium text-fg">{s.user.fullName}</span>
+                    <span className="block max-w-36 truncate text-xs text-muted">{s.platform ? 'Platform admin' : s.user.isOwner ? 'Owner' : s.user.email}</span>
                   </span>
                   <ChevronDown className="hidden h-4 w-4 text-muted xl:block" />
                 </button>
@@ -106,7 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
               <div className="my-1 h-px bg-line" />
               <PhoneMode mode={s.mode} setMode={s.setMode} />
-              <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>
+              <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support and guides</MenuItem>
               {terms && <MenuItem icon={<ScrollText />} onClick={() => setReading(true)}>{terms.title}</MenuItem>}
               {s.platform
                 ? <MenuItem icon={<LogOut />} onClick={() => leaveBusiness(s.tenant.id)}>Exit {s.tenant.name}</MenuItem>

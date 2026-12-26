@@ -4,7 +4,7 @@ import { Download, Lock, LogOut, Mail, Phone, Plus } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import type { FeeFrom } from '@/components/cash/types';
-import { useLive } from '@/components/command/data';
+import { freshness, useLive, useNow } from '@/components/command/data';
 import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
 import { PublicMap } from '@/components/map/lazy';
 import type { Pin } from '@/components/map/map-view';
@@ -113,19 +113,21 @@ function Locked({ onSignIn }: { onSignIn: () => void }) {
 /** The riders who have something of theirs, and where it goes. Nothing on the road, no map. */
 function LiveMap({ rows, country }: { rows: ClientDelivery[]; country: string }) {
   const calm = useSyncExternalStore(() => () => {}, still, () => true);
+  const now = useNow(15_000);
   const pins = useMemo(() => {
     const list: Pin[] = [], seen = new Set<string>();
-    for (const d of rows) {
+    // By delivery, not by name: two riders can both be called Musa. Sorted, so a rider with several keeps the same pin.
+    for (const d of [...rows].sort((a, b) => (a.id < b.id ? -1 : 1))) {
       if (!d.position) continue;
       if (d.destination) list.push({ id: `to-${d.id}`, lat: d.destination.latitude, lng: d.destination.longitude, label: `To ${d.receiver ?? d.number}`, node: <GoalPin />, z: 1 });
       // One rider can have several of them.
-      const { latitude, longitude, heading, seenAt } = d.position, key = `${latitude},${longitude}`, type = d.vehicleType ?? 'motorbike';
+      const { latitude, longitude, heading, seenAt, recent } = d.position, key = `${latitude},${longitude}`, type = d.vehicleType ?? 'motorbike';
       if (seen.has(key)) continue;
       seen.add(key);
-      list.push({ id: `rider-${d.rider}-${d.vehicleType}`, lat: latitude, lng: longitude, heading, seenAt, label: d.rider || 'Rider', z: 2, node: heading === null ? <VehiclePin type={type} state="on_road" /> : <MovingPin type={type} state="on_road" /> });
+      list.push({ id: `rider-${d.id}`, lat: latitude, lng: longitude, heading, seenAt, recent, label: d.rider || 'Rider', z: 2, node: heading === null ? <VehiclePin type={type} state="on_road" /> : <MovingPin type={type} state="on_road" fresh={freshness(seenAt, now)} /> });
     }
     return list;
-  }, [rows]);
+  }, [rows, now]);
   if (!pins.length) return null;
   return <Panel pad={false}><div className="h-64 sm:h-80"><PublicMap gentle country={country} motion={!calm} pins={pins} /></div></Panel>;
 }

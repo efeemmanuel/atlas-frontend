@@ -5,6 +5,7 @@
 'use client';
 import { Link2, MessageCircle } from 'lucide-react';
 import { useLive } from '@/components/command/data';
+import type { Step } from '@/components/map/drive';
 import { GoalPin, MovingPin, PersonPin, VehiclePin } from '@/components/map/icons';
 import { MapView } from '@/components/map/lazy';
 import type { Pin } from '@/components/map/map-view';
@@ -18,7 +19,7 @@ export interface Where {
   onRoad: boolean;
   signal: 'none' | 'live' | 'lost';
   lastHeardAt: string | null;
-  truck: (Spot & { heading: number | null; accuracyM: number | null; source: 'driver' | 'follower'; type: string | null }) | null;
+  truck: (Spot & { heading: number | null; recent?: Step[] | null; accuracyM: number | null; source: 'driver' | 'follower'; type: string | null }) | null;
   follower: { id: string; name: string; latitude: number | null; longitude: number | null; seenAt: string | null } | null;
   apartKm: number | null;
   arrival: { at: string; kmLeft: number; traffic: boolean } | null;
@@ -42,7 +43,7 @@ export function WhereItIs({ shipment: x, driver, onLink, version }: { shipment: 
   const t = w.onRoad ? w.truck : null;
   if (t) {
     const state = w.signal === 'live' ? 'on_road' : 'silent';
-    pins.push({ id: 'truck', lat: t.latitude, lng: t.longitude, heading: t.heading, seenAt: t.seenAt, z: 3, label: `The rider, ${ago(t.seenAt)}`, node: t.heading === null ? <VehiclePin type={t.type ?? 'motorbike'} state={state} selected /> : <MovingPin type={t.type ?? 'motorbike'} state={state} selected /> });
+    pins.push({ id: 'truck', lat: t.latitude, lng: t.longitude, heading: t.heading, seenAt: t.seenAt, recent: t.recent, z: 3, label: `The rider, ${ago(t.seenAt)}`, node: t.heading === null ? <VehiclePin type={t.type ?? 'motorbike'} state={state} selected /> : <MovingPin type={t.type ?? 'motorbike'} state={state} selected /> });
   }
   const f = w.follower;
   // One phone standing in for the rider would only draw the same place twice.

@@ -5,7 +5,7 @@ your money, even when the network is bad." This repo is the web app (Next.js 16,
 read its controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 differs from older versions).
 
 Atlas does one thing: deliveries for other people. No stock, orders, production, haulage, passengers, sector packs or themes: they were taken out on
-purpose (the full version is kept on `feature/bus-driver-link`). Don't bring them back without asking the owner.
+purpose (the full version is kept on `archive/full-version`). Don't bring them back without asking the owner.
 
 Words on screen: the **client** (seller) sends goods and pays us; the **receiver** gets them; the **rider** carries them, on any vehicle; say **delivery**, **branch**, **notification**.
 The code, the API and the addresses still say partner/customer, driver, shipment and alert.
@@ -36,6 +36,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - The people who run Atlas have separate screens under `src/app/platform` with their own sign-in (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`) and parts in
   `src/components/platform`. They bring in businesses, and only they set the plan and limits (people, branches, AI questions, price). Inside a business they use the ordinary screens (`useSession().platform` is true) under a bar that names it.
 - Parts both sides use (templates, billing papers, exports) never call `useSession()` or `usePlatform()`; `useTemplates()` goes by whichever is there.
+- Support (`components/support`) has Guides, Questions and My requests. All words are in `lib/guides.ts`, the drawings in `support/guide-art.tsx`. A guide names the permission and the switch it `needs`, so nobody gets one they can't follow. When a button or a screen it names changes, change the guide too. A video gets its address there; without one there is no empty player.
 
 ## Look and feel
 - Build screens ONLY from the shared parts in `src/components/ui`. Add a new shared part there rather than one-off styling in a screen.
@@ -77,6 +78,8 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Routes (`src/components/routes`): the API gives the order and the times; the screen never works them out. Always say where the times come from (`SOURCE`). Suggested routes are accepted by a person.
 - The live map (`/command-center`, `components/command`) is a map that fills the screen with one slim panel over it (attention, vehicles, waiting, next). "Arrange my own panels" turns it into a board of panels (`Board`, `lib/board.ts`), kept per device.
   An SOS (`SosBar`) stays on top with a sound until handled. The rider's side is `shipments/road-help.tsx` on their link.
+- Replay (`/command-center/replay`, `command/replay.tsx`): one rider's day. The words of the stops and the times nothing is known come from the API; there the line stops and the bike waits, never a guessed way. A stop has the same number on the map and in the list.
+- Bikes drive, they never jump (`map/drive.ts`): give a pin `seenAt` and `recent` from the API. It shows them a few seconds behind, on the road, facing where they go, never further than they were seen; one clock moves all pins. A pin that goes along with another one gets `with`. `still` is only for the replay.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. Pages without a sign-in use `PublicMap`. A branch needs its place on the map before a route can start there.
 - `assigned` is the rider a vehicle is given to, changed in `AssignedPanel`; `now` says who is out with what (`components/fleet/out-now.tsx`).
 - Suggested riders are the closest to the pickup, only once the address is on the map; the API says what is `missing`. `FoundNote` finds a typed address, a person puts it on the map.

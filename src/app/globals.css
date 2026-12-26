@@ -196,7 +196,8 @@ body:has(.form-bar:not([style*="display: none"] *)) .ask-dot { bottom: 6.5rem; }
 .frame { --foot: 0px; --head: 60px; --top: calc(var(--head) + 16px + var(--bar)); --chrome: 92px; }
 .frame-top { height: var(--head); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px) saturate(1.6); }
 .frame-main { width: 100%; max-width: 1480px; margin-inline: auto; padding: 8px 16px 32px; }
-.frame-main:has(.bleed) { max-width: none; padding: 0; }
+/* Next.js keeps the page somebody just left in the document, hidden: a map in there doesn't count. */
+.frame-main:has(.bleed:not([style*="display: none"], [style*="display: none"] *)) { max-width: none; padding: 0; }
 .bleed { height: calc(100dvh - var(--bar) - var(--head)); }
 
 @media (min-width: 768px) {
@@ -214,14 +215,19 @@ body:has(.form-bar:not([style*="display: none"] *)) .ask-dot { bottom: 6.5rem; }
 /* Pages before sign-in: one flat colour behind the form, and the drawings beside it (components/auth-art.tsx). Dark is graphite and blue, not a dark green. */
 .plain-page {
   --plain: #ffffff;
-  --art-page: color-mix(in srgb, var(--brand) 7%, #f6f7f9);
-  --art-ink: #22304a; --art-paper: #ffffff; --art-grey: #b9c3d1; --art-ground: color-mix(in srgb, var(--brand) 16%, #dfe5ea);
-  --art-soft: color-mix(in srgb, var(--brand) 14%, #ffffff); --art-mid: color-mix(in srgb, var(--brand) 32%, #ffffff);
-  --art-skin: #8a5a3b; --art-box: #dba66b; --art-box-dark: #bf8549; --art-sun: #f5b942; --art-far: var(--art-soft);
   background: var(--plain);
 }
 .dark .plain-page {
   --plain: #121316; --surface: #1b1d21; --surface-2: rgb(255 255 255 / 0.06); --fg: #f3f4f6; --muted: #a0a4ad;
+}
+/* The colours of the drawings, there and on the guides (components/support/guide-art.tsx). */
+.plain-page, .art-colours {
+  --art-page: color-mix(in srgb, var(--brand) 7%, #f6f7f9);
+  --art-ink: #22304a; --art-paper: #ffffff; --art-grey: #b9c3d1; --art-ground: color-mix(in srgb, var(--brand) 16%, #dfe5ea);
+  --art-soft: color-mix(in srgb, var(--brand) 14%, #ffffff); --art-mid: color-mix(in srgb, var(--brand) 32%, #ffffff);
+  --art-skin: #8a5a3b; --art-box: #dba66b; --art-box-dark: #bf8549; --art-sun: #f5b942; --art-far: var(--art-soft);
+}
+.dark .plain-page, .dark .art-colours {
   --art-page: #1d1f24;
   --art-ink: #0c0d10; --art-paper: #eceef2; --art-grey: #868b96; --art-ground: #33363d;
   --art-soft: #cdd3de; --art-mid: #596173; --art-far: #3d424d; --art-sun: #f0f1f4;
@@ -230,22 +236,22 @@ body:has(.form-bar:not([style*="display: none"] *)) .ask-dot { bottom: 6.5rem; }
 .art-spin { animation: art-spin 0.55s linear infinite; }
 .art-street { animation: art-street 8s linear infinite; }
 .art-road { animation: art-road 0.4s linear infinite; }
-.art-arrive { animation: art-arrive 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-.art-drive { transform-origin: 172px 345px; animation: art-drive 4.6s ease-in-out 1.3s infinite; }
+.art-arrive { animation: art-arrive 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.art-drive { transform-origin: 172px 345px; animation: art-drive 3.2s ease-in-out 0.9s infinite; }
 .art-bike { animation: art-bump 0.62s ease-in-out infinite; }
 .art-body { transform-origin: 236px 262px; animation: art-body 0.62s ease-in-out 0.08s infinite; }
 .art-wind { opacity: 0; animation: art-wind 0.9s linear infinite; }
 .art-puff { opacity: 0; transform-origin: 126px 318px; animation: art-puff 1.2s ease-out infinite; }
 .art-w1 { animation-delay: 0.35s; } .art-w2 { animation-delay: 0.7s; }
 .art-float { animation: art-ride 2s ease-in-out infinite alternate; }
-.art-along { stroke-dasharray: 1; animation: art-write 6s linear both; }
+.art-along { stroke-dasharray: 1; animation: art-write 3.2s linear both; }
 .art-write { stroke-dasharray: 1; animation: art-write 0.7s ease-out both; }
 .art-drop { animation: art-drop 0.8s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
 .art-pop { animation: art-pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
 .art-note { animation: art-note 0.7s ease-out both; }
-.art-press { transform-origin: 226px 305px; animation: art-press 0.4s ease-in-out 2.6s both; }
-.art-d1 { animation-delay: 0.7s; } .art-d2 { animation-delay: 1.2s; } .art-d3 { animation-delay: 1.7s; } .art-d4 { animation-delay: 2.9s; } .art-d5 { animation-delay: 2.9s; }
-text.art-d4 { animation-delay: 2.2s; }
+.art-press { transform-origin: 226px 305px; animation: art-press 0.4s ease-in-out 1.6s both; }
+.art-d1 { animation-delay: 0.4s; } .art-d2 { animation-delay: 0.7s; } .art-d3 { animation-delay: 1s; } .art-d4 { animation-delay: 1.8s; } .art-d5 { animation-delay: 1.8s; }
+text.art-d4 { animation-delay: 1.3s; }
 @keyframes art-spin { to { transform: rotate(360deg); } }
 @keyframes art-street { to { transform: translateX(-500px); } }
 @keyframes art-road { to { transform: translateX(-60px); } }
@@ -261,4 +267,7 @@ text.art-d4 { animation-delay: 2.2s; }
 @keyframes art-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes art-note { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes art-press { 50% { transform: scale(0.95); } }
+/* The step of a guide that is playing fills its piece of the bar. */
+.guide-fill { animation: guide-fill linear both; }
+@keyframes guide-fill { from { width: 0; } to { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .art * { animation: none !important; } }
