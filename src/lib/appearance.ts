@@ -19,8 +19,6 @@ export function applyMode(mode: Mode) {
 
 /** What the pages before sign-in show of a business. */
 export interface Look { name: string; logoUrl: string | null; brandColor: string | null }
-/** Where this device keeps the look of whoever signed in last, for its sign-in page. */
-export const LOOK_KEPT = 'atlas.look';
 
 /** White on most colours, dark on the light ones (a yellow button with white words can't be read). */
 function inkOn(hex: string) {
@@ -36,16 +34,18 @@ export function showBrand(colour?: string | null) {
   return [c, inkOn(c)];
 }
 
-/** Shows it, and keeps it so the next page paints right before anything loads. With `look`, the sign-in page of this device wears it too. */
-export function keepBrand(colour: string | null, look?: Look) {
+/** Shows it, and keeps it so the next page paints right before anything loads. */
+export function keepBrand(colour: string | null) {
   localStorage.setItem('atlas.brand', showBrand(colour).join());
-  if (look) localStorage.setItem(LOOK_KEPT, JSON.stringify(look));
 }
 
-/** Runs in <head> before the page paints (no flash of the wrong colours). Kept tiny on purpose. */
-export const PAINT_FIRST = `(function(){try{var s=localStorage,h=document.documentElement,m=s.getItem('atlas.mode')||'system';
+/**
+ * Runs in <head> before the page paints (no flash of the wrong colours). Kept tiny on purpose. The pages before sign-in never start in the colour
+ * of whoever was in here last. `atlas.look` is what older versions kept of that company: it goes.
+ */
+export const PAINT_FIRST = `(function(){try{var s=localStorage,h=document.documentElement,m=s.getItem('atlas.mode')||'system';s.removeItem('atlas.look');
 if(m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))h.classList.add('dark');
-var b=(s.getItem('atlas.brand')||'').split(',');if(b[1]){h.style.setProperty('--brand',b[0]);h.style.setProperty('--brand-fg',b[1]);}}catch(e){}})();`;
+var b=(s.getItem('atlas.brand')||'').split(',');if(b[1]&&!/^\\/(platform\\/)?(login|start|forgot-password|reset-password|accept-invite)\\b/.test(location.pathname)){h.style.setProperty('--brand',b[0]);h.style.setProperty('--brand-fg',b[1]);}}catch(e){}})();`;
 
 /** Animations play unless the device asks for less motion. */
 export const motionAllowed = () => !(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);

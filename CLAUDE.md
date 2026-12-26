@@ -54,7 +54,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Pages for records people work in and for longer forms (`RecordPage`, `FormPage`, `rowHref` on the list). A `Drawer` is only for short add/edit forms and quick looks, a `Dialog` for one question.
 - Drop-downs over records use `SearchSelect` (the API searches, 30 results at most); lists already in the browser use `ListSelect`; a plain `Select` only for short fixed choices.
 - Anything sticky sits under `top-[var(--top)]`; a bar at the bottom sits above `var(--foot)`. Lists show as a table or as tiles (`lib/list-view.ts`).
-- Every page before sign-in uses `AuthFrame`: one design for every business in its own logo and colour (its link `/login?b=`, an invitation, or who signed in here last; `atlas` keeps it Atlas's), form on the right, Atlas in three moving drawings on the left (`auth-art.tsx`, own SVG, no 3D; it stands still when somebody's device asks for less movement).
+- Every page before sign-in uses `AuthFrame`: one design for every business in its own logo and colour, but only from its link `/login?b=` or an invitation; plain `/login` and the password pages are always Atlas's, whoever signed in here last (`atlas`), form on the right, Atlas in three moving drawings on the left (`auth-art.tsx`, own SVG, no 3D; it stands still when somebody's device asks for less movement).
 - A code is typed in `CodeInput`, one box per digit; a password in `PasswordInput` (or `NewPassword` when choosing one). What is wrong is said under the field, in one plain line (`lib/checks.ts`).
 
 ## Deliveries

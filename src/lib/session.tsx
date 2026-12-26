@@ -117,9 +117,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // The business's colour applies to every screen.
   useEffect(() => {
     if (!data) return;
-    const { name, logoUrl, brandColor } = data.branding;
-    // Somebody of the Atlas team looks in from outside: their sign-in page stays Atlas's.
-    keepBrand(brandColor, data.platform ? undefined : { name, logoUrl, brandColor });
+    keepBrand(data.branding.brandColor);
   }, [data]);
 
   const reloadBranding = useCallback(async () => {
