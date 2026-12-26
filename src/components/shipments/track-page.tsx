@@ -6,7 +6,8 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import { BusinessHeader } from '@/components/client-page/business-header';
 import { ShareWithCustomer } from '@/components/client-page/share-with-customer';
 import { ClientGate } from '@/components/client-page/sign-in';
-import { ahead, useLive } from '@/components/command/data';
+import { ahead, freshness, useLive, useNow } from '@/components/command/data';
+import type { Step } from '@/components/map/drive';
 import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
 import { PublicMap } from '@/components/map/lazy';
 import type { Pin } from '@/components/map/map-view';
@@ -38,7 +39,7 @@ interface Tracked {
   visit?: { reason: string; at: string; came: boolean | null } | null;
   carrier: { driver: string | null; vehicleType: string | null; registrationNumber: string | null } | null;
   arrival: { from: string; to: string; traffic: boolean; trafficMinutes: number; /** Deliveries that come first. */ before: number; /** False: others on this trip are not on the map, so it may be later. */ sure: boolean; /** False: the rider's phone is silent. */ heard: boolean } | null;
-  position: { latitude: number; longitude: number; heading: number | null; seenAt: string } | null;
+  position: { latitude: number; longitude: number; heading: number | null; recent?: Step[] | null; seenAt: string } | null;
   destination: { latitude: number; longitude: number } | null;
   route: [number, number][] | null;
   /** They hear every so many minutes where it is, and can stop that here. */
@@ -95,16 +96,17 @@ function Tracking({ path, client, onSignedIn }: { path: string; client?: { token
   const [version, setVersion] = useState(0);
   const { data: x, error } = useLive<Tracked>(path, 10, version);
   const calm = useSyncExternalStore(() => () => {}, still, () => true);
+  const now = useNow(15_000);
   const pins = useMemo(() => {
     const list: Pin[] = [];
     if (x?.destination) list.push({ id: 'goal', lat: x.destination.latitude, lng: x.destination.longitude, label: 'Where it is delivered', node: <GoalPin />, z: 1 });
     if (x?.position) {
-      const { latitude, longitude, heading, seenAt } = x.position;
+      const { latitude, longitude, heading, seenAt, recent } = x.position;
       const type = x.carrier?.vehicleType ?? 'truck';
-      list.push({ id: 'vehicle', lat: latitude, lng: longitude, heading, seenAt, label: 'Your delivery', z: 2, node: heading === null ? <VehiclePin type={type} state="on_road" selected /> : <MovingPin type={type} state="on_road" selected /> });
+      list.push({ id: 'vehicle', lat: latitude, lng: longitude, heading, seenAt, recent, label: 'Your delivery', z: 2, node: heading === null ? <VehiclePin type={type} state="on_road" selected /> : <MovingPin type={type} state="on_road" selected fresh={freshness(seenAt, now)} /> });
     }
     return list;
-  }, [x]);
+  }, [x, now]);
 
   if (!x && error && client) return <ClientGate token={client.token} why={error} onDone={onSignedIn!} />;
   if (!x) return error ? <Panel><EmptyState title="Can't show this delivery">{error}</EmptyState></Panel> : <Panel><Skeleton className="h-64 w-full" /></Panel>;

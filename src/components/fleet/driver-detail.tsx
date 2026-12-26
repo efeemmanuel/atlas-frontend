@@ -1,6 +1,7 @@
 /** One rider's page, and what can be done: on or off duty, suspend, reinstate, deactivate. */
 'use client';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, Rewind } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Confirm, Fact, Facts, FormDialog, Menu, MenuItem, Notice, Panel, RecordPage, Textarea, TextLink, useToast } from '@/components/ui';
 import { RelatedShipments } from '@/components/related-list';
@@ -26,6 +27,7 @@ export function LicenceDate({ date }: { date: string }) {
 export function DriverDetail({ id }: { id: string }) {
   const s = useSession();
   const toast = useToast();
+  const router = useRouter();
   const [d, setDriver] = useState<Driver>();
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -62,6 +64,7 @@ export function DriverDetail({ id }: { id: string }) {
         loading={!d}
         actions={
           <>
+            {d && <Button variant="secondary" icon={<Rewind className="h-4 w-4" />} onClick={() => router.push(`/command-center/replay?rider=${d.id}`)}>Replay a day</Button>}
               {d && (may.manage || may.suspend || may.deactivate) && (
                 <Menu trigger={() => <Button variant="secondary" busy={busy} icon={<MoreHorizontal className="h-4 w-4" />}>Change status</Button>}>
                   {may.manage && d.status === 'active' && !onTrip && (d.availability === 'available'

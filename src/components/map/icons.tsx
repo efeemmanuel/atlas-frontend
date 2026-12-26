@@ -74,3 +74,12 @@ export const PlacePin = () => <span className="flex h-9 w-9 items-center justify
 /** Whoever goes along with a load. */
 export const PersonPin = () => <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-brand bg-bg text-fg shadow"><UserRound className="h-3.5 w-3.5" /></span>;
 export const GoalPin = () => <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-fg bg-bg text-fg shadow"><Flag className="h-3.5 w-3.5" /></span>;
+
+export type StopTone = 'brand' | 'ok' | 'warn' | 'bad' | 'plain';
+const STOP: Record<StopTone, string> = { brand: 'border-brand text-brand', ok: 'border-ok text-ok', warn: 'border-warn text-warn', bad: 'border-bad text-bad', plain: 'border-edge text-fg' };
+const DOT: Record<StopTone, string> = { brand: 'bg-brand', ok: 'bg-ok', warn: 'bg-warn', bad: 'bg-bad', plain: 'bg-fg' };
+/** A numbered stop of a rider's day: the same number on the map and in the list, a dot on the bar. Fainter until the day gets there. */
+export function StopPin({ tone, selected, passed, small, dot, children }: { tone: StopTone; selected?: boolean; passed?: boolean; small?: boolean; dot?: boolean; children?: ReactNode }) {
+  if (dot) return <span className={`h-2.5 w-2.5 rounded-full ring-2 ring-surface ${DOT[tone]} ${passed ? '' : 'opacity-60'}`} />;
+  return <span className={`flex shrink-0 items-center justify-center rounded-full border-2 bg-surface font-semibold tabular-nums ${STOP[tone]} ${small ? 'h-5 w-5 text-[11px]' : `text-xs shadow-md ${selected ? 'h-9 w-9 ring-4 ring-brand/30' : 'h-7 w-7'} ${passed ? '' : 'opacity-70'}`}`}>{children}</span>;
+}

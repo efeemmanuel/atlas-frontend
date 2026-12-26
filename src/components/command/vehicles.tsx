@@ -1,6 +1,6 @@
 /** The vehicles in the live map: the list, and the card of the one that is picked. */
 'use client';
-import { ExternalLink, MessageCircle, Navigation, Phone, ScrollText, Truck, X } from 'lucide-react';
+import { ExternalLink, MessageCircle, Navigation, Phone, Rewind, ScrollText, Truck, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { STATES, VEHICLE_ICON } from '@/components/map/icons';
@@ -129,6 +129,7 @@ export function VehicleCard({ item: i, trip, onClose, big, following, onFollow, 
             {who?.phone && !isHidden(who.phone) && <a href={`tel:${who.phone}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline"><Phone className="h-3.5 w-3.5 text-muted" />{who.name}</a>}
             {x && !onStory && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the delivery</TextLink>}
             {i.driver && s.can('fleet.view') && <Link href={`/drivers/${i.driver.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Rider</Link>}
+            {i.driver && s.can('fleet.view') && <Link href={`/command-center/replay?rider=${i.driver.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><Rewind className="h-3.5 w-3.5" />Replay</Link>}
             {i.vehicle && <Link href={`/vehicles/${i.vehicle.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Vehicle</Link>}
           </div>
         </>

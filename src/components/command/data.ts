@@ -2,6 +2,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { MapState, STATES, TROUBLE } from '@/components/map/icons';
+import type { Step } from '@/components/map/drive';
 import { api } from '@/lib/api';
 import { num } from '@/lib/format';
 
@@ -11,7 +12,7 @@ export interface FleetItem {
   state: MapState;
   /** Null when somebody from outside carries the goods. */
   vehicle: { id: string; registrationNumber: string; type: string } | null;
-  position: { latitude: number; longitude: number; accuracyM: number | null; heading: number | null; seenAt: string } | null;
+  position: { latitude: number; longitude: number; accuracyM: number | null; heading: number | null; recent?: Step[] | null; seenAt: string } | null;
   stoppedSince: string | null;
   driver: { id: string; fullName: string; phone: string } | null;
   shipment: {
