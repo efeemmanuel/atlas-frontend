@@ -87,27 +87,35 @@ function OnTheWay() {
         <rect y="300" width="500" height="64" fill={F.ground} />
         <path className="art-road" d="M0 353h600" stroke={F.paper} strokeWidth="5" strokeDasharray="34 26" strokeLinecap="round" />
       </g>
-      <g className="art-ride">
-        {/* the box on the back */}
-        <rect x="116" y="196" width="78" height="68" rx="9" fill={F.brand} /><path d="M116 216h78" stroke={F.ink} strokeOpacity=".25" strokeWidth="4" />
-        <rect x="142" y="230" width="26" height="18" rx="3" fill={F.paper} />
+      {/* rides in, then speeds up and slows down; the wheels stay on the road while the bike and the rider bounce, each in their own time */}
+      <g className="art-arrive"><g className="art-drive">
+        <ellipse cx="248" cy="347" rx="112" ry="7" fill={F.ink} opacity=".18" />
+        {[[70, 214, 34], [52, 250, 46], [78, 288, 28]].map(([x, y, w], i) => <path key={y} className={`art-wind art-w${i}`} d={`M${x} ${y}h${w}`} stroke={F.paper} strokeWidth="5" strokeLinecap="round" />)}
+        {[0, 1, 2].map((i) => <circle key={i} className={`art-puff art-w${i}`} cx="126" cy="318" r="7" fill={F.grey} />)}
         {wheel(172)}{wheel(326)}
-        {/* the motorcycle */}
-        <path d="M172 314 216 286h54l-18 28z" fill={F.grey} /><path d="M208 314h50" stroke={F.ink} strokeWidth="9" strokeLinecap="round" />
-        <path d="M132 268h108c10 0 14-4 20-12 6-7 16-10 28-8l14 3-8 30c-2 7-8 10-15 10h-83c-16 0-20-12-32-12h-32z" fill={F.ink} />
-        <path d="M240 262c6-12 20-18 36-16l22 3-6 22c-12 6-38 4-52-9z" fill={F.sun} />
-        <path d="m326 314-30-92" stroke={F.ink} strokeWidth="8" strokeLinecap="round" /><path d="M300 278a34 34 0 0 1 52 8" fill="none" stroke={F.ink} strokeWidth="7" strokeLinecap="round" />
-        <path d="m296 222-20-6" stroke={F.ink} strokeWidth="7" strokeLinecap="round" /><path d="M298 228h16a9 9 0 0 1 0 20h-10z" fill={F.paper} stroke={F.ink} strokeWidth="4" />
-        {/* the rider */}
-        <path d="M222 256c14 2 30 0 40 4l-8 42" fill="none" stroke={F.ink} strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" /><path d="M222 256c14 2 30 0 40 4l-8 38" fill="none" stroke={F.mid} strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M248 308h26" stroke={F.paper} strokeWidth="12" strokeLinecap="round" />
-        <path d="M204 262c-4-34 4-62 24-74 14-8 28 0 28 16 0 20-8 34-12 58z" fill={F.brand} />
-        <path d="m236 200 16 26 26-8" fill="none" stroke={F.skin} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" /><path d="m234 198 14 23" stroke={F.brand} strokeWidth="18" strokeLinecap="round" />
-        <path d="M238 176h20v14h-20z" fill={F.skin} />
-        <circle cx="250" cy="158" r="25" fill={F.sun} /><path d="M258 147h14.5a25 25 0 0 1 0 22H258a6 6 0 0 1-6-6v-10a6 6 0 0 1 6-6z" fill={F.ink} />
-      </g>
+        <g className="art-bike">
+          {/* the box on the back */}
+          <rect x="116" y="196" width="78" height="68" rx="9" fill={F.brand} /><path d="M116 216h78" stroke={F.ink} strokeOpacity=".25" strokeWidth="4" />
+          <rect x="142" y="230" width="26" height="18" rx="3" fill={F.paper} />
+          {/* the motorcycle */}
+          <path d="M172 314 216 286h54l-18 28z" fill={F.grey} /><path d="M208 314h50" stroke={F.ink} strokeWidth="9" strokeLinecap="round" />
+          <path d="M132 268h108c10 0 14-4 20-12 6-7 16-10 28-8l14 3-8 30c-2 7-8 10-15 10h-83c-16 0-20-12-32-12h-32z" fill={F.ink} />
+          <path d="M240 262c6-12 20-18 36-16l22 3-6 22c-12 6-38 4-52-9z" fill={F.sun} />
+          <path d="m326 314-30-92" stroke={F.ink} strokeWidth="8" strokeLinecap="round" /><path d="M300 278a34 34 0 0 1 52 8" fill="none" stroke={F.ink} strokeWidth="7" strokeLinecap="round" />
+          <path d="m296 222-20-6" stroke={F.ink} strokeWidth="7" strokeLinecap="round" /><path d="M298 228h16a9 9 0 0 1 0 20h-10z" fill={F.paper} stroke={F.ink} strokeWidth="4" />
+        </g>
+        <g className="art-body">
+          {/* the rider */}
+          <path d="M222 256c14 2 30 0 40 4l-8 42" fill="none" stroke={F.ink} strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" /><path d="M222 256c14 2 30 0 40 4l-8 38" fill="none" stroke={F.mid} strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M248 308h26" stroke={F.paper} strokeWidth="12" strokeLinecap="round" />
+          <path d="M204 262c-4-34 4-62 24-74 14-8 28 0 28 16 0 20-8 34-12 58z" fill={F.brand} />
+          <path d="m236 200 16 26 26-8" fill="none" stroke={F.skin} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" /><path d="m234 198 14 23" stroke={F.brand} strokeWidth="18" strokeLinecap="round" />
+          <path d="M238 176h20v14h-20z" fill={F.skin} />
+          <circle cx="250" cy="158" r="25" fill={F.sun} /><path d="M258 147h14.5a25 25 0 0 1 0 22H258a6 6 0 0 1-6-6v-10a6 6 0 0 1 6-6z" fill={F.ink} />
+        </g>
+      </g></g>
       {/* where it goes */}
-      <g className="art-float"><rect x="286" y="96" width="150" height="58" rx="16" fill={F.paper} /><Pin x={312} y={144} fill={F.brand} s={0.85} /><path d="M338 116h74" stroke={F.ink} strokeWidth="7" strokeLinecap="round" /><path d="M338 134h74" stroke={F.soft} strokeWidth="7" strokeLinecap="round" /><path className="art-along" pathLength={1} d="M338 134h74" stroke={F.brand} strokeWidth="7" strokeLinecap="round" /></g>
+      <g transform="translate(24 -66)"><g className="art-float"><rect x="286" y="96" width="150" height="58" rx="16" fill={F.paper} /><Pin x={312} y={144} fill={F.brand} s={0.85} /><path d="M338 116h74" stroke={F.ink} strokeWidth="7" strokeLinecap="round" /><path d="M338 134h74" stroke={F.soft} strokeWidth="7" strokeLinecap="round" /><path className="art-along" pathLength={1} d="M338 134h74" stroke={F.brand} strokeWidth="7" strokeLinecap="round" /></g></g>
     </>
   );
 }

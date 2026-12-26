@@ -211,26 +211,33 @@ select:not([multiple]) {
 /* An open dropdown list lifts its whole section, so the list isn't hidden under a sticky action bar or the next section. */
 .panel:has([data-dropdown]) { position: relative; z-index: 30; }
 
-/* Pages before sign-in: one flat colour behind the form, and the drawings beside it (components/auth-art.tsx). */
-.plain-page { background: var(--plain); }
-:root {
+/* Pages before sign-in: one flat colour behind the form, and the drawings beside it (components/auth-art.tsx). Dark is graphite and blue, not a dark green. */
+.plain-page {
   --plain: #ffffff;
   --art-page: color-mix(in srgb, var(--brand) 7%, #f6f7f9);
   --art-ink: #22304a; --art-paper: #ffffff; --art-grey: #b9c3d1; --art-ground: color-mix(in srgb, var(--brand) 16%, #dfe5ea);
   --art-soft: color-mix(in srgb, var(--brand) 14%, #ffffff); --art-mid: color-mix(in srgb, var(--brand) 32%, #ffffff);
   --art-skin: #8a5a3b; --art-box: #dba66b; --art-box-dark: #bf8549; --art-sun: #f5b942; --art-far: var(--art-soft);
+  background: var(--plain);
 }
-.dark {
-  --plain: #0f141c;
-  --art-page: color-mix(in srgb, var(--brand) 12%, #151b25);
-  --art-ink: #0b1220; --art-paper: #e9eef5; --art-grey: #7d8a9d; --art-ground: color-mix(in srgb, var(--brand) 25%, #263040);
-  --art-soft: color-mix(in srgb, var(--brand) 30%, #c3cfda); --art-mid: color-mix(in srgb, var(--brand) 55%, #4a5a6d); --art-far: color-mix(in srgb, var(--brand) 25%, #2b3a49);
+.dark .plain-page {
+  --brand: #3b6fe0; --brand-ink: #8fb0ff; --brand-soft: rgb(59 111 224 / 0.22);
+  --plain: #121316; --surface: #1b1d21; --surface-2: rgb(255 255 255 / 0.06); --fg: #f3f4f6; --muted: #a0a4ad;
+  --art-page: #1d1f24;
+  --art-ink: #0c0d10; --art-paper: #eceef2; --art-grey: #868b96; --art-ground: #33363d;
+  --art-soft: #cdd3de; --art-mid: #596173; --art-far: #3d424d; --art-sun: #f0f1f4;
 }
 .art * { transform-box: view-box; }
-.art-spin { animation: art-spin 0.9s linear infinite; }
-.art-street { animation: art-street 14s linear infinite; }
-.art-road { animation: art-road 0.7s linear infinite; }
-.art-ride { animation: art-ride 0.7s ease-in-out infinite alternate; }
+.art-spin { animation: art-spin 0.55s linear infinite; }
+.art-street { animation: art-street 8s linear infinite; }
+.art-road { animation: art-road 0.4s linear infinite; }
+.art-arrive { animation: art-arrive 1.3s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.art-drive { transform-origin: 172px 345px; animation: art-drive 4.6s ease-in-out 1.3s infinite; }
+.art-bike { animation: art-bump 0.62s ease-in-out infinite; }
+.art-body { transform-origin: 236px 262px; animation: art-body 0.62s ease-in-out 0.08s infinite; }
+.art-wind { opacity: 0; animation: art-wind 0.9s linear infinite; }
+.art-puff { opacity: 0; transform-origin: 126px 318px; animation: art-puff 1.2s ease-out infinite; }
+.art-w1 { animation-delay: 0.35s; } .art-w2 { animation-delay: 0.7s; }
 .art-float { animation: art-ride 2s ease-in-out infinite alternate; }
 .art-along { stroke-dasharray: 1; animation: art-write 6s linear both; }
 .art-write { stroke-dasharray: 1; animation: art-write 0.7s ease-out both; }
@@ -243,6 +250,12 @@ text.art-d4 { animation-delay: 2.2s; }
 @keyframes art-spin { to { transform: rotate(360deg); } }
 @keyframes art-street { to { transform: translateX(-500px); } }
 @keyframes art-road { to { transform: translateX(-60px); } }
+@keyframes art-arrive { from { transform: translateX(-380px); } to { transform: none; } }
+@keyframes art-drive { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(26px) rotate(-2.5deg); } 50% { transform: translateX(44px) rotate(0); } 75% { transform: translateX(14px) rotate(1deg); } }
+@keyframes art-bump { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } 60% { transform: translateY(1px); } 80% { transform: translateY(-2px); } }
+@keyframes art-body { 0%, 100% { transform: translateY(0) rotate(0); } 35% { transform: translateY(-7px) rotate(1.5deg); } 65% { transform: translateY(1px) rotate(-0.5deg); } }
+@keyframes art-wind { 0% { transform: translateX(40px); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translateX(-60px); opacity: 0; } }
+@keyframes art-puff { 0% { transform: scale(0.4); opacity: 0.7; } 100% { transform: translate(-54px, -14px) scale(1.7); opacity: 0; } }
 @keyframes art-ride { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 @keyframes art-write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes art-drop { from { transform: translateY(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
