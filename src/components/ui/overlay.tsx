@@ -35,7 +35,8 @@ function useFocusIn(open: boolean) {
     if (!open || !ref.current) return;
     const before = document.activeElement as HTMLElement | null;
     const first = ref.current.querySelector<HTMLElement>('input:enabled,select:enabled,textarea:enabled,button:enabled:not([data-close])');
-    (first ?? ref.current).focus();
+    // A field that takes the focus by itself keeps it.
+    if (!before || !ref.current.contains(before)) (first ?? ref.current).focus();
     return () => before?.focus();
   }, [open]);
   return ref;
@@ -106,6 +107,27 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** A small window in the bottom right corner; the screen behind it stays in use. On a phone it comes up from the bottom, over the screen. `onLink`: a link in it was pressed. */
+export function Corner({ title, icon, actions, onClose, onLink, children, footer }: { title: string; icon?: ReactNode; actions?: ReactNode; onClose: () => void; onLink?: () => void; children: ReactNode; footer?: ReactNode }) {
+  useEscape(true, onClose);
+  const ref = useFocusIn(true);
+  return (
+    <div className="corner fixed inset-x-0 bottom-0 z-40 md:inset-x-auto md:bottom-[calc(1.25rem+var(--foot,0px))] md:right-6">
+      <div className="fixed inset-0 bg-black/40 md:hidden" onClick={onClose} />
+      <div ref={ref} tabIndex={-1} role="dialog" aria-label={title} onClick={(e) => { if ((e.target as Element).closest('a')) onLink?.(); }} className="panel solid rise relative flex h-[85dvh] flex-col overflow-hidden outline-none max-md:rounded-b-none md:h-[min(640px,calc(100dvh-6.5rem))] md:w-[420px]">
+        <div className="ai-glow flex items-center gap-2.5 border-b border-line py-2.5 pl-4 pr-2">
+          {icon}
+          <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-fg">{title}</h2>
+          {actions}
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" data-close icon={<X className="h-4 w-4" />} />
+        </div>
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">{children}</div>
+        {footer && <div className="border-t border-line p-3">{footer}</div>}
+      </div>
+    </div>
   );
 }
 

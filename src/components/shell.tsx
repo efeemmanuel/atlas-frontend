@@ -15,6 +15,8 @@ import { Mode } from '@/lib/appearance';
 import { closest, HOME, NAV, NavItem, navItemFor } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { callsInFlight, watchCalls } from '@/lib/api';
+import { ChatProvider } from './assistant/chat';
+import { QuickChat } from './assistant/quick-chat';
 import { TermsDialog, useTerms } from './consent/terms-gate';
 import { Frame } from './frame';
 import { Bell, businessFeed } from './notifications/bell';
@@ -64,6 +66,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <PageTitleProvider>
     <Toaster>
+    <ChatProvider>
       {switching && <SwitchBar place={s.branches.find((b) => b.id === s.branchId)?.name ?? 'All my branches'} />}
       <Frame
         name={s.branding.name}
@@ -124,6 +127,8 @@ export function Shell({ children }: { children: ReactNode }) {
       </Frame>
       {reading && <TermsDialog onClose={() => setReading(false)} />}
       {searchOpen && <SearchBox sections={sections} home={home} onClose={() => setSearchOpen(false)} />}
+      <QuickChat />
+    </ChatProvider>
     </Toaster>
     </PageTitleProvider>
   );

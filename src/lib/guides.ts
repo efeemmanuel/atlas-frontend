@@ -273,7 +273,7 @@ export const GUIDES: Guide[] = [
     slug: 'ask-atlas', topic: 'start', drawing: 'chart', title: 'Ask Atlas a question', about: 'How many deliveries, who owes you, which rider was late: just ask.', part: 'askAtlas',
     needs: ['ai.ask'], go: { href: '/ask', label: 'Ask Atlas' }, on: ['/ask', '/dashboard', '/reports'], words: 'ai report question numbers',
     steps: [
-      { do: 'Open **Ask Atlas** and type your question the way you would say it.' },
+      { do: 'Open **Ask Atlas**, or press the round button at the bottom right if you have it, and type your question the way you would say it.' },
       { do: 'Read the answer, and look at the table under it.', why: 'Atlas counts; the table is what the answer comes from.' },
       { do: 'Ask on: “and last week?”, or name a rider or a client.' },
       { do: 'Need it as a file? Open **Reports** and press **Excel**.' },

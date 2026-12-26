@@ -22,9 +22,21 @@ export function useAssistantRights() {
   return { ask: on && s.can('ai.ask'), connect: s.can('integrations.manage') && s.can('settings.view'), agree: on && s.can('integrations.manage') };
 }
 
-/** A question typed on another screen (the search, the dashboard): asked as soon as Ask Atlas opens, or at once when it is open already. */
-let waiting = '';
-let listening: (() => void) | null = null;
-export const askNext = (question: string) => { waiting = question; listening?.(); };
-export const takeQuestion = () => { const q = waiting; waiting = ''; return q; };
-export const onQuestion = (hear: () => void) => { listening = hear; return () => { if (listening === hear) listening = null; }; };
+/** Examples for the dashboard, with what somebody must be allowed to see for them (the same as in the API). */
+const EXAMPLES = [
+  { key: 'day', text: 'How is today going?', needs: ['shipments.view'] },
+  { key: 'cash', text: 'Who still has cash?', needs: ['fleet.view', 'cash.view', 'private.prices'] },
+  { key: 'late', text: 'What is late right now?', needs: ['shipments.view'] },
+];
+export const examplesFor = (can: (permission: string) => boolean) => EXAMPLES.filter((e) => e.needs.every(can));
+
+/** What people ask first on a screen; the longest address wins. The rest follows after it. */
+const FIRST_ON: [path: string, keys: string[]][] = [
+  ['/today/cash', ['cash', 'pay']], ['/today/close', ['cash', 'pay']], ['/today/pay', ['pay', 'riders']], ['/today', ['no_rider', 'late', 'failed']],
+  ['/command-center', ['late', 'no_rider']], ['/shipments', ['late', 'failed']], ['/routes', ['no_rider', 'late']], ['/drivers', ['riders', 'cash']], ['/vehicles', ['riders', 'late']],
+  ['/customers', ['clients', 'owed']], ['/invoices', ['owed', 'pay']], ['/reports', ['made', 'riders']], ['/dashboard', ['day', 'made']],
+];
+export function readyFor(path: string, ready: Start['ready']) {
+  const first = FIRST_ON.filter(([p]) => path === p || path.startsWith(`${p}/`)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] ?? [];
+  return [...first.flatMap((k) => ready.filter((r) => r.key === k)), ...ready.filter((r) => !first.includes(r.key))];
+}
