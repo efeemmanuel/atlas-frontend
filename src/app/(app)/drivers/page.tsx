@@ -1,6 +1,6 @@
 /** Riders: cards, chips, search, filters, saved views, sort and paging. Riders are records, not logins (the code calls them drivers). */
 'use client';
-import { BadgeAlert, CircleCheck, Plus, Route, Truck, UsersRound } from 'lucide-react';
+import { Plus, Truck } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
@@ -10,8 +10,7 @@ import { OutWith } from '@/components/fleet/out-now';
 import { Driver, driverState, EMPLOYMENT, employmentOf } from '@/components/fleet/types';
 import { ImportButton } from '@/components/imports/import-button';
 import {
-  ActiveFilters, Avatar, Badge, Button, ChoiceChips, Input, MultiChips, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Notice, PageHeader, Pager, Panel, QuickFilters, SavedViews, SearchBox,
-  SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters,
+  ActiveFilters, Avatar, Badge, Button, ChoiceChips, Input, MultiChips, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Notice, PageHeader, Pager, Panel, QuickFilters, SavedViews, SearchBox, SortMenu, Toolbar, useSummary, useUrlFilters,
 } from '@/components/ui';
 import { ago, words } from '@/lib/format';
 import { useGet } from '@/components/platform/types';
@@ -77,12 +76,6 @@ export default function DriversPage() {
   return (
     <div>
       <PageHeader title="Riders" subtitle={branch ? `Riders of ${branch.name}` : 'Everyone who carries deliveries: what they have now, and how they do'} actions={<><ImportButton kind="drivers" /><ExportButton list="drivers" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add rider</Button>}</>} />
-      <StatStrip>
-        <StatCard label="Active riders" value={summary ? st('active') : '—'} hint={summary ? `${summary.total} in total` : undefined} icon={<UsersRound />} />
-        <StatCard label="Available" value={summary ? a('available') : '—'} hint="Free for a trip" icon={<CircleCheck />} />
-        <StatCard label="On a trip" value={summary ? a('on_trip') : '—'} hint="On the road now" icon={<Route />} />
-        <StatCard label="Suspended" value={summary ? st('suspended') : '—'} hint="Can't take trips" icon={<BadgeAlert />} tone={st('suspended') ? 'warn' : undefined} />
-      </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search name, code, phone or licence" />}>

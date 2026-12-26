@@ -23,7 +23,7 @@ export function InvoicePaper({ invoice: i, logoUrl, powered }: { invoice: OnPape
           <p className="mt-1 max-w-xs whitespace-pre-line text-sm text-muted">{[s.address, s.email, s.phone].filter(Boolean).join('\n')}</p>
         </div>
         <div className="sm:text-right">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted">Invoice</p>
+          <p className="text-sm text-muted">Invoice</p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-fg">{i.number}</p>
         </div>
       </header>

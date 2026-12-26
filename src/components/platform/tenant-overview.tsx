@@ -1,7 +1,7 @@
 /** One business at a glance: its health, figures against the period before, charts, branches and people; beside them its details. */
 'use client';
 import { statusWords } from '@/components/shipments/types';
-import { CheckCircle2, CircleAlert, CircleX, MapPin, PackageCheck, Timer, Truck, Users } from 'lucide-react';
+import { CheckCircle2, CircleAlert, CircleX } from 'lucide-react';
 import { ReactNode } from 'react';
 import { AccountDetail, owingText } from '@/components/billing/types';
 import { ChartPanel, OnTimeBars, RankBars } from '@/components/charts';
@@ -24,11 +24,11 @@ export function TenantOverview({ tenant: t, insights: i, busy }: { tenant: Tenan
     <div aria-busy={busy} className={`space-y-5 transition-opacity ${busy ? 'opacity-60' : ''}`}>
       <Panel title="Health"><Health health={i.health} /></Panel>
       <div className="stats grid grid-cols-2 gap-3 lg:grid-cols-5 [&>:first-child]:max-lg:col-span-2">
-        <StatCard label="Delivered" value={num(i.now.delivered)} icon={<PackageCheck />} change={change(i.now.delivered, i.before.delivered)} hint={`was ${num(i.before.delivered)}`} />
-        <StatCard label="On time" value={onTime === null ? '—' : `${onTime}%`} icon={<Timer />} tone={onTime !== null && onTime < 70 ? 'bad' : undefined} hint={wasOnTime === null ? many(i.now.late, 'late delivery', 'late deliveries') : `was ${wasOnTime}%`} />
-        <StatCard label="People active" value={num(i.people.active)} icon={<Users />} hint={`${num(i.people.joined)} joined${invited}${room(t.use.maxUsers)}`} tone={t.use.maxUsers !== null && t.use.users >= t.use.maxUsers ? 'warn' : undefined} />
+        <StatCard label="Delivered" value={num(i.now.delivered)} change={change(i.now.delivered, i.before.delivered)} hint={`was ${num(i.before.delivered)}`} />
+        <StatCard label="On time" value={onTime === null ? '—' : `${onTime}%`} tone={onTime !== null && onTime < 70 ? 'bad' : undefined} hint={wasOnTime === null ? many(i.now.late, 'late delivery', 'late deliveries') : `was ${wasOnTime}%`} />
+        <StatCard label="People active" value={num(i.people.active)} hint={`${num(i.people.joined)} joined${invited}${room(t.use.maxUsers)}`} tone={t.use.maxUsers !== null && t.use.users >= t.use.maxUsers ? 'warn' : undefined} />
         <BranchCard tenant={t} />
-        <StatCard label="Vehicles" value={num(i.fleet.vehicles)} icon={<Truck />} hint={`${many(i.fleet.drivers, 'rider')}, ${num(i.fleet.onTheRoad)} on the road`} />
+        <StatCard label="Vehicles" value={num(i.fleet.vehicles)} hint={`${many(i.fleet.drivers, 'rider')}, ${num(i.fleet.onTheRoad)} on the road`} />
       </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-2 [&>*]:min-w-0">
@@ -71,7 +71,7 @@ export function TenantOverview({ tenant: t, insights: i, busy }: { tenant: Tenan
 }
 
 function BranchCard({ tenant: { use } }: { tenant: TenantDetail }) {
-  return <StatCard label="Branches" value={num(use.branches)} icon={<MapPin />} hint={use.maxBranches === null ? 'No limit' : `Of ${num(use.maxBranches)} allowed`} tone={use.maxBranches !== null && use.branches >= use.maxBranches ? 'warn' : undefined} />;
+  return <StatCard label="Branches" value={num(use.branches)} hint={use.maxBranches === null ? 'No limit' : `Of ${num(use.maxBranches)} allowed`} tone={use.maxBranches !== null && use.branches >= use.maxBranches ? 'warn' : undefined} />;
 }
 
 /** For someone who may see the business but not its analytics: how much of its limits it uses. */
@@ -79,7 +79,7 @@ export function TenantRoom({ tenant: t }: { tenant: TenantDetail }) {
   const invited = t.use.users - t.people;
   return (
     <div className="stats grid grid-cols-2 gap-3">
-      <StatCard label="People" value={num(t.people)} icon={<Users />} hint={`${invited > 0 ? `${num(invited)} invited. ` : ''}${t.use.maxUsers === null ? 'No limit' : `${num(t.use.maxUsers)} allowed`}`} tone={t.use.maxUsers !== null && t.use.users >= t.use.maxUsers ? 'warn' : undefined} />
+      <StatCard label="People" value={num(t.people)} hint={`${invited > 0 ? `${num(invited)} invited. ` : ''}${t.use.maxUsers === null ? 'No limit' : `${num(t.use.maxUsers)} allowed`}`} tone={t.use.maxUsers !== null && t.use.users >= t.use.maxUsers ? 'warn' : undefined} />
       <BranchCard tenant={t} />
     </div>
   );
@@ -118,7 +118,7 @@ export function TenantSide({ tenant: t, onTab }: { tenant: TenantDetail; onTab: 
   );
 }
 
-const LINK = 'mt-4 rounded text-sm font-medium text-fg underline decoration-brand decoration-2 underline-offset-4 outline-none hover:decoration-fg focus-visible:ring-2 focus-visible:ring-brand';
+const LINK = 'mt-4 rounded text-sm font-medium text-fg underline decoration-fg/25 underline-offset-4 outline-none hover:decoration-fg focus-visible:ring-2 focus-visible:ring-brand';
 
 function Health({ health: { score, checks } }: { health: Insights['health'] }) {
   if (score === null) return <p className="text-sm text-muted">Nothing to judge by yet. This fills in once its people join and start working.</p>;

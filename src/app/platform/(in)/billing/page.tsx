@@ -1,6 +1,6 @@
 /** Billing: every invoice, which businesses are billed, and what came in. */
 'use client';
-import { AlertTriangle, CalendarClock, HandCoins, Plus, Settings2, TrendingUp } from 'lucide-react';
+import { Plus, Settings2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { InvoiceTable } from '@/components/billing/invoice-table';
@@ -50,10 +50,10 @@ export default function BillingPage() {
       {!s || !m ? <CatalogError error={error} /> : (
         <>
           <StatStrip>
-            <StatCard label="Income a month" about="What billed businesses pay for their plan and extras. Yearly prices are divided by twelve." value={cash(m.monthly)} hint="Plans and extras of billed businesses, before tax" icon={<TrendingUp />} />
-            <StatCard label="Received this month" value={cash(m.received)} hint="Payments recorded" icon={<HandCoins />} />
-            <StatCard label="Owed" value={cash(m.owed)} hint={`${num(s.counts.open)} open ${s.counts.open === 1 ? 'invoice' : 'invoices'}`} icon={<CalendarClock />} />
-            <StatCard label="Overdue" value={cash(m.late)} hint={`${num(s.counts.overdue)} past the due date`} tone={m.late ? 'bad' : undefined} icon={<AlertTriangle />} />
+            <StatCard label="Income a month" about="What billed businesses pay for their plan and extras. Yearly prices are divided by twelve." value={cash(m.monthly)} hint="Plans and extras of billed businesses, before tax" />
+            <StatCard label="Received this month" value={cash(m.received)} hint="Payments recorded" />
+            <StatCard label="Owed" value={cash(m.owed)} hint={`${num(s.counts.open)} open ${s.counts.open === 1 ? 'invoice' : 'invoices'}`} />
+            <StatCard label="Overdue" value={cash(m.late)} hint={`${num(s.counts.overdue)} past the due date`} tone={m.late ? 'bad' : undefined} />
           </StatStrip>
           <div className="mb-4 space-y-3 empty:hidden">
             {settings.data && !settings.data.accountNumber && <Notice tone="warn" title="Businesses can't see where to pay yet">{can('billing.manage') ? <p>Add the bank account in <TextLink href="/platform/billing/settings">billing settings</TextLink>. It is printed on every invoice.</p> : <p>Ask someone who manages billing to add the bank account.</p>}</Notice>}

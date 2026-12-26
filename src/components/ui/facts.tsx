@@ -14,8 +14,8 @@ export function Fact({ label, children }: { label: string; children: ReactNode }
   if (children == null || children === false || children === '' || children === '—') return null;
   return (
     <div>
-      <dt className="text-[11px] font-medium uppercase tracking-wider text-muted">{label}</dt>
-      <dd className="mt-1 break-words font-medium text-fg">{children}</dd>
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="mt-0.5 break-words font-medium text-fg">{children}</dd>
     </div>
   );
 }

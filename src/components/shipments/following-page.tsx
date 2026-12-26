@@ -17,7 +17,7 @@ export function FollowingPage() {
   const { data: consent, error: noConsent, reload } = useGet<{ words: ConsentWords | null; ask: boolean }>('/consent/location');
   const followed = data?.data;
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="max-w-2xl space-y-4">
       <PageHeader title="Deliveries you go along with" subtitle="Share where you are, so the office sees the goods" />
       {(error || noConsent) && <Notice>{error || noConsent}</Notice>}
       {!followed && !error && <Panel><Skeleton className="h-40 w-full" /></Panel>}

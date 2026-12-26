@@ -12,8 +12,8 @@ function One({ role, person: p, none }: { role: string; person: Person | null; n
   return (
     <li className="flex items-start justify-between gap-3 p-4 max-sm:border-b max-sm:border-line max-sm:last:border-0 sm:border-l sm:border-line sm:first:border-0">
       <div className="min-w-0 text-sm">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{role}</p>
-        {p ? <p className="mt-1 break-words font-medium text-fg">{p.name}</p> : <p className="mt-1 text-muted">{none}</p>}
+        <p className="text-[13px] text-muted">{role}</p>
+        {p ? <p className="mt-0.5 break-words font-medium text-fg">{p.name}</p> : <p className="mt-0.5 text-muted">{none}</p>}
         {p?.phone && <p className="text-muted">{p.phone}</p>}
         {p?.note && <div className="text-xs text-muted">{p.note}</div>}
       </div>

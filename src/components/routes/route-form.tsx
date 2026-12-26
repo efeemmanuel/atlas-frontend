@@ -1,6 +1,6 @@
 /** Plan a route: choose the deliveries, Atlas finds the best order, a person decides. */
 'use client';
-import { Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { span } from '@/components/command/data';
 import { Driver, Vehicle } from '@/components/fleet/types';
@@ -168,11 +168,11 @@ function Worth({ p, onBest }: { p: Preview; onBest: () => void }) {
   if (p.ownOrder) return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-surface-2 p-3 text-sm text-fg">
       <span>{km > 0 || minutes > 0 ? `Your order is ${distance(km)} and ${span(minutes)} away from the quickest one.` : 'Your order is as quick as the best one.'}</span>
-      <Button size="sm" variant="secondary" icon={<Sparkles className="h-3.5 w-3.5" />} onClick={onBest}>Best order</Button>
+      <Button size="sm" variant="secondary" icon={<Check className="h-3.5 w-3.5" />} onClick={onBest}>Best order</Button>
     </div>
   );
   if (km < 0.5 && minutes < 2) return null;
-  return <p className="flex items-center gap-2 rounded-ctl bg-brand-soft p-3 text-sm text-fg"><Sparkles aria-hidden className="h-4 w-4 shrink-0 text-brand" />This order saves {distance(km)} and {span(minutes)} compared with going in the order they came in.</p>;
+  return <p className="flex items-center gap-2 rounded-ctl bg-surface-2 p-3 text-sm text-fg"><Check aria-hidden className="h-4 w-4 shrink-0 text-brand" />This order saves {distance(km)} and {span(minutes)} compared with going in the order they came in.</p>;
 }
 
 function Warnings({ p, vehicle }: { p: Preview; vehicle?: string }) {

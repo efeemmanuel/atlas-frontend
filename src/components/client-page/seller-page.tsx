@@ -1,6 +1,6 @@
 /** /s/<token>: a client's own page. Today in numbers, on a map and in a list with the codes; after signing in also the days before, what they owe and what is held for them. */
 'use client';
-import { CheckCircle2, Download, Lock, LogOut, Mail, Package, Phone, Plus, Truck, Wallet, XCircle } from 'lucide-react';
+import { Download, Lock, LogOut, Mail, Phone, Plus } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import type { FeeFrom } from '@/components/cash/types';
@@ -52,11 +52,11 @@ function Dashboard({ token, page: x, offline, again, onSignIn }: { token: string
       {offline && <Notice tone="warn">No connection right now. This is the last we heard.</Notice>}
       {failed && <Notice>{failed}</Notice>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <StatCard label="Today" value={c.all} icon={<Package />} />
-        <StatCard label="On the way" value={c.onTheWay} icon={<Truck />} />
-        <StatCard label="Delivered" value={c.delivered} icon={<CheckCircle2 />} />
-        <StatCard label="Not delivered" value={c.failed} tone={c.failed ? 'bad' : undefined} icon={<XCircle />} />
-        {(x.may.cash || c.collected > 0) && <div className="col-span-2 sm:col-span-1"><StatCard label="Collected for you" value={cash(c.collected)} icon={<Wallet />} about="What your customers paid at the door today for the goods themselves." /></div>}
+        <StatCard label="Today" value={c.all} />
+        <StatCard label="On the way" value={c.onTheWay} />
+        <StatCard label="Delivered" value={c.delivered} />
+        <StatCard label="Not delivered" value={c.failed} tone={c.failed ? 'bad' : undefined} />
+        {(x.may.cash || c.collected > 0) && <div className="col-span-2 sm:col-span-1"><StatCard label="Collected for you" value={cash(c.collected)} about="What your customers paid at the door today for the goods themselves." /></div>}
       </div>
       {x.may.send && <Button size="lg" className="w-full" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Send a delivery</Button>}
       <LiveMap rows={now} country={b.country} />

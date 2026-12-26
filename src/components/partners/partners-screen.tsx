@@ -8,13 +8,13 @@ import { ClientCash } from '@/components/cash/panels';
 import { CustomerMoney } from '@/components/invoices/panels';
 import { ExportButton } from '@/components/exports/export-button';
 import { toBranch } from '@/components/fleet/branch-field';
-import { Pencil, Plus, Trash2, Store, UserCheck, Users, UserX } from 'lucide-react';
+import { Pencil, Plus, Trash2, Store } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { RelatedShipments } from '@/components/related-list';
 import { StatusAction } from '@/components/status-action';
 import { ImportButton } from '@/components/imports/import-button';
-import { Avatar, QuickFilters, SavedViews, SearchBox, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
+import { Avatar, QuickFilters, SavedViews, SearchBox, SortMenu, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
 import { Badge, Button, Checkbox, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, ListSelect, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
@@ -73,11 +73,6 @@ export function ClientsScreen() {
   return (
     <div>
       <PageHeader title="Clients" subtitle={branch ? `Clients whose home branch is ${branch.name}` : 'Whoever sends goods with you, and pays for it'} actions={<><ImportButton kind="customers" /><ExportButton list="customers" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/customers/new')}>Add client</Button>}</>} />
-      <StatStrip>
-        <StatCard label="All clients" value={summary?.total ?? '—'} hint="Active and inactive" icon={<Users />} />
-        <StatCard label="Active" value={summary ? (summary.byStatus.active ?? 0) : '—'} hint="Can be chosen for new deliveries" icon={<UserCheck />} />
-        <StatCard label="Inactive" value={summary ? (summary.byStatus.inactive ?? 0) : '—'} hint="Kept for history" icon={<UserX />} />
-      </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
 
       <Panel pad={false}>

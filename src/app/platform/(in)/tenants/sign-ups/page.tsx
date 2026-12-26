@@ -37,7 +37,7 @@ function WaitingList() {
   const ask = (row: Waiting, yes: boolean) => { save.setError(''); setAsked({ row, yes }); };
   if (data && !data.length && !asked) return null;
   return (
-    <div className="mx-auto mb-5 max-w-4xl">
+    <div className="mb-5 max-w-4xl">
       <Panel pad={false} title="Waiting for a yes">
         {error && <div className="p-4"><Notice>{error}</Notice></div>}
         <DataTable

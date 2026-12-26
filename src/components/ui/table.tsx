@@ -94,10 +94,10 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
                 </div>
                 {body.length > 0 && (
                   <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                    {body.map((c) => (
-                      <div key={c.key} className="min-w-0">
-                        <dt className="text-muted">{c.header}</dt>
-                        <dd className="tile-value truncate text-fg/90">{c.cell(r)}</dd>
+                    {body.map((c) => ({ ...c, shown: c.cell(r) })).filter((c) => c.shown !== '—').map((c) => (
+                      <div key={c.key} className={c.header ? 'min-w-0' : 'col-span-2 min-w-0'}>
+                        {c.header && <dt className="text-muted">{c.header}</dt>}
+                        <dd className="tile-value truncate text-fg/90">{c.shown}</dd>
                       </div>
                     ))}
                   </dl>

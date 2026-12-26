@@ -16,7 +16,7 @@ interface Told extends Share { id: string; name: string | null; deliveries: { id
 export function TellButton({ told: saveAt, share, again, onTold }: { /** Where it is written down that they were told. */ told: string; share: Share; again?: boolean; onTold: () => void }) {
   const to = !share.phone || isHidden(share.phone) ? '' : share.phone.replace(/\D/g, '');
   const told = () => { api(saveAt, { method: 'POST' }).then(onTold, () => null); };
-  return <LinkButton size="sm" variant={again ? 'ghost' : 'primary'} icon={<MessageCircle className="h-4 w-4" />} href={`https://wa.me/${to}?text=${encodeURIComponent(share.words)}`} target="_blank" rel="noopener noreferrer" onClick={told}>{again ? 'Send again' : 'Send on WhatsApp'}</LinkButton>;
+  return <LinkButton size="sm" variant={again ? 'ghost' : 'secondary'} icon={<MessageCircle className="h-4 w-4" />} href={`https://wa.me/${to}?text=${encodeURIComponent(share.words)}`} target="_blank" rel="noopener noreferrer" onClick={told}>{again ? 'Send again' : 'Send on WhatsApp'}</LinkButton>;
 }
 
 export function TellPage() {
@@ -27,7 +27,7 @@ export function TellPage() {
   const client = !s.branding.tellReceivers, code = s.branding.deliveryCode;
   const rows = data?.data, left = rows?.filter((r) => !r.told && !now[r.id]).length ?? 0;
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader title={client ? 'Tell the client' : 'Tell receivers'} subtitle="Send each one their page from your own WhatsApp" back={{ href: '/today', label: 'Today' }} />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       <div className="mb-4"><Notice tone="info" title={rows ? (left ? `${left} still to tell` : 'Everybody was told') : 'Loading'}>{client ? `Each client gets one page with all of today${code ? ' and the delivery codes. They pass each code on to their own customer. Never send it to the rider' : ''}. It opens without signing in for 48 hours.` : code ? 'On their page they follow the delivery and find their code for the rider. Send it only to the receiver, never to the rider.' : 'On their page they follow the delivery and see when it should arrive.'}</Notice></div>
