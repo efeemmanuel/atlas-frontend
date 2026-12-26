@@ -12,8 +12,8 @@ const SHOWN = 4;
 /** The vehicles sit small in their picture, so theirs is drawn larger. */
 const SIZE = { truck: 250, van: 250, warehouse: 150, store: 150, parcel: 130 };
 
-export function PackCard({ pack, features, index = 0, selected, onToggle, menu, usedBy = true }: {
-  pack: Omit<Pack, 'id' | 'key' | 'tenants' | 'status' | 'standard' | 'allowed'> & Partial<Pick<Pack, 'tenants' | 'status'>>;
+export function PackCard({ pack, features, index = 0, selected, onToggle, menu, usedBy = true, kinds = [] }: {
+  pack: Omit<Pack, 'id' | 'key' | 'tenants' | 'status' | 'standard' | 'allowed' | 'withoutKind'> & Partial<Pick<Pack, 'tenants' | 'status'>>;
   features: Feature[];
   index?: number;
   /** For choosing: the whole card is one tick box. */
@@ -22,10 +22,12 @@ export function PackCard({ pack, features, index = 0, selected, onToggle, menu, 
   /** For managing: its actions, top right. */
   menu?: ReactNode;
   usedBy?: boolean;
+  /** The names of its kinds of business: they say more than a list of features. */
+  kinds?: string[];
 }) {
   const { motion } = usePlatform();
   const [over, setOver] = useState(false); // it turns only under the pointer: a page of turning models is hard on small phones
-  const names = features.filter((f) => pack.features.includes(f.key)).map((f) => f.name);
+  const names = kinds.length ? kinds : features.filter((f) => pack.features.includes(f.key)).map((f) => f.name);
   const more = names.length - SHOWN;
   // The card takes the pack's own colour: everything "brand" inside it follows.
   const colour = { '--brand': pack.color, '--brand-soft': `color-mix(in srgb, ${pack.color} 16%, transparent)` } as CSSProperties;
