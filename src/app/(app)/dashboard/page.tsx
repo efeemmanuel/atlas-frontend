@@ -10,7 +10,7 @@
  * With 3D switched off, the scene is left out.
  */
 'use client';
-import { AlertTriangle, ArrowRight, Boxes, CircleDollarSign, PackageCheck, ShoppingCart, Timer, Truck } from 'lucide-react';
+import { Armchair, AlertTriangle, ArrowRight, Boxes, BusFront, CircleDollarSign, PackageCheck, ShoppingCart, Timer, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { ReactNode, useEffect, useState } from 'react';
 import { GetStarted } from '@/components/dashboard-start';
@@ -152,6 +152,8 @@ export default function DashboardPage() {
       <>
             {d.orders && <StatCard label="Orders" value={num(d.orders.total)} icon={<ShoppingCart />} change={change(d.orders.total, prev?.orders?.total)} hint="vs previous period" href={d.orders.link} />}
             {d.shipments && <StatCard label="Delivered" value={num(d.shipments.deliveredInPeriod)} icon={<PackageCheck />} change={change(d.shipments.deliveredInPeriod, prev?.shipments?.deliveredInPeriod)} hint="vs previous period" href={d.shipments.link} />}
+            {d.buses && <StatCard label="Passengers" about="People who were on a bus that left in this period." value={num(d.buses.passengers)} icon={<BusFront />} change={change(d.buses.passengers, prev?.buses?.passengers)} hint={`on ${d.buses.trips} ${d.buses.trips === 1 ? 'trip' : 'trips'}`} href={d.buses.link} />}
+            {d.buses && <StatCard label="Seats filled" about="Passengers on buses that left in this period, out of all seats on those buses." value={d.buses.full == null ? '—' : `${d.buses.full}%`} icon={<Armchair />} change={change(d.buses.full, prev?.buses?.full)} hint="vs previous period" href={d.buses.link} />}
             {d.onTime && <StatCard label="On-time delivery" about="Deliveries made within the promised time, out of those that had one. Deliveries without a promised time are left out." value={d.onTime.rate == null ? '—' : `${d.onTime.rate}%`} icon={<Timer />} change={change(d.onTime.rate, prev?.onTime?.rate)} hint={`${d.onTime.late} late`} tone={d.onTime.rate != null && d.onTime.rate < 80 ? 'warn' : undefined} href="/analytics" />}
             {d.costs && <StatCard label="Cost per delivery" about="Costs recorded in this period for delivered shipments, divided by how many shipments that were." value={d.costs.averagePerDelivery == null ? '—' : money(d.costs.averagePerDelivery, cur)} icon={<CircleDollarSign />} change={change(d.costs.averagePerDelivery, prev?.costs?.averagePerDelivery)} goodWhen="down" hint={`${money(d.costs.total, cur)} total`} href="/analytics" />}
       </>

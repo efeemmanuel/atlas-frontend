@@ -3,7 +3,7 @@
  * holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks both on every call.)
  */
-import { BarChart3, Bell, Boxes, Building2, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MessageCircle, MapPin, MessageCircleQuestion, Network, Package, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScrollText, Settings, Settings2, Shield, ShieldAlert, ShoppingCart, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { BarChart3, Bell, Boxes, Building2, BusFront, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MessageCircle, MapPin, MessageCircleQuestion, Network, Package, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScrollText, Settings, Settings2, Shield, ShieldAlert, ShoppingCart, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
 
 export interface NavItem {
   label: string;
@@ -47,6 +47,7 @@ export const NAV: NavSection[] = [
       { label: 'Command center', href: '/command-center', icon: Radar, module: 'fleet', permission: 'vehicles.view', instead: { module: 'shipments', permission: 'shipments.view' } },
       { label: 'Today', href: '/today', icon: CalendarCheck, module: 'shipments', permission: 'shipments.view' },
       { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
+      { label: 'Trips', href: '/trips', icon: BusFront, module: 'passengers', permission: 'passengers.view' },
       { label: 'Routes', href: '/routes', icon: Route, module: 'routes', permission: 'shipments.view' },
       { label: 'Vehicles', href: '/vehicles', icon: Truck, module: 'fleet', permission: 'vehicles.view' },
       { label: 'Drivers', href: '/drivers', icon: UserRound, module: 'fleet', permission: 'drivers.view' },
@@ -133,6 +134,8 @@ const PAGES: NavItem[] = [
   { label: 'Routes', href: '/routes/new', icon: Route, module: 'routes', permission: 'shipments.assign' },
   { label: 'Today', href: '/today/cash/give-in', icon: CalendarCheck, module: 'cash', permission: 'cash.receive' },
   { label: 'Today', href: '/today/cash', icon: CalendarCheck, module: 'cash', permission: 'cash.view' },
+  { label: 'Trips', href: '/trips/new', icon: BusFront, module: 'passengers', permission: 'passengers.plan' },
+  { label: 'Ticket money', href: '/trips/money', icon: BusFront, module: 'passengers', permission: 'private.prices' },
   { label: 'Vehicles', href: '/vehicles/given-out/new', icon: Truck, module: 'hires', permission: 'hires.manage' },
   { label: 'Vehicles', href: '/vehicles/given-out', icon: Truck, module: 'hires', permission: 'hires.view' },
   { label: 'Invoices', href: '/invoices/new', icon: ReceiptText, module: 'invoices', permission: 'invoices.manage' },

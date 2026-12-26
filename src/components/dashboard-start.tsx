@@ -17,6 +17,8 @@ const STEPS: Record<string, { title: string; why: string; href: string }> = {
   people: { title: 'Invite your people', why: 'Everyone who works in Atlas with you, each with their own role.', href: '/employees' },
   process: { title: 'Start your first process', why: 'Goods come in, are counted by two people, and go out.', href: '/plans/new' },
   order: { title: 'Write down your first order', why: 'Who bought what. Then send it with any rider, or hand it over.', href: '/orders/new' },
+  terminal: { title: 'Say where your buses go', why: 'Your terminals, and what a seat between them costs.', href: '/trips/fares' },
+  trip: { title: 'Plan your first trip', why: 'The bus, the driver and the time. Then sell its seats.', href: '/trips/new' },
   delivery: { title: 'Plan your first delivery', why: 'Where it goes and who carries it. You follow it on the map.', href: '/today/new' },
 };
 

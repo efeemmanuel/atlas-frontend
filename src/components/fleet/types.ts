@@ -9,7 +9,7 @@ export const EMPLOYMENT = [
 ];
 export const employmentOf = (v: string) => EMPLOYMENT.find((e) => e.value === v)?.label ?? v;
 /** Who is out now with which vehicle. A part this person may not see is missing. */
-export interface OutNow { driver?: { id: string; name: string } | null; vehicle?: { id: string; registration: string; type: string } | null; deliveries?: number; clients?: string[] }
+export interface OutNow { driver?: { id: string; name: string } | null; vehicle?: { id: string; registration: string; type: string } | null; deliveries?: number; clients?: string[]; /** On the way with passengers. */ trip?: { id: string; number: string; to: string; passengers: number } }
 
 export interface Vehicle {
   id: string;
