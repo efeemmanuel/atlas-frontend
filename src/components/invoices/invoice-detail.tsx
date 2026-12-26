@@ -46,9 +46,9 @@ export function InvoiceDetail({ id }: { id: string }) {
           <>
             {open && i.paid === 0 && may.cancel && <Button variant="ghost" icon={<Ban className="h-4 w-4" />} onClick={() => ask('void')}>Cancel it</Button>}
             <Button variant="secondary" icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>Print or save as PDF</Button>
-            {open && may.pay && !has && may.make && <Button variant="secondary" icon={<HandCoins className="h-4 w-4" />} onClick={() => ask('paid')}>Yes, paid</Button>}
+            {open && may.pay && !has && may.make && <Button variant="secondary" icon={<HandCoins className="h-4 w-4" />} onClick={() => ask('paid')}>Record payment</Button>}
             {i.status !== 'void' && may.make && <Button variant={has ? 'secondary' : 'primary'} icon={<Send className="h-4 w-4" />} onClick={() => ask('send')}>{open ? (has ? 'Send again' : 'Send to client') : 'Send receipt'}</Button>}
-            {open && may.pay && (has || !may.make) && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => ask('paid')}>Yes, paid</Button>}
+            {open && may.pay && (has || !may.make) && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => ask('paid')}>Record payment</Button>}
           </>
         )}
         side={i && (

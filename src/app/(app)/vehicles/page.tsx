@@ -63,7 +63,7 @@ export default function VehiclesPage() {
           items={[
             { value: '', label: 'All', count: summary?.total },
             { value: 'available', label: 'Available', count: summary && a('available') },
-            { value: 'on_trip', label: 'On a trip', count: summary && a('on_trip'), tone: 'info' },
+            { value: 'on_trip', label: 'On the road', count: summary && a('on_trip'), tone: 'info' },
             { value: 'unavailable', label: 'Unavailable', count: summary && a('unavailable') },
             { value: 'in_maintenance', label: 'In maintenance', count: summary && st('in_maintenance'), tone: 'warn' },
             { value: 'retired', label: 'Retired', count: summary && st('retired') },

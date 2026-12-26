@@ -48,7 +48,7 @@ export default function TodayPage() {
 
   return (
     <div>
-      <PageHeader title={isToday ? 'Today' : day(date)} subtitle={n ? [`${n.all} ${n.all === 1 ? 'delivery' : 'deliveries'}`, n.unassigned && `${n.unassigned} without a rider`, isToday && day(today)].filter(Boolean).join(' · ') : ' '} actions={<>
+      <PageHeader title={isToday ? "Today's deliveries" : day(date)} subtitle={n ? [`${n.all} ${n.all === 1 ? 'delivery' : 'deliveries'}`, n.unassigned && `${n.unassigned} without a rider`, isToday && day(today)].filter(Boolean).join(' · ') : ' '} actions={<>
         {s.can('shipments.dispatch') && (s.branding.tellReceivers || (s.can('private.prices') && s.can('private.contacts'))) && isToday && !!n?.untold && <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" />} onClick={() => router.push('/today/tell')}>{s.branding.tellReceivers ? 'Tell receivers' : 'Tell the client'} ({n.untold})</Button>}
         {(canCreate || (s.can('shipments.dispatch') && isToday)) && <MoreMenu>
           {canCreate && <MenuItem icon={<ClipboardPaste />} onClick={() => router.push('/today/paste')}>Add from a message</MenuItem>}

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
 import { ClientLink, RiderLink } from '@/components/record-links';
 import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
-import { statusWords, isLate, period, Shipment, STATUSES } from '@/components/shipments/types';
+import { statusWords, period, Shipment, STATUSES } from '@/components/shipments/types';
 import {
   ActiveFilters, Avatar, Badge, Button, ChoiceChips, DATE_PRESETS, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Input, MultiChips, Notice, PageHeader, Pager, Panel,
   presetLabel, presetRange, QuickFilters, SavedViews, SearchBox, SearchSelect, SortMenu, Toolbar, useSummary, useUrlFilters,
@@ -102,7 +102,7 @@ export default function ShipmentsPage() {
               return name ? <span className="flex items-center gap-2"><Avatar name={name} size="sm" /><RiderLink id={x.driverId}>{name}</RiderLink></span> : <span className="text-muted">Not assigned</span>;
             } },
             { key: 'expected', header: 'Expected delivery', cell: (x) => period(x) },
-            { key: 'status', header: 'Status', cell: (x) => <span className="flex flex-wrap gap-1.5"><Badge status={x.status}>{statusWords(x.status)}</Badge>{(isLate(x) || x.onTime === false) && <Badge status="late">Late</Badge>}</span> },
+            { key: 'status', header: 'Status', cell: (x) => <span className="flex flex-wrap gap-1.5"><Badge status={x.status}>{statusWords(x.status)}</Badge>{(x.late || x.onTime === false) && <Badge status="late">Late</Badge>}</span> },
           ]}
           empty={
             filtered ? (

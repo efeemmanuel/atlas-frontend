@@ -137,7 +137,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
   );
 
   return (
-    <FormPage back={x ? { href: `/shipments/${x.id}`, label: x.number } : { href: '/today', label: 'Today' }} title={x ? `Edit ${x.number}` : 'New delivery'} submitLabel={x ? 'Save' : driver || rider ? 'Save and assign' : 'Save delivery'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty} summary={summary}>
+    <FormPage back={x ? { href: `/shipments/${x.id}`, label: x.number } : { href: '/today', label: "Today's deliveries" }} title={x ? `Edit ${x.number}` : 'New delivery'} submitLabel={x ? 'Save' : driver || rider ? 'Save and assign' : 'Save delivery'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty} summary={summary}>
       <FormSection title="Who asked for it">
         <div className="grid gap-4 sm:grid-cols-2">
           {seesCustomers && <SearchSelect label="Client" none="No saved client" placeholder="Search name, code or phone" value={f.customer} onChange={choose} url={(q) => `/partners?status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}

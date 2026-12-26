@@ -50,8 +50,10 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
   );
 }
 
-export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, summary, even, children }: FormShell & {
+export function FormPage({ back, title, subtitle, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, summary, even, children }: FormShell & {
   back: Back;
+  /** What the page is for, in one line. */
+  subtitle?: string;
   /** What has been filled in so far, beside the form on wide screens. Keep anything essential in the form too. */
   summary?: ReactNode;
   /** The summary is as wide as the form, and comes below it on small screens: for a preview. */
@@ -99,7 +101,7 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
 
   return (
     <div className={summary ? '' : 'form-page max-w-4xl'}>
-      <PageHeader back={back} title={title} />
+      <PageHeader back={back} title={title} subtitle={subtitle} />
       {error && <div ref={errorAt} className="mb-4"><Notice>{error}</Notice></div>}
       <div className={summary ? `grid items-start gap-4 ${even ? 'xl:grid-cols-2' : 'lg:grid-cols-3'}` : ''}>
       <div className={`min-w-0 space-y-4 ${even ? '' : 'lg:col-span-2'}`}>

@@ -1,4 +1,4 @@
-/** The smaller panels of the command center. Each reads its own data. */
+/** The smaller panels of the live map. Each reads its own data. */
 'use client';
 import { GripVertical, Phone } from 'lucide-react';
 import Link from 'next/link';

@@ -57,7 +57,7 @@ export function change(now: number | null | undefined, before: number | null | u
   if (now == null || before == null || before === 0) return null;
   return Math.round(((now - before) / before) * 100);
 }
-export const words = (s: string) => s.replace(/[._]/g, ' ').replace(/^./, (c) => c.toUpperCase());
+export const words = (s: string) => s === 'on_trip' ? 'On the road' : s.replace(/[._]/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 /** The same-length period just before from..to (for "vs previous period"). */
 export function previous(from: string, to: string) {

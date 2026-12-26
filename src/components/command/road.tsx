@@ -1,4 +1,4 @@
-/** What happens on the road, for the command center: the list of what needs somebody, what will be late, and an SOS. */
+/** What happens on the road, for the live map: the list of what needs somebody, what will be late, and an SOS. */
 'use client';
 import { BellOff, Check, Crosshair, MessageCircle, Phone, Siren } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';

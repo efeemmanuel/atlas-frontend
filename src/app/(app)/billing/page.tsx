@@ -21,7 +21,7 @@ export default function BillsPage() {
   const s = b?.seller;
   return (
     <div>
-      <PageHeader title="Atlas bills" subtitle="What your business pays for Atlas" />
+      <PageHeader title="Your Atlas plan" subtitle="What your business pays for Atlas, and its bills" />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       {!b && !error && <Skeleton className="h-64 w-full" />}
       {b && s && (

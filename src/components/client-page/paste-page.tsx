@@ -67,7 +67,7 @@ function PasteForm() {
     });
   };
   return (
-    <FormPage back={{ href: '/today', label: 'Today' }} title="From a message" submitLabel={rows.length === 1 ? 'Save delivery' : `Save ${rows.length} deliveries`} onClose={() => router.replace('/today')} onSubmit={save} busy={busy} error={error} dirty={dirty || rows.length > 1 || !!rows[0]?.name}>
+    <FormPage back={{ href: '/today', label: "Today's deliveries" }} title="From a message" subtitle="Paste a WhatsApp message or a list. You check every delivery before it is saved." submitLabel={rows.length === 1 ? 'Save delivery' : `Save ${rows.length} deliveries`} onClose={() => router.replace('/today')} onSubmit={save} busy={busy} error={error} dirty={dirty || rows.length > 1 || !!rows[0]?.name}>
       <FormSection title="The same for all of them">
         <div className="grid gap-4 sm:grid-cols-2">
           {s.can('partners.view') && <SearchSelect label="Client" none="No saved client" placeholder="Search name, code or phone" value={f.customer} onChange={choose} url={(q) => `/partners?status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}

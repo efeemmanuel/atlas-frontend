@@ -58,7 +58,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 
 ## Deliveries
 - `/today` is the day's work: every delivery, who carries it and what is next. `/shipments` is all of them, `/shipments/<id>` one. `/today/new?client=<id>&name=` starts with that client filled in.
-- What clients send waits under `/today/requests` until somebody accepts it. `/today/paste` saves many at once; `lib/read-list.ts` reads a pasted list, and a person always checks it before saving. A delivery's status is said with `statusWords`.
+- What clients send waits under `/today/requests` until somebody accepts it. `/today/paste` saves many at once; `lib/read-list.ts` reads a pasted list, and a person always checks it before saving. A delivery's status is said with `statusWords`; `late` comes from the API, never worked out here.
 - Who is told: dispatch company, client, the client's own customer. Everything goes to the client unless the business turned on "Tell receivers directly" (`useSession().branding.tellReceivers`, Settings). Read that switch, never assume it, and say "client", never "customer".
 - `/today/tell` (`shipments/tell.tsx`): clients (or receivers) who still have to get their page, one tap opens the person's own WhatsApp. The words come from the API. That page has the codes on it: never offer it for a rider.
 - `People` on top of a delivery: client, receiver and rider, each with a link to their page, a call and a WhatsApp button.
@@ -70,12 +70,12 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - At the door (`shipments/delivery-link.tsx`): money first, then the receiver's 4-digit code. The code shows only on the client's page (or the receiver's, when they are told directly); never on a rider's or office screen. No code: a reason and a photo. Couldn't deliver: why, a photo, the place; the client (or receiver) is asked "Did the rider come?".
 - Without network (`lib/offline.ts`, `public/sw.js`): `/r` and `/d` open and work, answers wait on the phone and go out later with `ref` (counts once) and `ago` (when it really was). Everything there happens inside one page:
   another page can't load then. Read the key with `useToken()`, never `useParams()`. A code that can't be checked needs a photo. It works only in the built app (`npm run build`, `npm start`), over https or localhost.
-- Cash (`src/components/cash`): second tab of Today, never a menu item. `PaidFields` asks what was paid at the door. The second count never shows the first number: a null number means hidden, say "Hidden", never 0.
+- Cash (`src/components/cash`): second tab of Today's deliveries, never a menu item. `PaidFields` asks what was paid at the door. The second count never shows the first number: a null number means hidden, say "Hidden", never 0.
 - Rider pay (`src/components/rider-pay`, `usePayRights()`): what a rider earns for a delivery (Settings, or their own way on their page), what they are owed, and paying them. `/today/close` (`cash/close-page.tsx`) is the end of the day:
   what each rider still has and what waits for the office. The API counts (`/day/close`); a null figure is not for this person and stays out.
 - Where a delivery is: `WhereItIs`, from `/shipments/:id/where`; always say how old the place is and whose phone it came from. `SharePosition` works only while its page is open.
 - Routes (`src/components/routes`): the API gives the order and the times; the screen never works them out. Always say where the times come from (`SOURCE`). Suggested routes are accepted by a person.
-- The command center (`components/command`) is a map that fills the screen with one slim panel over it (attention, vehicles, waiting, next). "Arrange my own panels" turns it into a board of panels (`Board`, `lib/board.ts`), kept per device.
+- The live map (`/command-center`, `components/command`) is a map that fills the screen with one slim panel over it (attention, vehicles, waiting, next). "Arrange my own panels" turns it into a board of panels (`Board`, `lib/board.ts`), kept per device.
   An SOS (`SosBar`) stays on top with a sound until handled. The rider's side is `shipments/road-help.tsx` on their link.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. Pages without a sign-in use `PublicMap`. A branch needs its place on the map before a route can start there.
 - `assigned` is the rider a vehicle is given to, changed in `AssignedPanel`; `now` says who is out with what (`components/fleet/out-now.tsx`).

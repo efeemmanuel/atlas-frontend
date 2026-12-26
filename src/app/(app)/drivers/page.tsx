@@ -89,7 +89,7 @@ export default function DriversPage() {
           items={[
             { value: '', label: 'All', count: summary?.total },
             { value: 'available', label: 'Available', count: summary && a('available') },
-            { value: 'on_trip', label: 'On a trip', count: summary && a('on_trip'), tone: 'info' },
+            { value: 'on_trip', label: 'On the road', count: summary && a('on_trip'), tone: 'info' },
             { value: 'off_duty', label: 'Off duty', count: summary && a('off_duty') },
             { value: 'suspended', label: 'Suspended', count: summary && st('suspended'), tone: 'warn' },
             { value: 'licence', label: 'Licence due in 30 days', tone: 'bad' },

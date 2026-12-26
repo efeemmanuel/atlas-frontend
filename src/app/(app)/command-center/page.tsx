@@ -1,5 +1,5 @@
 /**
- * Command center: every rider on a map that fills the screen, with one slim panel over it (who needs attention, the vehicles, what waits).
+ * Live map: every rider on a map that fills the screen, with one slim panel over it (who needs attention, the vehicles, what waits).
  * Whoever wants more at once arranges panels themselves (Board; how it starts: src/components/command/layout.ts), kept per device.
  * Vehicles that need attention come first. A waiting delivery dropped on a free vehicle opens the assign form.
  */
@@ -41,7 +41,7 @@ export default function CommandCenterPage() {
 
 /** The panel on the map shows the title. */
 function Title() {
-  useSetPageTitle({ title: 'Command center', own: true });
+  useSetPageTitle({ title: 'Live map', own: true });
   return null;
 }
 
@@ -268,7 +268,7 @@ function CommandCenter() {
   const slim = (
     <>
       <div className="flex items-center gap-3 px-4 pb-3 pt-4">
-        <h1 className="flex-1 truncate text-lg font-semibold tracking-tight text-fg">Command center</h1>
+        <h1 className="flex-1 truncate text-lg font-semibold tracking-tight text-fg">Live map</h1>
         {live}
         {wide && <button type="button" onClick={() => setOpen(false)} aria-label="Hide the panel" className="-mr-1.5 rounded-ctl p-1.5 text-muted outline-none hover:bg-surface-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-brand"><PanelLeftClose className="h-4 w-4" /></button>}
       </div>
@@ -310,7 +310,7 @@ function CommandCenter() {
     return (
       <div className={`flex flex-col gap-3 ${full ? 'page-bg fixed inset-0 z-[35] p-3' : 'h-[calc(100dvh-var(--bar)-var(--chrome))] min-h-[560px]'}`}>
         {!replaying && sos}
-        <div className="flex flex-wrap items-center gap-3"><h1 className="text-lg font-semibold tracking-tight text-fg">Command center</h1>{live}<div className="ml-auto flex items-center gap-1">{panelMenu}{tools}</div></div>
+        <div className="flex flex-wrap items-center gap-3"><h1 className="text-lg font-semibold tracking-tight text-fg">Live map</h1>{live}<div className="ml-auto flex items-center gap-1">{panelMenu}{tools}</div></div>
         {replayBar}
         {broken}
         <div className="min-h-0 flex-1"><Board panels={panels} places={layout.places} onChange={layout.set} /></div>
@@ -337,7 +337,7 @@ function CommandCenter() {
     <div className={full ? 'page-bg fixed inset-0 z-[35]' : 'bleed relative'}>
       {mapWithCard}
       {open
-        ? <section aria-label="Command center" className="panel solid absolute left-4 top-4 z-20 flex max-h-[calc(100%-2rem)] w-[372px] flex-col overflow-hidden">{slim}</section>
+        ? <section aria-label="Live map" className="panel solid absolute left-4 top-4 z-20 flex max-h-[calc(100%-2rem)] w-[372px] flex-col overflow-hidden">{slim}</section>
         : <div className="panel solid absolute left-4 top-4 z-20 flex items-center p-1"><Button size="sm" variant="ghost" icon={<PanelLeftOpen className="h-4 w-4" />} onClick={() => setOpen(true)}>Show the panel{urgent.length ? ` (${urgent.length})` : ''}</Button></div>}
       <div className="panel solid absolute right-4 top-4 z-30 flex items-center gap-0.5 p-1">{tools}</div>
       {((!replaying && sos) || replayBar || broken) && <div className="absolute right-4 top-[4.25rem] z-20 space-y-2" style={{ left: open ? SLIM : 16 }}>{!replaying && sos}{replayBar}{broken}</div>}

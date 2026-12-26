@@ -27,7 +27,7 @@ function Bill({ id }: { id: string }) {
   return (
     <>
       <RecordPage
-        back={{ href: '/billing', label: 'Atlas bills' }}
+        back={{ href: '/billing', label: 'Your Atlas plan' }}
         title={i?.number ?? 'Bill'}
         badge={i && <InvoiceBadge invoice={i} />}
         subtitle={i && (i.status === 'open' ? `Pay by ${day(i.dueOn)}` : `Made ${day(i.issuedOn)}`)}

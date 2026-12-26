@@ -10,7 +10,7 @@ type Rules = Record<string, Record<string, boolean | number>>;
 interface Field { key: string; label: string; max?: number }
 const RULES: { key: string; label: string; help: string; fields?: Field[] }[] = [
   { key: 'deliveryShortage', label: 'Short deliveries', help: 'A receiver gets less than was taken along.' },
-  { key: 'shipmentLate', label: 'Late deliveries', help: 'A delivery is past its delivery date.' },
+  { key: 'shipmentLate', label: 'Late deliveries', help: 'A delivery is past its promised time and not delivered.' },
   { key: 'vehicleDue', label: 'Vehicle services and documents', help: 'A service or document is due soon.', fields: [{ key: 'days', label: 'Days before', max: 365 }, { key: 'km', label: 'Or km before' }] },
   { key: 'licenceDue', label: 'Rider licences', help: 'A licence has expired or soon will.', fields: [{ key: 'days', label: 'Days before expiry', max: 365 }] },
 ];
