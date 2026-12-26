@@ -2,7 +2,7 @@
  * The side menu. An item shows only when the user holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks it on every call.)
  */
-import { BarChart3, Bell, Building2, CalendarCheck, ClipboardCheck, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircle, MessageCircleQuestion, Package, Plug, Radar, ReceiptText, Route, ScrollText, Settings, Settings2, Shield, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
+import { BarChart3, Bell, Building2, CalendarCheck, ClipboardCheck, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircle, Sparkles, Package, Plug, Radar, ReceiptText, Route, ScrollText, Settings, Settings2, Shield, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
 import type { Switches } from './session';
 
 export interface NavItem {
@@ -59,7 +59,7 @@ export const NAV: NavSection[] = [
     section: 'Insights',
     icon: BarChart3,
     items: [
-      { label: 'Ask Atlas', href: '/ask', icon: MessageCircleQuestion, permission: 'ai.ask', part: 'askAtlas' },
+      { label: 'Ask Atlas', href: '/ask', icon: Sparkles, permission: 'ai.ask', part: 'askAtlas' },
       { label: 'Reports', href: '/reports', icon: FileBarChart, permission: 'dashboard.view' },
       { label: 'Notifications', href: '/notifications', icon: Bell, permission: 'shipments.view' },
     ],

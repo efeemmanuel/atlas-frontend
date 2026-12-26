@@ -1,6 +1,6 @@
 /** One line to type a question in. Enter sends it. */
 'use client';
-import { ArrowUp, MessageCircleQuestion } from 'lucide-react';
+import { ArrowUp, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Input } from '@/components/ui';
 
@@ -9,7 +9,7 @@ export function AskBar({ onAsk, busy, placeholder = 'Ask anything about your bus
   const ready = text.trim().length > 1 && !busy;
   return (
     <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (ready) { onAsk(text.trim()); setText(''); } }}>
-      <div className="min-w-0 flex-1"><Input aria-label="Your question" icon={<MessageCircleQuestion />} placeholder={placeholder} maxLength={500} autoComplete="off" autoFocus={autoFocus} value={text} onChange={(e) => setText(e.target.value)} /></div>
+      <div className="min-w-0 flex-1"><Input aria-label="Your question" icon={<Sparkles />} placeholder={placeholder} maxLength={500} autoComplete="off" autoFocus={autoFocus} value={text} onChange={(e) => setText(e.target.value)} /></div>
       <Button type="submit" busy={busy} disabled={!ready} aria-label="Ask"><ArrowUp aria-hidden className="h-4 w-4" /></Button>
     </form>
   );

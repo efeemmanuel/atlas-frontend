@@ -168,6 +168,18 @@ select:not([multiple]) {
 .dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
 /* Printing a page that has a paper on it prints only the paper, dark on white also at night. */
+/* Ask Atlas: a soft gradient in the business's own colour, and its button at the bottom right. The button stands above the bar of a long form and
+   above the buttons of the full-screen map; what is hidden (see .bleed) doesn't count. A page keeps room under its end, so nothing lies behind it. */
+.ai-spark { background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 72%, #101828)); }
+.ai-glow { background: linear-gradient(120deg, color-mix(in srgb, var(--brand) 12%, var(--surface)), color-mix(in srgb, var(--brand) 3%, var(--surface)) 55%, var(--surface)); }
+body:has(.ask-dot) .frame-main:not(:has(.bleed:not([style*="display: none"], [style*="display: none"] *))) { padding-bottom: 96px; }
+.ask-dot { bottom: calc(1.25rem + var(--foot, 0px)); }
+body:has(.form-bar:not([style*="display: none"] *)) .ask-dot { bottom: 6.5rem; }
+@media (min-width: 1024px) { body:has(.bleed:not([style*="display: none"], [style*="display: none"] *)) .ask-dot { bottom: 8.5rem; } }
+/* A small laptop: the card of a chosen bike needs that corner. */
+@media (min-width: 1024px) and (max-width: 1279px) { body:has(.bleed:not([style*="display: none"], [style*="display: none"] *)) .ask-dot { top: calc(var(--bar, 0px) + 9rem); bottom: auto; } }
+@media print { .ask-dot, .corner { display: none; } }
+
 @media print {
   html:has(.paper) { background: #fff !important; color-scheme: light !important; }
   body:has(.paper) *:not(:has(.paper)):not(.paper):not(.paper *) { display: none !important; }

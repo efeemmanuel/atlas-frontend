@@ -89,7 +89,10 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 ## Ask Atlas
 - Typing only. Speaking and voice notes are for deliveries, under `/today/paste` (`Speak` in `assistant/tools.tsx`).
 - `/ask` (`components/assistant`, permission `ai.ask`): a question in words, the AI's answer, and always the tables behind it. The API counts and says why there are no words (`note`); the screen never works anything out.
-  Typing works without an AI too. `askNext()` sends a question there from another screen (search, dashboard). `brief` is the morning message.
+  Typing works without an AI too. `brief` is the morning message.
+- One conversation for every screen, kept in the frame (`useChat()`, `assistant/chat.tsx`): the page, the quick chat, the dashboard box and the search all use it.
+- `QuickChat` is the round button at the bottom right: only with `ai.ask`, Ask Atlas on and an AI connected; never on `/ask` or on pages without a sign-in. What it suggests first on a screen is `FIRST_ON` in `types.ts`. Something new that sits at the bottom right must leave it room (`.ask-dot`, globals.css).
+- Its look: `Spark` (the only sign for it) and `ai-glow`, a soft gradient in the business's own colour; nowhere else. An answer types itself out (`Typed`) only after the API checked all of it, and not for who wants less movement.
 - Which AI is a setting (Integrations, kind `ai`), never a name in the code. Somebody agrees first to what goes to it (`consent`).
 
 ## Charts, money, dates

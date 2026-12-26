@@ -7,7 +7,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
 import { AskBar } from '@/components/assistant/ask-bar';
-import { askNext, useAssistantRights } from '@/components/assistant/types';
+import { useChat } from '@/components/assistant/chat';
+import { Spark } from '@/components/assistant/spark';
+import { examplesFor, useAssistantRights } from '@/components/assistant/types';
 import { ChartPanel, OnTimeBars, RankBars } from '@/components/charts';
 import { GetStarted, StartStep } from '@/components/dashboard-start';
 import { Period, PeriodPicker, periodFor } from '@/components/period';
@@ -34,7 +36,7 @@ interface Trend { interval: string; rows: { date: string; delivered: number; onT
 export default function DashboardPage() {
   const s = useSession();
   const router = useRouter();
-  const rights = useAssistantRights();
+  const rights = useAssistantRights(), chat = useChat();
   const [period, setPeriod] = useState<Period>(() => periodFor('30'));
   const [d, setD] = useState<Dashboard>();
   const canCreate = useCanCreateDeliveries();
@@ -104,7 +106,18 @@ export default function DashboardPage() {
               <StatCard label="Riders free" value={num(d.fleet.drivers.available)} hint={`Of ${num(d.fleet.drivers.active)}`} href="/drivers" />
             </div>
           </Part>
-          {rights.ask && <AskBar placeholder="Ask Atlas: who still has cash?" onAsk={(q) => { askNext(q); router.push('/ask'); }} />}
+          {rights.ask && (
+            <section aria-label="Ask Atlas" className="panel ai-glow p-5">
+              <div className="flex items-center gap-3">
+                <Spark />
+                <div className="min-w-0"><h2 className="text-base font-semibold text-fg">Ask Atlas</h2><p className="text-sm text-muted">Ask in your own words. The figures come from your records.</p></div>
+              </div>
+              <div className="mt-4"><AskBar placeholder="Who still has cash?" onAsk={(q) => { chat.ask({ question: q }, q); router.push('/ask'); }} /></div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {examplesFor(s.can).map((e) => <Button key={e.key} size="sm" variant="secondary" onClick={() => { chat.ask({ ready: e.key }, e.text); router.push('/ask'); }}>{e.text}</Button>)}
+              </div>
+            </section>
+          )}
 
           <Part title="How it is going" action={<PeriodPicker value={period} onChange={setPeriod} />}>
             <div className="grid gap-3 [&>*]:min-w-0 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
