@@ -61,7 +61,7 @@ export function OverviewTab({ d, open, filters }: TabProps) {
   const [own, setOwn] = useState<Measure>();
   const choices = NAMES.filter((m) => used(d, m));
   const chosen = own && choices.includes(own) ? own : choices.find((m) => m !== sales && (m === 'profit' || m === 'orderProfit')) ?? choices.find((m) => m !== sales && m !== 'late');
-  const cards = ([sales, 'profit', 'orderProfit', 'delivered', lossOf(d), 'deliveryCosts', 'hirePaid', 'orders'] as (Measure | null)[]).filter((m, i, all): m is Measure => !!m && all.indexOf(m) === i);
+  const cards = ([sales, 'profit', 'orderProfit', 'delivered', lossOf(d), 'deliveryCosts', 'ticketMoney', 'passengers', 'emptySeats', 'hirePaid', 'orders'] as (Measure | null)[]).filter((m, i, all): m is Measure => !!m && all.indexOf(m) === i);
   return (
     <div className="space-y-4">
       <Cards d={d} of={cards} />
@@ -111,13 +111,13 @@ function Leftover({ now, before }: { now: Figures; before: Figures | null }) {
 }
 
 /** Money that comes in without an invoice: orders, deliveries, vehicles given out, and cash on delivery. */
-const COMES_IN: Measure[] = ['orderProfit', 'deliveryProfit', 'hirePaid', 'cashCollected'], MORE: Measure[] = ['deliveryIncome', 'hireCharged', 'cashForClients', 'cashShort'];
+const COMES_IN: Measure[] = ['orderProfit', 'deliveryProfit', 'ticketMoney', 'hirePaid', 'cashCollected'], MORE: Measure[] = ['passengers', 'emptySeats', 'deliveryIncome', 'hireCharged', 'cashForClients', 'cashShort'];
 const BESIDE = [...COMES_IN, ...MORE];
 export const hasMoney = (d: Overview) => d.now.invoiced !== undefined || has(d, ...BESIDE).length > 0;
 function Beside({ d }: { d: Overview }) {
   const { card } = useFigure();
   const shown = BESIDE.filter((m) => used(d, m));
-  if (!shown.length) return d.now.invoiced === undefined ? <Panel><EmptyState title="Nothing in this period">Money shows here once there are orders, paid deliveries or vehicles given out.</EmptyState></Panel> : null;
+  if (!shown.length) return d.now.invoiced === undefined ? <Panel><EmptyState title="Nothing in this period">Money shows here once there are orders, paid deliveries, tickets or vehicles given out.</EmptyState></Panel> : null;
   const cards = (of: Measure[]) => shown.some((m) => of.includes(m)) && <StatStrip>{shown.filter((m) => of.includes(m)).map((m) => <StatCard key={m} {...card(d, m)} />)}</StatStrip>;
   return <>{cards(COMES_IN)}{cards(MORE)}<Two>{shown.filter((m) => COMES_IN.includes(m)).map((m) => <OverTime key={m} d={d} of={m} />)}</Two></>;
 }

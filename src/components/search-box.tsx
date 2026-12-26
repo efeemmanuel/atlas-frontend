@@ -1,6 +1,6 @@
 /** Ctrl+K: jump to a screen, or find a record by its number, name, code or phone. Only what this user may open. */
 'use client';
-import { Sparkles, Building2, Factory, Handshake, LucideIcon, Package, ReceiptText, Route, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
+import { Sparkles, Building2, BusFront, Factory, Handshake, LucideIcon, Package, ReceiptText, Route, Search, ShoppingCart, Truck, UserRound, Users, Warehouse, Workflow } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
@@ -15,6 +15,7 @@ interface Hit { type: string; id: string; title: string; note: string | null }
 const KINDS: Record<string, { label: string; icon: LucideIcon; href: (id: string) => string }> = {
   order: { label: 'Order', icon: ShoppingCart, href: (id) => `/orders/${id}` },
   route: { label: 'Route', icon: Route, href: (id) => `/routes/${id}` },
+  bus_trip: { label: 'Trip', icon: BusFront, href: (id) => `/trips/${id}` },
   hire: { label: 'Vehicle given out', icon: Truck, href: (id) => `/vehicles/given-out/${id}` },
   invoice: { label: 'Invoice', icon: ReceiptText, href: (id) => `/invoices/${id}` },
   shipment: { label: 'Shipment', icon: Truck, href: (id) => `/shipments/${id}` },

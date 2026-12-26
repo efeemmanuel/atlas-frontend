@@ -81,7 +81,7 @@ export default function DriversPage() {
       <StatStrip>
         <StatCard label="Active drivers" value={summary ? st('active') : '—'} hint={summary ? `${summary.total} in total` : undefined} icon={<UsersRound />} />
         <StatCard label="Available" value={summary ? a('available') : '—'} hint="Free for a trip" icon={<CircleCheck />} />
-        <StatCard label="On a trip" value={summary ? a('on_trip') : '—'} hint="Out with a shipment" icon={<Route />} />
+        <StatCard label="On a trip" value={summary ? a('on_trip') : '—'} hint="On the road now" icon={<Route />} />
         <StatCard label="Suspended" value={summary ? st('suspended') : '—'} hint="Can't take trips" icon={<BadgeAlert />} tone={st('suspended') ? 'warn' : undefined} />
       </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
@@ -113,7 +113,7 @@ export default function DriversPage() {
             { key: 'name', header: 'Driver', cell: (d) => <span className="flex items-center gap-3"><Avatar name={d.fullName} /><span><span className="font-medium">{d.fullName}</span><span className="block text-xs text-muted">{d.code} · {d.phone}</span></span></span> },
             { key: 'employment', header: 'Works as', cell: (d) => employmentOf(d.employmentType) },
             ...(s.can('vehicles.view') ? [{ key: 'assigned', header: 'Assigned vehicle', keep: true, about: 'The vehicle they have from day to day.', cell: (d: Driver) => (d.assigned ? <>{d.assigned.registration}<span className="block text-xs text-muted">{words(d.assigned.type)}</span></> : <span className="text-muted">None</span>) }] : []),
-            ...(s.moduleOn('shipments') && (s.can('vehicles.view') || s.can('shipments.view')) ? [{ key: 'now', header: 'Out now', keep: true, about: 'The vehicle they have on the road right now, and for which client.', cell: (d: Driver) => <OutWith now={d.now} show="vehicle" /> }] : []),
+            ...((s.moduleOn('shipments') || s.moduleOn('passengers')) && (s.can('vehicles.view') || s.can('shipments.view')) ? [{ key: 'now', header: 'Out now', keep: true, about: 'The vehicle they have on the road right now, and what for.', cell: (d: Driver) => <OutWith now={d.now} show="vehicle" /> }] : []),
             ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (d: Driver) => s.branches.find((b) => b.id === d.branchId)?.name ?? '—' }] : []),
             { key: 'licence', header: 'Licence expires', cell: (d) => <LicenceDate date={d.licenceExpiresAt} /> },
             { key: 'work', header: 'Last 30 days', align: 'right', cell: (d) => <Work d={d} /> },
