@@ -41,6 +41,8 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Anything to type in or press gets `border-edge` (dividers and panels keep `border-line`). `text-ok/warn/bad/info/brand` are inks made to be read; `bg-…` keeps the bright one.
 - A page's title shows once: the top bar has it for lists and forms, a record's own card for records (`own` in `lib/page-title.tsx`). A subtitle fits on one line.
 - Tooltips come by themselves: give an icon button an `aria-label`, anything else a `title`. A figure whose name doesn't say how it is worked out gets `about`, one or two plain sentences that match what the API really counts.
+- Names are links: `ClientLink`, `RiderLink`, `VehicleLink` (`components/record-links`), plain text for whoever may not open them. In a row that is a link itself `TextLink` takes care of it (`InsideLink`): never an `<a>` in an `<a>`.
+- Back goes to the page somebody came from, with its name (`lib/trail.ts`, shown by the frame); `back` on a page is only for who opened it directly.
 - One primary button per area; destructive actions use `Confirm`; lists use `DataTable` with loading and empty states, the status column last; success via `toast`; API errors as the API wrote them (`Notice`).
 - Pages for records people work in and for longer forms (`RecordPage`, `FormPage`, `rowHref` on the list). A `Drawer` is only for short add/edit forms and quick looks, a `Dialog` for one question.
 - Drop-downs over records use `SearchSelect` (the API searches, 30 results at most); lists already in the browser use `ListSelect`; a plain `Select` only for short fixed choices.
@@ -51,6 +53,9 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - `/today` is the day's work: every delivery, who carries it and what is next. `/shipments` is all of them, `/shipments/<id>` one. `/today/new?client=<id>&name=` starts with that client filled in.
 - What clients send waits under `/today/requests` until somebody accepts it. `/today/paste` saves many at once; `lib/read-list.ts` reads a pasted list, and a person always checks it before saving. A delivery's status is said with `statusWords`.
 - `/today/tell` (`shipments/tell.tsx`): receivers who still have to get their page, one tap opens the person's own WhatsApp. The words come from the API. That page has the code on it: never offer it for a rider.
+- `People` on top of a delivery: client, receiver and rider, each with a link to their page, a call and a WhatsApp button.
+- The receiver's page says which number they are and when; they say there who receives it (`are-you-ready.tsx`), the rider and the office read it. A client's page has "Share tracking": another address, without the code.
+- `RiderPicks` suggests who should carry it, `known-place.tsx` a place known from earlier. A person decides.
 - `WhoHasIt` on a delivery names who has the goods and the money now (`/shipments/:id/holder`); the API decides, the screen only says it.
 - Who pays the fee is `feeFrom` (`FEE_FROM` in `components/cash/types.tsx`); what a new one starts with is under Settings, Deliveries.
 - `/r/<token>` is a rider's own page (`components/rider-page`): everything they carry, the same link every day. `/d/<token>` is the link for one delivery (a rider from outside, a receiver), `/t/<token>` the receiver's tracking page, `/i/<token>` a client's invoice, `/s/<token>` a client's own page (`components/client-page`: they send deliveries, follow them, see what they owe): no sign-in, no session hooks. The tracking page shows the rider's first name only, never prices, staff or other people.
@@ -73,6 +78,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Tick boxes for data (`src/components/consent`): the words come from the API, the box starts empty, and the button waits for it.
 
 ## Ask Atlas
+- Typing only. Speaking and voice notes are for deliveries, under `/today/paste` (`Speak` in `assistant/tools.tsx`).
 - `/ask` (`components/assistant`, permission `ai.ask`): a question in words, the AI's answer, and always the tables behind it. The API counts and says why there are no words (`note`); the screen never works anything out.
   Typing works without an AI too. `askNext()` sends a question there from another screen (search, dashboard). `brief` is the morning message.
 - Which AI is a setting (Integrations, kind `ai`), never a name in the code. Somebody agrees first to what goes to it (`consent`).

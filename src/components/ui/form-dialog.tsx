@@ -30,7 +30,7 @@ export function FormDialog({ title, onClose, onSubmit, submitLabel, busy, error,
       }
     >
       {error && <Notice>{error}</Notice>}
-      <form id={id} className="max-h-[60vh] space-y-4 overflow-y-auto p-1" onSubmit={(e) => { e.preventDefault(); if (!busy) onSubmit(); }}>
+      <form id={id} className="max-h-[60vh] space-y-4 overflow-y-auto p-1" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); /* opened from a form: that one is not sent */ if (!busy) onSubmit(); }}>
         {children}
       </form>
     </Dialog>

@@ -101,10 +101,10 @@ function Row({ d, n, onOpen }: { d: Day['deliveries'][number]; /** Which one to 
   return (
     <Panel title={`${n ? `${n}. ` : ''}${s.receiverName ?? s.number}`} action={<Badge status={s.status}>{statusWords(s.status)}</Badge>}>
       {s.destinationAddress && <p className="text-sm text-fg">{addressLine(s.destinationAddress)}</p>}
-      {d.arrivesAt && <p className="mt-1 text-sm font-medium text-fg">About {clock(d.arrivesAt)}</p>}
+      {d.arrivesAt && <p className="mt-1 text-sm font-medium text-fg">About {clock(d.arrivesAt, d.timezone)}</p>}
       <p className="mt-1 text-sm text-muted">{s.number} · {d.lines.map((l) => `${l.loaded ?? l.planned} ${l.product ?? 'item'}`).join(', ')}</p>
       {collect && <p className="mt-2 text-sm font-semibold text-fg">Collect {exactMoney(collect.amount, collect.currency)}</p>}
-      {d.answer && d.answer.is !== 'yes' && <div className="mt-3"><ReceiverAnswer says={d.answer} /></div>}
+      {d.answer && d.answer.is !== 'yes' && <div className="mt-3"><ReceiverAnswer says={d.answer} zone={d.timezone} /></div>}
       <div className="mt-4 flex flex-wrap gap-2">
         <Button className="flex-1" onClick={onOpen}>Open</Button>
         {s.receiverPhone && <LinkButton href={`tel:${s.receiverPhone}`} icon={<Phone className="h-4 w-4" />}>Call</LinkButton>}

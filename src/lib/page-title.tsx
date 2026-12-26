@@ -4,7 +4,7 @@
  */
 'use client';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { nameHere, walk } from './trail';
 
 export interface PageTitle {
@@ -21,7 +21,8 @@ const Ctx = createContext<{ value: PageTitle | null; set: (t: PageTitle | null) 
 export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [value, set] = useState<PageTitle | null>(null);
   const path = usePathname(), query = useSearchParams().toString();
-  useEffect(() => walk(path, query ? `${path}?${query}` : path), [path, query]);
+  // Before the screen says its title, so that the title lands on the right step.
+  useLayoutEffect(() => walk(path, query ? `${path}?${query}` : path), [path, query]);
   return <Ctx.Provider value={{ value, set }}>{children}</Ctx.Provider>;
 }
 

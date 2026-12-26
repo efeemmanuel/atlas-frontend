@@ -107,7 +107,7 @@ export function Speak({ onWords, disabled, notes, label = 'Speak' }: { onWords: 
           {notes && <input ref={file} type="file" hidden aria-label="Choose a voice note" accept="audio/*,.ogg,.opus,.m4a,.mp3,.wav,.webm" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) listen(f); }} />}
         </>
       )}
-      {asking && <AgreeDialog task="voice" tool={voice} onClose={() => setAsking(false)} onAgreed={(t) => { tools.set(t); setAsking(false); toast('Switched on. Press the microphone to speak.'); }} />}
+      {asking && <AgreeDialog task="voice" tool={voice} onClose={() => setAsking(false)} onAgreed={(t) => { tools.set(t); setAsking(false); toast(notes ? 'Switched on. Speak, or choose a voice note.' : 'Switched on. Press the microphone to speak.'); }} />}
     </span>
   );
 }

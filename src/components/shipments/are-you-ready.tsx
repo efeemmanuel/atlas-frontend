@@ -31,9 +31,9 @@ export function AreYouReady({ path, ready, dueBy, zone, code, onSaved }: { path:
   if (ready.answer && !changing) {
     return (
       <Panel>
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-fg">
-          <p role="status" className="min-w-0 flex-1">{said(ready, zone, code)}</p>
-          <Button size="sm" variant="secondary" onClick={() => setChanging(true)}>Change my answer</Button>
+        <div className="flex flex-col items-start gap-3 text-sm text-fg sm:flex-row sm:items-center sm:justify-between">
+          <p role="status" className="min-w-0">{said(ready, zone, code)}</p>
+          <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setChanging(true)}>Change my answer</Button>
         </div>
       </Panel>
     );
