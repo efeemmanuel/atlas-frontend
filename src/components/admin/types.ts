@@ -25,6 +25,8 @@ export interface Role {
   description: string | null;
   isSystem: boolean;
   permissions: string[];
+  /** Joined permissions it had only a part of, until somebody chooses. */
+  waiting?: { key: string; name: string; description: string; had: string[]; lacks: string[] }[];
   userCount: number;
 }
 /** A role given to someone, for every branch or only some. */

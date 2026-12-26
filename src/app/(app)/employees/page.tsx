@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
 import { AddEmployee } from '@/components/admin/add-employee';
 import { Invitations } from '@/components/admin/invitations';
+import { RolesToChoose } from '@/components/admin/roles-to-choose';
 import { Employee } from '@/components/admin/types';
 import { ImportButton } from '@/components/imports/import-button';
 import {
@@ -33,6 +34,7 @@ export default function EmployeesPage() {
   return (
     <div>
       <PageHeader title="Users and access" subtitle="Who can sign in, their role and their branches" actions={<><ImportButton kind="employees" /><ExportButton list="employees" filters={filters} count={list.total} />{s.can('employees.manage') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add user</Button>}</>} />
+      {s.can('roles.manage') && <RolesToChoose />}
       <StatStrip>
         <StatCard label="Users" value={summary?.total ?? '—'} hint="Everyone with a sign-in" icon={<Users />} />
         <StatCard label="Active" value={summary ? n('active') : '—'} hint="Can sign in" icon={<UserCheck />} />
