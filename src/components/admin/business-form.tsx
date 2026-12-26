@@ -68,9 +68,8 @@ export function BusinessForm({ org, readOnly }: { org: Organisation; readOnly: b
             <Input label="State" maxLength={100} {...bind('state')} />
             <ListSelect label="Country" help="Phone numbers without a country code are read as this country's" value={f.country} onChange={pickCountry} options={(countries.some((c) => c.code === f.country) ? countries : [{ code: f.country, name: names('region').of(f.country) ?? f.country }, ...countries]).map((c) => ({ id: c.code, label: c.name }))} />
             <ListSelect label="Time zone" value={f.timezone} onChange={(timezone) => set({ timezone })} options={(ZONES.includes(f.timezone) ? ZONES : [f.timezone, ...ZONES]).map((z) => ({ id: z, label: z.replace(/_/g, ' ') }))} />
-            <ListSelect label="Currency" value={f.currency} onChange={(currency) => set({ currency })} options={CURRENCIES.map((c) => ({ id: c, label: `${c} · ${names('currency').of(c)}` }))} />
+            <ListSelect label="Currency" help="Stays the same once there are orders or invoices" value={f.currency} onChange={(currency) => set({ currency })} options={CURRENCIES.map((c) => ({ id: c, label: `${c} · ${names('currency').of(c)}` }))} />
           </div>
-          {f.currency !== s.branding.currency && <Notice tone="warn">Amounts already recorded are not converted.</Notice>}
           {!readOnly && <div className="flex justify-end"><Button type="submit" busy={busy} disabled={!changed}>Save</Button></div>}
         </fieldset>
       </form>
