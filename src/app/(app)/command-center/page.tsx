@@ -8,13 +8,13 @@ import { Bell, CircleAlert, Clock, Hash, LayoutGrid, Map as MapIcon, MapPinned, 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AssignDialog } from '@/components/shipments/shipment-actions';
 import { Shipment } from '@/components/shipments/types';
-import { age, ahead, behind, FleetItem, freshness, inTrouble, moves, span, Trip, MapPlace, nameOf, troubleFirst, useLive, useNow, withQuery } from '@/components/command/data';
+import { age, ahead, behind, FleetItem, freshness, inTrouble, moves, outWith, span, Trip, MapPlace, nameOf, troubleFirst, useLive, useNow, withQuery } from '@/components/command/data';
 import { PanelId, USUAL, useLayout } from '@/components/command/layout';
 import { Alerts, Drivers, Numbers, useFigures, Waiting } from '@/components/command/panels';
 import { Held, usePickUp } from '@/components/command/pick-up';
 import { useReplay } from '@/components/command/replay';
 import { MessageDialog } from '@/components/command/message-dialog';
-import { Attention, AttentionList, HandleDialog, Next, SosBar, useAttention, Writing } from '@/components/command/road';
+import { Attention, AttentionList, HandleDialog, Next, OnHandle, SosBar, useAttention, Writing } from '@/components/command/road';
 import { StoryDrawer } from '@/components/command/story';
 import { Zone, ZonePin, ZonesDrawer } from '@/components/command/zones';
 import { Tv } from '@/components/command/tv';
@@ -43,7 +43,7 @@ export default function CommandCenterPage() {
   const s = useSession();
   return (
     <>
-      <PageHeader title="Command center" subtitle={s.moduleOn('fleet') ? 'Your vehicles and deliveries, live' : 'Your deliveries, live'} />
+      <PageHeader title="Command center" subtitle={!s.moduleOn('fleet') ? 'Your deliveries, live' : s.moduleOn('shipments') ? 'Your vehicles and deliveries, live' : 'Your vehicles, live'} />
       {/* Each theme has its own layout, so changing the theme starts afresh. */}
       <CommandCenter key={s.branding.theme} />
     </>
@@ -75,21 +75,24 @@ function CommandCenter() {
   const seesShipments = s.moduleOn('shipments') && s.can('shipments.view');
   const mayAssign = seesShipments && s.can('shipments.assign');
   const onWrite = seesShipments && s.can('messages.send') ? setWriting : undefined;
-  const onHandle = seesShipments && s.can('road.handle') ? setHandling : undefined;
+  const seesTrips = s.moduleOn('passengers') && s.can('passengers.view');
+  const onHandle: OnHandle = (a) => ((a.tripId ? seesTrips && s.can('passengers.run') : seesShipments && s.can('road.handle')) ? () => setHandling(a) : undefined);
+  /** Something of theirs is on the road: goods or passengers. */
+  const road = s.moduleOn('shipments') || s.moduleOn('passengers');
   const mayDrop = mayAssign && s.can('drivers.view');
-  const allowed: PanelId[] = ['map', ...(s.moduleOn('shipments') ? (['attention'] as const) : []), 'vehicles', 'numbers', ...(seesShipments ? (['waiting', 'next'] as const) : []), ...(s.moduleOn('alerts') && s.can('alerts.view') ? (['alerts'] as const) : []), ...(s.can('drivers.view') ? (['drivers'] as const) : [])];
+  const allowed: PanelId[] = ['map', ...(road ? (['attention'] as const) : []), 'vehicles', 'numbers', ...(seesShipments ? (['waiting', 'next'] as const) : []), ...(s.moduleOn('alerts') && s.can('alerts.view') ? (['alerts'] as const) : []), ...(s.can('drivers.view') ? (['drivers'] as const) : [])];
   const layout = useLayout(s.branding.theme, allowed);
   const floating = layout.kind === 'floating';
   const choices = allowed.filter((id) => id !== 'map' || !floating);
 
   const fleet = useLive<{ items: FleetItem[] }>(withQuery('/fleet-map', { branchId: s.branchId }), following ? 5 : 10, version);
   const places = useLive<{ data: MapPlace[] }>(s.moduleOn('locations') && s.can('locations.view') ? withQuery('/locations/map', { branchId: s.branchId }) : null, 300).data?.data;
-  const attention = useAttention(s.moduleOn('shipments'), version);
+  const attention = useAttention(road, version);
   const zones = useLive<{ data: Zone[] }>(s.moduleOn('shipments') ? '/map-zones' : null, 300, version).data?.data;
   const figures = useFigures(fleet.data?.items, version, attention.data?.data.length);
   const items = useMemo(() => (fleet.data ? troubleFirst(fleet.data.items) : NO_ITEMS), [fleet.data]);
   const picking = items.find((i) => i.id === picked);
-  const trip = useLive<Trip>(seesShipments && picking?.shipment ? `/fleet-map/trips/${picking.shipment.id}` : null, 60, version).data;
+  const trip = useLive<Trip>(seesShipments && picking?.shipment ? `/fleet-map/trips/${picking.shipment.id}` : picking?.trip ? `/bus-trips/${picking.trip.id}/way` : null, 60, version).data;
 
   // ------------------------------------------------ picking a vehicle, dropping a shipment on one
   const pickItem = useCallback((id: string) => {
@@ -137,14 +140,14 @@ function CommandCenter() {
   const replay = useReplay(replaying, picked, pickInReplay);
   const map = (at: { picked: string | null; focus: Place | null; fit: number }) => {
     const chosen = items.find((i) => i.id === at.picked);
-    const goal = chosen?.shipment?.destination;
+    const going = chosen && outWith(chosen), goal = going?.destination;
     // Not before the vehicles are known: the map opens on the first pins it gets.
     const pins: Pin[] = (fleet.loading ? [] : (places ?? [])).map((l) => ({ id: l.id, lat: l.latitude, lng: l.longitude, label: l.name, node: <PlacePin type={l.type} inactive={l.status !== 'active'} />, z: 1 }));
     pins.push(...(fleet.loading ? [] : (zones ?? [])).map((z) => ({ id: z.id, lat: z.latitude, lng: z.longitude, label: z.danger ? `${z.name}, danger area` : z.name, node: <ZonePin danger={z.danger} />, z: 0, quiet: true })));
     let line: Place[] | null = null;
     // The road it really takes, when the traffic service knows it; else a straight line to where it is going.
     const mine = !replaying && chosen && at.picked === picked;
-    const road = mine && trip?.route ? ahead(trip.route, chosen.position) : null;
+    const planned = mine && trip?.route ? ahead(trip.route, chosen.position) : null;
     // The road already driven, solid, up to the vehicle; the road left, dashed, from it.
     const driven = mine && trip?.driven?.length ? behind(trip.driven, chosen.position) : null;
     if (replaying) pins.push(...replay.pins);
@@ -160,8 +163,8 @@ function CommandCenter() {
         });
       }
       // Under the chosen vehicle, upright whichever way it turns: what is left of the trip, and how fresh the position is.
-      if (chosen?.position && chosen.shipment && !tv) {
-        const { kmLeft, minutesLeft } = chosen.shipment;
+      if (chosen?.position && going && !tv) {
+        const { kmLeft, minutesLeft } = going;
         const fresh = freshness(chosen.position.seenAt, now);
         pins.push({
           id: 'tag', lat: chosen.position.latitude, lng: chosen.position.longitude, seenAt: chosen.position.seenAt, z: 6,
@@ -181,7 +184,7 @@ function CommandCenter() {
         if (chosen?.position) line = [{ lat: chosen.position.latitude, lng: chosen.position.longitude }, there];
       }
     }
-    return <MapView pins={pins} areas={zones?.map((z) => ({ lat: z.latitude, lng: z.longitude, radiusM: z.radiusM, danger: z.danger }))} line={road ?? line} trail={replaying ? replay.trail : driven} follow={following && !replaying && !tv ? at.picked : null} onLeave={() => setFollowing(false)} under={!chosen || replaying || tv ? 0 : following ? 90 : 290} focus={at.focus} fit={at.fit} still={replaying} covered={floating && wide && !tv ? covers(layout.places) : undefined} buttons={floating && wide ? 'bottom-left' : 'top-right'} />;
+    return <MapView pins={pins} areas={zones?.map((z) => ({ lat: z.latitude, lng: z.longitude, radiusM: z.radiusM, danger: z.danger }))} line={planned ?? line} trail={replaying ? replay.trail : driven} follow={following && !replaying && !tv ? at.picked : null} onLeave={() => setFollowing(false)} under={!chosen || replaying || tv ? 0 : following ? 90 : 290} focus={at.focus} fit={at.fit} still={replaying} covered={floating && wide && !tv ? covers(layout.places) : undefined} buttons={floating && wide ? 'bottom-left' : 'top-right'} />;
   };
 
   if (!layout.ready) return <Skeleton className="h-[70vh] w-full" />;

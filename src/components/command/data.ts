@@ -31,7 +31,14 @@ export interface FleetItem {
     /** The time counts the traffic right now; otherwise it is a rough guess from the distance. */
     traffic: boolean;
   } | null;
+  /** A bus with passengers. */
+  trip: {
+    id: string; number: string; status: 'boarding' | 'departed'; passengers: number; dueAt: string; late: boolean; destination: { name: string | null; latitude: number | null; longitude: number | null };
+    kmLeft: number | null; minutesLeft: number | null; arrivesAt: string | null; traffic: boolean;
+  } | null;
 }
+/** What it is out with: a load, or passengers. Both know where they go and how far that is. */
+export const outWith = (i: FleetItem) => i.shipment ?? i.trip;
 export interface Trip { goods: { name: string; quantity: number; unit: string | null }[]; route: [number, number][] | null; trafficMinutes: number | null; driven?: [number, number][] | null }
 /** The road already driven, joined to where the vehicle is now so the line reaches it. */
 export function behind(driven: [number, number][] | null | undefined, at: { latitude: number; longitude: number } | null) {
@@ -75,7 +82,7 @@ export const driverOf = (i: FleetItem) => (i.driver ? { name: i.driver.fullName,
 export const typeOf = (i: FleetItem) => i.vehicle?.type ?? i.shipment?.truck?.type ?? 'truck';
 export const inTrouble = (i: FleetItem) => TROUBLE.includes(i.state);
 /** On its way and heard lately: drawn from above, turned the way it goes. */
-export const moves = (i: FleetItem) => i.position?.heading != null && !!i.shipment && ['on_road', 'late'].includes(i.state) && Date.now() - Date.parse(i.position.seenAt) < 15 * 60_000;
+export const moves = (i: FleetItem) => i.position?.heading != null && !!outWith(i) && ['on_road', 'late'].includes(i.state) && Date.now() - Date.parse(i.position.seenAt) < 15 * 60_000;
 const order = Object.keys(STATES);
 /** Trouble first, then by name. */
 export const troubleFirst = (items: FleetItem[]) => [...items].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || nameOf(a).localeCompare(nameOf(b)));

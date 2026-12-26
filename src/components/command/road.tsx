@@ -14,9 +14,13 @@ export interface Attention {
   id: string; kind: string; tone: 'bad' | 'warn' | 'info'; title: string; why: string; at: string | null;
   /** What to pick on the map. */
   itemId: string; shipmentId: string | null;
+  /** A bus with passengers. */
+  tripId: string | null;
   /** Can be marked as handled. */
   eventId: string | null;
 }
+/** Opens the question what was done, or nothing for who may not. */
+export type OnHandle = (a: Attention) => (() => void) | undefined;
 /** Writing to somebody about a delivery, with the ready message that fits. */
 export interface Writing { shipmentId?: string; to?: 'customer' | 'team'; ready?: string }
 /** The customer should hear about these; about the others the driver is asked first. */
@@ -36,10 +40,10 @@ const Call = ({ who, big }: { who: { name: string; phone: string }; big?: boolea
 );
 
 /** Everything that needs somebody, worst first, with what to do beside it. */
-export function AttentionList({ got, items, picked, onPick, onWrite, onHandle }: { got: { data?: { data: Attention[] }; error: string; loading: boolean }; items: FleetItem[]; picked: string | null; onPick: (id: string) => void; onWrite?: (w: Writing) => void; onHandle?: (a: Attention) => void }) {
+export function AttentionList({ got, items, picked, onPick, onWrite, onHandle }: { got: { data?: { data: Attention[] }; error: string; loading: boolean }; items: FleetItem[]; picked: string | null; onPick: (id: string) => void; onWrite?: (w: Writing) => void; onHandle: OnHandle }) {
   if (got.loading) return <div className="space-y-2 p-3"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>;
   if (!got.data) return <div className="p-3"><Notice>{got.error}</Notice></div>;
-  if (!got.data.data.length) return <EmptyState title="All is well">Long stops, detours, late deliveries and what drivers report show up here.</EmptyState>;
+  if (!got.data.data.length) return <EmptyState title="All is well">Long stops, detours, who runs late and what drivers report show up here.</EmptyState>;
   return (
     <ul className="h-full divide-y divide-line overflow-y-auto border-t border-line">
       {got.data.data.map((a) => {
@@ -57,7 +61,7 @@ export function AttentionList({ got, items, picked, onPick, onWrite, onHandle }:
             <div className="mt-2 flex flex-wrap gap-1.5 pl-[18px] empty:hidden">
               {who && <Call who={who} />}
               {onWrite && a.shipmentId && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: a.shipmentId!, to: tell ? 'customer' : 'team', ready: tell ?? 'check' })}>{tell ? 'Tell the customer' : 'Ask a colleague'}</Button>}
-              {onHandle && a.eventId && <Button size="sm" variant="ghost" icon={<Check className="h-3.5 w-3.5" />} onClick={() => onHandle(a)}>Handled</Button>}
+              {a.eventId && onHandle(a) && <Button size="sm" variant="ghost" icon={<Check className="h-3.5 w-3.5" />} onClick={onHandle(a)}>Handled</Button>}
             </div>
           </li>
         );
@@ -71,7 +75,7 @@ export function HandleDialog({ about, onClose, onDone }: { about: Attention; onC
   const toast = useToast();
   const { busy, error, run } = useSave();
   const [note, setNote] = useState('');
-  const save = () => run(async () => { await api(`/road/events/${about.eventId}/handle`, { method: 'POST', body: { note } }); toast('Noted. It is off the list.'); onDone(); });
+  const save = () => run(async () => { await api(about.tripId ? `/bus-trips/${about.tripId}/problems/${about.eventId}/handled` : `/road/events/${about.eventId}/handle`, { method: 'POST', body: { note } }); toast('Noted. It is off the list.'); onDone(); });
   return (
     <FormDialog title={about.title} onClose={onClose} onSubmit={save} submitLabel="Mark as handled" busy={busy} error={error}>
       <p className="text-sm text-muted">{about.why}</p>
@@ -81,7 +85,7 @@ export function HandleDialog({ about, onClose, onDone }: { about: Attention; onC
 }
 
 /** An SOS stays on top, with a sound, until somebody has handled it. The first time it is seen the map goes there. */
-export function SosBar({ list, items, onPick, onHandle }: { list: Attention[]; items: FleetItem[]; onPick: (id: string) => void; onHandle?: (a: Attention) => void }) {
+export function SosBar({ list, items, onPick, onHandle }: { list: Attention[]; items: FleetItem[]; onPick: (id: string) => void; onHandle: OnHandle }) {
   const [quiet, setQuiet] = useState<string[]>([]);
   const sos = list.filter((a) => a.kind === 'sos');
   const loud = sos.some((a) => !quiet.includes(a.id));
@@ -113,7 +117,7 @@ export function SosBar({ list, items, onPick, onHandle }: { list: Attention[]; i
               {who && <Call who={who} big />}
               <Button variant="secondary" size="sm" icon={<Crosshair className="h-4 w-4" />} onClick={() => onPick(a.itemId)}>Show</Button>
               {!quiet.includes(a.id) && <Button variant="ghost" size="sm" icon={<BellOff className="h-4 w-4" />} onClick={() => setQuiet([...quiet, a.id])}>Stop the sound</Button>}
-              {onHandle && <Button size="sm" icon={<Check className="h-4 w-4" />} onClick={() => onHandle(a)}>Handled</Button>}
+              {onHandle(a) && <Button size="sm" icon={<Check className="h-4 w-4" />} onClick={onHandle(a)}>Handled</Button>}
             </div>
           </div>
         );

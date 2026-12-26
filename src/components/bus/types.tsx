@@ -2,6 +2,7 @@
 import { Badge } from '@/components/ui';
 import { day, isHidden } from '@/lib/format';
 import { useSession } from '@/lib/session';
+import type { Where } from './where-map';
 
 export type TripStatus = 'scheduled' | 'boarding' | 'departed' | 'arrived' | 'cancelled';
 export type PaidBy = 'cash' | 'transfer' | 'card';
@@ -23,8 +24,11 @@ export interface Passenger {
   status: 'booked' | 'boarded' | 'missed' | 'cancelled'; cancelReason: string | null; refunded: boolean; token: string | null; soldBy: string | null; soldAt: string;
 }
 export interface FullTrip extends Trip {
+  where: (Where & { arrivesAt: string }) | null;
+  /** What the driver reported and nobody handled yet. */
+  problems: { id: string; kind: string; title: string; note: string | null; latitude: number | null; longitude: number | null; at: string }[];
   takings: number | null; toRefund: number; passengers: Passenger[];
-  you: { change: boolean; sell: boolean; refund: boolean; board: boolean; startBoarding: boolean; depart: boolean; arrive: boolean };
+  you: { change: boolean; sell: boolean; refund: boolean; board: boolean; startBoarding: boolean; depart: boolean; arrive: boolean; link: boolean; handle: boolean };
 }
 export interface TripSummary { trips: number; sold: number; seats: number; onTheWay: number; late: number; toRefund: number; currency: string }
 

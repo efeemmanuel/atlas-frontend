@@ -2,23 +2,27 @@
 'use client';
 import { Printer } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useLive } from '@/components/command/data';
 import { Badge, Button, EmptyState, Fact, Facts, Notice, Panel, Skeleton, Steps, TextLink } from '@/components/ui';
 import { DEFAULT_BRAND } from '@/lib/appearance';
 import { clock, exactMoney, words } from '@/lib/format';
 import { dayOf, TicketBadge, TripStatus } from './types';
+import { BY, Where, WhereMap } from './where-map';
+
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface Place { name: string; city: string; address: string | null }
 interface Page {
-  business: { name: string; logoUrl: string | null; brandColor: string | null; phone: string | null; currency: string; timezone: string };
+  business: { name: string; logoUrl: string | null; brandColor: string | null; phone: string | null; currency: string; timezone: string; country: string };
   ticket: { number: string; seat: number; name: string; fare: number; paid: boolean; status: 'booked' | 'boarded' | 'missed' | 'cancelled'; refunded: boolean };
-  trip: { number: string; status: TripStatus; late: boolean; departsAt: string; departedAt: string | null; arrivedAt: string | null; arrivesAt: string; from: Place; to: Place; vehicle: { registration: string; type: string } | null; driver: string | null; cancelReason: string | null };
+  trip: { number: string; status: TripStatus; late: boolean; departsAt: string; departedAt: string | null; arrivedAt: string | null; arrivesAt: string; from: Place; to: Place; vehicle: { registration: string; type: string } | null; driver: string | null; cancelReason: string | null; /** Only while it is on the way, and only for who is on it. */ where: Where | null };
 }
 
 export function TicketPage() {
   const { token } = useParams<{ token: string }>();
-  const { data: x, error } = useLive<Page>(`/bus-ticket/${token}`, 60);
+  const { data: x, error } = useLive<Page>(`/bus-ticket/${token}`, 15);
+  const calm = useSyncExternalStore(() => () => {}, still, () => true);
   const brand = x?.business.brandColor;
   useEffect(() => {
     if (x) document.documentElement.style.setProperty('--brand', brand ?? DEFAULT_BRAND);
@@ -32,7 +36,7 @@ export function TicketPage() {
     : t.status === 'cancelled' ? ['This trip does not go', `${t.cancelReason ? `${t.cancelReason}. ` : ''}Contact ${b.name} for another trip${k.paid ? ' or your money back' : ''}.`]
     : k.status === 'missed' ? ['The bus left without you', `Contact ${b.name} about another trip.`]
     : t.status === 'arrived' ? ['You have arrived', `Thank you for travelling with ${b.name}.`]
-    : t.status === 'departed' ? ['On the way', `Expected at ${t.to.name} about ${at(t.arrivesAt)}, going by how long it usually takes.`]
+    : t.status === 'departed' ? ['On the way', `Expected at ${t.to.name} about ${at(t.arrivesAt)}, ${BY[t.where?.by ?? 'usual']}.`]
     : t.status === 'boarding' ? ['Boarding now', `Get on at ${t.from.name}. Your seat is ${k.seat}.`]
     : t.late ? ['Leaving late', `It was planned for ${at(t.departsAt)}. Stay close to ${t.from.name}.`]
     : [`Leaves at ${at(t.departsAt)}`, `${dayOf(t.departsAt, b.timezone)}, from ${t.from.name}. Come half an hour early.`];
@@ -63,6 +67,7 @@ export function TicketPage() {
         </div>
         {!gone && !k.paid && <div className="mt-5"><Badge tone="warn">Pay at the terminal before you get on</Badge></div>}
       </Panel>
+      {t.where && <WhereMap where={t.where} to={t.to.name} type={t.vehicle?.type ?? 'bus'} country={b.country} motion={!calm} />}
       {!gone && <Button variant="secondary" icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>Print or save as PDF</Button>}
     </div>
   );

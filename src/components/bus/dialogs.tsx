@@ -2,11 +2,12 @@
 'use client';
 import { Copy, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
+import type { Driver } from '@/components/fleet/types';
 import { whatsapp } from '@/components/shipments/where-it-is';
 import { Button, Dialog, FormDialog, Input, Notice, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { exactMoney, isHidden, when } from '@/lib/format';
-import { text, useForm, useSave } from '@/lib/records';
+import { text, useForm, useRecords, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { FullTrip, known, PAID, PaidBy, Passenger, ticketUrl, Trip, way } from './types';
 
@@ -40,6 +41,48 @@ export function SoldDialog({ trip, tickets, onClose }: { trip: Trip; tickets: So
         ))}
       </ul>
     </Dialog>
+  );
+}
+
+/** The driver's link: made here, sent from one's own WhatsApp. The API shows it only once. */
+export function DriverLinkDialog({ trip: t, onClose }: { trip: FullTrip; onClose: () => void }) {
+  const s = useSession();
+  const { busy, error, run } = useSave();
+  const [url, setUrl] = useState('');
+  const [said, setSaid] = useState('');
+  const phone = useRecords<Driver>('/drivers', [s.can('drivers.view') ? t.driver!.id : null])[t.driver!.id]?.phone;
+  const make = () => run(async () => { const { token } = await api<{ token: string }>(`/bus-trips/${t.id}/driver-link`, { method: 'POST' }); setUrl(`${window.location.origin}/bus/${token}`); });
+  const words = `${s.branding.name}: your trip from ${way(t)}, ${when(t.departsAt, s.branding.timezone)}. Open this link to see your passengers, and turn on "Share my position" when you leave: ${url}`;
+  if (!url)
+    return (
+      <FormDialog title={`Link for ${t.driver!.name}`} onClose={onClose} onSubmit={make} submitLabel="Create link" busy={busy} error={error}>
+        <p className="text-sm text-muted">The driver opens it on a phone, without signing in: who is on the bus, when they leave and arrive, where they are, and an SOS button.</p>
+        <p className="text-sm text-muted">A new link closes the one before. So does choosing another driver.</p>
+      </FormDialog>
+    );
+  return (
+    <Dialog open onClose={onClose} title="Link ready" footer={<Button variant="secondary" onClick={onClose}>Done</Button>}>
+      <Notice tone="warn">It isn&apos;t shown again. Whoever has it can say that the bus left or arrived, so send it only to {t.driver!.name}.</Notice>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1"><Input label="Link" readOnly value={url} onFocus={(e) => e.target.select()} /></div>
+        <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={() => navigator.clipboard.writeText(url).then(() => setSaid('Copied.'), () => setSaid('Select the link and copy it.'))}>Copy</Button>
+      </div>
+      {said && <p role="status" className="text-sm text-fg">{said}</p>}
+      <div><Button icon={<MessageCircle className="h-4 w-4" />} onClick={() => whatsapp(known(phone) ? international(phone!) : null, words)}>Send from my WhatsApp</Button></div>
+    </Dialog>
+  );
+}
+
+/** What was done about an SOS or a problem, for whoever looks later. */
+export function HandledDialog({ trip: t, problem: p, onClose, onDone }: { trip: FullTrip; problem: FullTrip['problems'][number]; onClose: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const { busy, error, run } = useSave();
+  const [note, setNote] = useState('');
+  const save = () => run(async () => { await api(`/bus-trips/${t.id}/problems/${p.id}/handled`, { method: 'POST', body: { note } }); toast('Noted. It is off the list.'); onDone(); });
+  return (
+    <FormDialog title={p.title} onClose={onClose} onSubmit={save} submitLabel="Mark as handled" busy={busy} error={error}>
+      <Textarea label="What was done?" required minLength={3} maxLength={300} rows={3} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="Called the driver. Another bus takes the passengers on." />
+    </FormDialog>
   );
 }
 
