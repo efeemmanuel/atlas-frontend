@@ -17,16 +17,13 @@
   --brand-fg: #ffffff;
   --brand-soft: color-mix(in srgb, var(--brand) 12%, transparent);
 
-  /* Frosted panels over a soft page. */
-  --bg: #e9eef6;
-  --bg-art: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, #c7d7f5aa, transparent 60%);
-  --surface: rgb(255 255 255 / 0.66);
+  /* White panels on a very light grey page. */
+  --bg: #f6f7f9;
+  --surface: #ffffff;
   --surface-2: rgb(16 24 40 / 0.045);
   --line: rgb(16 24 40 / 0.09);
-  --rim: rgb(255 255 255 / 0.75);
-  --fg: #101828;
-  --muted: #5b657a;
+  --fg: #16181d;
+  --muted: #5d6470;
   --ok: #12b76a;
   --warn: #f79009;
   --bad: #f04438;
@@ -37,31 +34,29 @@
   --bad-ink: #b42318;
   --info-ink: #175cd3;
   --brand-ink: var(--brand);
-  /* The edge of something you can type in or press. --rim is the edge of a panel. */
+  /* The edge of something you can type in or press. --line is the edge of a panel and the lines inside it. */
   --edge: color-mix(in srgb, var(--fg) 20%, transparent);
 
-  --radius: 20px;
-  --radius-sm: 12px;
-  --shadow: 0 8px 32px rgb(31 41 72 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.6);
-  --blur: 18px;
-  --sidebar: rgb(255 255 255 / 0.55);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  /* For what floats over the page: menus, dialogs, panels on a map. */
+  --shadow-float: 0 1px 2px rgb(16 24 40 / 0.06), 0 12px 32px rgb(16 24 40 / 0.14);
 }
 
 @supports (color: oklch(from red l c h)) {
   :root { --brand-ink: oklch(from var(--brand) min(l, 0.5) c h); }
 }
 .dark {
-  --bg: #0a0f1e;
-  --bg-art: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, #1d2b55aa, transparent 60%);
-  --surface: rgb(22 29 50 / 0.62);
-  --surface-2: rgb(30 38 64 / 0.5);
-  --line: rgb(255 255 255 / 0.08);
-  --rim: var(--line);
-  --fg: #eef2ff;
-  --muted: #98a2b3;
-  --shadow: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.05);
-  --sidebar: rgb(17 23 42 / 0.6);
+  --brand-soft: color-mix(in srgb, var(--brand) 24%, transparent);
+  --bg: #101113;
+  --surface: #1a1b1e;
+  --surface-2: rgb(255 255 255 / 0.06);
+  --line: rgb(255 255 255 / 0.09);
+  --fg: #f3f4f6;
+  --muted: #a0a4ad;
+  --shadow: none;
+  --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 40px rgb(0 0 0 / 0.55);
   --ok-ink: #47cd89;
   --warn-ink: #fdb022;
   --bad-ink: #f97066;
@@ -92,7 +87,6 @@
   --text-color-bad: var(--bad-ink);
   --text-color-info: var(--info-ink);
   --text-color-brand: var(--brand-ink);
-  --color-sidebar: var(--sidebar);
   --radius-panel: var(--radius);
   --radius-ctl: var(--radius-sm);
   --shadow-panel: var(--shadow);
@@ -111,17 +105,15 @@ body {
   min-height: 100vh;
 }
 body, .page-bg {
-  background: var(--bg-art), var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
 }
 
 /* A panel: the one surface style. */
 .panel {
   background: var(--surface);
-  border: 1px solid var(--rim);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(var(--blur)) saturate(1.4);
 }
 
 /* Animations follow the device's reduced-motion setting. */
@@ -129,8 +121,8 @@ body, .page-bg {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
 
-/* For anything that floats over the page: glass colours are see-through, so the page colour goes under them. */
-.panel.solid { background: linear-gradient(var(--surface), var(--surface)), var(--bg); }
+/* What floats over the page has a deeper shadow. */
+.panel.solid { box-shadow: var(--shadow-float); }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 0.35s ease both; }
 @keyframes ring-bell { 0%, 100% { transform: rotate(0); } 10%, 50% { transform: rotate(16deg); } 30%, 70% { transform: rotate(-14deg); } 85% { transform: rotate(6deg); } }
@@ -145,9 +137,6 @@ body, .page-bg {
   border-radius: var(--radius-sm);
 }
 
-/* Panels lying over a map: a little of it shows through. */
-.panel.floats { background: linear-gradient(var(--surface), var(--surface)), color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px) saturate(1.3); }
-
 
 /* Every drop-down of the browser gets the arrow our own ones have. */
 select:not([multiple]) {
@@ -160,7 +149,7 @@ select:not([multiple]) {
 }
 
 /* The bar with a form's buttons floats a little above the bottom: nothing of the form shows in that gap. */
-.form-bar::after { content: ''; position: absolute; inset-inline: -1px; top: calc(100% + 1px); height: 1rem; background: var(--bg-art), var(--bg); background-attachment: fixed; }
+.form-bar::after { content: ''; position: absolute; inset-inline: -1px; top: calc(100% + 1px); height: 1rem; background: var(--bg); }
 
 /* Scrollbars: thin and quiet, in our colours. */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--muted) 35%, transparent) transparent; }
@@ -190,22 +179,21 @@ select:not([multiple]) {
 }
 
 /* The page around a screen (components/frame.tsx).
-   --top: a sticky part stays under it. --foot: a bar at the bottom stays above it. --chrome: what is not page, for screens that fill the window. */
-.frame { --foot: 0px; --top: calc(5.5rem + var(--bar)); --chrome: 126px; }
-.frame-top { background: linear-gradient(var(--surface), var(--surface)), var(--bg); border-bottom: 1px solid var(--line); margin-bottom: 12px; }
-.frame-line { min-height: 64px; padding: 8px 12px; }
-.frame-main { padding: 0 12px 24px; }
+   --top: a sticky part stays under it. --foot: a bar at the bottom stays above it. --chrome: what is not page, for screens that fill the window.
+   A screen marked "bleed" (a map) fills everything under the top bar. */
+.frame { --foot: 0px; --head: 60px; --top: calc(var(--head) + 16px + var(--bar)); --chrome: 92px; }
+.frame-top { height: var(--head); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px) saturate(1.6); }
+.frame-main { width: 100%; max-width: 1480px; margin-inline: auto; padding: 8px 16px 32px; }
+.frame-main:has(.bleed) { max-width: none; padding: 0; }
+.bleed { height: calc(100dvh - var(--bar) - var(--head)); }
 
 @media (min-width: 768px) {
-  .frame-row { gap: 12px; padding: 12px; }
-  .frame-top { top: calc(12px + var(--bar)); border: 1px solid var(--rim); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(var(--blur)) saturate(1.4); }
-  .frame-line { padding-inline: 16px; }
-  .frame-main { padding-inline: 4px; }
+  .frame-main { padding: 12px 28px 40px; }
 
   /* Tiles: every row of a list is a card of its own. */
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; padding: 4px 16px 16px; }
-  .tiles > li { border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.75); background: var(--surface); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
-  .tiles > li:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--brand) 40%, transparent); }
+  .tiles > li { border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.75); background: var(--surface); overflow: hidden; transition: border-color 0.2s; }
+  .tiles > li:hover { border-color: color-mix(in srgb, var(--fg) 22%, transparent); }
 }
 
 /* An open dropdown list lifts its whole section, so the list isn't hidden under a sticky action bar or the next section. */

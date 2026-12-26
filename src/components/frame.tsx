@@ -1,6 +1,6 @@
 /**
- * The frame round every screen, for a business and for the people who run Atlas: a floating menu on the left with groups that
- * open, and a floating bar on top. On phones the menu slides in from the left.
+ * The frame round every screen, for a business and for the people who run Atlas: a quiet menu on the left with groups that
+ * open, and a bar on top with the way back, the search and the person. On phones the menu slides in from the left.
  * --top is what a sticky part of a page stays under; --foot what a bar at the bottom stays above.
  */
 'use client';
@@ -48,12 +48,15 @@ export function Frame({ name, note, logo, items, sections, active, path, bar, pi
       {wide && <span className="min-w-0 leading-tight"><span className="block truncate text-[15px] font-semibold text-fg">{name}</span>{note && <span className="block truncate text-xs text-muted">{note}</span>}</span>}
     </span>
   );
-  const search = onSearch && <button onClick={onSearch} title="Search (Ctrl K)" aria-label="Search" className="ml-auto rounded-ctl p-2.5 text-fg hover:bg-surface-2"><Search className="h-[18px] w-[18px]" /></button>;
+  const search = onSearch && (
+    <button onClick={onSearch} title="Search (Ctrl K)" aria-label="Search" className="flex h-10 items-center gap-2.5 rounded-full text-sm text-muted outline-none transition hover:text-fg focus-visible:ring-2 focus-visible:ring-brand max-md:px-2.5 max-md:hover:bg-surface-2 md:w-full md:max-w-xl md:border md:border-edge md:bg-surface md:px-4">
+      <Search aria-hidden className="h-[18px] w-[18px] shrink-0" /><span className="hidden min-w-0 flex-1 truncate text-left md:block">Search deliveries, clients, riders</span><kbd className="hidden font-sans text-xs lg:block">Ctrl K</kbd>
+    </button>
+  );
   const right = (
     <>
-      {search}
-      {picker && <div className={`hidden w-52 sm:block ${onSearch ? '' : 'ml-auto'}`}>{picker}</div>}
-      <div className={`flex items-center gap-1 ${onSearch ? '' : 'max-sm:ml-auto'} ${onSearch || picker ? '' : 'ml-auto'}`}>{tools}</div>
+      {picker && <div className="hidden w-48 sm:block">{picker}</div>}
+      <div className="flex items-center gap-1">{tools}</div>
     </>
   );
   const burger = <button className="rounded-ctl p-2 text-fg hover:bg-surface-2 md:hidden" onClick={() => setPhoneAt(path)} aria-label="Open menu"><MenuIcon className="h-5 w-5" /></button>;
@@ -62,15 +65,14 @@ export function Frame({ name, note, logo, items, sections, active, path, bar, pi
     <div className="frame" style={{ '--bar': bar ? '44px' : '0px' } as CSSProperties}>
       {bar}
       <div className="frame-row flex min-h-[calc(100vh-var(--bar))]">
-        <aside className="panel sticky top-[calc(12px+var(--bar))] hidden h-[calc(100vh-24px-var(--bar))] shrink-0 overflow-hidden !bg-sidebar md:block">
+        <aside className="sticky top-[var(--bar)] hidden h-[calc(100vh-var(--bar))] shrink-0 border-r border-line md:block">
           <SideMenu {...nav} head={head(!small)} small={small} foot={foot} onToggle={toggle} />
         </aside>
 
         {phoneAt === path && (
           <div className="fixed inset-0 z-50 md:hidden">
             <div className="absolute inset-0 bg-black/40" onClick={() => setPhoneAt(null)} />
-            {/* Solid underlay: the glass menu colour is see-through, which is unreadable over the page. */}
-            <aside className="panel absolute inset-y-2 left-2 flex flex-col overflow-hidden" style={{ background: 'linear-gradient(var(--sidebar), var(--sidebar)), var(--bg)' }}>
+            <aside className="panel solid absolute inset-y-2 left-2 flex flex-col overflow-hidden">
               <button className="absolute right-3 top-5 z-10 text-muted" onClick={() => setPhoneAt(null)} aria-label="Close menu"><X className="h-5 w-5" /></button>
               <SideMenu {...nav} head={head()} small={false} foot={foot} />
               {phonePicker && <div className="mt-auto px-3 pb-3 sm:hidden">{phonePicker}</div>}
@@ -79,13 +81,11 @@ export function Frame({ name, note, logo, items, sections, active, path, bar, pi
         )}
 
         <div className="frame-body flex min-w-0 flex-1 flex-col">
-          {/* The page scrolls under a floating bar, so cover the strip above it. */}
-          <div aria-hidden className="page-bg sticky top-[var(--bar)] z-20 -mt-3 hidden h-3 shrink-0 md:block" />
           <header className="frame-top sticky top-[var(--bar)] z-30">
-            <div className="frame-line flex items-center gap-2">
-              {burger}
-              <TopTitle />
-              {right}
+            <div className="flex h-full items-center gap-2 px-3 md:gap-4 md:px-7">
+              <div className="flex min-w-0 flex-1 items-center gap-1">{burger}<WayBack /></div>
+              {search && <div className="flex justify-center md:flex-[2]">{search}</div>}
+              <div className="flex items-center justify-end gap-2 md:flex-1">{right}</div>
             </div>
           </header>
           <main className="frame-main min-w-0 flex-1">{children}</main>
@@ -95,26 +95,17 @@ export function Frame({ name, note, logo, items, sections, active, path, bar, pi
   );
 }
 
-/** The way back (to the page they came from, else the list), the page's title and its one-line description. */
-export function TopTitle() {
+/** The way back: to the page they came from, else the list. The page itself says its title. */
+function WayBack() {
   const t = usePageTitleValue(), from = useCameFrom(), router = useRouter();
-  if (!t) return <div className="min-w-0 flex-1" />;
-  const inside = !!t.crumbs && t.crumbs.length > 1;
-  const back = from ? { href: from.url, label: from.title } : { href: t.crumbs?.[0].href ?? '#', label: t.crumbs?.[0].label ?? '' };
+  if (!t?.crumbs || t.crumbs.length < 2) return null;
+  const back = from ? { href: from.url, label: from.title } : { href: t.crumbs[0].href ?? '#', label: t.crumbs[0].label };
   return (
-    <div className="top-title min-w-0 flex-1 pl-1">
-      {inside && (
-        <nav aria-label="Breadcrumb" className={`crumbs ${t.own ? 'flex' : 'hidden sm:flex'} min-w-0 items-center text-xs text-muted max-sm:text-[15px] max-sm:font-medium max-sm:text-fg`}>
-          <Link href={back.href} onClick={(e) => { if (from && !e.metaKey && !e.ctrlKey && browserGoesTo(back.href)) { e.preventDefault(); router.back(); } }} className="flex min-w-0 items-center gap-1 rounded outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-brand">
-            <ChevronLeft aria-hidden className="h-3.5 w-3.5 shrink-0 max-sm:h-4 max-sm:w-4" /><span className="truncate"><span className="sr-only">Back to </span>{back.label}</span>
-          </Link>
-        </nav>
-      )}
-      {inside && t.own
-        ? <p className="hidden truncate text-sm font-medium text-fg sm:block">{t.title}</p>
-        : <h1 className="text-[15px] font-semibold leading-tight tracking-tight text-fg max-sm:line-clamp-2 sm:truncate sm:text-lg">{t.title}</h1>}
-      {t.subtitle && !inside && <p className="top-note hidden truncate text-xs text-muted sm:block">{t.subtitle}</p>}
-    </div>
+    <nav aria-label="Breadcrumb" className="crumbs min-w-0">
+      <Link href={back.href} onClick={(e) => { if (from && !e.metaKey && !e.ctrlKey && browserGoesTo(back.href)) { e.preventDefault(); router.back(); } }} className="flex min-w-0 items-center gap-1 rounded-ctl py-1.5 pr-2 text-sm font-medium text-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-brand">
+        <ChevronLeft aria-hidden className="h-4 w-4 shrink-0" /><span className="truncate"><span className="sr-only">Back to </span>{back.label}</span>
+      </Link>
+    </nav>
   );
 }
 
@@ -126,7 +117,7 @@ export function NavLink({ item, active, small, nested }: { item: NavItem; active
       title={small ? item.label : undefined}
       aria-label={small ? item.label : undefined}
       aria-current={active ? 'page' : undefined}
-      className={`group relative flex items-center gap-3 rounded-ctl text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${small ? 'h-11 justify-center' : nested ? 'h-9 pl-10 pr-3' : 'h-10 px-3'} ${active ? (nested && !small ? 'bg-surface-2 font-medium text-fg before:absolute before:left-[18px] before:h-2 before:w-2 before:rounded-full before:bg-brand before:ring-4 before:ring-[var(--sidebar)]' : 'bg-brand font-medium text-brand-fg shadow-sm') : 'text-fg/70 hover:bg-surface-2 hover:text-fg'}`}
+      className={`group relative flex items-center gap-3 rounded-ctl text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${small ? 'h-11 justify-center' : nested ? 'h-9 pl-[42px] pr-3' : 'h-10 px-3'} ${active ? 'bg-brand-soft font-medium text-brand' : 'text-fg/75 hover:bg-surface-2 hover:text-fg'}`}
     >
       {(!nested || small) && <I className="h-[18px] w-[18px] shrink-0" />}
       {!small && <span className="truncate">{item.label}</span>}
@@ -178,7 +169,7 @@ function NavGroup({ section, active, small, nested }: { section: NavSection; act
       </button>
       <div ref={body} className={`grid transition-all duration-200 ${open ? 'grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0'}`}>
         <div className="overflow-hidden">
-          <div className={`relative space-y-0.5 py-1 ${nested ? 'ml-6' : ''} before:absolute before:bottom-2 before:left-[21px] before:top-2 before:w-px before:bg-line`}>
+          <div className={`space-y-0.5 py-1 ${nested ? 'ml-6' : ''}`}>
             {loose.map((i) => <NavLink key={i.href} item={i} nested active={active(i.href)} />)}
             {groups.map((g) => <NavGroup key={g.section} section={g} active={active} nested />)}
           </div>

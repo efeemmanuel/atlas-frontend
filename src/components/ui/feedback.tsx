@@ -61,7 +61,7 @@ export function Badge({ tone, status, children, dot = true }: { tone?: Tone; sta
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      {icon && <span aria-hidden className="mb-4 flex h-20 w-20 items-center justify-center rounded-panel bg-brand-soft text-brand [&>svg]:h-9 [&>svg]:w-9">{icon}</span>}
+      {icon && <span aria-hidden className="mb-3 text-muted [&>svg]:h-8 [&>svg]:w-8 [&>svg]:stroke-[1.5]">{icon}</span>}
       <p className="text-base font-semibold text-fg">{title}</p>
       {children && <p className="mt-1 max-w-sm text-sm text-muted">{children}</p>}
       {action && <div className="mt-5">{action}</div>}

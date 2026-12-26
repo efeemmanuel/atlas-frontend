@@ -126,7 +126,7 @@ export function AddressSearch({ onPick, near, label = 'Find the address', placeh
       </div>
       <p className="mt-1 text-xs text-muted">{help}</p>
       {showing && (
-        <div id={`${id}-list`} role="listbox" data-dropdown className="panel absolute inset-x-0 z-20 mt-1 overflow-hidden !bg-[linear-gradient(var(--surface),var(--surface)),linear-gradient(var(--bg),var(--bg))] text-sm">
+        <div id={`${id}-list`} role="listbox" data-dropdown className="panel solid absolute inset-x-0 z-20 mt-1 overflow-hidden text-sm">
           {state === 'busy' && !found.length && <p className="px-3 py-2.5 text-muted">Searching…</p>}
           {state === 'failed' && <p className="px-3 py-2.5 text-muted">Address search isn&apos;t answering. Type the address below instead.</p>}
           {state === 'idle' && !found.length && <p className="px-3 py-2.5 text-muted">No match. Try a nearby street or landmark, or type the address below.</p>}

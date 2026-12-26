@@ -89,11 +89,11 @@ export function Shell({ children }: { children: ReactNode }) {
               trigger={() => (
                 <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-brand-fg">{initials(s.user.fullName)}</span>
-                  <span className="hidden text-left leading-tight lg:block">
+                  <span className="hidden text-left leading-tight xl:block">
                     <span className="block text-sm font-medium text-fg">{s.user.fullName}</span>
                     <span className="block text-xs text-muted">{s.platform ? 'Platform admin' : s.user.isOwner ? 'Owner' : s.user.email}</span>
                   </span>
-                  <ChevronDown className="hidden h-4 w-4 text-muted lg:block" />
+                  <ChevronDown className="hidden h-4 w-4 text-muted xl:block" />
                 </button>
               )}
             >
@@ -134,7 +134,7 @@ function Logo() {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={s.branding.logoUrl} alt={`${s.branding.name} logo`} className="h-9 w-9 shrink-0 rounded-ctl object-contain" />
   ) : (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-brand text-sm font-bold text-brand-fg shadow-sm">{initials(s.branding.name)}</span>
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-brand text-sm font-bold text-brand-fg">{initials(s.branding.name)}</span>
   );
 }
 

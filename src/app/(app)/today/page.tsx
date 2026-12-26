@@ -1,6 +1,6 @@
 /** The day's deliveries: receiver, rider, vehicle, items, address and next step in one place. */
 'use client';
-import { AlertTriangle, CalendarCheck, ChevronLeft, ChevronRight, CircleCheckBig, ClipboardPaste, Clock, MessageCircle, Package, Plus, Route, Truck } from 'lucide-react';
+import { CalendarCheck, ChevronLeft, ChevronRight, ClipboardPaste, MessageCircle, Plus, Route, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { TodayTabs } from '@/components/cash/panels';
@@ -11,7 +11,7 @@ import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
 import { NextStepDialog, useNextStep } from '@/components/shipments/next-step';
 import { LABELS } from '@/components/shipments/shipment-actions';
 import { ANSWER_SHORT, statusWords, Delivery, itemsText } from '@/components/shipments/types';
-import { Avatar, Badge, Button, DataTable, EmptyState, Input, Meter, Notice, PageHeader, Panel, QuickFilters, SearchBox, Segmented, Skeleton, StatCard, StatStrip, TextLink, Toolbar, useUrlFilters } from '@/components/ui';
+import { Avatar, Badge, Button, DataTable, EmptyState, Input, MenuItem, Meter, MoreMenu, Notice, PageHeader, Panel, QuickFilters, SearchBox, Segmented, Skeleton, TextLink, Toolbar, useUrlFilters } from '@/components/ui';
 import { addressLine, clock, day, exactMoney, todayIn } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
@@ -38,7 +38,7 @@ export default function TodayPage() {
   const step = (d: Delivery) => {
     const action = next.stepOf(d);
     // Inside a row that is itself a link: only the button must react.
-    return action && <Button size="sm" variant="secondary" aria-label={`${LABELS[action]}: ${d.number}`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); next.take(d, action); }}>{LABELS[action]}</Button>;
+    return action && <Button size="sm" variant={action === 'driverLink' ? 'ghost' : 'secondary'} className={action === 'driverLink' ? '-ml-3 !text-brand' : ''} aria-label={`${LABELS[action]}: ${d.number}`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); next.take(d, action); }}>{LABELS[action]}</Button>;
   };
   const empty = v.q || v.show !== 'all' ? (
     <EmptyState title="No deliveries match" action={<Button variant="secondary" onClick={() => F.set({ q: '', show: 'all' })}>Clear filters</Button>}>Try another search or filter.</EmptyState>
@@ -48,19 +48,15 @@ export default function TodayPage() {
 
   return (
     <div>
-      <PageHeader title={isToday ? 'Today' : day(date)} subtitle={isToday ? `${day(today)}: every delivery, who carries it and where it stands` : 'Every delivery of that day'} actions={<>
-        {s.can('shipments.dispatch') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
+      <PageHeader title={isToday ? 'Today' : day(date)} subtitle={n ? [`${n.all} ${n.all === 1 ? 'delivery' : 'deliveries'}`, n.unassigned && `${n.unassigned} without a rider`, isToday && day(today)].filter(Boolean).join(' · ') : ' '} actions={<>
         {s.can('shipments.dispatch') && (s.branding.tellReceivers || (s.can('private.prices') && s.can('private.contacts'))) && isToday && !!n?.untold && <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" />} onClick={() => router.push('/today/tell')}>{s.branding.tellReceivers ? 'Tell receivers' : 'Tell the client'} ({n.untold})</Button>}
-        {canCreate && <Button variant="secondary" icon={<ClipboardPaste className="h-4 w-4" />} onClick={() => router.push('/today/paste')}>From a message</Button>}
+        {(canCreate || (s.can('shipments.dispatch') && isToday)) && <MoreMenu>
+          {canCreate && <MenuItem icon={<ClipboardPaste />} onClick={() => router.push('/today/paste')}>Add from a message</MenuItem>}
+          {s.can('shipments.dispatch') && isToday && <MenuItem icon={<Route />} onClick={() => router.push('/routes/new')}>Plan a route</MenuItem>}
+        </MoreMenu>}
         {canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/today/new')}>New delivery</Button>}
       </>} />
       <TodayTabs at="deliveries" />
-      <StatStrip>
-        <StatCard label="Waiting" value={n?.waiting ?? '—'} hint={n?.unassigned ? `${n.unassigned} without a rider` : 'Not left yet'} icon={<Package />} tone={n?.unassigned ? 'warn' : undefined} />
-        <StatCard label="On the road" value={n?.on_road ?? '—'} hint="Right now" icon={<Truck />} />
-        <StatCard label="Delivered" value={n?.delivered ?? '—'} hint={n ? `Of ${n.all}` : undefined} icon={<CircleCheckBig />} />
-        {n?.failed ? <StatCard label="Failed" value={n.failed} hint="Try again or return" icon={<AlertTriangle />} tone="bad" /> : <StatCard label="Late" value={n?.late ?? '—'} hint="From earlier days" icon={<Clock />} tone={n?.late ? 'warn' : undefined} />}
-      </StatStrip>
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search name, rider, address or number" />}>
@@ -85,8 +81,8 @@ export default function TodayPage() {
             rowKey={(d) => d.id}
             rowHref={(d) => `/shipments/${d.id}`}
             columns={[
-              { key: 'to', header: 'Deliver to', cell: (d) => <><span className="font-medium">{d.receiver ?? d.number}</span><span className="block max-w-64 truncate text-xs font-normal text-muted">{goingTo(d)}</span><span className="block text-xs font-normal text-muted">{d.number}{d.customer && <> · for <ClientLink id={d.customerId}>{d.customer}</ClientLink></>}</span></> },
-              { key: 'items', header: 'Items', cell: (d) => <span className="block max-w-56 truncate" title={itemsText(d.items)}>{itemsText(d.items) || '—'}{!!d.collectAtDoor && <span className="block text-xs text-muted">{d.status === 'delivered' ? 'Was to collect' : 'Collect'} {exactMoney(d.collectAtDoor, s.branding.currency)}</span>}</span> },
+              { key: 'to', header: 'Deliver to', cell: (d) => <><span className="font-medium">{d.receiver ?? d.number}</span>{d.receiver && <span className="ml-2 text-xs font-normal text-muted">{d.number}</span>}<span className="block max-w-72 truncate text-[13px] font-normal text-muted">{goingTo(d)}</span></> },
+              { key: 'items', header: 'Items', cell: (d) => <span className="block max-w-64 truncate" title={itemsText(d.items)}>{itemsText(d.items) || '—'}<span className="block truncate text-[13px] text-muted">{d.customer && <>For <ClientLink id={d.customerId}>{d.customer}</ClientLink></>}{!!d.collectAtDoor && <>{d.customer ? ', ' : ''}{d.status === 'delivered' ? 'was to collect' : 'collect'} {exactMoney(d.collectAtDoor, s.branding.currency)}</>}</span></span> },
               { key: 'by', header: 'Carried by', cell: (d) => <Carrier d={d} /> },
               { key: 'step', header: 'Next', cell: (d) => step(d) || <span className="text-muted">—</span> },
               { key: 'status', header: 'Status', cell: (d) => <Status d={d} zone={zone} /> },

@@ -3,7 +3,7 @@
  * and Menu (a dropdown). All close on Escape and outside click and keep keyboard focus inside.
  */
 'use client';
-import { X } from 'lucide-react';
+import { Ellipsis, X } from 'lucide-react';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from './button';
@@ -130,6 +130,11 @@ export function Menu({ trigger, children, align = 'right', wide }: { trigger: (o
       )}
     </div>
   );
+}
+
+/** The buttons used less often, behind one "More". */
+export function MoreMenu({ children, label = 'More', size = 'md' }: { children: ReactNode; label?: string; size?: 'sm' | 'md' }) {
+  return <Menu trigger={() => <Button variant="secondary" size={size} icon={<Ellipsis className="h-4 w-4" />}>{label}</Button>}>{children}</Menu>;
 }
 
 export function MenuItem({ icon, children, onClick, danger }: { icon?: ReactNode; children: ReactNode; onClick?: () => void; danger?: boolean }) {

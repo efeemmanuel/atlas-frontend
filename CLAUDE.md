@@ -43,7 +43,9 @@ The code, the API and the addresses still say partner/customer, driver, shipment
   One look, light and dark, with each business's own brand colour and logo (Settings, Your look); light or dark is each person's choice.
   Their look is on every page: menu, sign-in, pages of clients, riders and receivers, invoices. `PoweredBy` sits small under each of them and can't be switched off. Set a colour only with `showBrand` (`lib/appearance.ts`): it also picks readable words for on top of it.
 - Anything to type in or press gets `border-edge` (dividers and panels keep `border-line`). `text-ok/warn/bad/info/brand` are inks made to be read; `bg-…` keeps the bright one.
-- A page's title shows once: the top bar has it for lists and forms, a record's own card for records (`own` in `lib/page-title.tsx`). A subtitle fits on one line.
+- Calm: white panels with a thin edge on a very light grey page, no haze, no glass, no line or stripe beside a heading (size, weight and space do that). `panel solid` is for what floats (menus, dialogs, panels on a map).
+  The business's colour is only for the main button, links and what is chosen; green, amber and red only for a status. The same figure never shows twice on a screen (counts in the quick filters: no cards above them).
+- A page's title shows once, big, on top of the page (`PageHeader`), with its buttons beside it; a record's own card has it for records. The top bar has the way back, the search and the person. A subtitle fits on one line. What is used less goes behind `MoreMenu`.
 - Tooltips come by themselves: give an icon button an `aria-label`, anything else a `title`. A figure whose name doesn't say how it is worked out gets `about`, one or two plain sentences that match what the API really counts.
 - Names are links: `ClientLink`, `RiderLink`, `VehicleLink` (`components/record-links`), plain text for whoever may not open them. In a row that is a link itself `TextLink` takes care of it (`InsideLink`): never an `<a>` in an `<a>`.
 - Back goes to the page somebody came from, with its name (`lib/trail.ts`, shown by the frame); `back` on a page is only for who opened it directly.
@@ -73,7 +75,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
   what each rider still has and what waits for the office. The API counts (`/day/close`); a null figure is not for this person and stays out.
 - Where a delivery is: `WhereItIs`, from `/shipments/:id/where`; always say how old the place is and whose phone it came from. `SharePosition` works only while its page is open.
 - Routes (`src/components/routes`): the API gives the order and the times; the screen never works them out. Always say where the times come from (`SOURCE`). Suggested routes are accepted by a person.
-- The command center (`components/command`) is one screen: the map, "Needs attention", "What happens next" and panels people arrange themselves (`Board`, `lib/board.ts`).
+- The command center (`components/command`) is a map that fills the screen with one slim panel over it (attention, vehicles, waiting, next). "Arrange my own panels" turns it into a board of panels (`Board`, `lib/board.ts`), kept per device.
   An SOS (`SosBar`) stays on top with a sound until handled. The rider's side is `shipments/road-help.tsx` on their link.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. Pages without a sign-in use `PublicMap`. A branch needs its place on the map before a route can start there.
 - `assigned` is the rider a vehicle is given to, changed in `AssignedPanel`; `now` says who is out with what (`components/fleet/out-now.tsx`).

@@ -1,6 +1,6 @@
 /** Every delivery: cards, chips, search, filters, saved views, sort and paging. A row opens the delivery. */
 'use client';
-import { AlarmClock, CheckCircle2, Plus, Route, Truck } from 'lucide-react';
+import { Plus, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
@@ -9,7 +9,7 @@ import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
 import { statusWords, isLate, period, Shipment, STATUSES } from '@/components/shipments/types';
 import {
   ActiveFilters, Avatar, Badge, Button, ChoiceChips, DATE_PRESETS, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Input, MultiChips, Notice, PageHeader, Pager, Panel,
-  presetLabel, presetRange, QuickFilters, SavedViews, SearchBox, SearchSelect, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters,
+  presetLabel, presetRange, QuickFilters, SavedViews, SearchBox, SearchSelect, SortMenu, Toolbar, useSummary, useUrlFilters,
 } from '@/components/ui';
 import { addressLine } from '@/lib/format';
 import { useList, useRecords } from '@/lib/records';
@@ -29,8 +29,9 @@ export default function ShipmentsPage() {
   const router = useRouter();
   const canCreate = useCanCreateDeliveries();
   // The dashboard links here with ?from=&to= (kept as a custom date range).
-  const F = useUrlFilters({ q: '', chip: '', statuses: '', driverId: '', vehicleId: '', carrier: '', when: '', from: '', to: '', sort: 'newest', limit: '20' }, 'shipments');
-  const v = F.values;
+  const F = useUrlFilters({ q: '', chip: '', status: '', statuses: '', driverId: '', vehicleId: '', carrier: '', when: '', from: '', to: '', sort: 'newest', limit: '20' }, 'shipments');
+  // Links from messages and other screens say ?status=.
+  const v = { ...F.values, chip: F.values.chip || F.values.status };
   const when = v.when || (v.from || v.to ? 'custom' : '');
   const dates = presetRange(when, v.from, v.to);
   const [panel, setPanel] = useState(false);
@@ -66,13 +67,6 @@ export default function ShipmentsPage() {
     <div>
       <PageHeader title="All deliveries" subtitle={branch ? `Deliveries of ${branch.name}` : 'Every delivery, old and new'} actions={<><ExportButton list="shipments" filters={filters} count={list.total} />{canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/today/new')}>New delivery</Button>}</>} />
 
-      <StatStrip>
-        <StatCard label="Open" value={open ?? '—'} hint="Not delivered yet" icon={<Route />} />
-        <StatCard label="On the road" value={onRoad ?? '—'} hint="Dispatched or in transit" icon={<Truck />} />
-        <StatCard label="Late" value={summary?.late ?? '—'} hint="Past the delivery window" icon={<AlarmClock />} tone={summary?.late ? 'bad' : undefined} />
-        <StatCard label="Delivered" value={summary ? n('delivered') : '—'} hint="All time" icon={<CheckCircle2 />} />
-      </StatStrip>
-
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search delivery number or receiver" />}>
@@ -82,7 +76,7 @@ export default function ShipmentsPage() {
         </Toolbar>
         <QuickFilters
           value={v.chip}
-          onChange={(chip) => F.set({ chip, statuses: '' })}
+          onChange={(chip) => F.set({ chip, status: '', statuses: '' })}
           items={[
             { value: '', label: 'All', count: summary?.total },
             { value: 'open', label: 'Open', count: open },
@@ -121,7 +115,7 @@ export default function ShipmentsPage() {
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} onLimit={(l) => F.set({ limit: String(l) })} />
       </Panel>
 
-      <FilterDrawer open={panel} onClose={() => setPanel(false)} eyebrow="Deliveries" values={{ ...v, when }} defaults={F.defaults} onApply={(d) => F.set({ ...d, chip: d.statuses ? '' : v.chip })}>
+      <FilterDrawer open={panel} onClose={() => setPanel(false)} eyebrow="Deliveries" values={{ ...v, when }} defaults={F.defaults} onApply={(d) => F.set({ ...d, chip: d.statuses ? '' : v.chip, status: '' })}>
         {(d, set) => (
           <>
             <FilterSection title="Status" hint="Pick one or more.">

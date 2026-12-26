@@ -89,7 +89,7 @@ export function Board({ panels, places, onChange }: { panels: BoardPanel[]; plac
               className={`absolute p-1.5 focus-within:!z-30 ${held ? '!z-40' : 'transition-[left,top,width,height] duration-200'}`}
               style={{ ...box(p), zIndex: i + 1, ...(held && drag.how === 'move' && { transform: `translate(${drag.dx}px, ${drag.dy}px)`, opacity: 0.9 }) }}
             >
-              <section aria-label={panel.title} className={`panel group relative flex h-full flex-col ${held ? 'shadow-2xl' : ''}`}>
+              <section aria-label={panel.title} className={`panel group relative flex h-full flex-col ${held ? 'solid' : ''}`}>
                 <header {...hold(p.id, 'move')} className={`flex shrink-0 touch-none select-none items-center gap-2 py-1.5 pl-3.5 pr-1.5 ${held ? 'cursor-grabbing' : 'cursor-grab'}`}>
                   <button type="button" onKeyDown={keys(p.id)} aria-label={`Move ${panel.title}. Arrow keys move it, Shift and arrow keys resize it.`} className="flex min-w-0 flex-1 cursor-[inherit] items-center gap-2 rounded-ctl py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand">
                     <span className="text-muted [&>svg]:h-4 [&>svg]:w-4">{panel.icon}</span>

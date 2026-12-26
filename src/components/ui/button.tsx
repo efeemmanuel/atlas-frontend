@@ -13,7 +13,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 const VARIANT: Record<Variant, string> = {
-  primary: 'bg-brand text-brand-fg shadow-sm hover:brightness-110 active:brightness-95',
+  primary: 'bg-brand text-brand-fg hover:brightness-110 active:brightness-95',
   secondary: 'border border-edge bg-surface text-fg hover:bg-surface-2',
   ghost: 'text-fg hover:bg-surface-2',
   danger: 'bg-bad text-white hover:brightness-110',
@@ -32,7 +32,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode;
 }
 
-const LOOK = 'inline-flex shrink-0 items-center justify-center rounded-ctl font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg';
+const LOOK = 'inline-flex shrink-0 whitespace-nowrap items-center justify-center rounded-ctl font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg';
 
 /** Looks like a button, but goes somewhere else: a call, a map. */
 export function LinkButton({ variant = 'secondary', size = 'md', icon, className = '', children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, 'variant' | 'size' | 'icon'>) {

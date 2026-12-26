@@ -15,7 +15,7 @@ import { useSession } from '@/lib/session';
 
 setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString());
 
-const LIGHT = process.env.NEXT_PUBLIC_MAP_STYLE || 'https://tiles.openfreemap.org/styles/liberty';
+const LIGHT = process.env.NEXT_PUBLIC_MAP_STYLE || 'https://tiles.openfreemap.org/styles/positron';
 const DARK = process.env.NEXT_PUBLIC_MAP_STYLE_DARK || 'https://tiles.openfreemap.org/styles/dark';
 
 /** Where a map without pins opens: the business's country. */
@@ -70,7 +70,7 @@ interface Props {
   /** Pins jump to a new place instead of gliding there (the replay moves them many times a second). */
   still?: boolean;
   /** Where the zoom buttons go. */
-  buttons?: 'top-right' | 'bottom-left';
+  buttons?: 'top-right' | 'bottom-left' | 'bottom-right';
   /** How much of each side lies under something else (0 to 1), so pins are shown in the part people can see. */
   covered?: Sides;
   /** How much of the bottom a card hides, in pixels: what it is about stays above it. */
@@ -126,6 +126,7 @@ export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, ge
     m.on('style.load', () => {
       loaded = true;
       standUp(m);
+      if (!process.env.NEXT_PUBLIC_MAP_STYLE) tint(m);
       setStyled((n) => n + 1);
     });
     m.on('error', () => {
@@ -195,6 +196,16 @@ export function MapCanvas({ pins, areas, line, trail, focus, fit = 0, onPick, ge
       )}
     </div>
   );
+}
+
+/** These pictures are grey all over: water gets a soft blue and parks a soft green, so a place is known at a glance. */
+function tint(m: Map) {
+  const [water, park] = isDark() ? ['#1b2938', '#16211b'] : ['#c9dff5', '#dcebdc'];
+  for (const l of m.getStyle().layers) {
+    if (l.type !== 'fill') continue;
+    if (l['source-layer'] === 'water') m.setPaintProperty(l.id, 'fill-color', water);
+    if (l['source-layer'] === 'park' || /wood|grass|park/.test(l.id)) m.setPaintProperty(l.id, 'fill-color', park);
+  }
 }
 
 /** Buildings with their height, close up. Some styles bring their own. */

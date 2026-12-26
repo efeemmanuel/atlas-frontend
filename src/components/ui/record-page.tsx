@@ -119,7 +119,7 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
         </Panel>
         {(actions || !readOnly) && (
           // A floating bar that stays in reach while scrolling, never over the last field.
-          <div className="form-bar sticky bottom-[calc(1rem+var(--foot,0px))] z-20 flex flex-wrap items-center justify-end gap-2 rounded-panel border border-line p-3 shadow-[var(--shadow)]" style={{ background: 'linear-gradient(var(--surface), var(--surface)), var(--bg)' }}>
+          <div className="form-bar sticky bottom-[calc(1rem+var(--foot,0px))] z-20 flex flex-wrap items-center justify-end gap-2 rounded-panel border border-line p-3 bg-surface shadow-[var(--shadow-float)]">
             {unsaved && <span className="mr-auto hidden items-center gap-2 pl-2 text-xs text-muted sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-warn" />Unsaved changes</span>}
             {actions && <div className={unsaved ? '' : 'mr-auto'}>{actions}</div>}
             {!readOnly && <Button variant="secondary" onClick={close}>Cancel</Button>}

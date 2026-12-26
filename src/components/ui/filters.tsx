@@ -124,12 +124,12 @@ export function SortMenu({ value, onChange, options }: { value: string; onChange
 }
 
 type ChipTone = 'bad' | 'warn' | 'info';
-const CHIP_TONE: Record<ChipTone, string> = { bad: 'text-bad border-bad/30 bg-bad/8', warn: 'text-warn border-warn/30 bg-warn/8', info: 'text-info border-info/30 bg-info/8' };
+const CHIP_TONE: Record<ChipTone, string> = { bad: 'text-bad', warn: 'text-warn', info: 'text-fg' };
 
 /** Chips with counts above a list. One is active at a time. */
 export function QuickFilters({ value, onChange, items }: { value: string; onChange: (v: string) => void; items: { value: string; label: string; count?: number | null; tone?: ChipTone }[] }) {
   return (
-    <div role="radiogroup" aria-label="Quick filters" className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3">
+    <div role="radiogroup" aria-label="Quick filters" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3">
       {items.map((i) => {
         const on = value === i.value;
         return (
@@ -139,10 +139,10 @@ export function QuickFilters({ value, onChange, items }: { value: string; onChan
             role="radio"
             aria-checked={on}
             onClick={() => onChange(i.value)}
-            className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-[13px] font-medium transition ${on ? 'border-fg bg-fg text-bg' : i.tone && i.count ? CHIP_TONE[i.tone] : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}
+            className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${on ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-surface-2 hover:text-fg'}`}
           >
             {i.label}
-            {i.count != null && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? 'bg-bg/20' : 'bg-surface-2 text-fg'}`}>{i.count}</span>}
+            {i.count != null && <span className={`tabular-nums ${on ? '' : i.tone && i.count ? CHIP_TONE[i.tone] : 'text-fg'}`}>{i.count}</span>}
           </button>
         );
       })}
@@ -223,7 +223,7 @@ export function ChoiceChips({ value, onChange, items, label }: { value: string; 
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2 sm:col-span-2">
       {items.map((i) => (
         <button type="button" key={`v:${i.value}`} role="radio" aria-checked={value === i.value} onClick={() => onChange(i.value)}
-          className={`rounded-ctl border px-3.5 py-2 text-sm font-medium transition ${value === i.value ? 'border-fg bg-fg text-bg' : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}>
+          className={`rounded-ctl border px-3.5 py-2 text-sm font-medium transition ${value === i.value ? 'border-brand bg-brand-soft text-fg' : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}>
           {i.label}
         </button>
       ))}
