@@ -15,6 +15,7 @@ import { DeliveryForm } from './delivery-form';
 import { Proof } from './proof';
 import { Action, actionsFor, ActionDialog, LABELS } from './shipment-actions';
 import { statusWords, FullShipment, period, ShipmentReason } from './types';
+import { WhoHasIt } from './who-has-it';
 import { WhereItIs } from './where-it-is';
 
 export function ShipmentDetail({ id }: { id: string }) {
@@ -75,6 +76,7 @@ export function ShipmentDetail({ id }: { id: string }) {
           <>
             {(x.late || x.onTime === false) && (x.delayReasonId ? <Notice tone="warn" title={`Late: ${delay ?? 'reason recorded'}`}>{x.delayNote}</Notice> : <Notice tone="warn">This delivery is late and has no reason yet.</Notice>)}
             <CustomerAnswer shipment={x} onSaved={setShipment} />
+            <WhoHasIt key={`who-${x.status}`} id={x.id} version={version} />
             <Panel title="Details">
               <Facts>
                 {customer && <Fact label="Client"><TextLink href={`/customers/${customer.id}`}>{customer.name}</TextLink></Fact>}
@@ -115,7 +117,7 @@ export function ShipmentDetail({ id }: { id: string }) {
                 ))}
               </ul>
             </Panel>
-            {x.status !== 'cancelled' && <CustomerUpdates key={`told-${x.status}`} shipmentId={x.id} number={x.number} status={x.status} />}
+            {x.status !== 'cancelled' && <CustomerUpdates key={`told-${x.status}`} shipmentId={x.id} status={x.status} />}
             {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={s.can('pod.correct')} />}
           </>
         )}

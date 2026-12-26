@@ -84,6 +84,7 @@ const PAGES: NavItem[] = [
   { label: 'Routes', href: '/routes/suggest', icon: Route, permission: 'shipments.assign' },
   { label: 'Routes', href: '/routes/new', icon: Route, permission: 'shipments.assign' },
   { label: 'Today', href: '/today/paste', icon: CalendarCheck, permission: 'shipments.manage' },
+  { label: 'Today', href: '/today/tell', icon: CalendarCheck, permission: 'pod.record' },
   { label: 'Today', href: '/today/requests', icon: CalendarCheck, permission: 'partners.view' },
   { label: 'Today', href: '/today/cash/give-in', icon: CalendarCheck, permission: 'cash.receive' },
   { label: 'Today', href: '/today/cash', icon: CalendarCheck, permission: 'cash.view' },
