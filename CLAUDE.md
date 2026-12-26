@@ -71,6 +71,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
   An SOS (`SosBar`) stays on top with a sound until handled. The rider's side is `shipments/road-help.tsx` on their link.
 - Maps use `MapView` from `src/components/map/lazy`, pins from `map/icons.tsx`. Pages without a sign-in use `PublicMap`. A branch needs its place on the map before a route can start there.
 - `assigned` is the rider a vehicle is given to, changed in `AssignedPanel`; `now` says who is out with what (`components/fleet/out-now.tsx`).
+- Suggested riders are the closest to the pickup, only once the address is on the map; the API says what is `missing`. `FoundNote` finds a typed address, a person puts it on the map.
 - Invoices to clients (`src/components/invoices`, `useInvoiceRights()`): for one delivery or many of a client (`/invoices/new?shipment=` or `?customer=`); what is left comes from the API. Not to be confused with Atlas's own bills (`components/billing`); both share `InvoicePaper`.
   Something printable gets the class `paper`: printing prints only that.
 - When a second person approves follows the size of the team (Settings, Approvals). Say "somebody else approves" only when the API says so (`you`, `status`).
