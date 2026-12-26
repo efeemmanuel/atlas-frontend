@@ -11,7 +11,7 @@ export interface SellerPage {
   business: { name: string; logoUrl: string | null; brandColor: string | null; phone: string | null; email: string | null; timezone: string; country: string; currency: string };
   client: string;
   today: string;
-  deliveries: { id: string; number: string; status: string; receiver: string | null; place: string; dueBy: string | null; deliveredAt: string | null; charge: number | null; feeFrom: FeeFrom | null; collectGoods: number | null; rider: string }[];
+  deliveries: { id: string; number: string; status: string; receiver: string | null; place: string; dueBy: string | null; deliveredAt: string | null; arrivesAt: string | null; charge: number | null; feeFrom: FeeFrom | null; collectGoods: number | null; rider: string }[];
   requests: { id: string; details: Asked; status: 'waiting' | 'refused'; reason: string | null; at: string }[];
   owes: { total: number; invoices: { number: string; left: number; dueOn: string; late: boolean; token: string | null }[]; notBilled: { amount: number; count: number } };
   collected: { ready: number; coming: number };

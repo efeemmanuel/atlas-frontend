@@ -1,5 +1,6 @@
 /** Invoices: what is owed, what is late, and what was delivered without anybody asking for the money. */
 'use client';
+import { ClientLink } from '@/components/record-links';
 import { AlarmClock, FileWarning, HandCoins, Package, Plus, ReceiptText } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -30,7 +31,7 @@ export function InvoicesPage() {
   const pick = (v: string) => F.set({ show: v });
   const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
   const branchCol = s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (i: { branchId: string }) => s.branches.find((b) => b.id === i.branchId)?.name ?? '—' }] : [];
-  const customer = { key: 'customer', header: 'Client', cell: (i: { customer: string }) => <span className="flex items-center gap-2.5"><Avatar name={i.customer} size="sm" />{i.customer}</span> };
+  const customer = { key: 'customer', header: 'Client', cell: (i: { customer: string; customerPartnerId: string }) => <span className="flex items-center gap-2.5"><Avatar name={i.customer} size="sm" /><ClientLink id={i.customerPartnerId}>{i.customer}</ClientLink></span> };
 
   return (
     <div>

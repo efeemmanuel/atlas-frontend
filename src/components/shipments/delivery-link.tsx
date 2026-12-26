@@ -11,14 +11,14 @@ import { asText, Badge, Button, ChoiceChips, Confirm, EmptyState, Fact, Facts, F
 import { PaidFields, usePaid } from '@/components/cash/paid-fields';
 import { ConsentWords } from '@/components/consent/consent-box';
 import { api } from '@/lib/api';
-import { addressLine, clock, exactMoney } from '@/lib/format';
+import { addressLine, clock, day, exactMoney } from '@/lib/format';
 import { Kept, sendOrKeep, useKept, useOffline, useSaved, useToken } from '@/lib/offline';
 import { text, useSave } from '@/lib/records';
 import { KeptPanel } from '@/components/rider-page/kept-panel';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
 import { Ask, place as whereIAm, Question, RoadHelp } from './road-help';
 import { SharePosition } from './share-position';
-import { statusWords, period } from './types';
+import { Answer, statusWords, period } from './types';
 
 export interface Opened {
   role: 'driver' | 'receiver';
@@ -39,10 +39,24 @@ export interface Opened {
   failures: { id: string; name: string }[];
   /** Whom to call, and the country for its emergency number. */
   office: { phone: string | null; country: string };
+  /** What the receiver said about being there. */
+  answer?: ReceiverSays | null;
   /** Money to collect at the door. */
   collect: { amount: number; currency: string } | null;
   ask: Ask | null;
   consent: ConsentWords | null;
+}
+
+export interface ReceiverSays { is: Answer; person: string | null; phone: string | null; note: string | null; day: string | null; before: string | null }
+/** What the rider has to know before the door. A yes changes nothing. */
+export function ReceiverAnswer({ says: a }: { says?: ReceiverSays | null }) {
+  if (!a || a.is === 'yes') return null;
+  const note = a.note && `“${a.note}”`;
+  if (a.is === 'someone_else') return <Notice tone="info" title={`${a.person} receives it`}>{a.phone && <TextLink href={`tel:${a.phone}`}>{a.phone}</TextLink>} {note} They have the code from the receiver.</Notice>;
+  if (a.is === 'leave_with') return <Notice tone="info" title="Nobody is at home. Leave it with:">{note} Ask them for the code.</Notice>;
+  if (a.is === 'before') return <Notice tone="warn" title={`They leave at ${clock(a.before!)}`}>{note || 'Try to be there before that.'}</Notice>;
+  if (a.is === 'another_day') return <Notice tone="warn" title={`They ask for ${day(a.day!)}`}>{note} Call the office before you go there.</Notice>;
+  return <Notice tone="warn" title="They gave another address">{note} Call the office before you go there.</Notice>;
 }
 
 interface Done { title: string; text: string }
@@ -96,6 +110,7 @@ export function OneDelivery({ path, got, kept, onDone, reload }: { path: string;
           <Fact label={role === 'driver' ? 'Collect at the door' : 'To pay'}>{got.collect && x.status !== 'delivered' && exactMoney(got.collect.amount, got.collect.currency)}</Fact>
         </Facts>
       </Panel>
+      <ReceiverAnswer says={got.answer} />
       {ask && <Question key={ask.id} path={path} ask={ask} onAnswered={() => setHeard(null)} />}
       {reload && role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} consent={got.consent} agreeAt={`${path}/agree`} onAgreed={reload} onAsk={setHeard} />}
       {role === 'driver' && !['delivered', 'returned', 'cancelled'].includes(x.status) && <RoadHelp path={path} office={got.office} />}

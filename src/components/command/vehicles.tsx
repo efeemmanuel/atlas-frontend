@@ -128,6 +128,7 @@ export function VehicleCard({ item: i, trip, onClose, big, following, onFollow, 
             {who && (!who.phone || isHidden(who.phone)) && <span className="font-medium text-fg">{who.name}</span>}
             {who?.phone && !isHidden(who.phone) && <a href={`tel:${who.phone}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline"><Phone className="h-3.5 w-3.5 text-muted" />{who.name}</a>}
             {x && !onStory && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the delivery</TextLink>}
+            {i.driver && s.can('drivers.view') && <Link href={`/drivers/${i.driver.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Rider</Link>}
             {i.vehicle && <Link href={`/vehicles/${i.vehicle.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Vehicle</Link>}
           </div>
         </>

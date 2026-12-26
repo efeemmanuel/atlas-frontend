@@ -106,7 +106,7 @@ export function ClientOwnPage() {
                   <span className="min-w-0">
                     <span className="block font-medium text-fg">{d.receiver ?? d.number}</span>
                     <span className="block truncate text-muted">{d.place}</span>
-                    <span className="block text-xs text-muted">{[d.number, d.rider && !DONE.includes(d.status) && `with ${d.rider}`, d.deliveredAt ? `${day(d.deliveredAt)}, ${clock(d.deliveredAt, b.timezone)}` : d.dueBy && `for ${d.dueBy === x.today ? 'today' : day(d.dueBy)}`].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-xs text-muted">{[d.number, d.rider && !DONE.includes(d.status) && `with ${d.rider}`, d.deliveredAt ? `${day(d.deliveredAt)}, ${clock(d.deliveredAt, b.timezone)}` : d.arrivesAt ? `arrives about ${clock(d.arrivesAt, b.timezone)}` : d.dueBy && `for ${d.dueBy === x.today ? 'today' : day(d.dueBy)}`].filter(Boolean).join(' · ')}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-2"><Badge status={d.status}>{SAYS[d.status] ?? d.status}</Badge><ChevronRight aria-hidden className="h-4 w-4 text-muted" /></span>
                 </Link>

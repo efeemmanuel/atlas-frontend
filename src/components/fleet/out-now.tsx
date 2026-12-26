@@ -1,6 +1,7 @@
 /** Who is out now with which vehicle, and for whom: in the lists, and on a vehicle's or driver's own page. Worked out by the API from the deliveries on the road. */
 'use client';
 import { Fact, Facts, Panel, TextLink } from '@/components/ui';
+import { RiderLink, VehicleLink } from '@/components/record-links';
 import { useSession } from '@/lib/session';
 import { OutNow } from './types';
 
@@ -14,7 +15,7 @@ const parts = (now: OutNow, show: 'driver' | 'vehicle') => ({
 export function OutWith({ now, show }: { now?: OutNow | null; show: 'driver' | 'vehicle' }) {
   if (!now) return <span className="text-muted">—</span>;
   const p = parts(now, show);
-  return <><span className="font-medium">{p.who ?? (p.deliveries || 'On the road')}</span>{(p.clients || (p.who && p.deliveries)) && <span className="block text-xs font-normal text-muted">{[p.who && p.deliveries, p.clients].filter(Boolean).join(' ')}</span>}</>;
+  return <><span className="font-medium">{p.who ? (show === 'driver' ? <RiderLink id={now.driver?.id}>{p.who}</RiderLink> : <VehicleLink id={now.vehicle?.id}>{p.who}</VehicleLink>) : p.deliveries || 'On the road'}</span>{(p.clients || (p.who && p.deliveries)) && <span className="block text-xs font-normal text-muted">{[p.who && p.deliveries, p.clients].filter(Boolean).join(' ')}</span>}</>;
 }
 
 /** Nothing while it isn't out. */

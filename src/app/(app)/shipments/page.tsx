@@ -4,6 +4,7 @@ import { AlarmClock, CheckCircle2, Plus, Route, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
+import { ClientLink, RiderLink } from '@/components/record-links';
 import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
 import { statusWords, isLate, period, Shipment, STATUSES } from '@/components/shipments/types';
 import {
@@ -100,11 +101,11 @@ export default function ShipmentsPage() {
           rowKey={(x) => x.id}
           rowHref={(x) => `/shipments/${x.id}`}
           columns={[
-            { key: 'number', header: 'Delivery', cell: (x) => <><span className="font-medium">{x.number}</span>{x.customerPartnerId && clients[x.customerPartnerId] && <span className="block text-xs text-muted">for {clients[x.customerPartnerId]!.name}</span>}</> },
+            { key: 'number', header: 'Delivery', cell: (x) => <><span className="font-medium">{x.number}</span>{x.customerPartnerId && clients[x.customerPartnerId] && <span className="block text-xs text-muted">for <ClientLink id={x.customerPartnerId}>{clients[x.customerPartnerId]!.name}</ClientLink></span>}</> },
             { key: 'to', header: 'Going to', cell: (x) => <>{x.receiverName ?? '—'}<span className="block max-w-56 truncate text-xs text-muted">{x.destinationAddress && addressLine(x.destinationAddress)}</span></> },
             { key: 'by', header: 'Carried by', cell: (x) => {
               const name = x.truckDriver ?? x.providerName ?? (x.driverId ? drivers[x.driverId]?.fullName : null);
-              return name ? <span className="flex items-center gap-2"><Avatar name={name} size="sm" />{name}</span> : <span className="text-muted">Not assigned</span>;
+              return name ? <span className="flex items-center gap-2"><Avatar name={name} size="sm" /><RiderLink id={x.driverId}>{name}</RiderLink></span> : <span className="text-muted">Not assigned</span>;
             } },
             { key: 'expected', header: 'Expected delivery', cell: (x) => period(x) },
             { key: 'status', header: 'Status', cell: (x) => <span className="flex flex-wrap gap-1.5"><Badge status={x.status}>{statusWords(x.status)}</Badge>{(isLate(x) || x.onTime === false) && <Badge status="late">Late</Badge>}</span> },

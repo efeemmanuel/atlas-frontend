@@ -3,7 +3,9 @@
  * admin apps. Screens set it through PageHeader; the shell shows it.
  */
 'use client';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { nameHere, walk } from './trail';
 
 export interface PageTitle {
   title: string;
@@ -18,6 +20,8 @@ const Ctx = createContext<{ value: PageTitle | null; set: (t: PageTitle | null) 
 
 export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [value, set] = useState<PageTitle | null>(null);
+  const path = usePathname(), query = useSearchParams().toString();
+  useEffect(() => walk(path, query ? `${path}?${query}` : path), [path, query]);
   return <Ctx.Provider value={{ value, set }}>{children}</Ctx.Provider>;
 }
 
@@ -33,6 +37,7 @@ export function useSetPageTitle(t: PageTitle) {
   useEffect(() => {
     if (!set) return;
     set(t);
+    nameHere(t.title);
     return () => set(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [set, key]);

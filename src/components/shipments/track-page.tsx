@@ -1,13 +1,13 @@
 /** What a receiver sees of their delivery: when it comes, where it is, and who to call. No session here; the token is the key. */
 'use client';
-import { Mail, Phone } from 'lucide-react';
+import { Copy, Mail, MessageCircle, Phone, Share2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ahead, useLive } from '@/components/command/data';
 import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
 import { PublicMap } from '@/components/map/lazy';
 import type { Pin } from '@/components/map/map-view';
-import { Button, EmptyState, Notice, Panel, Skeleton, Steps, Switch, TextLink } from '@/components/ui';
+import { Button, EmptyState, Input, LinkButton, Notice, Panel, Skeleton, Steps, Switch, TextLink, useToast } from '@/components/ui';
 import { DEFAULT_BRAND } from '@/lib/appearance';
 import { api } from '@/lib/api';
 import { ago, day } from '@/lib/format';
@@ -19,7 +19,7 @@ interface Tracked {
   number: string;
   status: string;
   dueBy: string | null;
-  /** Until it leaves: what they answered to "will somebody be there?". */
+  /** Until it is there: what they answered to "will somebody be there?". Null on a page that only shows. */
   ready: Ready | null;
   deliveredAt: string | null;
   /** What they say to the rider once the goods are there. Only on the receiver's own page. */
@@ -27,7 +27,7 @@ interface Tracked {
   /** It came to the door and left again: what the rider said, and what they answered. */
   visit?: { reason: string; at: string; came: boolean | null } | null;
   carrier: { driver: string | null; vehicleType: string | null; registrationNumber: string | null } | null;
-  arrival: { from: string; to: string; traffic: boolean; trafficMinutes: number; otherStops: number } | null;
+  arrival: { from: string; to: string; traffic: boolean; trafficMinutes: number; /** Deliveries that come first. */ before: number; /** False: others on this trip are not on the map, so it may be later. */ sure: boolean; /** False: the rider's phone is silent. */ heard: boolean } | null;
   position: { latitude: number; longitude: number; heading: number | null; seenAt: string } | null;
   destination: { latitude: number; longitude: number } | null;
   route: [number, number][] | null;
@@ -65,6 +65,30 @@ function DidTheyCome({ path, visit, clock, onSaved }: { path: string; visit: Non
   );
 }
 
+/** For the client: a page to send to whoever asks where it is. Another address than the receiver's, because that one has the code on it. */
+function ShareTracking({ path }: { path: string }) {
+  const toast = useToast();
+  const { busy, error, run } = useSave();
+  const [url, setUrl] = useState('');
+  const words = `Follow the delivery here: ${url}`;
+  const copy = () => navigator.clipboard?.writeText(url).then(() => toast('Copied.'), () => toast('Copy it by hand from the box.', 'bad'));
+  return (
+    <div className="mb-4 space-y-3">
+      {!url ? <Button variant="secondary" className="w-full" busy={busy} icon={<Share2 aria-hidden className="h-4 w-4" />} onClick={() => run(async () => setUrl((await api<{ url: string }>(path, { method: 'POST' })).url))}>Share tracking</Button> : (
+        <Panel title="Send this to whoever asks">
+          <p className="text-sm text-muted">They see where it is and when it arrives. Not the delivery code, not your other deliveries.</p>
+          <div className="mt-3"><Input aria-label="The link" readOnly value={url} onFocus={(e) => e.target.select()} /></div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <LinkButton variant="primary" href={`https://wa.me/?text=${encodeURIComponent(words)}`} target="_blank" rel="noopener" icon={<MessageCircle aria-hidden className="h-4 w-4" />}>WhatsApp</LinkButton>
+            <Button variant="secondary" icon={<Copy aria-hidden className="h-4 w-4" />} onClick={copy}>Copy</Button>
+          </div>
+        </Panel>
+      )}
+      {error && <Notice>{error}</Notice>}
+    </div>
+  );
+}
+
 /** The receiver's own page. */
 export function TrackPage() {
   return <Tracking path={`/track/${useParams<{ token: string }>().token}`} />;
@@ -72,7 +96,7 @@ export function TrackPage() {
 /** The same for whoever sent it, from their page (/s/<token>). */
 export function SenderTrackPage() {
   const { token, id } = useParams<{ token: string; id: string }>();
-  return <><p className="mb-4 text-sm"><TextLink href={`/s/${token}`}>All your deliveries</TextLink></p><Tracking path={`/client-page/${token}/deliveries/${id}`} /></>;
+  return <><p className="mb-4 text-sm"><TextLink href={`/s/${token}`}>All your deliveries</TextLink></p><ShareTracking path={`/client-page/${token}/deliveries/${id}/share`} /><Tracking path={`/client-page/${token}/deliveries/${id}`} /></>;
 }
 
 function Tracking({ path }: { path: string }) {
@@ -104,8 +128,8 @@ function Tracking({ path }: { path: string }) {
     x.status === 'delivered' ? ['Delivered', x.deliveredAt ? `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: b.timezone }).format(new Date(x.deliveredAt))}, ${clock(x.deliveredAt)}` : 'Thank you.']
     : x.status === 'cancelled' ? ['Cancelled', `Contact ${b.name} if you did not expect this.`]
     : failed ? ["We couldn't deliver it", `${b.name} will contact you about what happens next.`]
-    : a?.otherStops ? [`From ${clock(a.from)}`, `There ${a.otherStops === 1 ? 'is 1 other delivery' : `are ${a.otherStops} other deliveries`} on the same trip, so it may be later.`]
-    : a ? [`${clock(a.from)} to ${clock(a.to)}`, a.traffic ? (a.trafficMinutes >= 5 ? `Traffic is adding about ${a.trafficMinutes} minutes.` : 'With the traffic right now.') : 'Our best guess. It gets better as it comes closer.']
+    : a && !a.sure ? [`From ${clock(a.from)}`, 'The rider has other deliveries on this trip, so it may be later.']
+    : a ? [`${clock(a.from)} to ${clock(a.to)}`, !a.heard ? 'A rough guess: the phone of the rider is silent right now.' : a.before ? 'The time gets better after every delivery.' : a.traffic ? (a.trafficMinutes >= 5 ? `Traffic is adding about ${a.trafficMinutes} minutes.` : 'With the traffic right now.') : 'Our best guess. It gets better as it comes closer.']
     : STAGE[x.status] === 1 ? ['On the way', x.dueBy ? `Expected by ${day(x.dueBy)}.` : 'The time shows here as soon as we know it.']
     : ['Getting ready', x.dueBy ? `Expected by ${day(x.dueBy)}.` : 'It has not left yet.'];
   const who = x.carrier && [x.carrier.driver && `${x.carrier.driver} is bringing it`, x.carrier.vehicleType && VEHICLE[x.carrier.vehicleType] && `by ${VEHICLE[x.carrier.vehicleType]}`, x.carrier.registrationNumber && `(${x.carrier.registrationNumber})`].filter(Boolean).join(' ');
@@ -123,6 +147,7 @@ function Tracking({ path }: { path: string }) {
         <div aria-live="polite">
           {a && <p className="text-sm text-muted">Arriving</p>}
           <h1 className="text-3xl font-semibold tracking-tight text-fg">{title}</h1>
+          {a?.sure && <p className="mt-1 text-base font-medium text-fg">{a.before ? `You are number ${a.before + 1}. ${a.before === 1 ? '1 delivery comes' : `${a.before} deliveries come`} before yours.` : 'You are next.'}</p>}
           <p className="mt-1 text-sm text-muted">{note}</p>
         </div>
         <div className="mt-6"><Steps label="Delivery progress" current={STAGE[x.status] ?? 0} finished={x.status === 'delivered'} failed={failed} items={[{ label: 'Getting ready' }, { label: 'On the way' }, { label: 'Delivered' }]} /></div>
@@ -134,7 +159,7 @@ function Tracking({ path }: { path: string }) {
           <p className="mt-2 text-sm text-muted">Say it to the rider only when the goods are in your hands. Nobody else needs it, and we never call to ask for it.</p>
         </Panel>
       )}
-      {x.ready && x.status !== 'cancelled' && <AreYouReady path={`${path}/ready`} ready={x.ready} dueBy={x.dueBy} onSaved={() => setVersion(version + 1)} />}
+      {x.ready && x.status !== 'cancelled' && <AreYouReady path={`${path}/ready`} ready={x.ready} dueBy={x.dueBy} zone={b.timezone} code={!!x.code} onSaved={() => setVersion(version + 1)} />}
       {x.position && (
         <Panel pad={false}>
           <div className="h-80 sm:h-96"><PublicMap gentle country={b.country} motion={!calm} pins={pins} trail={x.route && ahead(x.route, x.position)} /></div>

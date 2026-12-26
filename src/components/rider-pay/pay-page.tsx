@@ -1,5 +1,6 @@
 /** What riders are owed for their deliveries, and what they were paid. A tab of Today. */
 'use client';
+import { RiderLink } from '@/components/record-links';
 import { useState } from 'react';
 import { TodayTabs } from '@/components/cash/panels';
 import { Badge, Button, DataTable, EmptyState, Notice, PageHeader, Pager, Panel, QuickFilters, SearchBox, TextLink, Toolbar, useUrlFilters } from '@/components/ui';
@@ -60,7 +61,7 @@ function Paid({ q, limit, onLimit }: P) {
       <DataTable<RiderPayment> rows={list.rows} loading={list.loading} rowKey={(o) => o.id} rowHref={(o) => `/today/pay/${o.id}`}
         columns={[
           { key: 'number', header: 'Payment', cell: (o) => <><span className="font-medium">{o.number}</span><span className="block text-xs text-muted">{day(o.paidOn)}</span></> },
-          { key: 'who', header: 'Rider', cell: (o) => o.who },
+          { key: 'who', header: 'Rider', cell: (o) => <RiderLink id={o.driverId}>{o.who}</RiderLink> },
           { key: 'n', header: 'Deliveries', align: 'right', cell: (o) => o.deliveryCount },
           { key: 'by', header: 'Paid by', cell: (o) => o.paidBy },
           { key: 'amount', header: 'Amount', align: 'right', cell: (o) => <span className="font-medium tabular-nums">{exactMoney(o.amount, o.currency)}</span> },

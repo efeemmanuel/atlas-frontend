@@ -6,10 +6,11 @@ import { useState } from 'react';
 import { TodayTabs } from '@/components/cash/panels';
 import { useLive, withQuery } from '@/components/command/data';
 import { VEHICLE_ICON } from '@/components/map/icons';
+import { ClientLink, RiderLink, VehicleLink } from '@/components/record-links';
 import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
 import { NextStepDialog, useNextStep } from '@/components/shipments/next-step';
 import { LABELS } from '@/components/shipments/shipment-actions';
-import { statusWords, Delivery, itemsText } from '@/components/shipments/types';
+import { ANSWER_SHORT, statusWords, Delivery, itemsText } from '@/components/shipments/types';
 import { Avatar, Badge, Button, DataTable, EmptyState, Input, Meter, Notice, PageHeader, Panel, QuickFilters, SearchBox, Segmented, Skeleton, StatCard, StatStrip, TextLink, Toolbar, useUrlFilters } from '@/components/ui';
 import { addressLine, clock, day, exactMoney, todayIn } from '@/lib/format';
 import { useSession } from '@/lib/session';
@@ -84,7 +85,7 @@ export default function TodayPage() {
             rowKey={(d) => d.id}
             rowHref={(d) => `/shipments/${d.id}`}
             columns={[
-              { key: 'to', header: 'Deliver to', cell: (d) => <><span className="font-medium">{d.receiver ?? d.number}</span><span className="block max-w-64 truncate text-xs font-normal text-muted">{goingTo(d)}</span><span className="block text-xs font-normal text-muted">{[d.number, d.customer !== d.receiver && d.customer && `for ${d.customer}`].filter(Boolean).join(' · ')}</span></> },
+              { key: 'to', header: 'Deliver to', cell: (d) => <><span className="font-medium">{d.receiver ?? d.number}</span><span className="block max-w-64 truncate text-xs font-normal text-muted">{goingTo(d)}</span><span className="block text-xs font-normal text-muted">{d.number}{d.customer && <> · for <ClientLink id={d.customerId}>{d.customer}</ClientLink></>}</span></> },
               { key: 'items', header: 'Items', cell: (d) => <span className="block max-w-56 truncate" title={itemsText(d.items)}>{itemsText(d.items) || '—'}{!!d.collectAtDoor && <span className="block text-xs text-muted">{d.status === 'delivered' ? 'Was to collect' : 'Collect'} {exactMoney(d.collectAtDoor, s.branding.currency)}</span>}</span> },
               { key: 'by', header: 'Carried by', cell: (d) => <Carrier d={d} /> },
               { key: 'step', header: 'Next', cell: (d) => step(d) || <span className="text-muted">—</span> },
@@ -101,11 +102,13 @@ export default function TodayPage() {
 }
 
 function Status({ d, zone, end }: { d: Delivery; zone?: string; end?: boolean }) {
-  const at = d.status === 'delivered' && d.deliveredAt ? clock(d.deliveredAt, zone) : d.arrivesAt ? `About ${clock(d.arrivesAt, zone)}` : '';
+  const at = d.status === 'delivered' && d.deliveredAt ? clock(d.deliveredAt, zone) : d.arrivesAt ? `About ${clock(d.arrivesAt, zone)}${d.stopsBefore ? `, after ${d.stopsBefore} other${d.stopsBefore === 1 ? '' : 's'}` : d.stopsBefore === 0 ? ', next' : ''}` : '';
+  const told = d.answer && d.answer !== 'yes' && !['delivered', 'returned'].includes(d.status) ? ANSWER_SHORT[d.answer] : '';
   return (
     <span className={`flex shrink-0 flex-col gap-1 ${end ? 'items-end' : 'items-start max-md:items-end'}`}>
       <span className="flex flex-wrap gap-1.5"><Badge status={d.status}>{statusWords(d.status)}</Badge>{d.late && <Badge status="late">Late</Badge>}</span>
       {at && <span className="text-xs tabular-nums text-muted">{at}</span>}
+      {told && <span className="text-xs text-warn">{told}</span>}
     </span>
   );
 }
@@ -117,7 +120,7 @@ function Carrier({ d }: { d: Delivery }) {
   return (
     <span className="flex items-center gap-2">
       <Avatar name={name} size="sm" />
-      <span className="min-w-0">{name}{d.vehicle && <span className="flex items-center gap-1 text-xs text-muted"><Icon aria-hidden className="h-3.5 w-3.5" />{d.vehicle}</span>}</span>
+      <span className="min-w-0"><RiderLink id={d.driverId}>{name}</RiderLink>{d.vehicle && <span className="flex items-center gap-1 text-xs text-muted"><Icon aria-hidden className="h-3.5 w-3.5" /><VehicleLink id={d.vehicleId}>{d.vehicle}</VehicleLink></span>}</span>
     </span>
   );
 }

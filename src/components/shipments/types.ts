@@ -47,9 +47,12 @@ export interface Shipment {
   delayNote: string | null;
   note: string | null;
   /** What the receiver said when asked if somebody can receive it. */
-  customerAnswer: 'yes' | 'another_day' | 'wrong_address' | null;
+  customerAnswer: Answer | null;
   customerDay: string | null;
   customerNote: string | null;
+  customerPerson: string | null;
+  customerPersonPhone: string | null;
+  customerBefore: string | null;
   /** The price, what is collected for the goods, and who pays the price. Null when hidden from this user. */
   charge: number | null;
   waitingCharge: number | null;
@@ -86,6 +89,12 @@ export interface Delivery {
   receiver: string | null;
   receiverPhone: string | null;
   customer: string | null;
+  customerId: string | null;
+  vehicleId: string | null;
+  /** Deliveries the rider brings first; null: not known. */
+  stopsBefore: number | null;
+  /** What the receiver said about being there. */
+  answer: Answer | null;
   pickupAddress: Address | null;
   destinationAddress: Address | null;
   provider: string | null;
@@ -95,6 +104,9 @@ export interface Delivery {
   vehicleType: string | null;
   items: { name: string; quantity: number }[];
 }
+/** Will somebody be there? The receiver says it on their own page. */
+export type Answer = 'yes' | 'someone_else' | 'leave_with' | 'before' | 'another_day' | 'wrong_address';
+export const ANSWER_SHORT: Record<Answer, string> = { yes: 'Will be there', someone_else: 'Somebody else receives it', leave_with: 'Leave it with somebody', before: 'Leaves soon', another_day: 'Asks for another day', wrong_address: 'Gave another address' };
 export interface Rider { driverId: string; driver: string; vehicleId: string; vehicle: string; vehicleType: string; open: number; /** The reasons, in words. */ why: string[]; best: boolean }
 /** "2 Box of shoes, 1 Letter" */
 export const itemsText = (items: Delivery['items']) => items.map((i) => `${num(i.quantity)} ${i.name}`).join(', ');

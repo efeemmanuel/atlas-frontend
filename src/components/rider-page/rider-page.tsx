@@ -7,7 +7,7 @@ import { ArrowLeft, Navigation, Phone } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { BusinessHeader } from '@/components/client-page/seller-page';
 import type { ConsentWords } from '@/components/consent/consent-box';
-import { doneOn, Opened, OneDelivery, SAVED } from '@/components/shipments/delivery-link';
+import { doneOn, Opened, OneDelivery, ReceiverAnswer, SAVED } from '@/components/shipments/delivery-link';
 import { Ask, Question, RoadHelp } from '@/components/shipments/road-help';
 import { SharePosition } from '@/components/shipments/share-position';
 import { statusWords } from '@/components/shipments/types';
@@ -29,7 +29,7 @@ interface Day {
   /** What they earned, when they are paid for each delivery. */
   pay: { today: number; owed: number } | null;
   /** `key` opens this one: /delivery-links/<key>. */
-  deliveries: (Opened & { key: string })[];
+  deliveries: (Opened & { key: string; /** About when they are there. The API gives the list in the best order to go. */ arrivesAt?: string | null })[];
   done: { number: string; receiver: string | null; at: string }[];
 }
 const ON_ROAD = ['dispatched', 'in_transit', 'delivery_failed'];
@@ -78,7 +78,7 @@ export function RiderPage() {
         </>
       ) : (
         <>
-          {todo.map((d) => <Row key={d.key} d={d} onOpen={() => go(d.key)} />)}
+          {todo.map((d, i) => <Row key={d.key} d={d} n={todo.length > 1 ? i + 1 : undefined} onOpen={() => go(d.key)} />)}
           {!todo.length && <Panel><EmptyState title={saved.length ? 'All done here' : 'Nothing to deliver'}>{saved.length ? 'Find some network so Atlas gets what you saved.' : 'New deliveries show here by themselves.'}</EmptyState></Panel>}
           {x.holds > 0 && <Panel title="Cash with you"><p className="text-2xl font-semibold tabular-nums text-fg">{exactMoney(x.holds, x.currency)}</p><p className="mt-1 text-sm text-muted">Give it in at the office. What waits on this phone is not in it yet.</p></Panel>}
           {x.pay && <Panel title="What you earned"><Facts><Fact label="Today">{exactMoney(x.pay.today, x.currency)}</Fact><Fact label="Not paid to you yet">{exactMoney(x.pay.owed, x.currency)}</Fact></Facts></Panel>}
@@ -96,13 +96,15 @@ export function RiderPage() {
   );
 }
 
-function Row({ d, onOpen }: { d: Day['deliveries'][number]; onOpen: () => void }) {
+function Row({ d, n, onOpen }: { d: Day['deliveries'][number]; /** Which one to go to first. */ n?: number; onOpen: () => void }) {
   const { shipment: s, collect } = d;
   return (
-    <Panel title={s.receiverName ?? s.number} action={<Badge status={s.status}>{statusWords(s.status)}</Badge>}>
+    <Panel title={`${n ? `${n}. ` : ''}${s.receiverName ?? s.number}`} action={<Badge status={s.status}>{statusWords(s.status)}</Badge>}>
       {s.destinationAddress && <p className="text-sm text-fg">{addressLine(s.destinationAddress)}</p>}
+      {d.arrivesAt && <p className="mt-1 text-sm font-medium text-fg">About {clock(d.arrivesAt)}</p>}
       <p className="mt-1 text-sm text-muted">{s.number} · {d.lines.map((l) => `${l.loaded ?? l.planned} ${l.product ?? 'item'}`).join(', ')}</p>
       {collect && <p className="mt-2 text-sm font-semibold text-fg">Collect {exactMoney(collect.amount, collect.currency)}</p>}
+      {d.answer && d.answer.is !== 'yes' && <div className="mt-3"><ReceiverAnswer says={d.answer} /></div>}
       <div className="mt-4 flex flex-wrap gap-2">
         <Button className="flex-1" onClick={onOpen}>Open</Button>
         {s.receiverPhone && <LinkButton href={`tel:${s.receiverPhone}`} icon={<Phone className="h-4 w-4" />}>Call</LinkButton>}

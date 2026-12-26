@@ -4,12 +4,14 @@
  * --top is what a sticky part of a page stays under; --foot what a bar at the bottom stays above.
  */
 'use client';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Menu as MenuIcon, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight, Menu as MenuIcon, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { CSSProperties, ReactNode, useRef, useState } from 'react';
 import { useWide } from '@/lib/look';
 import { NavItem, NavSection, split } from '@/lib/nav';
+import { useRouter } from 'next/navigation';
 import { usePageTitleValue } from '@/lib/page-title';
+import { browserGoesTo, useCameFrom } from '@/lib/trail';
 
 interface Nav { items: NavItem[]; sections: NavSection[]; active: (href: string) => boolean }
 
@@ -91,24 +93,21 @@ export function Frame({ name, note, logo, items, sections, active, path, bar, pi
   );
 }
 
-/** Breadcrumb, page title and its one-line description, set by the screen's PageHeader. */
+/** The way back (to the page they came from, else the list), the page's title and its one-line description. */
 export function TopTitle() {
-  const t = usePageTitleValue();
+  const t = usePageTitleValue(), from = useCameFrom(), router = useRouter();
   if (!t) return <div className="min-w-0 flex-1" />;
   const inside = !!t.crumbs && t.crumbs.length > 1;
+  const back = from ? { href: from.url, label: from.title } : { href: t.crumbs?.[0].href ?? '#', label: t.crumbs?.[0].label ?? '' };
   return (
     <div className="top-title min-w-0 flex-1 pl-1">
       {inside && (
-        <nav aria-label="Breadcrumb" className="crumbs hidden items-center gap-1.5 text-xs text-muted sm:flex">
-          {t.crumbs!.slice(0, -1).map((c) => (
-            <span key={c.label} className="flex items-center gap-1.5">
-              {c.href ? <Link href={c.href} className="hover:text-fg">{c.label}</Link> : <span>{c.label}</span>}
-              <ChevronRight className="h-3 w-3" />
-            </span>
-          ))}
+        <nav aria-label="Breadcrumb" className={`crumbs ${t.own ? 'flex' : 'hidden sm:flex'} min-w-0 items-center text-xs text-muted max-sm:text-[15px] max-sm:font-medium max-sm:text-fg`}>
+          <Link href={back.href} onClick={(e) => { if (from && !e.metaKey && !e.ctrlKey && browserGoesTo(back.href)) { e.preventDefault(); router.back(); } }} className="flex min-w-0 items-center gap-1 rounded outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-brand">
+            <ChevronLeft aria-hidden className="h-3.5 w-3.5 shrink-0 max-sm:h-4 max-sm:w-4" /><span className="truncate"><span className="sr-only">Back to </span>{back.label}</span>
+          </Link>
         </nav>
       )}
-      {inside && t.own && <Link href={t.crumbs![0].href ?? '#'} className="flex min-w-0 items-center gap-1 text-[15px] font-medium text-fg sm:hidden"><ChevronLeft className="h-4 w-4 shrink-0" /><span className="truncate">{t.crumbs![0].label}</span></Link>}
       {inside && t.own
         ? <p className="hidden truncate text-sm font-medium text-fg sm:block">{t.title}</p>
         : <h1 className="text-[15px] font-semibold leading-tight tracking-tight text-fg max-sm:line-clamp-2 sm:truncate sm:text-lg">{t.title}</h1>}

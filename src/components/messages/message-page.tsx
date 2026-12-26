@@ -37,7 +37,7 @@ export function MessagePage() {
             <Fact label="Delivery">{t.number}, {statusWords(t.status).toLowerCase()}</Fact>
             <Fact label="Vehicle">{t.vehicle}</Fact>
             <Fact label="Rider">{t.driver}</Fact>
-            <Fact label="Customer">{t.customer}</Fact>
+            <Fact label="Client">{t.customer}</Fact>
             <Fact label="Going to">{t.destination}</Fact>
             <Fact label="Goods">{t.goods.join(', ')}</Fact>
             <Fact label="Due">{t.dueBy && day(t.dueBy)}</Fact>

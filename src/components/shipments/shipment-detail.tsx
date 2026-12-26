@@ -6,12 +6,14 @@ import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Fact, Facts, Menu, MenuItem, Notice, Panel, RecordPage, Steps, TextLink, Timeline } from '@/components/ui';
 import { api } from '@/lib/api';
-import { addressLine, isHidden, num, when, words } from '@/lib/format';
+import { addressLine, num, when, words } from '@/lib/format';
 import { useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { ClientLink, RiderLink, VehicleLink } from '@/components/record-links';
 import { CustomerAnswer } from './customer-answer';
 import { CustomerUpdates } from './customer-updates';
 import { DeliveryForm } from './delivery-form';
+import { People } from './people';
 import { Proof } from './proof';
 import { Action, actionsFor, ActionDialog, LABELS } from './shipment-actions';
 import { statusWords, FullShipment, period, ShipmentReason } from './types';
@@ -37,7 +39,7 @@ export function ShipmentDetail({ id }: { id: string }) {
   const routes = useRecords<{ id: string; number: string }>('/routes', [x?.routeId]);
   const route = x?.routeId ? routes[x.routeId] : null;
   const driver = x?.driverId ? drivers[x.driverId] : null;
-  const customers = useRecords<{ id: string; name: string }>('/partners', s.can('partners.view') ? [x?.customerPartnerId] : []);
+  const customers = useRecords<{ id: string; name: string; phone: string | null; contactPerson: string | null }>('/partners', s.can('partners.view') ? [x?.customerPartnerId] : []);
   const customer = x?.customerPartnerId ? customers[x.customerPartnerId] : null;
 
   const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record'), code: s.branding.deliveryCode, noCode: s.can('pod.nocode') };
@@ -76,26 +78,20 @@ export function ShipmentDetail({ id }: { id: string }) {
           <>
             {(x.late || x.onTime === false) && (x.delayReasonId ? <Notice tone="warn" title={`Late: ${delay ?? 'reason recorded'}`}>{x.delayNote}</Notice> : <Notice tone="warn">This delivery is late and has no reason yet.</Notice>)}
             <CustomerAnswer shipment={x} onSaved={setShipment} />
+            <People
+              client={s.can('partners.view') ? customer && { name: <ClientLink id={customer.id}>{customer.name}</ClientLink>, called: customer.name, phone: customer.phone, note: customer.contactPerson } : undefined}
+              receiver={x.receiverName || x.receiverPhone ? { name: x.receiverName ?? 'No name', called: x.receiverName ?? 'the receiver', phone: x.receiverPhone, note: x.receiverEmail } : null}
+              rider={driver ? { name: <RiderLink id={driver.id}>{driver.fullName}</RiderLink>, called: driver.fullName, phone: driver.phone, note: x.vehicleId && vehicles[x.vehicleId] && <VehicleLink id={x.vehicleId}>{vehicles[x.vehicleId]!.registrationNumber}</VehicleLink> }
+                : x.truckDriver ? { name: x.truckDriver, called: x.truckDriver, phone: x.truckDriverPhone, note: [x.truckPlate, x.truckType && words(x.truckType), x.truckDriverEmail].filter(Boolean).join(' · ') }
+                : x.driverId ? { name: 'Assigned', called: 'the rider' } : null}
+            />
             <WhoHasIt key={`who-${x.status}`} id={x.id} version={version} />
             <Panel title="Details">
               <Facts>
-                {customer && <Fact label="Client"><TextLink href={`/customers/${customer.id}`}>{customer.name}</TextLink></Fact>}
                 {x.pickupAddress && <Fact label="Pick up from">{addressLine(x.pickupAddress)}</Fact>}
                 <Fact label="Expected delivery">{period(x)}</Fact>
                 <Fact label="Going to">{x.destinationAddress ? addressLine(x.destinationAddress) : '—'}</Fact>
-                <Fact label="Receiver">{[x.receiverName, x.receiverPhone, x.receiverEmail].filter(Boolean).join(' · ') || '—'}</Fact>
-                {x.provision === 'external' ? (
-                  <>
-                    {x.truckDriver && <Fact label="Carried by">{x.truckDriver}{x.truckDriverPhone && <> · {isHidden(x.truckDriverPhone) ? x.truckDriverPhone : <TextLink href={`tel:${x.truckDriverPhone}`}>{x.truckDriverPhone}</TextLink>}</>}{x.truckDriverEmail && ` · ${x.truckDriverEmail}`}</Fact>}
-                    {(x.truckPlate || x.truckType) && <Fact label="Their vehicle">{[x.truckPlate, x.truckType && words(x.truckType)].filter(Boolean).join(' · ')}</Fact>}
-                    {(x.providerName !== x.truckDriver || x.providerContact || x.providerReference) && <Fact label="Company or owner">{[x.providerName, x.providerContact, x.providerReference].filter(Boolean).join(' · ')}</Fact>}
-                  </>
-                ) : (
-                  <>
-                    <Fact label="Rider">{driver ? <><TextLink href={`/drivers/${driver.id}`}>{driver.fullName}</TextLink> · <TextLink href={`tel:${driver.phone}`}>{driver.phone}</TextLink></> : x.driverId ? 'Assigned' : 'Not assigned'}</Fact>
-                    <Fact label="Vehicle">{!x.vehicleId ? 'Not assigned' : vehicles[x.vehicleId] ? <TextLink href={`/vehicles/${x.vehicleId}`}>{vehicles[x.vehicleId]!.registrationNumber}</TextLink> : 'Assigned'}</Fact>
-                  </>
-                )}
+                {x.provision === 'external' && (x.providerName !== x.truckDriver || x.providerContact || x.providerReference) && <Fact label="Company or owner">{[x.providerName, x.providerContact, x.providerReference].filter(Boolean).join(' · ')}</Fact>}
                 {route && <Fact label="Route"><TextLink href={`/routes/${route.id}`}>{route.number}</TextLink></Fact>}
                 {x.plannedDispatchAt && <Fact label="Planned to leave">{when(x.plannedDispatchAt, s.branding.timezone)}</Fact>}
                 {x.note && <Fact label="Note">{x.note}</Fact>}

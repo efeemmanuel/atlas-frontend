@@ -1,5 +1,6 @@
 /** Routes: what goes out, who drives and how far along they are. */
 'use client';
+import { RiderLink, VehicleLink } from '@/components/record-links';
 import { CalendarClock, CircleCheckBig, Plus, Route, Sparkles, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -90,7 +91,7 @@ function Crew({ r }: { r: RouteRow }) {
   return (
     <span className="flex items-center gap-2.5">
       <Avatar name={r.driver ?? r.vehicle!} size="sm" />
-      <span className="min-w-0">{r.driver ?? r.vehicle}{r.driver && r.vehicle && <span className="flex items-center gap-1 text-xs text-muted"><Icon aria-hidden className="h-3.5 w-3.5" />{r.vehicle}</span>}</span>
+      <span className="min-w-0">{r.driver ? <RiderLink id={r.driverId}>{r.driver}</RiderLink> : <VehicleLink id={r.vehicleId}>{r.vehicle}</VehicleLink>}{r.driver && r.vehicle && <span className="flex items-center gap-1 text-xs text-muted"><Icon aria-hidden className="h-3.5 w-3.5" /><VehicleLink id={r.vehicleId}>{r.vehicle}</VehicleLink></span>}</span>
     </span>
   );
 }
