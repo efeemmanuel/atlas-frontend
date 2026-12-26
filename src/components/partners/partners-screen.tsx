@@ -19,6 +19,7 @@ import { Badge, Button, Checkbox, Confirm, DataTable, Dialog, EmptyState, Fact, 
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
 import { PlaceField } from '@/components/map/place-field';
+import { ClientPageLink } from '@/components/client-page/share-page';
 import { AddressSearch } from '@/components/map/address-search';
 import { CHANNELS } from '@/components/shipments/customer-updates';
 import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
@@ -152,7 +153,7 @@ export function ClientPage({ id }: { id: string }) {
           {next && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/today/new?${new URLSearchParams({ client: c.id, name: c.name })}`)}>New delivery</Button>}
         </>
       )}
-      side={c && <Addresses partnerId={c.id} hint="With one, a pickup is one tap." readOnly={!canEdit} />}
+      side={c && <>{c.status === 'active' && <ClientPageLink id={c.id} name={c.name} phone={c.phone} />}<Addresses partnerId={c.id} hint="With one, a pickup is one tap." readOnly={!canEdit} /></>}
     >
       {c && (
         <>

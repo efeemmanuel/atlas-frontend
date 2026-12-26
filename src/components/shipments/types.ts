@@ -1,9 +1,12 @@
 /** What the deliveries API returns (it calls a delivery a shipment), as far as the screens use it. */
 import type { FeeFrom } from '@/components/cash/types';
-import { day, daysBack, num } from '@/lib/format';
+import { day, daysBack, num, words } from '@/lib/format';
 
 export const STATUSES = ['draft', 'assigned', 'ready', 'dispatched', 'in_transit', 'delivered', 'delivery_failed', 'returned', 'cancelled'] as const;
 type Status = (typeof STATUSES)[number];
+/** How a delivery's status is said on screen. It left and it is moving are the same thing to anybody reading. */
+const SAID: Record<Status, string> = { draft: 'Waiting', assigned: 'Has a rider', ready: 'Ready to go', dispatched: 'On the road', in_transit: 'On the road', delivered: 'Delivered', delivery_failed: 'Not delivered', returned: 'Brought back', cancelled: 'Cancelled' };
+export const statusWords = (s: string) => SAID[s as Status] ?? words(s);
 const OPEN: Status[] = ['assigned', 'ready', 'dispatched', 'in_transit', 'delivery_failed'];
 
 export interface Address { label?: string | null; line1?: string | null; line2?: string | null; city?: string | null; state?: string | null; latitude?: number | null; longitude?: number | null }

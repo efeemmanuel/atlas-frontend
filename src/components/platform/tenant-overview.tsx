@@ -1,5 +1,6 @@
 /** One business at a glance: its health, figures against the period before, charts, branches and people; beside them its details. */
 'use client';
+import { statusWords } from '@/components/shipments/types';
 import { CheckCircle2, CircleAlert, CircleX, MapPin, PackageCheck, Timer, Truck, Users } from 'lucide-react';
 import { ReactNode } from 'react';
 import { AccountDetail, owingText } from '@/components/billing/types';
@@ -50,7 +51,7 @@ export function TenantOverview({ tenant: t, insights: i, busy }: { tenant: Tenan
         </Panel>
         </div>
         <div className="space-y-5">
-        <Panel title="Where its deliveries stand"><Standing rows={i.shipmentStatus} empty="No deliveries in this period." /></Panel>
+        <Panel title="Where its deliveries stand"><Standing rows={i.shipmentStatus.map((r) => ({ ...r, status: statusWords(r.status) }))} empty="No deliveries in this period." /></Panel>
         </div>
       </div>
 

@@ -49,8 +49,9 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 
 ## Deliveries
 - `/today` is the day's work: every delivery, who carries it and what is next. `/shipments` is all of them, `/shipments/<id>` one. `/today/new?client=<id>&name=` starts with that client filled in.
+- What clients send waits under `/today/requests` until somebody accepts it. `/today/paste` saves many at once; `lib/read-list.ts` reads a pasted list, and a person always checks it before saving. A delivery's status is said with `statusWords`.
 - Who pays the fee is `feeFrom` (`FEE_FROM` in `components/cash/types.tsx`); what a new one starts with is under Settings, Deliveries.
-- `/d/<token>` is the rider's link, `/t/<token>` the receiver's tracking page, `/i/<token>` a client's invoice: no sign-in, no session hooks. The tracking page shows the rider's first name only, never prices, staff or other people.
+- `/d/<token>` is the rider's link, `/t/<token>` the receiver's tracking page, `/i/<token>` a client's invoice, `/s/<token>` a client's own page (`components/client-page`: they send deliveries, follow them, see what they owe): no sign-in, no session hooks. The tracking page shows the rider's first name only, never prices, staff or other people.
 - Cash (`src/components/cash`): second tab of Today, never a menu item. `PaidFields` asks what was paid at the door. The second count never shows the first number: a null number means hidden, say "Hidden", never 0.
 - Where a delivery is: `WhereItIs`, from `/shipments/:id/where`; always say how old the place is and whose phone it came from. `SharePosition` works only while its page is open.
 - Routes (`src/components/routes`): the API gives the order and the times; the screen never works them out. Always say where the times come from (`SOURCE`). Suggested routes are accepted by a person.

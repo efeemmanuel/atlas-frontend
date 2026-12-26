@@ -10,12 +10,12 @@ import { Badge, Button, Confirm, EmptyState, Fact, Facts, Input, Notice, Panel, 
 import { PaidFields, usePaid } from '@/components/cash/paid-fields';
 import { ConsentWords } from '@/components/consent/consent-box';
 import { api } from '@/lib/api';
-import { addressLine, exactMoney, words } from '@/lib/format';
+import { addressLine, exactMoney } from '@/lib/format';
 import { text, useSave } from '@/lib/records';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
 import { Ask, Question, RoadHelp } from './road-help';
 import { SharePosition } from './share-position';
-import { period } from './types';
+import { statusWords, period } from './types';
 
 interface Opened {
   role: 'driver' | 'receiver';
@@ -67,7 +67,7 @@ export function DeliveryLink() {
       <Panel>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h1 className="text-xl font-semibold text-fg">Delivery {x.number}</h1>
-          <Badge status={x.status}>{words(x.status)}</Badge>
+          <Badge status={x.status}>{statusWords(x.status)}</Badge>
         </div>
         <Facts>
           {x.destinationAddress && <Fact label="Going to">{addressLine(x.destinationAddress)}</Fact>}
@@ -82,7 +82,7 @@ export function DeliveryLink() {
       {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the goods' }, { value: 'handover', label: 'Hand over' }]} />}
       {now === 'load' && <ConfirmLoad path={path} rows={rows} onDone={() => (canReceive ? setStep('handover') : setDone({ title: 'Goods confirmed', text: 'Open this same link again when you reach the receiver.' }))} />}
       {now === 'handover' && <Receive path={path} rows={rows} business={got.business} proof={got.proof} collect={got.collect} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
-      {!now && <Panel><EmptyState title="Nothing to do right now">This delivery is {words(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
+      {!now && <Panel><EmptyState title="Nothing to do right now">This delivery is {statusWords(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
     </div>
   );
 }

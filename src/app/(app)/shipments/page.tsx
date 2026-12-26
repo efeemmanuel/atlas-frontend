@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
 import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
-import { isLate, period, Shipment, STATUSES } from '@/components/shipments/types';
+import { statusWords, isLate, period, Shipment, STATUSES } from '@/components/shipments/types';
 import {
   ActiveFilters, Avatar, Badge, Button, ChoiceChips, DATE_PRESETS, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Input, MultiChips, Notice, PageHeader, Pager, Panel,
   presetLabel, presetRange, QuickFilters, SavedViews, SearchBox, SearchSelect, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters,
 } from '@/components/ui';
-import { addressLine, words } from '@/lib/format';
+import { addressLine } from '@/lib/format';
 import { useList, useRecords } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
@@ -35,7 +35,9 @@ export default function ShipmentsPage() {
   const [panel, setPanel] = useState(false);
   const statuses = v.chip === 'open' ? OPEN : v.chip && v.chip !== 'late' ? v.chip : v.statuses;
 
-  const filters = { q: v.q, statuses, late: v.chip === 'late' ? 'true' : '', driverId: v.driverId, vehicleId: v.vehicleId, carrier: v.carrier, from: dates.from, to: dates.to, sort: v.sort, branchId: s.branchId };
+  // On the road is two statuses in the API.
+  const asked = statuses.split(',').flatMap((k) => (k === 'dispatched' ? [k, 'in_transit'] : [k])).filter((k, i, all) => all.indexOf(k) === i).join(',');
+  const filters = { q: v.q, statuses: asked, late: v.chip === 'late' ? 'true' : '', driverId: v.driverId, vehicleId: v.vehicleId, carrier: v.carrier, from: dates.from, to: dates.to, sort: v.sort, branchId: s.branchId };
   const list = useList<Shipment>('/shipments', filters, Number(v.limit) || 20);
   const summary = useSummary<Summary>('/shipments/summary', s.branchId, list.rows);
 
@@ -51,7 +53,7 @@ export default function ShipmentsPage() {
   const onRoad = summary ? n('dispatched') + n('in_transit') : null;
 
   const tags = [
-    ...(v.statuses && !v.chip ? [{ key: 'st', label: `Status: ${v.statuses.split(',').map(words).join(', ')}`, onRemove: () => F.set({ statuses: '' }) }] : []),
+    ...(v.statuses && !v.chip ? [{ key: 'st', label: `Status: ${v.statuses.split(',').map(statusWords).join(', ')}`, onRemove: () => F.set({ statuses: '' }) }] : []),
     ...(v.carrier ? [{ key: 'carrier', label: v.carrier === 'internal' ? 'Our riders' : 'Somebody else', onRemove: () => F.set({ carrier: '' }) }] : []),
     ...(v.driverId ? [{ key: 'driver', label: `Rider: ${drivers[v.driverId]?.fullName ?? '…'}`, onRemove: () => F.set({ driverId: '' }) }] : []),
     ...(v.vehicleId ? [{ key: 'vehicle', label: `Vehicle: ${vehicles[v.vehicleId]?.registrationNumber ?? '…'}`, onRemove: () => F.set({ vehicleId: '' }) }] : []),
@@ -84,10 +86,10 @@ export default function ShipmentsPage() {
             { value: '', label: 'All', count: summary?.total },
             { value: 'open', label: 'Open', count: open },
             { value: 'late', label: 'Late', count: summary?.late, tone: 'bad' },
-            { value: 'draft', label: 'Draft', count: summary && n('draft') },
-            { value: 'ready', label: 'Ready', count: summary && n('ready') },
-            { value: 'in_transit', label: 'In transit', count: summary && n('in_transit'), tone: 'info' },
-            { value: 'delivery_failed', label: 'Failed', count: summary && n('delivery_failed'), tone: 'warn' },
+            { value: 'draft', label: 'Waiting', count: summary && n('draft') },
+            { value: 'ready', label: 'Ready to go', count: summary && n('ready') },
+            { value: 'dispatched', label: 'On the road', count: onRoad, tone: 'info' },
+            { value: 'delivery_failed', label: 'Not delivered', count: summary && n('delivery_failed'), tone: 'warn' },
             { value: 'delivered', label: 'Delivered', count: summary && n('delivered') },
           ]}
         />
@@ -105,7 +107,7 @@ export default function ShipmentsPage() {
               return name ? <span className="flex items-center gap-2"><Avatar name={name} size="sm" />{name}</span> : <span className="text-muted">Not assigned</span>;
             } },
             { key: 'expected', header: 'Expected delivery', cell: (x) => period(x) },
-            { key: 'status', header: 'Status', cell: (x) => <span className="flex flex-wrap gap-1.5"><Badge status={x.status}>{words(x.status)}</Badge>{(isLate(x) || x.onTime === false) && <Badge status="late">Late</Badge>}</span> },
+            { key: 'status', header: 'Status', cell: (x) => <span className="flex flex-wrap gap-1.5"><Badge status={x.status}>{statusWords(x.status)}</Badge>{(isLate(x) || x.onTime === false) && <Badge status="late">Late</Badge>}</span> },
           ]}
           empty={
             filtered ? (
@@ -122,7 +124,7 @@ export default function ShipmentsPage() {
         {(d, set) => (
           <>
             <FilterSection title="Status" hint="Pick one or more.">
-              <MultiChips label="Status" value={d.statuses} onChange={(statuses) => set({ statuses })} items={STATUSES.map((k) => ({ value: k, label: words(k) }))} />
+              <MultiChips label="Status" value={d.statuses} onChange={(statuses) => set({ statuses })} items={STATUSES.filter((k) => k !== 'in_transit').map((k) => ({ value: k, label: statusWords(k) }))} />
             </FilterSection>
             <FilterSection title="Carried by" hint="Who takes it.">
               <ChoiceChips label="Carrier" value={d.carrier} onChange={(carrier) => set({ carrier })} items={[{ value: '', label: 'Anyone' }, { value: 'internal', label: 'Our riders' }, { value: 'external', label: 'Somebody else' }]} />

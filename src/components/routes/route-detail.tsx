@@ -1,12 +1,13 @@
 /** One route: the map, each stop with what was planned and what really happened, and its next step. */
 'use client';
+import { statusWords } from '@/components/shipments/types';
 import { Ban, Pencil, Printer, Send } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { span, useLive } from '@/components/command/data';
 import { Badge, Button, Confirm, Fact, Facts, Meter, Notice, Panel, RecordPage, Steps, TextLink, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ago, clock, day, words } from '@/lib/format';
+import { ago, clock, day } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { RouteMap } from './route-map';
@@ -32,7 +33,7 @@ export function RouteDetail({ id }: { id: string }) {
   const may = { change: !!r && s.canAt('shipments.assign', r.branchId), send: !!r && s.canAt('shipments.dispatch', r.branchId) };
   const right = (x: Stop) => {
     if (x.deliveredAt) return <><Badge tone="ok">{clock(x.deliveredAt, zone)}</Badge>{x.arrivesAt && <span className="block tabular-nums">planned {clock(x.arrivesAt, zone)}</span>}</>;
-    if (['delivery_failed', 'returned'].includes(x.status)) return <Badge status={x.status}>{words(x.status)}</Badge>;
+    if (['delivery_failed', 'returned'].includes(x.status)) return <Badge status={x.status}>{statusWords(x.status)}</Badge>;
     if (x.expectedAt && x.kind === 'drop') return <><span className="block text-sm font-medium tabular-nums text-fg">About {clock(x.expectedAt, zone)}</span>{x.arrivesAt && <span className="block tabular-nums">planned {clock(x.arrivesAt, zone)}</span>}</>;
     return undefined;
   };

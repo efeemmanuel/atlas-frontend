@@ -14,7 +14,7 @@ import { CustomerUpdates } from './customer-updates';
 import { DeliveryForm } from './delivery-form';
 import { Proof } from './proof';
 import { Action, actionsFor, ActionDialog, LABELS } from './shipment-actions';
-import { FullShipment, period, ShipmentReason } from './types';
+import { statusWords, FullShipment, period, ShipmentReason } from './types';
 import { WhereItIs } from './where-it-is';
 
 export function ShipmentDetail({ id }: { id: string }) {
@@ -50,7 +50,7 @@ export function ShipmentDetail({ id }: { id: string }) {
       <RecordPage
         back={{ href: '/shipments', label: 'All deliveries' }}
         title={x?.number ?? 'Delivery'}
-        badge={x && <><Badge status={x.status}>{words(x.status)}</Badge>{(x.late || x.onTime === false) && <Badge status="late">Late</Badge>}</>}
+        badge={x && <><Badge status={x.status}>{statusWords(x.status)}</Badge>{(x.late || x.onTime === false) && <Badge status="late">Late</Badge>}</>}
         error={loadError}
         loading={!x}
         actions={
@@ -67,7 +67,7 @@ export function ShipmentDetail({ id }: { id: string }) {
         steps={x && x.status !== 'cancelled' && <ShipmentSteps shipment={x} zone={s.branding.timezone} />}
         side={x && (
           <Panel title="History">
-            <Timeline items={x.events.map((e) => ({ id: e.id, status: e.toStatus, label: words(e.toStatus), at: when(e.occurredAt, s.branding.timezone), note: [e.note, e.actorType === 'delivery_link' && 'Through a delivery link'].filter(Boolean).join(' · ') }))} />
+            <Timeline items={x.events.map((e) => ({ id: e.id, status: e.toStatus, label: statusWords(e.toStatus), at: when(e.occurredAt, s.branding.timezone), note: [e.note, e.actorType === 'delivery_link' && 'Through a delivery link'].filter(Boolean).join(' · ') }))} />
           </Panel>
         )}
       >
@@ -140,7 +140,7 @@ function ShipmentSteps({ shipment: x, zone }: { shipment: FullShipment; zone?: s
       items={['draft', 'assigned', 'dispatched', 'delivered'].map((stage, i) => {
         const shown = i === current ? x.status : stage;
         const at = i <= current ? x.events.findLast((e) => e.toStatus === shown)?.occurredAt : undefined;
-        return { label: words(shown), at: at && when(at, zone) };
+        return { label: statusWords(shown), at: at && when(at, zone) };
       })}
     />
   );

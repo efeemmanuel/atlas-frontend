@@ -1,7 +1,7 @@
 /** One delivery on one page: who asked, where from, where to, what, and who carries it. */
 'use client';
 import { MapPin, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toBranch, useFirstBranch } from '@/components/fleet/branch-field';
 import { FEE_FROM, FeeFrom } from '@/components/cash/types';
 import { Driver, Vehicle } from '@/components/fleet/types';
@@ -33,6 +33,11 @@ function keepBranch(id: string) {
   try { localStorage.setItem(LAST, id); } catch { /* private window */ }
 }
 
+/** How a client did it last time: who paid, and where it was picked up. Null when nobody knows; that never stops the form. */
+export function useUsual() {
+  return (customerId: string) => api<{ feeFrom: FeeFrom | null; pickup: Address | null }>(`/deliveries/usual?customerId=${customerId}`).catch(() => null);
+}
+
 export function useCanCreateDeliveries() {
   return useSession().can('shipments.manage');
 }
@@ -41,6 +46,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
+  const usual = useUsual();
   const today = todayIn(s.branding.timezone);
   const branches = s.branches.filter((b) => b.status === 'active' && s.canAt('shipments.manage', b.id));
   const picked = useFirstBranch();
@@ -54,7 +60,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
     receiverName: x?.receiverName ?? '', receiverPhone: x?.receiverPhone ?? '', receiverEmail: x?.receiverEmail ?? '',
     items: (x?.lines.map((l, key) => ({ key, description: l.description ?? '', quantity: String(l.quantityPlanned) })) ?? [{ key: 0, description: '', quantity: '1' }]) as Item[],
     deliverOn: x ? (x.expectedDeliveryTo ?? '') : today, note: x?.note ?? '',
-    charge: x?.charge ? String(x.charge) : '', collectGoods: x?.collectGoods ? String(x.collectGoods) : '', feeFrom: (x?.feeFrom ?? s.branding.feeFrom ?? 'client') as FeeFrom,
+    charge: x?.charge ? String(x.charge) : '', collectGoods: x?.collectGoods ? String(x.collectGoods) : '', feeFrom: (x?.feeFrom ?? s.branding.feeFrom ?? 'paid') as FeeFrom,
     carriedBy: 'own' as 'own' | 'other', rider: '', riderPhone: '', riderEmail: '', riderPlate: '',
     driver: null as Option | null, vehicle: null as Option | null,
   });
@@ -75,6 +81,19 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
   const vehicle = mayAssign && !outside ? f.vehicle : null;
   const change = (key: number, c: Partial<Item>) => set({ items: f.items.map((i) => (i.key === key ? { ...i, ...c } : i)) });
   const dayFor = f.deliverOn > today ? f.deliverOn : today;
+
+  /** A new one starts like this client's last one. What somebody typed already stays. */
+  const choose = async (customer: Option | null) => {
+    set({ customer });
+    const u = !x && customer && (await usual(customer.id));
+    if (u) set({ ...(u.feeFrom && { feeFrom: u.feeFrom }), ...(u.pickup && !f.from.line1.trim() && { from: { ...spot(u.pickup), saved: true } }) });
+  };
+  const given = !x && client?.id;
+  useEffect(() => {
+    if (given) usual(given).then((u) => u && set({ ...(u.feeFrom && { feeFrom: u.feeFrom }), ...(u.pickup && { from: { ...spot(u.pickup), saved: true } }) }));
+    // Once, for the client the page was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [given]);
 
   const save = () => run(async () => {
     const saved = await api<FullShipment>(x ? `/deliveries/${x.id}` : '/deliveries', {
@@ -120,7 +139,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
     <FormPage back={x ? { href: `/shipments/${x.id}`, label: x.number } : { href: '/today', label: 'Today' }} title={x ? `Edit ${x.number}` : 'New delivery'} submitLabel={x ? 'Save' : driver || rider ? 'Save and assign' : 'Save delivery'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty} summary={summary}>
       <FormSection title="Who asked for it">
         <div className="grid gap-4 sm:grid-cols-2">
-          {seesCustomers && <SearchSelect label="Client" none="No saved client" placeholder="Search name, code or phone" value={f.customer} onChange={(customer) => set({ customer })} url={(q) => `/partners?status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}
+          {seesCustomers && <SearchSelect label="Client" none="No saved client" placeholder="Search name, code or phone" value={f.customer} onChange={choose} url={(q) => `/partners?status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}
           {!x && branches.length > 1 && <ListSelect label="Branch" required options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId, driver: null, vehicle: null })} />}
           <Input label="Deliver on" type="date" {...bind('deliverOn')} />
         </div>

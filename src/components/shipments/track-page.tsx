@@ -7,7 +7,7 @@ import { ahead, useLive } from '@/components/command/data';
 import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
 import { PublicMap } from '@/components/map/lazy';
 import type { Pin } from '@/components/map/map-view';
-import { EmptyState, Notice, Panel, Skeleton, Steps, Switch } from '@/components/ui';
+import { EmptyState, Notice, Panel, Skeleton, Steps, Switch, TextLink } from '@/components/ui';
 import { DEFAULT_BRAND } from '@/lib/appearance';
 import { api } from '@/lib/api';
 import { ago, day } from '@/lib/format';
@@ -46,10 +46,19 @@ function Regular({ path, regular, onSaved }: { path: string; regular: { every: n
   );
 }
 
+/** The receiver's own page. */
 export function TrackPage() {
-  const { token } = useParams<{ token: string }>();
+  return <Tracking path={`/track/${useParams<{ token: string }>().token}`} />;
+}
+/** The same for whoever sent it, from their page (/s/<token>). */
+export function SenderTrackPage() {
+  const { token, id } = useParams<{ token: string; id: string }>();
+  return <><p className="mb-4 text-sm"><TextLink href={`/s/${token}`}>All your deliveries</TextLink></p><Tracking path={`/client-page/${token}/deliveries/${id}`} /></>;
+}
+
+function Tracking({ path }: { path: string }) {
   const [version, setVersion] = useState(0);
-  const { data: x, error } = useLive<Tracked>(`/track/${token}`, 10, version);
+  const { data: x, error } = useLive<Tracked>(path, 10, version);
   const calm = useSyncExternalStore(() => () => {}, still, () => true);
   const brand = x?.business.brandColor;
   useEffect(() => {
@@ -99,14 +108,14 @@ export function TrackPage() {
         </div>
         <div className="mt-6"><Steps label="Delivery progress" current={STAGE[x.status] ?? 0} finished={x.status === 'delivered'} failed={failed} items={[{ label: 'Getting ready' }, { label: 'On the way' }, { label: 'Delivered' }]} /></div>
       </Panel>
-      {x.ready && x.status !== 'cancelled' && <AreYouReady path={`/track/${token}/ready`} ready={x.ready} dueBy={x.dueBy} onSaved={() => setVersion(version + 1)} />}
+      {x.ready && x.status !== 'cancelled' && <AreYouReady path={`${path}/ready`} ready={x.ready} dueBy={x.dueBy} onSaved={() => setVersion(version + 1)} />}
       {x.position && (
         <Panel pad={false}>
           <div className="h-80 sm:h-96"><PublicMap gentle country={b.country} motion={!calm} pins={pins} trail={x.route && ahead(x.route, x.position)} /></div>
           <p className="px-4 py-3 text-xs text-muted">Seen here {ago(x.position.seenAt)}. It moves by itself; no need to reload.</p>
         </Panel>
       )}
-      {x.regular && <Regular key={String(x.regular.on)} path={`/track/${token}/regular`} regular={x.regular} onSaved={() => setVersion(version + 1)} />}
+      {x.regular && <Regular key={String(x.regular.on)} path={`${path}/regular`} regular={x.regular} onSaved={() => setVersion(version + 1)} />}
       {who && <Panel><p className="text-sm text-fg">{who}.</p></Panel>}
       {(b.phone || b.email) && (
         <Panel title="Questions?">

@@ -1,5 +1,6 @@
 /** A new invoice: for one or many deliveries of a client, or for something else. */
 'use client';
+import { statusWords } from '@/components/shipments/types';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Lines } from '@/components/billing/invoice-paper';
@@ -7,7 +8,7 @@ import { sums } from '@/components/billing/types';
 import { useGet } from '@/components/platform/types';
 import { Button, Checkbox, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchSelect, Skeleton, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { day, exactMoney, todayIn, words } from '@/lib/format';
+import { day, exactMoney, todayIn } from '@/lib/format';
 import { useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { FullSalesInvoice } from './types';
@@ -84,7 +85,7 @@ function Form({ known, onClose, onSaved }: FormProps & { known?: Deliveries }) {
             {deliveries.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 rounded-ctl border border-line p-3">
                 <div className="min-w-0 flex-1 basis-48">
-                  <Checkbox label={`${d.number}${d.place ? ` to ${d.place}` : ''}`} help={[d.day ? `Delivered ${day(d.day)}` : words(d.status), d.waiting && !d.fixed && `${exactMoney(d.waiting, cur)} for waiting comes on top`].filter(Boolean).join('. ')} checked={pickOf(d).on} onChange={(e) => pick(d, { on: e.target.checked })} />
+                  <Checkbox label={`${d.number}${d.place ? ` to ${d.place}` : ''}`} help={[d.day ? `Delivered ${day(d.day)}` : statusWords(d.status), d.waiting && !d.fixed && `${exactMoney(d.waiting, cur)} for waiting comes on top`].filter(Boolean).join('. ')} checked={pickOf(d).on} onChange={(e) => pick(d, { on: e.target.checked })} />
                 </div>
                 {d.fixed ? <p className="text-sm font-medium tabular-nums text-fg">{exactMoney(d.left, cur)}</p>
                   : <div className="w-40"><Input label={`Price (${cur})`} type="number" inputMode="decimal" min={0.01} step="0.01" required={pickOf(d).on} disabled={!pickOf(d).on} value={pickOf(d).price} onChange={(e) => pick(d, { price: e.target.value })} /></div>}

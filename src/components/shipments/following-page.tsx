@@ -1,9 +1,10 @@
 /** For somebody who goes along with a delivery: which ones, whom to call, and one switch that shares where they are. */
 'use client';
+import { statusWords } from '@/components/shipments/types';
 import { ConsentWords } from '@/components/consent/consent-box';
 import { useGet } from '@/components/platform/types';
 import { Badge, EmptyState, Fact, Facts, Notice, PageHeader, Panel, Skeleton, TextLink } from '@/components/ui';
-import { day, words } from '@/lib/format';
+import { day } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { SharePosition } from './share-position';
 
@@ -25,7 +26,7 @@ export function FollowingPage() {
         ? (consent && <SharePosition path="/following" consent={consent.ask ? consent.words : null} agreeAt="/consent/location" onAgreed={reload} />)
         : <Notice tone="info">Nothing has left yet. You can share your place from here once the goods are on the road.</Notice>)}
       {followed?.map((l) => (
-        <Panel key={l.id} title={l.number} action={<Badge status={l.status}>{words(l.status)}</Badge>}>
+        <Panel key={l.id} title={l.number} action={<Badge status={l.status}>{statusWords(l.status)}</Badge>}>
           <Facts>
             {l.destination && <Fact label="Going to">{l.destination}</Fact>}
             {l.receiver && <Fact label="Receiver">{l.receiver}</Fact>}

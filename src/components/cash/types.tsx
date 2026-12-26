@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui';
 import { useSession } from '@/lib/session';
 
 export type FeeFrom = 'receiver' | 'goods' | 'client' | 'paid';
-export const FEE_FROM: Record<FeeFrom, string> = { receiver: 'The receiver, on top of the goods', goods: 'Taken out of the money for the goods', client: 'The client, later', paid: 'It is paid already' };
+export const FEE_FROM: Record<FeeFrom, string> = { paid: 'The client, paid already', client: 'The client, later on a bill', receiver: 'The receiver, at the door', goods: 'Out of the money for the goods' };
 
 export interface Collection {
   id: string; shipmentId: string; shipment: string; receiver: string | null; branchId: string; driverId: string | null; who: string; customerPartnerId: string | null; client: string | null; currency: string;

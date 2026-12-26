@@ -1,8 +1,9 @@
-/** The two tabs of Today, and the money of one delivery, one driver and one client on their own pages. */
+/** The tabs of Today, and the money of one delivery, one driver and one client on their own pages. */
 'use client';
 import { HandCoins } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useLive, withQuery } from '@/components/command/data';
 import { useGet } from '@/components/platform/types';
 import { RelatedList } from '@/components/related-list';
 import { FullShipment } from '@/components/shipments/types';
@@ -12,10 +13,14 @@ import { useSession } from '@/lib/session';
 import { CorrectDialog, PayClientDialog, TransferDialog } from './dialogs';
 import { CashHandover, Client, Collection, FEE_FROM, HandoverBadge, MoneyBadge, Payout, useCashRights } from './types';
 
-export function TodayTabs({ at }: { at: 'deliveries' | 'cash' }) {
+const TABS = { deliveries: '/today', requests: '/today/requests', cash: '/today/cash' };
+export function TodayTabs({ at }: { at: keyof typeof TABS }) {
+  const s = useSession();
   const router = useRouter();
-  if (!useCashRights().view) return null;
-  return <div className="mb-4"><Tabs value={at} onChange={(to) => router.push(to === 'cash' ? '/today/cash' : '/today')} items={[{ value: 'deliveries', label: 'Deliveries' }, { value: 'cash', label: 'Cash' }]} /></div>;
+  const cash = useCashRights().view, asks = s.can('shipments.view') && s.can('partners.view');
+  const { data } = useLive<{ total: number }>(asks && at !== 'requests' ? withQuery('/delivery-requests', { branchId: s.branchId }) : null, 60);
+  if (!cash && !asks) return null;
+  return <div className="mb-4"><Tabs value={at} onChange={(to) => router.push(TABS[to])} items={[{ value: 'deliveries', label: 'Deliveries' }, ...(asks ? [{ value: 'requests' as const, label: 'Requests', count: data?.total || undefined }] : []), ...(cash ? [{ value: 'cash' as const, label: 'Cash' }] : [])]} /></div>;
 }
 
 /** On a delivery: what is collected at the door, and where that money is now. */

@@ -21,7 +21,6 @@ export const LABELS = {
   reassign: 'Change who carries it',
   ready: 'Mark ready',
   dispatch: 'Dispatch',
-  'in-transit': 'Mark in transit',
   truck: 'Vehicle and who goes along',
   receiverLink: 'Receiver link',
   driverLink: 'Rider link',
@@ -37,7 +36,7 @@ export type Action = keyof typeof LABELS;
 
 export interface ShipmentRights { assign: boolean; dispatch: boolean; deliver: boolean; cancel: boolean; links: boolean; /** Every delivery needs the receiver's code. */ code?: boolean; /** ... unless this person may do without. */ noCode?: boolean }
 const NEEDS: Record<Action, keyof ShipmentRights> = {
-  assign: 'assign', reassign: 'assign', truck: 'assign', ready: 'dispatch', dispatch: 'dispatch', 'in-transit': 'dispatch', receiverLink: 'links', driverLink: 'links',
+  assign: 'assign', reassign: 'assign', truck: 'assign', ready: 'dispatch', dispatch: 'dispatch', receiverLink: 'links', driverLink: 'links',
   deliver: 'deliver', noCode: 'noCode', fail: 'deliver', retry: 'deliver', return: 'deliver', delay: 'deliver', cancel: 'cancel',
 };
 
@@ -57,7 +56,7 @@ export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime'>, 
       return { main: may('dispatch')[0], more: [...link, ...may('reassign'), ...delay, ...may('cancel')] };
     case 'dispatched':
     case 'in_transit': {
-      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...(coded ? [] : may('deliver')), ...link, ...(x.status === 'dispatched' ? may('in-transit') : []), ...may('truck'), ...delay, ...may('fail'), ...(coded ? may('noCode') : [])];
+      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...(coded ? [] : may('deliver')), ...link, ...may('truck'), ...delay, ...may('fail'), ...(coded ? may('noCode') : [])];
       return { main: all[0], more: all.slice(1) };
     }
     case 'delivery_failed':
@@ -116,7 +115,6 @@ function useStep({ shipment, onDone }: { shipment: Shipment; onDone: () => void 
 
 const NOTES = {
   ready: { title: 'Mark ready?', text: 'The goods are packed and waiting to leave.', said: 'is ready' },
-  'in-transit': { title: 'Mark in transit?', text: 'The goods are on the road.', said: 'is in transit' },
   retry: { title: 'Try the delivery again?', text: 'The goods are still on the vehicle and go back on the road.', said: 'is back in transit' },
   cancel: { title: 'Cancel this delivery?', text: "The goods haven't left. This can't be undone.", said: 'cancelled' },
 };

@@ -1,6 +1,6 @@
 /** The day's deliveries: receiver, rider, vehicle, items, address and next step in one place. */
 'use client';
-import { AlertTriangle, CalendarCheck, ChevronLeft, ChevronRight, CircleCheckBig, Clock, Package, Plus, Route, Truck } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, ChevronLeft, ChevronRight, CircleCheckBig, ClipboardPaste, Clock, Package, Plus, Route, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { TodayTabs } from '@/components/cash/panels';
@@ -9,9 +9,9 @@ import { VEHICLE_ICON } from '@/components/map/icons';
 import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
 import { NextStepDialog, useNextStep } from '@/components/shipments/next-step';
 import { LABELS } from '@/components/shipments/shipment-actions';
-import { Delivery, itemsText } from '@/components/shipments/types';
+import { statusWords, Delivery, itemsText } from '@/components/shipments/types';
 import { Avatar, Badge, Button, DataTable, EmptyState, Input, Meter, Notice, PageHeader, Panel, QuickFilters, SearchBox, Segmented, Skeleton, StatCard, StatStrip, TextLink, Toolbar, useUrlFilters } from '@/components/ui';
-import { addressLine, clock, day, exactMoney, todayIn, words } from '@/lib/format';
+import { addressLine, clock, day, exactMoney, todayIn } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
 interface Day { counts: Record<'all' | 'waiting' | 'on_road' | 'delivered' | 'late' | 'failed' | 'unassigned', number>; proofRequired: boolean; data: Delivery[] }
@@ -49,6 +49,7 @@ export default function TodayPage() {
     <div>
       <PageHeader title={isToday ? 'Today' : day(date)} subtitle={isToday ? `${day(today)}: every delivery, who carries it and where it stands` : 'Every delivery of that day'} actions={<>
         {s.can('shipments.assign') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
+        {canCreate && <Button variant="secondary" icon={<ClipboardPaste className="h-4 w-4" />} onClick={() => router.push('/today/paste')}>Many at once</Button>}
         {canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/today/new')}>New delivery</Button>}
       </>} />
       <TodayTabs at="deliveries" />
@@ -102,7 +103,7 @@ function Status({ d, zone, end }: { d: Delivery; zone?: string; end?: boolean })
   const at = d.status === 'delivered' && d.deliveredAt ? clock(d.deliveredAt, zone) : d.arrivesAt ? `About ${clock(d.arrivesAt, zone)}` : '';
   return (
     <span className={`flex shrink-0 flex-col gap-1 ${end ? 'items-end' : 'items-start max-md:items-end'}`}>
-      <span className="flex flex-wrap gap-1.5"><Badge status={d.status}>{words(d.status)}</Badge>{d.late && <Badge status="late">Late</Badge>}</span>
+      <span className="flex flex-wrap gap-1.5"><Badge status={d.status}>{statusWords(d.status)}</Badge>{d.late && <Badge status="late">Late</Badge>}</span>
       {at && <span className="text-xs tabular-nums text-muted">{at}</span>}
     </span>
   );
