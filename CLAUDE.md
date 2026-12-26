@@ -5,7 +5,7 @@ your money, even when the network is bad." This repo is the web app (Next.js 16,
 read its controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 differs from older versions).
 
 Atlas does one thing: deliveries for other people. No stock, orders, production, haulage, passengers, sector packs or themes: they were taken out on
-purpose (the full version is kept on `feature/bus-driver-link`). Don't bring them back without asking the owner.
+purpose (the full version is kept on `archive/full-version`). Don't bring them back without asking the owner.
 
 Words on screen: the **client** (seller) sends goods and pays us; the **receiver** gets them; the **rider** carries them, on any vehicle; say **delivery**, **branch**, **notification**.
 The code, the API and the addresses still say partner/customer, driver, shipment and alert.
