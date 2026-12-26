@@ -27,9 +27,6 @@ export interface Branding {
   /** Who usually pays for a delivery, as the business set it. */
   feeFrom: 'receiver' | 'goods' | 'client' | 'paid';
   /** Sign-in, password and invitation pages show this look too. */
-  themedSignIn: boolean;
-  /** For the business's own sign-in link: /login?b=<slug>. */
-  slug: string | null;
 }
 interface Branch {
   id: string;

@@ -1,11 +1,11 @@
 /**
  * Appearance (admins, appearance.manage): the look everyone in the business sees.
- * Brand colour, logo and the sign-in page. Changes preview at once and apply to everyone after Save. Each person still picks light or dark for themselves.
+ * Brand colour and logo. Changes preview at once and apply to everyone after Save. Each person still picks light or dark for themselves.
  */
 'use client';
 import { ImageUp, Monitor, Moon, RotateCcw, Sun } from 'lucide-react';
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
-import { Button, Input, Notice, PageHeader, Panel, Segmented, Switch, useToast } from '@/components/ui';
+import { Button, Input, Notice, PageHeader, Panel, Segmented, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { applyBusiness, DEFAULT_BRAND, SWATCHES } from '@/lib/appearance';
 import { useSession } from '@/lib/session';
@@ -16,7 +16,6 @@ export default function AppearancePage() {
   const b = s.branding;
   const [color, setColor] = useState(b.brandColor ?? DEFAULT_BRAND);
   const [logoUrl, setLogoUrl] = useState(b.logoUrl ?? '');
-  const [themedSignIn, setThemedSignIn] = useState(b.themedSignIn);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -30,13 +29,13 @@ export default function AppearancePage() {
   // Leaving without saving puts the saved look back.
   useEffect(() => () => applyBusiness(s.branding), [s.branding]);
 
-  const dirty = color !== (b.brandColor ?? DEFAULT_BRAND) || logoUrl !== (b.logoUrl ?? '') || themedSignIn !== b.themedSignIn;
+  const dirty = color !== (b.brandColor ?? DEFAULT_BRAND) || logoUrl !== (b.logoUrl ?? '');
 
   async function save() {
     setBusy(true);
     setError('');
     try {
-      await api('/settings/appearance', { method: 'PATCH', body: { brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null, themedSignIn } });
+      await api('/settings/appearance', { method: 'PATCH', body: { brandColor: color.toLowerCase() === DEFAULT_BRAND ? null : color, logoUrl: logoUrl || null } });
       await s.reloadBranding();
       toast('Appearance saved. Everyone in your business will see it.');
     } catch (e) {
@@ -62,16 +61,7 @@ export default function AppearancePage() {
       <PageHeader title="Appearance" subtitle="How Atlas looks for everyone in your business" />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
-        <div className="space-y-4">
-          <Panel title="Sign-in pages">
-            <div className="space-y-4">
-              <Switch checked={themedSignIn} onChange={setThemedSignIn} label="Use this look on sign-in pages" help="Sign in, forgotten password and invitation pages take your colour, logo and name. Off keeps Atlas's own sign-in page." />
-              {themedSignIn && b.slug && <SignInLink slug={b.slug} />}
-            </div>
-          </Panel>
-        </div>
-
+      <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-4">
           <Panel title="Brand colour">
             <div className="flex flex-wrap gap-2">
@@ -93,7 +83,9 @@ export default function AppearancePage() {
               <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">Badge</span>
             </div>
           </Panel>
+        </div>
 
+        <div className="space-y-4">
           <Panel title="Logo">
             <div className="flex items-center gap-4">
               {logoUrl ? (
@@ -124,25 +116,10 @@ export default function AppearancePage() {
         <div className="panel flex items-center justify-between gap-3 solid p-3 pl-4 shadow-xl">
           <span className="text-sm text-fg">You have unsaved changes.</span>
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => { setColor(b.brandColor ?? DEFAULT_BRAND); setLogoUrl(b.logoUrl ?? ''); setThemedSignIn(b.themedSignIn); }}>Discard</Button>
+            <Button variant="ghost" onClick={() => { setColor(b.brandColor ?? DEFAULT_BRAND); setLogoUrl(b.logoUrl ?? ''); }}>Discard</Button>
             <Button onClick={save} busy={busy} disabled={!valid}>Save for everyone</Button>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** The business's own sign-in address: it opens with this look on any device. */
-function SignInLink({ slug }: { slug: string }) {
-  const toast = useToast();
-  const url = typeof window === 'undefined' ? `/login?b=${slug}` : `${window.location.origin}/login?b=${slug}`;
-  return (
-    <div className="rounded-ctl bg-surface-2 p-3 text-sm">
-      <p className="text-muted">Your own sign-in link. On a device where somebody already signed in, the look shows by itself.</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <code className="break-all rounded bg-surface px-2 py-1 text-xs text-fg">{url}</code>
-        <Button variant="secondary" size="sm" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Link copied'))}>Copy</Button>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 'use client';
 import { useState } from 'react';
 import { useLive } from '@/components/command/data';
-import { Button, EmptyState, Input, Notice, Panel, Skeleton } from '@/components/ui';
+import { Button, CodeInput, EmptyState, Input, Notice, Panel, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSave } from '@/lib/records';
 import { BusinessHeader } from './business-header';
@@ -14,15 +14,18 @@ export function ClientSignIn({ token, business: b, why, onDone, onCancel }: { to
   const [asked, setAsked] = useState(false);
   const [code, setCode] = useState('');
   const ask = () => run(async () => { await api(`/client-page/${token}/code`, { method: 'POST', body: { phone } }); setAsked(true); setCode(''); });
-  const enter = () => run(async () => { await api('/client-session', { method: 'POST', body: { token, code } }); onDone(); });
+  const enter = (typed: string) => run(async () => {
+    try { await api('/client-session', { method: 'POST', body: { token, code: typed } }); } catch (e) { setCode(''); throw e; }
+    onDone();
+  });
   return (
     <div className="mx-auto max-w-md space-y-4">
       <BusinessHeader business={b}>Your deliveries</BusinessHeader>
       <Panel title={asked ? 'Enter the code' : 'Is it you?'}>
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!busy) void (asked ? enter() : ask()); }}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!busy) void (asked ? enter(code) : ask()); }}>
           <p className="text-sm text-muted">{asked ? `If ${phone} is the number ${b.name} has for you, a code is on its way by email or SMS. It works for 10 minutes.` : why}</p>
           {asked
-            ? <Input key="code" label="Code" required autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" title="6 digits" maxLength={6} placeholder="6 digits" value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setError(''); }} />
+            ? <CodeInput key="code" label="Code" length={6} autoFocus value={code} onChange={(v) => { setCode(v); setError(''); }} onFull={(v) => { if (!busy) void enter(v); }} />
             : <Input key="phone" label="Your phone number" type="tel" required autoComplete="tel" maxLength={25} placeholder="0803 123 4567" value={phone} onChange={(e) => { setPhone(e.target.value); setError(''); }} />}
           {error && <Notice>{error}</Notice>}
           <Button type="submit" size="lg" className="w-full" busy={busy}>{asked ? 'Open my deliveries' : 'Send me a code'}</Button>

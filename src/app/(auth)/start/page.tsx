@@ -1,13 +1,13 @@
-/** Start free: a company signs up by itself. What they type, then the code from their email, then they are in. */
+/** Start free: a company signs up by itself in three short steps: the business, the person, then the code from their email. */
 'use client';
-import { ArrowLeft, Building2, Lock, Mail, Phone, UserRound } from 'lucide-react';
-import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import { AuthFrame } from '@/components/auth-frame';
+import { NewPassword } from '@/components/new-password';
 import { ConsentText, ConsentWords } from '@/components/consent/consent-box';
 import { useGet } from '@/components/platform/types';
-import { Button, Checkbox, Dialog, Input, Notice, Skeleton } from '@/components/ui';
+import { Button, Checkbox, CodeInput, Dialog, Input, Notice, Skeleton, TextLink } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { emailProblem, newPasswordProblem } from '@/lib/checks';
 import { useSave } from '@/lib/records';
 
 interface Page { open: boolean; trialDays: number; terms: ConsentWords | null }
@@ -16,12 +16,16 @@ interface Sent { id: string; email: string; minutes: number; againIn: number }
 const KEEP = 'atlas-sign-up';
 const EMPTY = { businessName: '', fullName: '', email: '', phone: '', password: '' };
 
-const SignInLink = () => <p className="text-sm text-muted">Already on Atlas? <Link href="/login" className="font-medium text-brand hover:underline">Sign in</Link></p>;
+type Details = typeof EMPTY;
+type Wrong = Partial<Record<keyof Details, string>>;
+
+const SignIn = () => <>Already on Atlas? <TextLink href="/login">Sign in</TextLink></>;
 
 export default function StartPage() {
   const page = useGet<Page>('/sign-up');
   const [sent, setSent] = useState<Sent | null>();
   const [f, setF] = useState(EMPTY);
+  const [step, setStep] = useState<1 | 2>(1);
   const [waiting, setWaiting] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => { try { setSent(JSON.parse(sessionStorage.getItem(KEEP) ?? 'null')); } catch { setSent(null); } });
@@ -32,34 +36,58 @@ export default function StartPage() {
     setSent(s);
   };
 
-  if (waiting) return (
-    <AuthFrame title="We have it" subtitle="Your email is confirmed.">
-      <Notice tone="ok">Somebody from Atlas looks at every new company first. We email you as soon as you can sign in.</Notice>
-      <SignInLink />
-    </AuthFrame>
-  );
+  if (waiting) return <AuthFrame title="Thank you" subtitle="We look at every new company first. You get an email as soon as you can sign in.">{null}</AuthFrame>;
   if (sent) return <Code sent={sent} onSent={keep} onWaiting={() => { keep(null); setWaiting(true); }} />;
   const p = page.data;
+  if (page.error) return <AuthFrame title="Start free" subtitle={<SignIn />}><Notice>{page.error}</Notice></AuthFrame>;
+  if (!p || sent === undefined) return <AuthFrame title="Start free" subtitle={<SignIn />}><Skeleton className="h-64 w-full" /></AuthFrame>;
+  if (!p.open) return <AuthFrame title="Contact Atlas to join" subtitle="New companies can't sign up here right now."><p className="text-sm text-muted"><SignIn /></p></AuthFrame>;
+  return step === 1
+    ? <Business trialDays={p.trialDays} f={f} setF={setF} onNext={() => setStep(2)} />
+    : <You terms={p.terms} f={f} setF={setF} onBack={() => setStep(1)} onSent={keep} reload={page.reload} />;
+}
+
+/** What was typed in each field, and what is wrong with it. */
+function useFields(f: Details, setF: (f: Details) => void) {
+  const [wrong, setWrong] = useState<Wrong>({});
+  const change = (key: keyof Details, v: string) => { setF({ ...f, [key]: v }); setWrong({ ...wrong, [key]: undefined }); };
+  return {
+    wrong, change,
+    bind: (key: keyof Details) => ({ big: true, value: f[key], error: wrong[key], onChange: (e: { target: { value: string } }) => change(key, e.target.value) }),
+    check: (w: Wrong) => { setWrong(w); return !Object.values(w).some(Boolean); },
+  };
+}
+
+function Business({ trialDays, f, setF, onNext }: { trialDays: number; f: Details; setF: (f: Details) => void; onNext: () => void }) {
+  const { bind, check } = useFields(f, setF);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const phone = f.phone.replace(/\D/g, '');
+    if (check({ businessName: f.businessName.trim().length < 2 ? 'Type the name of your business.' : undefined, phone: f.phone.trim() && phone.length < 7 ? 'This number is too short.' : undefined })) onNext();
+  };
   return (
-    <AuthFrame title="Start free" subtitle={p?.open ? `${p.trialDays ? `${p.trialDays} days free. ` : ''}No card needed.` : undefined}>
-      {page.error ? <Notice>{page.error}</Notice> : !p || sent === undefined ? <Skeleton className="h-80 w-full" />
-        : p.open ? <Details page={p} f={f} setF={setF} onSent={keep} reload={page.reload} />
-        : <Notice tone="info">Companies can&apos;t sign up by themselves right now. Contact Atlas to join.</Notice>}
-      <SignInLink />
+    <AuthFrame key="business" step={{ at: 1, of: 3 }} title="Your business" subtitle={`${trialDays ? `Free for ${trialDays} days. ` : ''}No card needed.`}>
+      <form noValidate onSubmit={submit} className="space-y-5">
+        <Input label="Business name" name="business" autoComplete="organization" maxLength={150} autoFocus {...bind('businessName')} />
+        <Input label="Phone (you can leave it out)" name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="0803 123 4567" {...bind('phone')} />
+        <Button type="submit" size="lg" className="w-full">Continue</Button>
+      </form>
+      <p className="text-center text-sm text-muted"><SignIn /></p>
     </AuthFrame>
   );
 }
 
-function Details({ page: { terms }, f, setF, onSent, reload }: { page: Page; f: typeof EMPTY; setF: (f: typeof EMPTY) => void; onSent: (s: Sent) => void; reload: () => void }) {
+function You({ terms, f, setF, onBack, onSent, reload }: { terms: ConsentWords | null; f: Details; setF: (f: Details) => void; onBack: () => void; onSent: (s: Sent) => void; reload: () => void }) {
   const { busy, error, run } = useSave();
+  const { bind, wrong, change, check } = useFields(f, setF);
   const [agreed, setAgreed] = useState(false);
   const [reading, setReading] = useState(false);
-  const bind = (key: keyof typeof EMPTY) => ({ value: f[key], onChange: (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value }) });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    run(async () => {
+    if (!check({ fullName: f.fullName.trim().length < 2 ? 'Type your name.' : undefined, email: emailProblem(f.email), password: newPasswordProblem(f.password) })) return;
+    void run(async () => {
       try {
-        onSent(await api<Sent>('/sign-up', { method: 'POST', body: { ...f, phone: f.phone.trim() || undefined, ...(terms && { termsVersion: terms.version }) } }));
+        onSent(await api<Sent>('/sign-up', { method: 'POST', body: { ...f, email: f.email.trim(), phone: f.phone.trim() || undefined, ...(terms && { termsVersion: terms.version }) } }));
       } catch (err) {
         if (err instanceof ApiError && err.code === 'CONSENT_CHANGED') { setAgreed(false); reload(); }
         throw err;
@@ -67,22 +95,23 @@ function Details({ page: { terms }, f, setF, onSent, reload }: { page: Page; f: 
     });
   };
   return (
-    <form onSubmit={submit} className="space-y-4">
-      {error && <Notice>{error}</Notice>}
-      <Input label="Business name" autoComplete="organization" required minLength={2} maxLength={150} autoFocus icon={<Building2 />} {...bind('businessName')} />
-      <Input label="Your name" autoComplete="name" required minLength={2} maxLength={150} icon={<UserRound />} {...bind('fullName')} />
-      <Input label="Email" type="email" autoComplete="email" required maxLength={254} icon={<Mail />} placeholder="you@company.com" help="We send a code to it." {...bind('email')} />
-      <Input label="Phone (if you like)" type="tel" autoComplete="tel" maxLength={30} icon={<Phone />} placeholder="0803 123 4567" {...bind('phone')} />
-      <Input label="Password" type="password" autoComplete="new-password" required icon={<Lock />} help="At least 10 characters, with a letter and a number." {...bind('password')} />
-      {terms && (
-        <div className="flex items-start justify-between gap-3">
-          <Checkbox label={`I have read and agree to "${terms.title}"`} checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-          <button type="button" onClick={() => setReading(true)} className="shrink-0 rounded text-sm font-medium text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand">Read it</button>
-        </div>
-      )}
-      <Button type="submit" busy={busy} disabled={!!terms && !agreed} size="lg" className="w-full">Continue</Button>
-      {terms && reading && <Dialog open title={terms.title} onClose={() => setReading(false)} width="max-w-xl"><ConsentText words={terms} /></Dialog>}
-    </form>
+    <AuthFrame key="you" step={{ at: 2, of: 3 }} title="About you" subtitle="You sign in with this email and password.">
+      <form noValidate onSubmit={submit} className="space-y-5">
+        {error && <Notice>{error}</Notice>}
+        <Input label="Your name" name="name" autoComplete="name" maxLength={150} autoFocus {...bind('fullName')} />
+        <Input label="Email" name="email" type="email" autoComplete="email" maxLength={254} placeholder="you@company.com" {...bind('email')} />
+        <NewPassword label="Password" value={f.password} error={wrong.password} onValue={(v) => change('password', v)} />
+        {terms && (
+          <div className="flex items-start justify-between gap-3">
+            <Checkbox label={`I have read and agree to "${terms.title}"`} checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <button type="button" onClick={() => setReading(true)} className="shrink-0 rounded text-sm font-medium text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand">Read it</button>
+          </div>
+        )}
+        <Button type="submit" busy={busy} disabled={!!terms && !agreed} size="lg" className="w-full">Send my code</Button>
+        <Button variant="ghost" className="w-full" onClick={onBack}>Back</Button>
+        {terms && reading && <Dialog open title={terms.title} onClose={() => setReading(false)} width="max-w-xl"><ConsentText words={terms} /></Dialog>}
+      </form>
+    </AuthFrame>
   );
 }
 
@@ -112,11 +141,6 @@ function Code({ sent, onSent, onWaiting }: { sent: Sent; onSent: (s: Sent | null
       throw e;
     }
   });
-  const type = (v: string) => {
-    const digits = v.replace(/\D/g, '').slice(0, 6);
-    setCode(digits);
-    if (digits.length === 6 && digits !== code && !busy) confirm(digits);
-  };
   const resend = () => run(async () => {
     const s = await api<Sent>(`/sign-up/${sent.id}/again`, { method: 'POST' });
     onSent(s);
@@ -125,19 +149,18 @@ function Code({ sent, onSent, onWaiting }: { sent: Sent; onSent: (s: Sent | null
   });
 
   return (
-    <AuthFrame title="Check your email" subtitle={`We sent a 6-digit code to ${sent.email}.`}>
-      <form onSubmit={(e) => { e.preventDefault(); if (code.length === 6) confirm(code); }} className="space-y-4">
-        {error && <Notice>{error}</Notice>}
+    <AuthFrame step={{ at: 3, of: 3 }} title="Check your email" subtitle={`We sent a 6-digit code to ${sent.email}.`}>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); if (code.length === 6) void confirm(code); }} className="space-y-5">
         {again && !error && <Notice tone="ok">{again}</Notice>}
-        {!over && (
+        {over ? <Notice>{error}</Notice> : (
           <>
-            <Input label="Code" value={code} onChange={(e) => type(e.target.value)} inputMode="numeric" autoComplete="one-time-code" required autoFocus placeholder="123456" help={`It works for ${sent.minutes} minutes. Look in your spam folder too.`} />
-            <Button type="submit" busy={busy} disabled={code.length < 6} size="lg" className="w-full">Confirm and go in</Button>
-            <Button variant="ghost" className="w-full" disabled={left > 0 || busy} onClick={resend}>{left > 0 ? `Send another code in ${left} s` : 'Send another code'}</Button>
+            <CodeInput label="Code" length={6} autoFocus value={code} error={error || undefined} onChange={(v) => { setCode(v); setError(''); }} onFull={(v) => { if (!busy) void confirm(v); }} help={`It works for ${sent.minutes} minutes. Not there? Look in your spam folder.`} />
+            <Button type="submit" busy={busy} disabled={code.length < 6} size="lg" className="w-full">Open Atlas</Button>
+            <Button variant="ghost" className="w-full" disabled={left > 0 || busy} onClick={() => void resend()}>{left > 0 ? `Send another code in ${left} s` : 'Send another code'}</Button>
           </>
         )}
       </form>
-      <button type="button" onClick={() => { setError(''); onSent(null); }} className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand"><ArrowLeft className="h-4 w-4" /> {over ? 'Start again' : 'Change what you typed'}</button>
+      <p className="text-center"><button type="button" onClick={() => { setError(''); onSent(null); }} className="rounded text-sm font-medium text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-brand">{over ? 'Start again' : 'Wrong email? Change it'}</button></p>
     </AuthFrame>
   );
 }

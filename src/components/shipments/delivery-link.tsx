@@ -7,7 +7,7 @@
  */
 'use client';
 import { useCallback, useState } from 'react';
-import { asText, Badge, Button, ChoiceChips, Confirm, EmptyState, Fact, Facts, FormDialog, Input, Notice, Panel, PhotoPicker, Picked, Segmented, SignaturePad, Skeleton, Switch, Textarea, TextLink } from '@/components/ui';
+import { asText, Badge, Button, ChoiceChips, CodeInput, Confirm, EmptyState, Fact, Facts, FormDialog, Input, Notice, Panel, PhotoPicker, Picked, Segmented, SignaturePad, Skeleton, Switch, Textarea, TextLink } from '@/components/ui';
 import { PaidFields, usePaid } from '@/components/cash/paid-fields';
 import { ConsentWords } from '@/components/consent/consent-box';
 import { api } from '@/lib/api';
@@ -261,7 +261,7 @@ function CodeField({ client, path, code, setCode, after, onNone }: { client: boo
   const send = () => run(async () => setSent(await api(`${path}/send-code`, { method: 'POST' })));
   return (
     <div className="space-y-3">
-      <Input label={after ? 'Money first, then their code' : 'Their delivery code'} required inputMode="numeric" autoComplete="one-time-code" pattern="\d{4}" title="4 digits" maxLength={4} placeholder="4 digits" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} help={client ? 'They got it from the client and say it once the goods are in their hands.' : 'The receiver sees it on their delivery page and says it once the goods are in their hands.'} />
+      <CodeInput label={after ? 'Money first, then their code' : 'Their delivery code'} length={4} value={code} onChange={setCode} help={client ? 'They got it from the client and say it once the goods are in their hands.' : 'The receiver sees it on their delivery page and says it once the goods are in their hands.'} />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" busy={busy} onClick={send}>{sent ? 'Send it again' : client ? 'Send the code to the client again' : 'Text them the code'}</Button>
         {onNone && <Button size="sm" variant="ghost" onClick={onNone}>They have no code</Button>}

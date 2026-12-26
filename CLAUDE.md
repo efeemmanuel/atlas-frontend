@@ -12,7 +12,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 
 ## How to work
 - Keep it simple. No new packages, libraries or abstractions without asking the owner first.
-  Approved so far: three, @react-three/fiber, @react-three/drei, recharts, lucide-react, maplibre-gl, qrcode.
+  Approved so far: recharts, lucide-react, maplibre-gl, qrcode.
 - Plain, short replies. Never fewer checks: run `npx tsc --noEmit`, `npx eslint src` and `npm run build`
   before saying something is done. Say honestly what was and wasn't tested.
 - Branches: `dev` is the test line, `main` is production only. Start every feature or fix branch from the latest `dev` and open pull requests against `dev`.
@@ -31,7 +31,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Settings (`components/admin/ways.tsx`) is one page with six topics. A switch counts at once, numbers have a Save, and what few people need sits in a `Fold`. Anything new to choose goes into one of the six.
 - `useSession().branches` holds the branches a person works in, for everybody (`/auth/me/branches`); `branches.view` is only for the Branches screen.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it. Hide branch fields and columns while there is only one.
-- `/start` is where a company signs up by itself (what they type, then the code from their email); `/platform/tenants/sign-ups` has its settings and who waits for a yes.
+- `/start` is where a company signs up by itself, in three steps (the business, the person, the code from their email); `/platform/tenants/sign-ups` has its settings and who waits for a yes.
 - A new business sees `GetStarted` on its dashboard, three steps it can skip; the API says what is done (`start`). An empty list has the button to add the first one in it.
 - The people who run Atlas have separate screens under `src/app/platform` with their own sign-in (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`) and parts in
   `src/components/platform`. They bring in businesses, and only they set the plan and limits (people, branches, AI questions, price). Inside a business they use the ordinary screens (`useSession().platform` is true) under a bar that names it.
@@ -50,7 +50,8 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Pages for records people work in and for longer forms (`RecordPage`, `FormPage`, `rowHref` on the list). A `Drawer` is only for short add/edit forms and quick looks, a `Dialog` for one question.
 - Drop-downs over records use `SearchSelect` (the API searches, 30 results at most); lists already in the browser use `ListSelect`; a plain `Select` only for short fixed choices.
 - Anything sticky sits under `top-[var(--top)]`; a bar at the bottom sits above `var(--foot)`. Lists show as a table or as tiles (`lib/list-view.ts`).
-- The 3D scene is only on the sign-in page (`auth-frame`, `three/scenes`), and stands still when somebody's device asks for less movement.
+- Every page before sign-in uses `AuthFrame`: the same for every business, form on the right, Atlas in three moving drawings on the left (`auth-art.tsx`, own SVG, no 3D; it stands still when somebody's device asks for less movement).
+- A code is typed in `CodeInput`, one box per digit; a password in `PasswordInput` (or `NewPassword` when choosing one). What is wrong is said under the field, in one plain line (`lib/checks.ts`).
 
 ## Deliveries
 - `/today` is the day's work: every delivery, who carries it and what is next. `/shipments` is all of them, `/shipments/<id>` one. `/today/new?client=<id>&name=` starts with that client filled in.

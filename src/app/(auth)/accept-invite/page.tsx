@@ -1,62 +1,41 @@
+/** Somebody invited to a business chooses their password. */
 'use client';
-import { Lock } from 'lucide-react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { FormEvent, Suspense, useEffect, useState } from 'react';
+import { FormEvent, Suspense, useState } from 'react';
 import { AuthFrame } from '@/components/auth-frame';
-import { Button, Input, Notice, Skeleton } from '@/components/ui';
+import { NewPassword, useNewPassword } from '@/components/new-password';
+import { useGet } from '@/components/platform/types';
+import { Button, LinkButton, Notice, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useSave } from '@/lib/records';
 
-function AcceptForm() {
-  const frame = (children: React.ReactNode) => <AuthFrame title="Accept your invitation" subtitle="Set a password to finish setting up your account." look={invite?.look ?? null}>{children}</AuthFrame>;
+function Accept() {
   const token = useSearchParams().get('token') ?? '';
-  const [invite, setInvite] = useState<any>(null);
-  const [error, setError] = useState('');
+  const invite = useGet<{ businessName: string; email: string }>(token ? `/invitations/accept/${encodeURIComponent(token)}` : null);
+  const { busy, error, run } = useSave();
+  const mine = useNewPassword();
   const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (token) api(`/invitations/accept/${encodeURIComponent(token)}`).then(setInvite).catch((e) => setError(e.message));
-  }, [token]);
-
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    if (f.get('password') !== f.get('confirm')) return setError('The two passwords do not match.');
-    setBusy(true);
-    setError('');
-    try {
-      await api('/invitations/accept', { method: 'POST', body: { token, password: f.get('password') } });
-      setDone(true);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-    setBusy(false);
-  }
-
-  if (!token) return frame(<Notice>This invitation link is incomplete.</Notice>);
-  if (done) return frame(<><Notice tone="ok">You&apos;re all set. Sign in with your email and new password.</Notice><Link href="/login"><Button size="lg" className="w-full">Go to sign in</Button></Link></>);
-  return frame(
-    <form onSubmit={submit} className="space-y-4">
-      {error && <Notice>{error}</Notice>}
-      {invite ? (
-        <div className="panel p-4 text-sm">
-          <p className="text-muted">You&apos;re joining</p>
-          <p className="text-base font-semibold text-fg">{invite.businessName}</p>
-          <p className="text-muted">as {invite.email}</p>
-        </div>
-      ) : !error && <Skeleton className="h-20 w-full" />}
-      <Input label="Choose a password" name="password" type="password" autoComplete="new-password" required icon={<Lock />} help="At least 10 characters, with a letter and a number." />
-      <Input label="Type it again" name="confirm" type="password" autoComplete="new-password" required icon={<Lock />} />
-      <Button type="submit" busy={busy} disabled={!invite} size="lg" className="w-full">Join the team</Button>
-    </form>
+    if (mine.check()) void run(async () => { await api('/invitations/accept', { method: 'POST', body: { token, password: mine.value } }); setDone(true); });
+  };
+  const signIn = <LinkButton href="/login" variant="primary" size="lg" className="w-full">Sign in</LinkButton>;
+  if (!token) return <AuthFrame title="This link is not complete" subtitle="Open it straight from the email.">{signIn}</AuthFrame>;
+  if (invite.error) return <AuthFrame title="You can't use this invitation" subtitle={invite.error}>{signIn}</AuthFrame>;
+  const i = invite.data;
+  if (!i) return <AuthFrame title="Your invitation"><Skeleton className="h-40 w-full" /></AuthFrame>;
+  if (done) return <AuthFrame title="You're in" subtitle={`Sign in with ${i.email} and your new password.`}>{signIn}</AuthFrame>;
+  return (
+    <AuthFrame title={`Join ${i.businessName}`} subtitle={`You sign in with ${i.email}.`}>
+      <form noValidate onSubmit={submit} className="space-y-5">
+        {error && <Notice>{error}</Notice>}
+        <NewPassword {...mine} label="Choose a password" autoFocus />
+        <Button type="submit" busy={busy} size="lg" className="w-full">Join</Button>
+      </form>
+    </AuthFrame>
   );
 }
 
 export default function AcceptInvitePage() {
-  return (
-    <Suspense>
-      <AcceptForm />
-    </Suspense>
-  );
+  return <Suspense><Accept /></Suspense>;
 }
