@@ -3,7 +3,6 @@
  * Drawn here (no pictures to load); the colours are the `--art-…` tokens and the movement the `art-…` classes, both in globals.css.
  */
 'use client';
-import { Pause, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { motionAllowed } from '@/lib/appearance';
 
@@ -155,7 +154,7 @@ const SLIDES = [
   { Art: OnTheWay, title: 'Follow the rider', text: 'You and your client see where it is.' },
   { Art: AtTheDoor, title: 'Hand it over with a code', text: 'You know it arrived, and who has the money.' },
 ];
-const EVERY = 6500;
+const EVERY = 3500;
 
 export function AtlasInThree() {
   const [at, setAt] = useState(0);
@@ -169,26 +168,24 @@ export function AtlasInThree() {
     return () => clearTimeout(t);
   }, [plays, held, at]);
   return (
-    <section aria-roledescription="carousel" aria-label="How Atlas works, in 3 steps" className="w-full max-w-lg xl:max-w-xl" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
+    <section aria-roledescription="carousel" aria-label="How Atlas works, in 3 steps" className="w-full max-w-lg xl:max-w-xl">
       <div className="grid overflow-hidden">
         {SLIDES.map(({ Art, title, text }, i) => (
           <div key={title} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${SLIDES.length}`} aria-hidden={i !== at}
-            className={`col-start-1 row-start-1 text-center transition duration-500 ease-out ${i === at ? 'opacity-100' : `pointer-events-none opacity-0 ${i < at ? '-translate-x-8' : 'translate-x-8'}`}`}>
+            className={`col-start-1 row-start-1 text-center transition duration-300 ease-out ${i === at ? 'opacity-100' : `pointer-events-none opacity-0 ${i < at ? '-translate-x-8' : 'translate-x-8'}`}`}>
             <svg viewBox="0 0 500 380" className="art w-full" aria-hidden key={i === at ? 'on' : 'off'}><Art /></svg>
             <p className="mt-6 text-2xl font-semibold tracking-tight text-fg">{title}</p>
             <p className="mt-1.5 text-base text-muted">{text}</p>
           </div>
         ))}
       </div>
-      <div className="mt-6 flex items-center justify-center gap-1">
+      {/* It waits while somebody points at the dots or walks over them with the keyboard. */}
+      <div className="mx-auto mt-6 flex w-fit items-center gap-1" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHeld(true); }} onPointerLeave={() => setHeld(false)} onFocus={(e) => { if (e.target.matches(':focus-visible')) setHeld(true); }} onBlur={() => setHeld(false)}>
         {SLIDES.map((s, i) => (
           <button key={s.title} type="button" onClick={() => setAt(i)} aria-label={s.title} aria-current={i === at || undefined} className="group flex h-8 items-center rounded-full px-1 outline-none focus-visible:ring-2 focus-visible:ring-brand">
             <span className={`h-2 rounded-full transition-all duration-300 ${i === at ? 'w-7 bg-brand' : 'w-2 bg-fg/25 group-hover:bg-fg/45'}`} />
           </button>
         ))}
-        <button type="button" onClick={() => setPlays(!plays)} aria-label={plays ? 'Pause' : 'Play'} className="ml-1 flex h-8 w-8 items-center justify-center rounded-full text-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-brand">
-          {plays ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-        </button>
       </div>
     </section>
   );
