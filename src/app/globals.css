@@ -13,7 +13,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --brand: #0f766e;
+  --brand: #2b5ce6;
   --brand-fg: #ffffff;
   --brand-soft: color-mix(in srgb, var(--brand) 12%, transparent);
 
@@ -221,7 +221,6 @@ select:not([multiple]) {
   background: var(--plain);
 }
 .dark .plain-page {
-  --brand: #3b6fe0; --brand-ink: #8fb0ff; --brand-soft: rgb(59 111 224 / 0.22);
   --plain: #121316; --surface: #1b1d21; --surface-2: rgb(255 255 255 / 0.06); --fg: #f3f4f6; --muted: #a0a4ad;
   --art-page: #1d1f24;
   --art-ink: #0c0d10; --art-paper: #eceef2; --art-grey: #868b96; --art-ground: #33363d;

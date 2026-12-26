@@ -74,7 +74,7 @@ export default function AppearancePage() {
               </label>
             </div>
             <div className="mt-4 flex items-end gap-2">
-              <div className="flex-1"><Input label="Hex code" value={color} onChange={(e) => setColor(e.target.value)} error={valid ? undefined : 'Use a code like #0F766E.'} /></div>
+              <div className="flex-1"><Input label="Hex code" value={color} onChange={(e) => setColor(e.target.value)} error={valid ? undefined : 'Use a code like #2B5CE6.'} /></div>
               <Button variant="ghost" size="icon" title="Atlas default" aria-label="Use Atlas default colour" onClick={() => setColor(DEFAULT_BRAND)} icon={<RotateCcw className="h-4 w-4" />} />
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
