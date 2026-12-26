@@ -56,9 +56,9 @@ function Dashboard({ token, page: x, offline, again, onSignIn }: { token: string
         <StatCard label="On the way" value={c.onTheWay} icon={<Truck />} />
         <StatCard label="Delivered" value={c.delivered} icon={<CheckCircle2 />} />
         <StatCard label="Not delivered" value={c.failed} tone={c.failed ? 'bad' : undefined} icon={<XCircle />} />
-        <div className="col-span-2 sm:col-span-1"><StatCard label="Collected for you" value={cash(c.collected)} icon={<Wallet />} about="What your customers paid at the door today for the goods themselves." /></div>
+        {(x.may.cash || c.collected > 0) && <div className="col-span-2 sm:col-span-1"><StatCard label="Collected for you" value={cash(c.collected)} icon={<Wallet />} about="What your customers paid at the door today for the goods themselves." /></div>}
       </div>
-      <Button size="lg" className="w-full" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Send a delivery</Button>
+      {x.may.send && <Button size="lg" className="w-full" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Send a delivery</Button>}
       <LiveMap rows={now} country={b.country} />
       {x.requests.length > 0 && (
         <Panel title="Sent by you">
@@ -83,7 +83,7 @@ function Dashboard({ token, page: x, offline, again, onSignIn }: { token: string
         <Tabs value={tab} onChange={setTab} items={[{ value: 'today', label: 'Today', count: now.length }, ...(later.length ? [{ value: 'later' as const, label: 'Later', count: later.length }] : []), { value: 'before', label: 'Days before' }]} />
         <div className="mt-4">
           {tab === 'before' ? (x.signed ? <DaysBefore token={token} currency={b.currency} zone={b.timezone} today={x.today} /> : <Locked onSignIn={onSignIn} />)
-            : (tab === 'later' ? later : now).length ? <DeliveriesList token={token} rows={tab === 'later' ? later : now} zone={b.timezone} today={x.today} />
+            : (tab === 'later' ? later : now).length ? <DeliveriesList share={x.may.share} token={token} rows={tab === 'later' ? later : now} zone={b.timezone} today={x.today} />
             : <p className="text-sm text-muted">Nothing today yet.</p>}
         </div>
       </Panel>
@@ -165,7 +165,7 @@ function SendDeliveries({ token, page: x, onClose, onSent }: { token: string; pa
   const [feeFrom, setFeeFrom] = useState<FeeFrom>(x.usual.feeFrom);
   const collects = rows.some((r) => Number(r.collect) > 0);
   // Out of the money for the goods only works when there is some, on every one of them.
-  const payers = (Object.keys(ASK_FEE) as FeeFrom[]).filter((k) => k !== 'goods' || (collects && rows.every((r) => Number(r.collect) > 0)));
+  const payers = (Object.keys(ASK_FEE) as FeeFrom[]).filter((k) => (k === 'goods' ? collects && rows.every((r) => Number(r.collect) > 0) : k !== 'receiver' || x.may.cash));
   const payer = payers.includes(feeFrom) ? feeFrom : 'paid';
   const from = x.usual.pickup && addressLine(x.usual.pickup) === pickup.trim() ? place(x.usual.pickup) : pickup.trim() ? { line1: pickup.trim() } : undefined;
   const send = () => run(async () => {
@@ -175,7 +175,7 @@ function SendDeliveries({ token, page: x, onClose, onSent }: { token: string; pa
   });
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (!busy) send(); }} className="space-y-4">
-      <Panel title="Send a delivery"><RowsEditor rows={rows} onChange={setRows} currency={x.business.currency} phoneNeeded most={30} /></Panel>
+      <Panel title="Send a delivery"><RowsEditor rows={rows} onChange={setRows} currency={x.business.currency} collects={x.may.cash} phoneNeeded most={30} /></Panel>
       <Panel title={rows.length > 1 ? 'The same for all of them' : 'Pickup and payment'}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><Input label="Pick up from" required maxLength={200} placeholder="Your shop or house" value={pickup} onChange={(e) => setPickup(e.target.value)} /></div>

@@ -52,7 +52,7 @@ export function CashHandoverDetail({ id }: { id: string }) {
         {h && h.expected !== null && h.counted !== null && (
           <StatStrip>
             <StatCard label="Collected" value={money(h.expected, h.currency)} hint="At the door" />
-            <StatCard label="Counted" value={money(h.counted, h.currency)} hint={h.status !== 'confirmed' ? 'By one person so far' : h.confirmedBy ? 'By two people' : 'By one person'} />
+            <StatCard label="Counted" value={money(h.counted, h.currency)} hint={h.status !== 'confirmed' ? 'By one person so far' : h.samePerson ? 'By the same person, twice' : h.confirmedBy ? 'By two people' : 'By one person'} />
             <StatCard label={over ? 'Too much' : 'Still missing'} value={money(over || h.short || (h.status === 'waiting' ? Math.max(0, h.expected - h.counted) : 0), h.currency)} hint={h.short ? `${h.who} still owes it` : over ? 'More than was collected' : ' '} tone={h.short ? 'bad' : over ? 'warn' : undefined} />
           </StatStrip>
         )}

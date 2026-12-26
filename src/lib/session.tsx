@@ -7,7 +7,11 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useState 
 import { api, setOpenedIn } from './api';
 import { applyBusiness, applyMode, Mode, motionAllowed } from './appearance';
 
+/** Parts of Atlas a business can do without (Settings). What is off stays out of the screens. */
+export type Switches = Record<'clientPages' | 'clientRequests' | 'customerLinks' | 'cashAtDoor' | 'closeDay' | 'askAtlas' | 'suggestRiders', boolean>;
+
 export interface Branding {
+  switches: Switches;
   name: string;
   brandColor: string | null;
   logoUrl: string | null;

@@ -10,7 +10,7 @@ import type { ClientDelivery } from './types';
 export const DONE = ['delivered', 'returned'];
 const SAYS: Record<string, string> = { draft: 'Accepted', assigned: 'Accepted', ready: 'Accepted', dispatched: 'On the way', in_transit: 'On the way', delivered: 'Delivered', delivery_failed: "Couldn't deliver", returned: 'Brought back' };
 
-export function DeliveriesList({ token, rows, zone, today }: { token: string; rows: ClientDelivery[]; zone: string; today: string }) {
+export function DeliveriesList({ share, token, rows, zone, today }: { /** They may pass one on. */ share?: boolean; token: string; rows: ClientDelivery[]; zone: string; today: string }) {
   return (
     <ul className="divide-y divide-line">
       {rows.map((d) => {
@@ -28,7 +28,7 @@ export function DeliveriesList({ token, rows, zone, today }: { token: string; ro
             {!DONE.includes(d.status) && (
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 {d.code ? <p className="text-sm text-muted">Code <span className="ml-1 font-mono text-base font-semibold tracking-widest text-fg">{d.code}</span></p> : <span />}
-                <ShareWithCustomer token={token} id={d.id} name={d.receiver} size="sm" />
+                {share && <ShareWithCustomer token={token} id={d.id} name={d.receiver} size="sm" />}
               </div>
             )}
           </li>

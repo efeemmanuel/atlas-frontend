@@ -1,19 +1,17 @@
-/** Settings: the business's details, how deliveries are proved and paid, approvals, invoices and the plan. Looks are on Appearance. */
+/** Settings: how Atlas works for the business (six topics), its details, invoices and the plan. Looks are on Appearance. */
 'use client';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Approvals } from '@/components/admin/approvals';
 import { BusinessForm } from '@/components/admin/business-form';
-import { DeliveryRules } from '@/components/admin/delivery-rules';
 import { InvoiceSettings } from '@/components/admin/invoice-settings';
 import { PlanPanel } from '@/components/admin/plan-panel';
-import { OwnerMessages } from '@/components/admin/owner-messages';
 import { Organisation } from '@/components/admin/types';
+import { Ways } from '@/components/admin/ways';
 import { Notice, PageHeader, Skeleton, Tabs } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
-const TABS = [{ value: 'business', label: 'Business' }, { value: 'deliveries', label: 'Deliveries' }, { value: 'approvals', label: 'Approvals' }, { value: 'invoices', label: 'Invoices' }, { value: 'plan', label: 'Plan' }] as const;
+const TABS = [{ value: 'ways', label: 'How you work' }, { value: 'business', label: 'Business' }, { value: 'invoices', label: 'Invoices' }, { value: 'plan', label: 'Plan' }] as const;
 type Tab = (typeof TABS)[number]['value'];
 
 export default function SettingsPage() {
@@ -21,7 +19,7 @@ export default function SettingsPage() {
   // Notices link straight to a tab.
   const asked = useSearchParams().get('tab');
   const [picked, setTab] = useState<Tab>();
-  const now = picked ?? TABS.find((t) => t.value === asked)?.value ?? 'business';
+  const now = picked ?? TABS.find((t) => t.value === asked)?.value ?? 'ways';
   const [org, setOrg] = useState<Organisation>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -38,9 +36,8 @@ export default function SettingsPage() {
       {org && (
         <>
           {/* Kept while on another tab, so typed changes aren't lost. */}
-          <div hidden={now !== 'business'}><BusinessForm org={org} readOnly={readOnly} /><div className="mt-4"><OwnerMessages org={org} readOnly={readOnly} /></div></div>
-          <div hidden={now !== 'deliveries'}><DeliveryRules org={org} readOnly={readOnly} /></div>
-          {now === 'approvals' && <Approvals org={org} onSaved={setOrg} readOnly={readOnly} />}
+          <div hidden={now !== 'business'}><BusinessForm org={org} readOnly={readOnly} /></div>
+          <div hidden={now !== 'ways'}><Ways org={org} onSaved={setOrg} readOnly={readOnly} /></div>
           {now === 'invoices' && <InvoiceSettings readOnly={readOnly} />}
           {now === 'plan' && <PlanPanel />}
         </>

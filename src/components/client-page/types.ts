@@ -17,6 +17,8 @@ export interface ClientDelivery {
   arrivesAt?: string | null; code?: string | null; today?: boolean; position?: (Spot & { heading: number | null; seenAt: string }) | null; destination?: Spot | null;
 }
 export interface SellerPage {
+  /** What the business has switched on. */
+  may: { send: boolean; share: boolean; cash: boolean };
   business: ClientBusiness;
   client: string;
   today: string;

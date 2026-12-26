@@ -8,8 +8,9 @@ import { Rider } from './types';
 /** A saved delivery, or the branch, day and places of one that is still being typed. */
 export type RiderJob = { shipmentId: string } | { branchId: string; date: string; latitude?: string; longitude?: string; fromLatitude?: string; fromLongitude?: string };
 
+import { useSession } from '@/lib/session';
 export function RiderPicks({ job, chosen, onPick }: { job: RiderJob; chosen?: string; onPick: (r: Rider) => void }) {
-  const { data } = useGet<Rider[]>(withQuery('/deliveries/riders', job as Record<string, string>));
+  const { data } = useGet<Rider[]>(useSession().branding.switches.suggestRiders ? withQuery('/deliveries/riders', job as Record<string, string>) : null);
   if (!data?.length) return null;
   return (
     <div>

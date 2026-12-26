@@ -30,7 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [reading, setReading] = useState(false);
 
   const seesAlerts = s.can('alerts.view');
-  const allowed = (i?: NavItem) => !i || s.can(i.permission);
+  const allowed = (i?: NavItem) => !i || (s.can(i.permission) && (!i.part || s.branding.switches[i.part]));
   const home = allowed(HOME) ? HOME : null;
   const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
   const first = home?.href ?? sections[0]?.items[0]?.href;

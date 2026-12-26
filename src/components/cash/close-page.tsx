@@ -49,7 +49,7 @@ export function ClosePage() {
     { n: o.riders, todo: `${exactMoney(o.riderSum ?? 0, cur)} is owed to ${many(o.riders ?? 0, 'rider')}`, done: 'No rider waits for pay', href: '/today/pay', go: 'Pay' },
     { n: o.unpriced, todo: `${many(o.unpriced ?? 0, 'delivery has', 'deliveries have')} no price yet`, done: 'Every delivery has a price', links: x.unpriced },
     { n: o.bills, todo: `${exactMoney(o.billSum ?? 0, cur)} of ${many(o.bills ?? 0, 'delivery', 'deliveries')} is not on an invoice`, done: 'Everything is invoiced', href: '/invoices?show=to-invoice', go: 'Invoice' },
-  ] as { n: number | null; todo: string; done: string; href?: string; go?: string; links?: CloseDay['unpriced'] }[]).filter((j) => j.n !== null) : [];
+  ] as { n: number | null; todo: string; done: string; href?: string; go?: string; links?: CloseDay['unpriced'] }[]).filter((j) => j.n !== null && (s.branding.switches.cashAtDoor || !j.href?.startsWith('/today/cash'))) : [];
   const left = jobs.filter((j) => j.n).length;
 
   return (

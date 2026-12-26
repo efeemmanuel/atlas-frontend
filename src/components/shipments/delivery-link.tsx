@@ -32,7 +32,7 @@ export interface Opened {
     expectedDeliveryTo: string | null;
   };
   lines: { lineId: string; lineNumber: number; product: string | null; planned: number; loaded: number | null }[];
-  proof: { required: boolean; method: 'code' | 'signature' | 'both' };
+  proof: { required: boolean; method: 'code' | 'signature' | 'both'; /** The business wants one every time. */ photo?: boolean };
   /** Who has the code: the client passes it on, unless the business tells receivers itself. */
   codeWith?: 'client' | 'receiver';
   /** The business whose goods these are. */
@@ -195,12 +195,12 @@ function Receive({ client, path, label, rows, business, proof, collect, byDriver
   const { busy, error, setError, run } = useSave();
   const needsCode = proof.required && proof.method !== 'signature';
   const needsSignature = proof.required && proof.method !== 'code';
-  const without = needsCode && noCode !== null;
+  const without = needsCode && noCode !== null, always = byDriver && !!proof.photo && !without;
 
   const save = () => {
     setAsking(false);
     run(async () => {
-      const proved = without ? { noCode, photo: photos[0].id } : needsCode ? { code, ...(photos[0] && { photo: photos[0].id }) } : {};
+      const proved = without ? { noCode, photo: photos[0].id } : needsCode ? { code, ...(photos[0] && { photo: photos[0].id }) } : photos[0] ? { photo: photos[0].id } : {};
       const r = await sendOrKeep<{ shortages: number }>(ref, `${path}/receive`, { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(collect && { paid: paid.body }), ...proved, ...(needsSignature && { signature }), ...place }, label, () => {
         if (!needsCode || photos.length) return;
         setUnchecked(true);
@@ -212,7 +212,7 @@ function Receive({ client, path, label, rows, business, proof, collect, byDriver
   const check = () => {
     if (collect && !paid.body) return setError('Choose how it was paid.');
     if (without && !noCode) return setError('Choose why there is no code.');
-    if (without && !photos.length) return setError('Take a photo first.');
+    if ((without || always) && !photos.length) return setError('Take a photo first.');
     if (needsSignature && !signature) return setError('Please sign in the box.');
     setError('');
     setAsking(true);
@@ -223,6 +223,7 @@ function Receive({ client, path, label, rows, business, proof, collect, byDriver
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (!busy) check(); }}>
         {collect && <PaidFields value={paid} expected={collect.amount} currency={collect.currency} />}
         {needsCode && !without && <CodeField client={client} path={path} code={code} setCode={setCode} after={!!collect} onNone={byDriver ? () => { setNoCode(''); setCode(''); setError(''); } : undefined} />}
+        {always && !unchecked && <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={(p) => { setPhotos(p); setError(''); }} upload={asText} help={`${business} wants one of every delivery.`} />}
         {unchecked && !without && <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={(p) => { setPhotos(p); setError(''); }} upload={asText} help="The code is checked when there is network. If it is wrong, the office is told." />}
         {without && (
           <div className="space-y-4 rounded-ctl border border-line p-4">

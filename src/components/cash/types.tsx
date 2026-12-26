@@ -3,6 +3,8 @@ import { Badge } from '@/components/ui';
 import { useSession } from '@/lib/session';
 
 export type FeeFrom = 'receiver' | 'goods' | 'client' | 'paid';
+/** Who can pay for a delivery here. Out of the money for the goods only when there is some. */
+export const payersFor = (cashAtDoor: boolean, goods: boolean) => (Object.keys(FEE_FROM) as FeeFrom[]).filter((k) => (k === 'goods' ? cashAtDoor && goods : k !== 'receiver' || cashAtDoor));
 export const FEE_FROM: Record<FeeFrom, string> = { paid: 'The client, paid already', client: 'The client, later on a bill', receiver: 'The receiver, at the door', goods: 'Out of the money for the goods' };
 
 export interface Collection {
@@ -17,7 +19,7 @@ export interface Holder { driverId: string | null; carrier: string | null; who: 
 export interface Client { id: string; client: string; currency: string; ready: number; coming: number; deliveries: number; since: string | null }
 export interface CashHandover {
   id: string; number: string; branchId: string; driverId: string | null; who: string; currency: string; status: 'waiting' | 'confirmed' | 'cancelled'; expected: number | null; counted: number | null; short: number; note: string | null;
-  countedBy: string; at: string; confirmedBy: string | null; confirmedAt: string | null; deliveries: number;
+  countedBy: string; at: string; confirmedBy: string | null; samePerson: boolean; confirmedAt: string | null; deliveries: number;
 }
 export interface FullCashHandover extends CashHandover {
   collections: Collection[]; settled: { kind: 'paid' | 'let_off'; amount: number; note: string | null; by: string | null; at: string }[];
@@ -46,6 +48,6 @@ export function MoneyBadge({ money: c }: { money: Collection }) {
 /** What this user may do. All of it needs seeing prices too. */
 export function useCashRights() {
   const s = useSession();
-  const view = s.can('private.prices') && s.can('cash.view');
+  const view = s.branding.switches.cashAtDoor && s.can('private.prices') && s.can('cash.view');
   return { view, receive: view && s.can('cash.receive'), confirm: view && s.can('cash.confirm'), payout: view && s.can('cash.payout'), forgive: view && s.can('cash.forgive') };
 }

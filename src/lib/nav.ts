@@ -3,6 +3,7 @@
  * (The API still checks it on every call.)
  */
 import { BarChart3, Bell, Building2, CalendarCheck, ClipboardCheck, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircle, MessageCircleQuestion, Package, Palette, Plug, Radar, ReceiptText, Route, ScrollText, Settings, Settings2, Shield, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
+import type { Switches } from './session';
 
 export interface NavItem {
   label: string;
@@ -10,6 +11,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** One key, or several (any one is enough). */
   permission?: string | string[];
+  /** The switch in Settings it goes by. */
+  part?: keyof Switches;
   /** A group inside its section that opens and closes. It comes after the section's other screens. */
   group?: NavGroup;
 }
@@ -56,7 +59,7 @@ export const NAV: NavSection[] = [
     section: 'Insight',
     icon: BarChart3,
     items: [
-      { label: 'Ask Atlas', href: '/ask', icon: MessageCircleQuestion, permission: 'ai.ask' },
+      { label: 'Ask Atlas', href: '/ask', icon: MessageCircleQuestion, permission: 'ai.ask', part: 'askAtlas' },
       { label: 'Reports', href: '/reports', icon: FileBarChart, permission: 'reports.view' },
       { label: 'Notifications', href: '/notifications', icon: Bell, permission: 'alerts.view' },
     ],
@@ -87,9 +90,9 @@ const PAGES: NavItem[] = [
   { label: 'Today', href: '/today/paste', icon: CalendarCheck, permission: 'shipments.manage' },
   { label: 'Today', href: '/today/tell', icon: CalendarCheck, permission: 'pod.record' },
   { label: 'Today', href: '/today/requests', icon: CalendarCheck, permission: 'partners.view' },
-  { label: 'Today', href: '/today/cash/give-in', icon: CalendarCheck, permission: 'cash.receive' },
-  { label: 'Today', href: '/today/cash', icon: CalendarCheck, permission: 'cash.view' },
-  { label: 'Today', href: '/today/close', icon: CalendarCheck, permission: 'cash.view' },
+  { label: 'Today', href: '/today/cash/give-in', icon: CalendarCheck, permission: 'cash.receive', part: 'cashAtDoor' },
+  { label: 'Today', href: '/today/cash', icon: CalendarCheck, permission: 'cash.view', part: 'cashAtDoor' },
+  { label: 'Today', href: '/today/close', icon: CalendarCheck, permission: 'cash.view', part: 'closeDay' },
   { label: 'Today', href: '/today/pay', icon: CalendarCheck, permission: 'cash.riders' },
   { label: 'Invoices', href: '/invoices/new', icon: ReceiptText, permission: 'invoices.manage' },
   { label: 'Message templates', href: '/templates/new', icon: Mail, permission: 'templates.manage' },

@@ -27,6 +27,8 @@ The code, the API and the addresses still say partner/customer, driver, shipment
   Add every new screen to `src/lib/nav.ts` with its `permission` (the shell enforces both). Inside a screen, hide buttons the user can't use (`useSession().can('perm')`).
 - Permissions live in the API's `permissions.catalog.ts`. Check the exact one for each button (e.g. `shipments.dispatch`, not `shipments.manage`).
 - Lists get an `ExportButton`. Hidden money comes as null (`money()` says "Hidden"; better to leave the column or card out), hidden phones and numbers as dots (`isHidden`).
+- What a business switched off (`useSession().branding.switches`, Settings) is left out everywhere: `part` in `src/lib/nav.ts` for a screen, the switch itself for a button or a field. Public pages get it from the API (`may`).
+- Settings (`components/admin/ways.tsx`) is one page with six topics. A switch counts at once, numbers have a Save, and what few people need sits in a `Fold`. Anything new to choose goes into one of the six.
 - `useSession().branches` holds the branches a person works in, for everybody (`/auth/me/branches`); `branches.view` is only for the Branches screen.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it. Hide branch fields and columns while there is only one.
 - A new business sees `GetStarted` on its dashboard; the API says which steps are left (`start`). An empty list has the button to add the first one in it.
@@ -52,19 +54,19 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 ## Deliveries
 - `/today` is the day's work: every delivery, who carries it and what is next. `/shipments` is all of them, `/shipments/<id>` one. `/today/new?client=<id>&name=` starts with that client filled in.
 - What clients send waits under `/today/requests` until somebody accepts it. `/today/paste` saves many at once; `lib/read-list.ts` reads a pasted list, and a person always checks it before saving. A delivery's status is said with `statusWords`.
-- Who is told: dispatch company, client, the client's own customer. Everything goes to the client unless the business turned on "Tell receivers directly" (`useSession().branding.tellReceivers`, Settings, Deliveries). Read that switch, never assume it, and say "client", never "customer".
+- Who is told: dispatch company, client, the client's own customer. Everything goes to the client unless the business turned on "Tell receivers directly" (`useSession().branding.tellReceivers`, Settings). Read that switch, never assume it, and say "client", never "customer".
 - `/today/tell` (`shipments/tell.tsx`): clients (or receivers) who still have to get their page, one tap opens the person's own WhatsApp. The words come from the API. That page has the codes on it: never offer it for a rider.
 - `People` on top of a delivery: client, receiver and rider, each with a link to their page, a call and a WhatsApp button.
 - The receiver's page says which number they are and when; they (or the client for them) say who receives it (`are-you-ready.tsx`), the rider and the office read it. A client's page has "Share with my customer": another address that shows one delivery without the code, and only how it ended once it did.
 - `RiderPicks` suggests who should carry it, `known-place.tsx` a place known from earlier. A person decides.
 - `WhoHasIt` on a delivery names who has the goods and the money now (`/shipments/:id/holder`); the API decides, the screen only says it.
-- Who pays the fee is `feeFrom` (`FEE_FROM` in `components/cash/types.tsx`); what a new one starts with is under Settings, Deliveries.
+- Who pays the fee is `feeFrom` (`FEE_FROM` in `components/cash/types.tsx`); what a new one starts with is under Settings.
 - `/r/<token>` is a rider's own page (`components/rider-page`): everything they carry, the same link every day. `/d/<token>` is the link for one delivery (a rider from outside, a receiver), `/t/<token>` the receiver's tracking page, `/i/<token>` a client's invoice, `/s/<token>` a client's own page (`components/client-page`: today in numbers, on the map and with the codes; they send deliveries): no session hooks. It opens without signing in for 48 hours, then with their phone number and a code (`sign-in.tsx`, cookie `atlas_client`); earlier days, bills and Excel only after that. A call from these pages never gets a 401. The tracking page shows the rider's first name only, never prices, staff or other people.
 - At the door (`shipments/delivery-link.tsx`): money first, then the receiver's 4-digit code. The code shows only on the client's page (or the receiver's, when they are told directly); never on a rider's or office screen. No code: a reason and a photo. Couldn't deliver: why, a photo, the place; the client (or receiver) is asked "Did the rider come?".
 - Without network (`lib/offline.ts`, `public/sw.js`): `/r` and `/d` open and work, answers wait on the phone and go out later with `ref` (counts once) and `ago` (when it really was). Everything there happens inside one page:
   another page can't load then. Read the key with `useToken()`, never `useParams()`. A code that can't be checked needs a photo. It works only in the built app (`npm run build`, `npm start`), over https or localhost.
 - Cash (`src/components/cash`): second tab of Today, never a menu item. `PaidFields` asks what was paid at the door. The second count never shows the first number: a null number means hidden, say "Hidden", never 0.
-- Rider pay (`src/components/rider-pay`, `usePayRights()`): what a rider earns for a delivery (Settings, Deliveries, or their own way on their page), what they are owed, and paying them. `/today/close` (`cash/close-page.tsx`) is the end of the day:
+- Rider pay (`src/components/rider-pay`, `usePayRights()`): what a rider earns for a delivery (Settings, or their own way on their page), what they are owed, and paying them. `/today/close` (`cash/close-page.tsx`) is the end of the day:
   what each rider still has and what waits for the office. The API counts (`/day/close`); a null figure is not for this person and stays out.
 - Where a delivery is: `WhereItIs`, from `/shipments/:id/where`; always say how old the place is and whose phone it came from. `SharePosition` works only while its page is open.
 - Routes (`src/components/routes`): the API gives the order and the times; the screen never works them out. Always say where the times come from (`SOURCE`). Suggested routes are accepted by a person.
@@ -74,7 +76,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - `assigned` is the rider a vehicle is given to, changed in `AssignedPanel`; `now` says who is out with what (`components/fleet/out-now.tsx`).
 - Invoices to clients (`src/components/invoices`, `useInvoiceRights()`): for one delivery or many of a client (`/invoices/new?shipment=` or `?customer=`); what is left comes from the API. Not to be confused with Atlas's own bills (`components/billing`); both share `InvoicePaper`.
   Something printable gets the class `paper`: printing prints only that.
-- When a second person approves follows the size of the team (Settings, Approvals). Say "somebody else approves" only when the API says so (`you`, `status`).
+- When a second person approves follows the size of the team (Settings). Say "somebody else approves" only when the API says so (`you`, `status`).
 - Message templates: fields, samples, the preview and what is wrong all come from the API; never build an email's HTML here. It is only ever shown in `MessagePreview`, a frame where nothing can run.
 - Tick boxes for data (`src/components/consent`): the words come from the API, the box starts empty, and the button waits for it.
 

@@ -18,7 +18,8 @@ export interface Start {
 
 export function useAssistantRights() {
   const s = useSession();
-  return { ask: s.can('ai.ask'), connect: s.can('integrations.manage') && s.can('integrations.view'), agree: s.can('integrations.manage') };
+  const on = s.branding.switches.askAtlas;
+  return { ask: on && s.can('ai.ask'), connect: s.can('integrations.manage') && s.can('integrations.view'), agree: on && s.can('integrations.manage') };
 }
 
 /** A question typed on another screen (the search, the dashboard): asked as soon as Ask Atlas opens, or at once when it is open already. */

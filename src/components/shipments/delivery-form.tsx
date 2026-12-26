@@ -3,7 +3,7 @@
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toBranch, useFirstBranch } from '@/components/fleet/branch-field';
-import { FEE_FROM, FeeFrom } from '@/components/cash/types';
+import { FEE_FROM, FeeFrom, payersFor } from '@/components/cash/types';
 import { Driver, Vehicle } from '@/components/fleet/types';
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
@@ -73,8 +73,8 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
   const rider = outside ? f.rider.trim() : '';
   // Money: the price of the delivery, and what is collected at the door for the goods.
   const prices = s.can('private.prices');
-  const charge = Number(f.charge) || 0, goods = prices ? Number(f.collectGoods) || 0 : 0;
-  const payers = (Object.keys(FEE_FROM) as FeeFrom[]).filter((k) => k !== 'goods' || goods > 0);
+  const charge = Number(f.charge) || 0, cashOn = s.branding.switches.cashAtDoor, goods = prices && cashOn ? Number(f.collectGoods) || 0 : 0;
+  const payers = payersFor(cashOn, goods > 0);
   const feeFrom = payers.includes(f.feeFrom) ? f.feeFrom : 'client';
   const cur = s.branding.currency;
   const atDoor = goods + (charge && feeFrom === 'receiver' ? charge : 0), forClient = goods - (charge && feeFrom === 'goods' ? charge : 0);
@@ -165,11 +165,11 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
         {f.items.length < 50 && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => { set({ items: [...f.items, { key: nextKey, description: '', quantity: '1' }] }); setNextKey(nextKey + 1); }}>Add item</Button>}
       </FormSection>
       {prices && (
-        <FormSection title="Money" hint="Leave it empty when there is nothing to pay or collect.">
+        <FormSection title="Money" hint={cashOn ? 'Leave it empty when there is nothing to pay or collect.' : 'Leave it empty when there is nothing to pay.'}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label={`Price of the delivery (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" {...bind('charge')} />
             <Select label="Who pays it" disabled={!charge} value={feeFrom} onChange={(e) => set({ feeFrom: e.target.value as FeeFrom })}>{payers.map((k) => <option key={k} value={k}>{FEE_FROM[k]}</option>)}</Select>
-            <Input label={`Collect for the goods (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" help="What the receiver pays for the goods themselves. It belongs to the client." {...bind('collectGoods')} />
+            {cashOn && <Input label={`Collect for the goods (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" help="What the receiver pays for the goods themselves. It belongs to the client." {...bind('collectGoods')} />}
           </div>
           {goods > 0 && seesCustomers && !f.customer && <Notice tone="warn">Choose the client at the top, so Atlas knows whose money this is.</Notice>}
           {forClient < 0 && <Notice tone="warn">The price is more than what is collected for the goods. Let somebody else pay it.</Notice>}

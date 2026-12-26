@@ -1,10 +1,20 @@
 'use client';
 /** Surfaces: Panel (the one card style), page header, stat card. */
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { About } from './tooltip';
 import { useSetPageTitle } from '@/lib/page-title';
 import { ReactNode } from 'react';
+
+/** Something most people never need, one tap away. What was typed in it stays when it closes. */
+export function Fold({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-ctl py-1 text-sm font-medium text-brand outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden"><ChevronDown aria-hidden className="h-4 w-4 transition group-open:rotate-180" />{label}</summary>
+      <div className="mt-3 space-y-5">{children}</div>
+    </details>
+  );
+}
 
 export function Panel({ title, action, children, className = '', href, pad = true }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; href?: string; pad?: boolean }) {
   const body = (

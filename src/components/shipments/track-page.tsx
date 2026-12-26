@@ -27,6 +27,7 @@ interface Tracked {
   /** Only on the client's page: who it goes to, and what happened. */
   receiver?: string | null;
   steps?: { at: string; text: string }[];
+  mayShare?: boolean;
   dueBy: string | null;
   /** Until it is there: what they answered to "will somebody be there?". Null on a page that only shows. */
   ready: Ready | null;
@@ -153,7 +154,7 @@ function Tracking({ path, client, onSignedIn }: { path: string; client?: { token
           <p className="mt-2 text-sm text-muted">{client ? 'Send it to your customer. They say it to the rider only when the goods are in their hands.' : 'Say it to the rider only when the goods are in your hands. Nobody else needs it, and we never call to ask for it.'}</p>
         </Panel>
       )}
-      {client && !['delivered', 'returned', 'cancelled'].includes(x.status) && <ShareWithCustomer {...client} name={x.receiver ?? null} className="w-full" />}
+      {client && x.mayShare && !['delivered', 'returned', 'cancelled'].includes(x.status) && <ShareWithCustomer {...client} name={x.receiver ?? null} className="w-full" />}
       {x.ready && x.status !== 'cancelled' && <AreYouReady path={`${path}/ready`} ready={x.ready} dueBy={x.dueBy} zone={b.timezone} code={!!x.code} client={!!client} onSaved={() => setVersion(version + 1)} />}
       {x.position && (
         <Panel pad={false}>

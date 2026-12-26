@@ -3,7 +3,7 @@
 import { Inbox } from 'lucide-react';
 import { useState } from 'react';
 import { TodayTabs } from '@/components/cash/panels';
-import { FEE_FROM, FeeFrom } from '@/components/cash/types';
+import { FEE_FROM, FeeFrom, payersFor } from '@/components/cash/types';
 import { useLive, withQuery } from '@/components/command/data';
 import { toBranch } from '@/components/fleet/branch-field';
 import { Button, EmptyState, Fact, Facts, FormDialog, Input, ListSelect, Notice, PageHeader, Panel, Select, Skeleton, Textarea, TextLink, useToast } from '@/components/ui';
@@ -73,7 +73,7 @@ function AcceptDialog({ rows, onClose, onDone }: { rows: Request[]; onClose: () 
   const asked = new Set(rows.map((r) => r.details.feeFrom ?? 'paid'));
   const one = asked.size === 1 ? [...asked][0] : null;
   const { f, set, bind } = useForm({ charge: '', feeFrom: (one ?? '') as FeeFrom | '', branchId: branches.some((b) => b.id === rows[0].branchId) ? rows[0].branchId : (branches[0]?.id ?? '') });
-  const payers = (Object.keys(FEE_FROM) as FeeFrom[]).filter((k) => k !== 'goods' || rows.every((r) => r.details.collectGoods));
+  const payers = payersFor(s.branding.switches.cashAtDoor, rows.every((r) => !!r.details.collectGoods));
   const atDoor = ['receiver', 'goods'].includes(f.feeFrom) || (!f.feeFrom && rows.some((r) => ['receiver', 'goods'].includes(r.details.feeFrom ?? '')));
   const save = () => run(async () => {
     const r = await api<{ count: number; deliveries: { number: string }[] }>('/delivery-requests/accept', { method: 'POST', body: { ids: rows.map((x) => x.id), branchId: f.branchId, ...(prices && Number(f.charge) > 0 && { charge: Number(f.charge) }), ...(prices && f.feeFrom && { feeFrom: f.feeFrom }) } });
