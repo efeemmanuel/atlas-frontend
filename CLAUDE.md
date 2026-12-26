@@ -36,6 +36,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - The people who run Atlas have separate screens under `src/app/platform` with their own sign-in (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`) and parts in
   `src/components/platform`. They bring in businesses, and only they set the plan and limits (people, branches, AI questions, price). Inside a business they use the ordinary screens (`useSession().platform` is true) under a bar that names it.
 - Parts both sides use (templates, billing papers, exports) never call `useSession()` or `usePlatform()`; `useTemplates()` goes by whichever is there.
+- Support (`components/support`) has Guides, Questions and My requests. All words are in `lib/guides.ts`, the drawings in `support/art.tsx`. A guide names the permission and the switch it `needs`, so nobody gets one they can't follow. When a button or a screen it names changes, change the guide too. A video gets its address there; without one there is no empty player.
 
 ## Look and feel
 - Build screens ONLY from the shared parts in `src/components/ui`. Add a new shared part there rather than one-off styling in a screen.
