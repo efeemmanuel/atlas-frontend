@@ -11,7 +11,7 @@ import { BusinessHeader } from '@/components/client-page/business-header';
 import { asText, Badge, Button, ChoiceChips, CodeInput, Confirm, EmptyState, Fact, Facts, FormDialog, Input, Notice, Panel, PhotoPicker, Picked, Segmented, SignaturePad, Skeleton, Switch, Textarea, TextLink } from '@/components/ui';
 import { PaidFields, usePaid } from '@/components/cash/paid-fields';
 import { ConsentWords } from '@/components/consent/consent-box';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { addressLine, clock, day, exactMoney } from '@/lib/format';
 import { Kept, sendOrKeep, useKept, useOffline, useSaved, useToken } from '@/lib/offline';
 import { text, useSave } from '@/lib/records';
@@ -36,6 +36,8 @@ export interface Opened {
   proof: { required: boolean; method: 'code' | 'signature' | 'both'; /** The business wants one every time. */ photo?: boolean };
   /** Who has the code: the client passes it on, unless the business tells receivers itself. */
   codeWith?: 'client' | 'receiver';
+  /** Too many wrong codes: only a photo and the place finish it now. */
+  codeLocked?: boolean;
   /** The business whose goods these are. */
   business: string;
   logoUrl: string | null;
@@ -125,7 +127,7 @@ export function OneDelivery({ path, got, kept, onDone, reload }: { path: string;
         <>
           {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the goods' }, { value: 'handover', label: 'Hand over' }]} />}
           {now === 'load' && <ConfirmLoad path={path} label={`${x.number}: goods checked`} rows={rows} onDone={(saved) => (canReceive ? setStep('handover') : onDone(saved ? SAVED : { title: 'Goods confirmed', text: 'Open this same page again when you reach the receiver.' }))} />}
-          {now === 'handover' && <Receive client={got.codeWith !== 'receiver'} path={path} label={`${x.number}: delivered`} rows={rows} business={got.business} proof={got.proof} collect={got.collect} byDriver={role === 'driver'} onDone={(short) => onDone(short === 'kept' ? SAVED : { title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : role === 'driver' ? 'Well done.' : 'Thank you. You can close this page.' })} />}
+          {now === 'handover' && <Receive locked={!!got.codeLocked} client={got.codeWith !== 'receiver'} path={path} label={`${x.number}: delivered`} rows={rows} business={got.business} proof={got.proof} collect={got.collect} byDriver={role === 'driver'} onDone={(short) => onDone(short === 'kept' ? SAVED : { title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : role === 'driver' ? 'Well done.' : 'Thank you. You can close this page.' })} />}
           {now === 'handover' && role === 'driver' && <CouldNot path={path} label={`${x.number}: not delivered`} reasons={got.failures} onDone={(saved) => onDone(saved ? SAVED : { title: 'The office knows', text: 'Keep the goods with you until they tell you what to do. Open this again for the next try.' })} />}
           {x.status === 'delivery_failed' && <Panel><EmptyState title="The office knows it wasn't delivered">Keep the goods with you until they tell you what to do. Then open this again.</EmptyState></Panel>}
           {!now && x.status !== 'delivery_failed' && <Panel><EmptyState title="Nothing to do right now">This delivery is {statusWords(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
@@ -178,17 +180,19 @@ function ConfirmLoad({ path, label, rows, onDone }: { path: string; label: strin
   );
 }
 
+const TOO_MANY = 'Too many wrong codes';
 const NO_CODE = ['Their phone is off', "They can't find it", 'Somebody else received it'];
 
 /** Money first, then the code: once it is given, nobody has a reason to pay any more. */
-function Receive({ client, path, label, rows, business, proof, collect, byDriver, onDone }: { /** The client has the code and passes it on. */ client: boolean; collect: Opened['collect']; path: string; label: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean | 'kept') => void }) {
+function Receive({ locked: before, client, path, label, rows, business, proof, collect, byDriver, onDone }: { locked: boolean; /** The client has the code and passes it on. */ client: boolean; collect: Opened['collect']; path: string; label: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean | 'kept') => void }) {
   const ref = useRefOf();
   /** Nobody can check the code now, so a photo goes with it. */
   const [unchecked, setUnchecked] = useState(false);
   const q = useQuantities(rows);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
-  const [noCode, setNoCode] = useState<string | null>(null);
+  const [locked, setLocked] = useState(before);
+  const [noCode, setNoCode] = useState<string | null>(before ? TOO_MANY : null);
   const [photos, setPhotos] = useState<Picked[]>([]);
   const [signature, setSignature] = useState('');
   const [note, setNote] = useState('');
@@ -205,10 +209,14 @@ function Receive({ client, path, label, rows, business, proof, collect, byDriver
     setAsking(false);
     run(async () => {
       const proved = without ? { noCode, photo: photos[0].id } : needsCode ? { code, ...(photos[0] && { photo: photos[0].id }) } : photos[0] ? { photo: photos[0].id } : {};
-      const r = await sendOrKeep<{ shortages: number }>(ref, `${path}/receive`, { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(collect && { paid: paid.body }), ...proved, ...(needsSignature && { signature }), ...place }, label, () => {
+      const here = locked ? await whereIAm() : {};
+      const r = await sendOrKeep<{ shortages: number }>(ref, `${path}/receive`, { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(collect && { paid: paid.body }), ...proved, ...(needsSignature && { signature }), ...place, ...here }, label, () => {
         if (!needsCode || photos.length) return;
         setUnchecked(true);
         throw new Error('No network, so nobody can check the code now. Take a photo too, then press Delivered again.');
+      }).catch((e) => {
+        if (e instanceof ApiError && e.code === 'CODE_ATTEMPTS_EXCEEDED') { setLocked(true); setNoCode(TOO_MANY); setCode(''); }
+        throw e;
       });
       onDone(r.kept ? 'kept' : r.answer.shortages > 0);
     });
@@ -222,6 +230,9 @@ function Receive({ client, path, label, rows, business, proof, collect, byDriver
     setAsking(true);
   };
 
+  // Only the rider's phone is surely where the goods are.
+  if (locked && needsCode && !byDriver) return <Panel title="Count what arrived"><Notice tone="warn">Too many wrong codes, so the code no longer works for this delivery. The rider finishes it with a photo, or call {business}.</Notice></Panel>;
+
   return (
     <Panel title={byDriver ? 'At the door' : 'Count what arrived'}>
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (!busy) check(); }}>
@@ -231,10 +242,10 @@ function Receive({ client, path, label, rows, business, proof, collect, byDriver
         {unchecked && !without && <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={(p) => { setPhotos(p); setError(''); }} upload={asText} help="The code is checked when there is network. If it is wrong, the office is told." />}
         {without && (
           <div className="space-y-4 rounded-ctl border border-line p-4">
-            <p className="text-sm font-medium text-fg">Why is there no code?</p>
-            <ChoiceChips label="Why is there no code?" value={noCode} onChange={(v) => { setNoCode(v); setError(''); }} items={NO_CODE.map((v) => ({ value: v, label: v }))} />
+            {locked ? <Notice tone="warn">Too many wrong codes, so the code no longer works for this delivery. Take a photo and press Delivered: where you are goes with it.</Notice> : <p className="text-sm font-medium text-fg">Why is there no code?</p>}
+            {!locked && <ChoiceChips label="Why is there no code?" value={noCode} onChange={(v) => { setNoCode(v); setError(''); }} items={NO_CODE.map((v) => ({ value: v, label: v }))} />}
             <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={setPhotos} upload={asText} help={`The office and the ${client ? 'client' : 'receiver'} are told that there was no code.`} />
-            <Button size="sm" variant="ghost" onClick={() => { setNoCode(null); setPhotos([]); setError(''); }}>They have the code after all</Button>
+            {!locked && <Button size="sm" variant="ghost" onClick={() => { setNoCode(null); setPhotos([]); setError(''); }}>They have the code after all</Button>}
           </div>
         )}
         {needsSignature && <Input label={byDriver ? 'Name of who receives it' : 'Your name'} required maxLength={150} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}
@@ -246,7 +257,7 @@ function Receive({ client, path, label, rows, business, proof, collect, byDriver
             {field}
           </>
         ) : <Button size="sm" variant="ghost" onClick={() => setCounting(true)}>Something is missing or damaged</Button>}
-        {error && <Notice>{error}</Notice>}
+        {error && !(locked && error.startsWith('Too many')) && <Notice>{error}</Notice>}
         {needsSignature && <p className="text-xs text-muted">{business} keeps the name, the signature and what is confirmed here as proof of this delivery.</p>}
         <Button type="submit" size="lg" className="w-full" busy={busy}>{byDriver ? 'Delivered' : 'Confirm delivery'}</Button>
       </form>
