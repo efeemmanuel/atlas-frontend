@@ -11,7 +11,7 @@ import { useSave } from '@/lib/records';
 import { ActivityList } from './activity-list';
 import { enterBusiness } from './inside-bar';
 import { usePlatform } from './session';
-import { StateBadge, TenantMark } from './tenant-bits';
+import { StateBadge, TenantMark, TrialBadge } from './tenant-bits';
 import { TenantBilling } from './tenant-billing';
 import { TenantOverview, TenantRoom, TenantSide } from './tenant-overview';
 import { TenantPeople } from './tenant-people';
@@ -62,7 +62,7 @@ export function TenantPage({ id }: { id: string }) {
       <RecordPage
         back={BACK}
         title={t?.name ?? 'Business'}
-        badge={t && <>{t.logoUrl && <TenantMark tenant={t} />}<StateBadge state={t.state} /></>}
+        badge={t && <>{t.logoUrl && <TenantMark tenant={t} />}<StateBadge state={t.state} /><TrialBadge tenant={t} /></>}
         subtitle={t && [`Joined ${day(t.createdAt.slice(0, 10))}`, new Intl.DisplayNames('en', { type: 'region' }).of(t.country), t.lastActive ? `last active ${ago(t.lastActive)}` : 'nobody has signed in yet'].join(' · ')}
         side={t && tab === 'overview' && <TenantSide tenant={t} onTab={setTab} />}
         error={error}

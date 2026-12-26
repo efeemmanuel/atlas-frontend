@@ -71,6 +71,7 @@ export default function LoginPage() {
         </div>
         <Button type="submit" busy={busy} size="lg" className="w-full">Sign in</Button>
       </form>
+      <p className="text-sm text-muted">New to Atlas? <Link href="/start" className="font-medium text-brand hover:underline">Start free</Link></p>
     </AuthFrame>
   );
 }
