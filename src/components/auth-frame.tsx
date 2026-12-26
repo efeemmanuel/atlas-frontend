@@ -1,11 +1,11 @@
 /**
  * The frame around every page before somebody is in: what Atlas does on the left, the form on the right. On a phone the form comes first.
- * One design, in the look (name, logo, colour) of the business: from its own link (?b=), an invitation, or whoever signed in here last. Without one, or with `atlas`, it is Atlas's.
+ * One design, in the look (name, logo, colour) of the business: only from its own link (?b=) or an invitation. Everything else is Atlas's.
  */
 'use client';
 import { useSearchParams } from 'next/navigation';
-import { ReactNode, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Look, LOOK_KEPT, showBrand } from '@/lib/appearance';
+import { ReactNode, Suspense, useEffect, useState } from 'react';
+import { Look, showBrand } from '@/lib/appearance';
 import { AtlasInThree } from './auth-art';
 import { PoweredBy } from './powered-by';
 import { Skeleton } from './ui';
@@ -19,11 +19,9 @@ interface Props {
   step?: { at: number; of: number };
   /** From an invitation: wins over everything else. */
   look?: Look | null;
-  /** Always Atlas's own: a new company, the Atlas team. */
+  /** Always Atlas's own: a new company, the Atlas team, a forgotten password. */
   atlas?: boolean;
 }
-
-const never = () => () => {};
 
 export function AuthFrame(p: Props) {
   return p.atlas || p.look ? <Page {...p} look={p.look ?? null} /> : <Suspense fallback={<Page {...p} look={undefined} />}><Chosen {...p} /></Suspense>;
@@ -32,9 +30,6 @@ export function AuthFrame(p: Props) {
 function Chosen(p: Props) {
   const slug = useSearchParams().get('b');
   const [asked, setAsked] = useState<Look | null>();
-  // Read once the page is in the browser: the server can't know it.
-  const kept = useSyncExternalStore(never, () => localStorage.getItem(LOOK_KEPT), () => undefined);
-  const last = useMemo<Look | null | undefined>(() => { try { return kept === undefined ? undefined : JSON.parse(kept ?? 'null'); } catch { return null; } }, [kept]);
   useEffect(() => {
     if (!slug) return;
     let on = true;
@@ -42,7 +37,7 @@ function Chosen(p: Props) {
     fetch(`/api/sign-in-look/${encodeURIComponent(slug)}`).then((r) => r.json()).then((x) => say(x.look ?? null), () => say(null));
     return () => { on = false; };
   }, [slug]);
-  return <Page {...p} look={slug ? asked : last} />;
+  return <Page {...p} look={slug ? asked : null} />;
 }
 
 /** `look` undefined: not known yet. */

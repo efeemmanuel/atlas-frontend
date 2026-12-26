@@ -16,10 +16,10 @@ function Reset() {
     e.preventDefault();
     if (mine.check()) void run(async () => { await api('/auth/reset-password', { method: 'POST', body: { token, newPassword: mine.value } }); setDone(true); });
   };
-  if (!token) return <AuthFrame title="This link is not complete" subtitle="Open it straight from the email, or ask for a new one."><LinkButton href="/forgot-password" variant="primary" size="lg" className="w-full">Get a new link</LinkButton></AuthFrame>;
-  if (done) return <AuthFrame title="Password changed" subtitle="Sign in with the new one."><LinkButton href="/login" variant="primary" size="lg" className="w-full">Sign in</LinkButton></AuthFrame>;
+  if (!token) return <AuthFrame atlas title="This link is not complete" subtitle="Open it straight from the email, or ask for a new one."><LinkButton href="/forgot-password" variant="primary" size="lg" className="w-full">Get a new link</LinkButton></AuthFrame>;
+  if (done) return <AuthFrame atlas title="Password changed" subtitle="Sign in with the new one."><LinkButton href="/login" variant="primary" size="lg" className="w-full">Sign in</LinkButton></AuthFrame>;
   return (
-    <AuthFrame title="Choose a new password">
+    <AuthFrame atlas title="Choose a new password">
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <Notice>{error} <TextLink href="/forgot-password">Get a new link</TextLink></Notice>}
         <NewPassword {...mine} autoFocus />

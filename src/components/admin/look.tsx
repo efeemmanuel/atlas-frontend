@@ -101,7 +101,7 @@ function OwnAddress() {
   const url = `${window.location.origin}/login?b=${slug}`;
   return (
     <Panel title="Your sign-in page">
-      <p className="text-sm text-muted">Send this link to your team. It opens with your logo and colour on any phone or computer.</p>
+      <p className="text-sm text-muted">Share this with your staff to sign in with your look.</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <code className="min-w-0 break-all rounded-ctl bg-surface-2 px-3 py-2 text-sm text-fg">{url}</code>
         <Button variant="secondary" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Link copied.'), () => toast('Could not copy. Select the link instead.'))}>Copy link</Button>

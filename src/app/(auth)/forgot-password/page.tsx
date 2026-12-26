@@ -18,7 +18,7 @@ export default function ForgotPasswordPage() {
     if (!w) void run(async () => setDone((await api('/auth/forgot-password', { method: 'POST', body: { email: email.trim() } })).message));
   };
   return (
-    <AuthFrame title={done ? 'Check your email' : 'Forgot your password?'} subtitle={done || 'We email you a link to choose a new one.'}>
+    <AuthFrame atlas title={done ? 'Check your email' : 'Forgot your password?'} subtitle={done || 'We email you a link to choose a new one.'}>
       {!done && (
         <form noValidate onSubmit={submit} className="space-y-5">
           {error && <Notice>{error}</Notice>}
