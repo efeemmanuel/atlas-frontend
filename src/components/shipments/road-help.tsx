@@ -13,7 +13,7 @@ const REPORTS = { breakdown: 'Breakdown', accident: 'Accident', checkpoint: 'Hel
 const emergency = (country: string) => (country === 'US' ? '911' : '112');
 
 /** Where the phone is, if it says so within a few seconds. Nobody in trouble waits for a satellite. */
-const place = () =>
+export const place = () =>
   new Promise<{ latitude?: number; longitude?: number }>((done) => {
     if (!navigator.geolocation) return done({});
     const late = setTimeout(() => done({}), 4000);

@@ -1,19 +1,19 @@
 /**
  * What a delivery link opens, made for a phone. The link's token is the only key; there is no session here.
- *   driver    checks the goods, then hands over: the receiver confirms on the driver's phone
+ *   driver    checks the goods, then hands over: the money, then the receiver's code. Or says why it couldn't be delivered
  *   receiver  confirms what arrived, with a code and/or signature as the business requires
  */
 'use client';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Confirm, EmptyState, Fact, Facts, Input, Notice, Panel, Segmented, SignaturePad, Skeleton, Switch, Textarea } from '@/components/ui';
+import { asText, Badge, Button, ChoiceChips, Confirm, EmptyState, Fact, Facts, FormDialog, Input, Notice, Panel, PhotoPicker, Picked, Segmented, SignaturePad, Skeleton, Switch, Textarea } from '@/components/ui';
 import { PaidFields, usePaid } from '@/components/cash/paid-fields';
 import { ConsentWords } from '@/components/consent/consent-box';
 import { api } from '@/lib/api';
 import { addressLine, exactMoney } from '@/lib/format';
 import { text, useSave } from '@/lib/records';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
-import { Ask, Question, RoadHelp } from './road-help';
+import { Ask, place as whereIAm, Question, RoadHelp } from './road-help';
 import { SharePosition } from './share-position';
 import { statusWords, period } from './types';
 
@@ -31,6 +31,8 @@ interface Opened {
   proof: { required: boolean; method: 'code' | 'signature' | 'both' };
   /** The business whose goods these are. */
   business: string;
+  /** Why it can't be delivered: only for the rider. */
+  failures: { id: string; name: string }[];
   /** Whom to call, and the country for its emergency number. */
   office: { phone: string | null; country: string };
   /** Money to collect at the door. */
@@ -82,7 +84,9 @@ export function DeliveryLink() {
       {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the goods' }, { value: 'handover', label: 'Hand over' }]} />}
       {now === 'load' && <ConfirmLoad path={path} rows={rows} onDone={() => (canReceive ? setStep('handover') : setDone({ title: 'Goods confirmed', text: 'Open this same link again when you reach the receiver.' }))} />}
       {now === 'handover' && <Receive path={path} rows={rows} business={got.business} proof={got.proof} collect={got.collect} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
-      {!now && <Panel><EmptyState title="Nothing to do right now">This delivery is {statusWords(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
+      {now === 'handover' && role === 'driver' && <CouldNot path={path} reasons={got.failures} onDone={() => setDone({ title: 'The office knows', text: 'Keep the goods with you until they tell you what to do. Open this link again for the next try.' })} />}
+      {x.status === 'delivery_failed' && <Panel><EmptyState title="The office knows it wasn't delivered">Keep the goods with you until they tell you what to do. Then open this link again.</EmptyState></Panel>}
+      {!now && x.status !== 'delivery_failed' && <Panel><EmptyState title="Nothing to do right now">This delivery is {statusWords(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
     </div>
   );
 }
@@ -127,68 +131,114 @@ function ConfirmLoad({ path, rows, onDone }: { path: string; rows: QuantityRow[]
   );
 }
 
+const NO_CODE = ['Their phone is off', "They can't find it", 'Somebody else received it'];
+
+/** Money first, then the code: once it is given, nobody has a reason to pay any more. */
 function Receive({ path, rows, business, proof, collect, byDriver, onDone }: { collect: Opened['collect']; path: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean) => void }) {
   const q = useQuantities(rows);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [noCode, setNoCode] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<Picked[]>([]);
   const [signature, setSignature] = useState('');
   const [note, setNote] = useState('');
+  const [counting, setCounting] = useState(!byDriver);
   const [asking, setAsking] = useState(false);
   const paid = usePaid(collect?.amount ?? null);
   const { place, field } = usePlace();
   const { busy, error, setError, run } = useSave();
   const needsCode = proof.required && proof.method !== 'signature';
   const needsSignature = proof.required && proof.method !== 'code';
+  const without = needsCode && noCode !== null;
 
   const save = () => {
     setAsking(false);
     run(async () => {
-      const r = await api(`${path}/receive`, { method: 'POST', body: { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(collect && { paid: paid.body }), ...(needsCode && { code }), ...(needsSignature && { signature }), ...place } });
+      const proved = without ? { noCode, photo: photos[0].id } : needsCode ? { code } : {};
+      const r = await api(`${path}/receive`, { method: 'POST', body: { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(collect && { paid: paid.body }), ...proved, ...(needsSignature && { signature }), ...place } });
       onDone(r.shortages > 0);
     });
   };
   const check = () => {
     if (collect && !paid.body) return setError('Choose how it was paid.');
+    if (without && !noCode) return setError('Choose why there is no code.');
+    if (without && !photos.length) return setError('Take a photo first.');
     if (needsSignature && !signature) return setError('Please sign in the box.');
     setError('');
     setAsking(true);
   };
 
   return (
-    <Panel title={byDriver ? 'Hand this phone to the receiver' : 'Count what arrived'}>
-      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!busy) check(); }}>
-        <Quantities value={q} what="Received" reasons />
+    <Panel title={byDriver ? 'At the door' : 'Count what arrived'}>
+      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (!busy) check(); }}>
         {collect && <PaidFields value={paid} expected={collect.amount} currency={collect.currency} />}
-        <Input label="Your name" required={needsSignature} maxLength={150} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-        {needsCode && <CodeField path={path} code={code} setCode={setCode} />}
-        {needsSignature && <SignaturePad label="Your signature" onChange={(png) => { setSignature(png); setError(''); }} />}
-        <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-        {field}
+        {needsCode && !without && <CodeField path={path} code={code} setCode={setCode} after={!!collect} onNone={byDriver ? () => { setNoCode(''); setCode(''); setError(''); } : undefined} />}
+        {without && (
+          <div className="space-y-4 rounded-ctl border border-line p-4">
+            <p className="text-sm font-medium text-fg">Why is there no code?</p>
+            <ChoiceChips label="Why is there no code?" value={noCode} onChange={(v) => { setNoCode(v); setError(''); }} items={NO_CODE.map((v) => ({ value: v, label: v }))} />
+            <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={setPhotos} upload={asText} help="The office and the receiver are told that there was no code." />
+            <Button size="sm" variant="ghost" onClick={() => { setNoCode(null); setPhotos([]); setError(''); }}>They have the code after all</Button>
+          </div>
+        )}
+        {needsSignature && <Input label={byDriver ? 'Name of who receives it' : 'Your name'} required maxLength={150} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}
+        {needsSignature && <SignaturePad label={byDriver ? 'Their signature' : 'Your signature'} onChange={(png) => { setSignature(png); setError(''); }} />}
+        {counting ? (
+          <>
+            <Quantities value={q} what="Received" reasons />
+            <Textarea label="Note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            {field}
+          </>
+        ) : <Button size="sm" variant="ghost" onClick={() => setCounting(true)}>Something is missing or damaged</Button>}
         {error && <Notice>{error}</Notice>}
-        <p className="text-xs text-muted">{business} keeps {needsSignature ? 'your name, your signature' : 'your name'} and what you confirm here as proof of this delivery.</p>
-        <Button type="submit" size="lg" className="w-full" busy={busy}>Confirm delivery</Button>
+        {needsSignature && <p className="text-xs text-muted">{business} keeps the name, the signature and what is confirmed here as proof of this delivery.</p>}
+        <Button type="submit" size="lg" className="w-full" busy={busy}>{byDriver ? 'Delivered' : 'Confirm delivery'}</Button>
       </form>
-      <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title="Confirm this delivery?" confirmLabel="Yes, I received these">
+      <Confirm open={asking} onClose={() => setAsking(false)} onConfirm={save} title="Confirm this delivery?" confirmLabel={byDriver ? 'Yes, delivered' : 'Yes, I received these'}>
         {collect && paid.body && <strong className="mb-2 block text-fg">{paid.body.amount ? `${exactMoney(paid.body.amount, collect.currency)} paid ${paid.how === 'transfer' ? 'by transfer' : 'in cash'}.` : 'Nothing was paid.'}</strong>}
-        Check the quantities first. You can&apos;t change them afterwards.
+        You can&apos;t change it afterwards.
       </Confirm>
     </Panel>
   );
 }
 
-/** The 6-digit code goes to the receiver's phone number on the delivery, never to this page. */
-function CodeField({ path, code, setCode }: { path: string; code: string; setCode: (v: string) => void }) {
+/** The receiver sees the code on their own page. Whoever has no internet can get it by SMS; it never shows here. */
+function CodeField({ path, code, setCode, after, onNone }: { path: string; code: string; setCode: (v: string) => void; after: boolean; onNone?: () => void }) {
   const { busy, error, run } = useSave();
-  const [sent, setSent] = useState<{ sent: boolean; to: string; expiresInMinutes: number }>();
+  const [sent, setSent] = useState<{ sent: boolean; to: string }>();
   const send = () => run(async () => setSent(await api(`${path}/send-code`, { method: 'POST' })));
   return (
     <div className="space-y-3">
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1"><Input label="Delivery code" required inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" title="6 digits" maxLength={6} placeholder="6 digits" value={code} onChange={(e) => setCode(e.target.value.trim())} /></div>
-        <Button variant="secondary" busy={busy} onClick={send}>{sent ? 'Send again' : 'Send code'}</Button>
+      <Input label={after ? 'Money first, then their code' : 'Their delivery code'} required inputMode="numeric" autoComplete="one-time-code" pattern="\d{4}" title="4 digits" maxLength={4} placeholder="4 digits" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} help="The receiver sees it on their delivery page and says it once the goods are in their hands." />
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" busy={busy} onClick={send}>{sent ? 'Text it again' : 'Text them the code'}</Button>
+        {onNone && <Button size="sm" variant="ghost" onClick={onNone}>They have no code</Button>}
       </div>
       {error && <Notice>{error}</Notice>}
-      {sent && !error && (sent.sent ? <Notice tone="ok">Code sent to {sent.to}. It works for {sent.expiresInMinutes} minutes.</Notice> : <Notice tone="warn">The code couldn&apos;t be sent to {sent.to}. Ask the dispatcher for help.</Notice>)}
+      {sent && !error && (sent.sent ? <Notice tone="ok">Sent to {sent.to}.</Notice> : <Notice tone="warn">The text couldn&apos;t be sent to {sent.to}.{onNone ? ' Press “They have no code” and take a photo.' : ' Ask the office for help.'}</Notice>)}
     </div>
+  );
+}
+
+/** Nobody there, refused, wrong address. Why, a photo and where the phone is go to the office; the receiver is asked if the rider came. */
+function CouldNot({ path, reasons, onDone }: { path: string; reasons: Opened['failures']; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [reasonId, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [photos, setPhotos] = useState<Picked[]>([]);
+  const { busy, error, setError, run } = useSave();
+  const send = () => (reasonId ? run(async () => { await api(`${path}/failed`, { method: 'POST', body: { reasonId, note: text(note), ...(photos[0] && { photo: photos[0].id }), ...(await whereIAm()) } }); onDone(); }) : setError('Choose why.'));
+  return (
+    <>
+      <Button size="lg" variant="secondary" className="w-full" onClick={() => setOpen(true)}>Couldn&apos;t deliver</Button>
+      {open && (
+        <FormDialog title="Why couldn't you deliver?" submitLabel="Send to the office" onClose={() => setOpen(false)} onSubmit={() => void send()} busy={busy} error={error}>
+          <ChoiceChips label="Why" value={reasonId} onChange={(v) => { setReason(v); setError(''); }} items={reasons.map((r) => ({ value: r.id, label: r.name }))} />
+          <PhotoPicker camera max={1} label="Photo of the place" photos={photos} onChange={setPhotos} upload={asText} help="Shows that you were there." />
+          <Textarea label="Want to add something?" maxLength={300} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+          <p className="text-sm text-muted">Send it from the door: where you are and the time go with it, and the receiver is asked if you came.</p>
+        </FormDialog>
+      )}
+    </>
   );
 }

@@ -16,12 +16,15 @@ export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: 
   const toast = useToast();
   const { busy, error, run } = useSave();
   const s = useSession();
-  const start = { feeFrom: org.settings.feeFrom, deliveryCode: org.settings.deliveryCode, proofOfDeliveryRequired: org.settings.proofOfDeliveryRequired, proofMethod: org.settings.proofMethod as string, deliveryLinkHours: String(org.settings.deliveryLinkHours), lostSignalHours: String(org.settings.lostSignalHours ?? 2), stopMinutes: String(org.settings.stopMinutes ?? 30), offRouteKm: String(org.settings.offRouteKm ?? 2), askDriverMinutes: String(org.settings.askDriverMinutes ?? 10), tellArrivals: org.settings.tellArrivals ?? true, deliveriesUntil: String(org.settings.deliveriesUntil ?? 18), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? ['email']) as string[], customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(WHEN), customerUpdatesEvery: String(org.settings.customerUpdatesEvery ?? 0) };
+  const { deliveryCode, proofOfDeliveryRequired: proof, proofMethod: how } = org.settings;
+  const asked = (what: 'code' | 'signature') => (what === 'code' && deliveryCode) || (proof && (how === what || how === 'both'));
+  const start = { feeFrom: org.settings.feeFrom, code: asked('code'), signature: asked('signature'), deliveryLinkHours: String(org.settings.deliveryLinkHours), lostSignalHours: String(org.settings.lostSignalHours ?? 2), stopMinutes: String(org.settings.stopMinutes ?? 30), offRouteKm: String(org.settings.offRouteKm ?? 2), askDriverMinutes: String(org.settings.askDriverMinutes ?? 10), tellArrivals: org.settings.tellArrivals ?? true, deliveriesUntil: String(org.settings.deliveriesUntil ?? 18), customerUpdates: org.settings.customerUpdates ?? false, customerUpdatesBy: (org.settings.customerUpdatesBy ?? ['email']) as string[], customerUpdatesWhen: org.settings.customerUpdatesWhen ?? Object.keys(WHEN), customerUpdatesEvery: String(org.settings.customerUpdatesEvery ?? 0) };
   const [saved, setSaved] = useState(start);
   const [f, setF] = useState(start);
   const save = () =>
     run(async () => {
-      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...f, deliveryLinkHours: Number(f.deliveryLinkHours), lostSignalHours: Number(f.lostSignalHours), stopMinutes: Number(f.stopMinutes), offRouteKm: Number(f.offRouteKm), askDriverMinutes: Number(f.askDriverMinutes), deliveriesUntil: Number(f.deliveriesUntil), customerUpdatesEvery: Number(f.customerUpdatesEvery) } } });
+      const { code, signature, ...rest } = f;
+      await api('/settings/organisation', { method: 'PATCH', body: { settings: { ...rest, deliveryCode: code, proofOfDeliveryRequired: signature, proofMethod: 'signature', deliveryLinkHours: Number(f.deliveryLinkHours), lostSignalHours: Number(f.lostSignalHours), stopMinutes: Number(f.stopMinutes), offRouteKm: Number(f.offRouteKm), askDriverMinutes: Number(f.askDriverMinutes), deliveriesUntil: Number(f.deliveriesUntil), customerUpdatesEvery: Number(f.customerUpdatesEvery) } } });
       setSaved(f);
       await s.reloadBranding();
       toast('Delivery settings saved.');
@@ -36,14 +39,9 @@ export function DeliveryRules({ org, readOnly }: { org: Organisation; readOnly: 
               {Object.entries(FEE_FROM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </Select>
           </div>
-          <Switch checked={f.deliveryCode} onChange={(v) => setF({ ...f, deliveryCode: v })} label="Only delivered with the receiver's code" help="The code goes to the receiver's own phone, and the rider asks for it at the door." />
-          <Switch checked={f.proofOfDeliveryRequired} onChange={(v) => setF({ ...f, proofOfDeliveryRequired: v })} label="Receiver must confirm deliveries" help="When off, your staff can also mark it delivered themselves." />
+          <Switch checked={f.code} onChange={(code) => setF({ ...f, code })} label="Only delivered with the receiver's code" help="They see 4 digits on their delivery page and say them once they have the goods. Without a code the rider takes a photo, and you are told." />
+          <Switch checked={f.signature} onChange={(signature) => setF({ ...f, signature })} label="Also ask for a name and signature" help="On the rider's phone, at the door." />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Select label="How they confirm" disabled={!f.proofOfDeliveryRequired} value={f.proofMethod} onChange={(e) => setF({ ...f, proofMethod: e.target.value })} help="A signature works at once. Codes go by SMS to the receiver's phone, so connect an SMS service under Integrations first.">
-              <option value="code">Code</option>
-              <option value="signature">Name and signature</option>
-              <option value="both">Code and signature</option>
-            </Select>
             <Input label="Delivery links work for (hours)" type="number" required min={1} max={720} value={f.deliveryLinkHours} onChange={(e) => setF({ ...f, deliveryLinkHours: e.target.value })} help="Applies to new links. A rider who shares their position on the road keeps theirs open." />
           </div>
           <div className="space-y-4 border-t border-line pt-5">

@@ -7,7 +7,7 @@ import { ahead, useLive } from '@/components/command/data';
 import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
 import { PublicMap } from '@/components/map/lazy';
 import type { Pin } from '@/components/map/map-view';
-import { EmptyState, Notice, Panel, Skeleton, Steps, Switch, TextLink } from '@/components/ui';
+import { Button, EmptyState, Notice, Panel, Skeleton, Steps, Switch, TextLink } from '@/components/ui';
 import { DEFAULT_BRAND } from '@/lib/appearance';
 import { api } from '@/lib/api';
 import { ago, day } from '@/lib/format';
@@ -22,6 +22,10 @@ interface Tracked {
   /** Until it leaves: what they answered to "will somebody be there?". */
   ready: Ready | null;
   deliveredAt: string | null;
+  /** What they say to the rider once the goods are there. Only on the receiver's own page. */
+  code?: string | null;
+  /** It came to the door and left again: what the rider said, and what they answered. */
+  visit?: { reason: string; at: string; came: boolean | null } | null;
   carrier: { driver: string | null; vehicleType: string | null; registrationNumber: string | null } | null;
   arrival: { from: string; to: string; traffic: boolean; trafficMinutes: number; otherStops: number } | null;
   position: { latitude: number; longitude: number; heading: number | null; seenAt: string } | null;
@@ -42,6 +46,21 @@ function Regular({ path, regular, onSaved }: { path: string; regular: { every: n
     <Panel>
       {error && <div className="mb-3"><Notice>{error}</Notice></div>}
       <Switch checked={on} disabled={busy} onChange={change} label={`Message me every ${regular.every} minutes`} help="Where it is and when it arrives, until it is there. This page always shows it too." />
+    </Panel>
+  );
+}
+
+/** Their word against the rider's, in one tap. */
+function DidTheyCome({ path, visit, clock, onSaved }: { path: string; visit: NonNullable<Tracked['visit']>; clock: (d: string) => string; onSaved: () => void }) {
+  const { busy, error, run } = useSave();
+  const say = (came: boolean) => run(async () => { await api(path, { method: 'POST', body: { came } }); onSaved(); });
+  return (
+    <Panel title="Did the rider come?">
+      <p className="text-sm text-fg">The rider told us at {clock(visit.at)}: “{visit.reason}”.</p>
+      {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+      {visit.came === null
+        ? <div className="mt-4 grid grid-cols-2 gap-3"><Button size="lg" variant="secondary" disabled={busy} onClick={() => say(true)}>Yes, they came</Button><Button size="lg" variant="secondary" disabled={busy} onClick={() => say(false)}>No, nobody came</Button></div>
+        : <p role="status" className="mt-2 text-sm text-muted">{visit.came ? 'Thank you. You said the rider came.' : 'Thank you for telling us. The office looks into it.'}</p>}
     </Panel>
   );
 }
@@ -108,6 +127,13 @@ function Tracking({ path }: { path: string }) {
         </div>
         <div className="mt-6"><Steps label="Delivery progress" current={STAGE[x.status] ?? 0} finished={x.status === 'delivered'} failed={failed} items={[{ label: 'Getting ready' }, { label: 'On the way' }, { label: 'Delivered' }]} /></div>
       </Panel>
+      {x.visit && <DidTheyCome path={`${path}/came`} visit={x.visit} clock={clock} onSaved={() => setVersion(version + 1)} />}
+      {x.code && (
+        <Panel title="Your delivery code">
+          <p className="font-mono text-4xl font-semibold tracking-[0.3em] text-fg">{x.code}</p>
+          <p className="mt-2 text-sm text-muted">Say it to the rider only when the goods are in your hands. Nobody else needs it, and we never call to ask for it.</p>
+        </Panel>
+      )}
       {x.ready && x.status !== 'cancelled' && <AreYouReady path={`${path}/ready`} ready={x.ready} dueBy={x.dueBy} onSaved={() => setVersion(version + 1)} />}
       {x.position && (
         <Panel pad={false}>
