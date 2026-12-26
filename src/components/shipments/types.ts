@@ -108,6 +108,8 @@ export interface Delivery {
 export type Answer = 'yes' | 'someone_else' | 'leave_with' | 'before' | 'another_day' | 'wrong_address';
 export const ANSWER_SHORT: Record<Answer, string> = { yes: 'Will be there', someone_else: 'Somebody else receives it', leave_with: 'Leave it with somebody', before: 'Leaves soon', another_day: 'Asks for another day', wrong_address: 'Gave another address' };
 export interface Rider { driverId: string; driver: string; vehicleId: string; vehicle: string; vehicleType: string; open: number; /** The reasons, in words. */ why: string[]; best: boolean }
+/** What is not on the map yet: without the address or the pickup nobody is named, without the branch the distances are missing. */
+export type NotOnMap = 'address' | 'pickup' | 'branch';
 /** "2 Box of shoes, 1 Letter" */
 export const itemsText = (items: Delivery['items']) => items.map((i) => `${num(i.quantity)} ${i.name}`).join(', ');
 
