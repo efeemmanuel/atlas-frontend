@@ -29,9 +29,10 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Lists get an `ExportButton`. Hidden money comes as null (`money()` says "Hidden"; better to leave the column or card out), hidden phones and numbers as dots (`isHidden`).
 - `useSession().branches` holds the branches a person works in, for everybody (`/auth/me/branches`); `branches.view` is only for the Branches screen.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it. Hide branch fields and columns while there is only one.
-- A new business sees `GetStarted` on its dashboard; the API says which steps are left (`start`). An empty list has the button to add the first one in it.
+- `/start` is where a company signs up by itself (what they type, then the code from their email); `/platform/tenants/sign-ups` has its settings and who waits for a yes.
+- A new business sees `GetStarted` on its dashboard, three steps it can skip; the API says what is done (`start`). An empty list has the button to add the first one in it.
 - The people who run Atlas have separate screens under `src/app/platform` with their own sign-in (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`) and parts in
-  `src/components/platform`. Only they bring in a business and set its plan and limits (people, branches, AI questions, price). Inside a business they use the ordinary screens (`useSession().platform` is true) under a bar that names it.
+  `src/components/platform`. They bring in businesses, and only they set the plan and limits (people, branches, AI questions, price). Inside a business they use the ordinary screens (`useSession().platform` is true) under a bar that names it.
 - Parts both sides use (templates, billing papers, exports) never call `useSession()` or `usePlatform()`; `useTemplates()` goes by whichever is there.
 
 ## Look and feel

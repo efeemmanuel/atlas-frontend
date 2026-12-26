@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { STATES } from '@/components/platform/inside-bar';
 import { usePlatform } from '@/components/platform/session';
-import { StateBadge, TenantMark } from '@/components/platform/tenant-bits';
-import { Plan, Tenant, useGet } from '@/components/platform/types';
+import { StateBadge, TenantMark, TrialBadge } from '@/components/platform/tenant-bits';
+import { Plan, Tenant, trialOf, useGet } from '@/components/platform/types';
 import { ActiveFilters, Button, ChoiceChips, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Notice, PageHeader, Pager, Panel, QuickFilters, SearchBox, SortMenu, Toolbar, useUrlFilters } from '@/components/ui';
 import { ago, num } from '@/lib/format';
 import { useList } from '@/lib/records';
@@ -20,12 +20,13 @@ export default function TenantsPage() {
   const list = useList<Tenant>('/platform/tenants', { q: v.q, status: v.status, planId: v.planId, sort: v.sort }, Number(v.limit) || 20);
   const { data: plans } = useGet<Plan[]>('/platform/plans');
   const counts = useGet<Record<string, number>>('/platform/overview').data;
+  const waiting = useGet<unknown[]>(can('businesses.create') ? '/platform/sign-up/waiting' : null).data;
   const tags = [
     ...(v.planId ? [{ key: 'plan', label: `Plan: ${plans?.find((p) => p.id === v.planId)?.name ?? '…'}`, onRemove: () => F.set({ planId: '' }) }] : []),
   ];
   return (
     <div>
-      <PageHeader title="Businesses" subtitle="Everyone on Atlas" actions={can('businesses.create') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/platform/tenants/new')}>Bring in a business</Button>} />
+      <PageHeader title="Businesses" subtitle="Everyone on Atlas" actions={<><Button variant="secondary" onClick={() => router.push('/platform/tenants/sign-ups')}>Sign-ups{waiting?.length ? ` (${waiting.length} waiting)` : ''}</Button>{can('businesses.create') && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/platform/tenants/new')}>Bring in a business</Button>}</>} />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search business, person or email" />}>
@@ -41,7 +42,7 @@ export default function TenantsPage() {
           rowHref={(t) => `/platform/tenants/${t.id}`}
           columns={[
             { key: 'name', header: 'Business', cell: (t) => <span className="flex items-center gap-3"><TenantMark tenant={t} /><span className="font-medium">{t.name}</span></span> },
-            { key: 'plan', header: 'Plan', cell: (t) => t.plan ?? '—' },
+            { key: 'plan', header: 'Plan', cell: (t) => <span className="flex flex-wrap items-center gap-2">{t.plan ?? (trialOf(t) ? '' : '—')}<TrialBadge tenant={t} /></span> },
             { key: 'people', header: 'People', align: 'right', cell: (t) => num(t.people) },
             { key: 'active', header: 'Last active', className: 'whitespace-nowrap', cell: (t) => (t.lastActive ? ago(t.lastActive) : 'Never') },
             { key: 'state', header: 'State', cell: (t) => <StateBadge state={t.state} /> },
