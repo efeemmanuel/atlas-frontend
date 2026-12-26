@@ -15,7 +15,7 @@ import { browserGoesTo, useCameFrom } from '@/lib/trail';
 
 interface Nav { items: NavItem[]; sections: NavSection[]; active: (href: string) => boolean }
 
-export function Frame({ name, note, logo, items, sections, active, path, bar, picker, phonePicker, tools, onSearch, children }: Nav & {
+export function Frame({ name, note, logo, items, sections, active, path, bar, picker, phonePicker, tools, foot, onSearch, children }: Nav & {
   path: string;
   name: string;
   note?: string;
@@ -26,6 +26,8 @@ export function Frame({ name, note, logo, items, sections, active, path, bar, pi
   picker?: ReactNode;
   phonePicker?: ReactNode;
   tools: ReactNode;
+  /** A small line at the bottom of the menu. */
+  foot?: ReactNode;
   onSearch?: () => void;
   children: ReactNode;
 }) {
@@ -61,7 +63,7 @@ export function Frame({ name, note, logo, items, sections, active, path, bar, pi
       {bar}
       <div className="frame-row flex min-h-[calc(100vh-var(--bar))]">
         <aside className="panel sticky top-[calc(12px+var(--bar))] hidden h-[calc(100vh-24px-var(--bar))] shrink-0 overflow-hidden !bg-sidebar md:block">
-          <SideMenu {...nav} head={head(!small)} small={small} onToggle={toggle} />
+          <SideMenu {...nav} head={head(!small)} small={small} foot={foot} onToggle={toggle} />
         </aside>
 
         {phoneAt === path && (
@@ -70,7 +72,7 @@ export function Frame({ name, note, logo, items, sections, active, path, bar, pi
             {/* Solid underlay: the glass menu colour is see-through, which is unreadable over the page. */}
             <aside className="panel absolute inset-y-2 left-2 flex flex-col overflow-hidden" style={{ background: 'linear-gradient(var(--sidebar), var(--sidebar)), var(--bg)' }}>
               <button className="absolute right-3 top-5 z-10 text-muted" onClick={() => setPhoneAt(null)} aria-label="Close menu"><X className="h-5 w-5" /></button>
-              <SideMenu {...nav} head={head()} small={false} />
+              <SideMenu {...nav} head={head()} small={false} foot={foot} />
               {phonePicker && <div className="mt-auto px-3 pb-3 sm:hidden">{phonePicker}</div>}
             </aside>
           </div>
@@ -132,7 +134,7 @@ export function NavLink({ item, active, small, nested }: { item: NavItem; active
   );
 }
 
-function SideMenu({ items, sections, active, head, small, onToggle }: Nav & { head: ReactNode; small: boolean; onToggle?: () => void }) {
+function SideMenu({ items, sections, active, head, small, foot, onToggle }: Nav & { head: ReactNode; small: boolean; foot?: ReactNode; onToggle?: () => void }) {
   return (
     <div className={`flex h-full min-h-0 flex-col ${small ? 'w-[76px]' : 'w-60'} transition-[width] duration-200`}>
       <div className={`flex h-16 shrink-0 items-center gap-3 ${small ? 'justify-center' : 'px-5'}`}>{head}</div>
@@ -140,6 +142,7 @@ function SideMenu({ items, sections, active, head, small, onToggle }: Nav & { he
         {items.map((i) => <NavLink key={i.href} item={i} active={active(i.href)} small={small} />)}
         {sections.map((sec) => <NavGroup key={sec.section} section={sec} active={active} small={small} />)}
       </nav>
+      {!small && foot}
       {onToggle && (
         <button onClick={onToggle} className="flex h-12 shrink-0 items-center justify-center gap-2 border-t border-line text-xs text-muted hover:bg-surface-2 hover:text-fg" aria-label={small ? 'Expand menu' : 'Collapse menu'}>
           {small ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse</>}

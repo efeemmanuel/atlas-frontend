@@ -2,7 +2,7 @@
 'use client';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import { applyBusiness, applyMode, Mode, motionAllowed } from '@/lib/appearance';
+import { applyMode, keepBrand, Mode, motionAllowed } from '@/lib/appearance';
 
 interface PlatformSession {
   admin: { id: string; fullName: string; email: string; roles: string[]; isSuper: boolean; can: string[] };
@@ -35,7 +35,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     api('/platform/me').then(setAdmin, (e) => setError(e.message));
   }, []);
   useEffect(() => {
-    applyBusiness({ brandColor: null });
+    keepBrand(null);
   }, []);
   useEffect(() => {
     applyMode(mode);

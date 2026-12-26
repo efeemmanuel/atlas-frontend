@@ -1,12 +1,13 @@
 /** The invoice as it looks on paper. Printing the page prints only this (see .paper in globals.css). */
 import { day, exactMoney, num } from '@/lib/format';
+import { PoweredBy } from '@/components/powered-by';
 import { BillLine, Invoice, leftOf } from './types';
 
 const STAMP = { paid: ['PAID', 'text-ok'], void: ['CANCELLED', 'text-muted'], open: null } as const;
 
 type OnPaper = Pick<Invoice, 'number' | 'status' | 'billTo' | 'issuedOn' | 'dueOn' | 'periodFrom' | 'periodTo' | 'currency' | 'lines' | 'taxName' | 'taxRate' | 'subtotal' | 'tax' | 'total' | 'paid' | 'note' | 'seller'>;
 
-export function InvoicePaper({ invoice: i, logoUrl }: { invoice: OnPaper; logoUrl?: string | null }) {
+export function InvoicePaper({ invoice: i, logoUrl, powered }: { invoice: OnPaper; logoUrl?: string | null; /** A business's own invoice, not one from Atlas. */ powered?: boolean }) {
   const s = i.seller;
   const cash = (n: number) => exactMoney(n, i.currency);
   const stamp = STAMP[i.status];
@@ -46,6 +47,7 @@ export function InvoicePaper({ invoice: i, logoUrl }: { invoice: OnPaper; logoUr
       )}
       {i.note && <p className="mt-6 whitespace-pre-line text-sm text-muted">{i.note}</p>}
       {i.status === 'open' && <p className="sr-only">{cash(leftOf(i))} left to pay</p>}
+      {powered && <PoweredBy className="mt-10" />}
     </article>
   );
 }

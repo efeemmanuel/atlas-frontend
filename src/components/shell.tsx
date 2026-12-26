@@ -17,6 +17,7 @@ import { callsInFlight, watchCalls } from '@/lib/api';
 import { TermsDialog, useTerms } from './consent/terms-gate';
 import { Frame } from './frame';
 import { Bell, businessFeed } from './notifications/bell';
+import { PoweredBy } from './powered-by';
 import { InsideBar, leaveBusiness } from './platform/inside-bar';
 import { SearchBox } from './search-box';
 import { EmptyState, ListSelect, Menu, MenuItem, PageNotFound, Toaster } from './ui';
@@ -66,6 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Frame
         name={s.branding.name}
         logo={<Logo />}
+        foot={<PoweredBy className="py-3" />}
         items={home ? [home] : []}
         sections={sections}
         active={active}

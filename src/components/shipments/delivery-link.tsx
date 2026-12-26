@@ -7,6 +7,7 @@
  */
 'use client';
 import { useCallback, useState } from 'react';
+import { BusinessHeader } from '@/components/client-page/business-header';
 import { asText, Badge, Button, ChoiceChips, CodeInput, Confirm, EmptyState, Fact, Facts, FormDialog, Input, Notice, Panel, PhotoPicker, Picked, Segmented, SignaturePad, Skeleton, Switch, Textarea, TextLink } from '@/components/ui';
 import { PaidFields, usePaid } from '@/components/cash/paid-fields';
 import { ConsentWords } from '@/components/consent/consent-box';
@@ -37,6 +38,8 @@ export interface Opened {
   codeWith?: 'client' | 'receiver';
   /** The business whose goods these are. */
   business: string;
+  logoUrl: string | null;
+  brandColor: string | null;
   /** Why it can't be delivered: only for the rider. */
   failures: { id: string; name: string }[];
   /** Whom to call, and the country for its emergency number. */
@@ -81,6 +84,7 @@ export function DeliveryLink() {
   if (!got) return <Panel>{error ? <EmptyState title="Can't open this delivery" action={<Button variant="secondary" onClick={again}>Try again</Button>}>{error}</EmptyState> : <Skeleton className="h-40 w-full" />}</Panel>;
   return (
     <div className="space-y-4">
+      <BusinessHeader business={{ name: got.data.business, logoUrl: got.data.logoUrl, brandColor: got.data.brandColor }}>One delivery</BusinessHeader>
       {!got.fresh && <Notice tone="warn" title="No network">You can go on: what you do is saved on this phone. This is from {clock(new Date(got.at).toISOString())}.</Notice>}
       <KeptPanel {...mine} />
       <OneDelivery path={path} got={got.data} kept={doneOn(mine.kept, path)} onDone={setDone} reload={reload} />

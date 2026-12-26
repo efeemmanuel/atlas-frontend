@@ -7,11 +7,12 @@ import { NewPassword, useNewPassword } from '@/components/new-password';
 import { useGet } from '@/components/platform/types';
 import { Button, LinkButton, Notice, Skeleton } from '@/components/ui';
 import { api } from '@/lib/api';
+import type { Look } from '@/lib/appearance';
 import { useSave } from '@/lib/records';
 
 function Accept() {
   const token = useSearchParams().get('token') ?? '';
-  const invite = useGet<{ businessName: string; email: string }>(token ? `/invitations/accept/${encodeURIComponent(token)}` : null);
+  const invite = useGet<{ businessName: string; email: string; look: Look | null }>(token ? `/invitations/accept/${encodeURIComponent(token)}` : null);
   const { busy, error, run } = useSave();
   const mine = useNewPassword();
   const [done, setDone] = useState(false);
@@ -24,9 +25,9 @@ function Accept() {
   if (invite.error) return <AuthFrame title="You can't use this invitation" subtitle={invite.error}>{signIn}</AuthFrame>;
   const i = invite.data;
   if (!i) return <AuthFrame title="Your invitation"><Skeleton className="h-40 w-full" /></AuthFrame>;
-  if (done) return <AuthFrame title="You're in" subtitle={`Sign in with ${i.email} and your new password.`}>{signIn}</AuthFrame>;
+  if (done) return <AuthFrame look={i.look} title="You're in" subtitle={`Sign in with ${i.email} and your new password.`}>{signIn}</AuthFrame>;
   return (
-    <AuthFrame title={`Join ${i.businessName}`} subtitle={`You sign in with ${i.email}.`}>
+    <AuthFrame look={i.look} title={`Join ${i.businessName}`} subtitle={`You sign in with ${i.email}.`}>
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <Notice>{error}</Notice>}
         <NewPassword {...mine} label="Choose a password" autoFocus />

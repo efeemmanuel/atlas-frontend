@@ -47,6 +47,7 @@ const nextConfig: NextConfig = {
   // Old addresses, from before these screens were renamed.
   redirects: async () => [
     { source: '/alerts', destination: '/notifications', permanent: false },
+    { source: '/appearance', destination: '/settings?tab=look', permanent: false },
   ],
   partialPrefetching: true,
   turbopack: {

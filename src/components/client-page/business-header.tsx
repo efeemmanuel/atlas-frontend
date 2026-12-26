@@ -1,11 +1,11 @@
 /** The business a page without a sign-in belongs to: its logo, its name, and one line under it. */
 'use client';
 import { useEffect } from 'react';
-import { DEFAULT_BRAND } from '@/lib/appearance';
+import { showBrand } from '@/lib/appearance';
 
 export function BusinessHeader({ business: b, children, action }: { business: { name: string; logoUrl: string | null; brandColor: string | null }; children: React.ReactNode; action?: React.ReactNode }) {
   useEffect(() => {
-    document.documentElement.style.setProperty('--brand', b.brandColor ?? DEFAULT_BRAND);
+    showBrand(b.brandColor);
   }, [b.brandColor]);
   return (
     <header className="flex items-center gap-3">

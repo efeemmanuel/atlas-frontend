@@ -48,7 +48,7 @@ export default function LoginPage() {
     );
 
   return (
-    <AuthFrame title="Sign in" subtitle={<>New to Atlas? <TextLink href="/start">Start free</TextLink></>}>
+    <AuthFrame title="Sign in" subtitle={(look) => (look ? `Welcome to ${look.name}.` : <>New to Atlas? <TextLink href="/start">Start free</TextLink></>)}>
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <Notice>{error}</Notice>}
         <Input big label="Email" type="email" name="email" autoComplete="email" placeholder="you@company.com" value={email} error={wrong.email} onChange={(e) => { setEmail(e.target.value); setWrong({ ...wrong, email: undefined }); }} />

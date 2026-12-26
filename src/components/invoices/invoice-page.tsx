@@ -7,7 +7,7 @@ import { InvoicePaper } from '@/components/billing/invoice-paper';
 import { METHODS, Seller } from '@/components/billing/types';
 import { useLive } from '@/components/command/data';
 import { Button, EmptyState, Notice, Panel, Skeleton, useToast } from '@/components/ui';
-import { DEFAULT_BRAND } from '@/lib/appearance';
+import { showBrand } from '@/lib/appearance';
 import { day, exactMoney } from '@/lib/format';
 import { billedTo, FullSalesInvoice } from './types';
 
@@ -23,7 +23,7 @@ export function CustomerInvoicePage() {
   const { data: x, error } = useLive<Page>(`/invoice-page/${token}`, 60);
   const brand = x?.business.brandColor;
   useEffect(() => {
-    if (x) document.documentElement.style.setProperty('--brand', brand ?? DEFAULT_BRAND);
+    if (x) showBrand(brand);
   }, [x, brand]);
   if (!x) return error ? <Panel><EmptyState title="Can't show this">{error}</EmptyState></Panel> : <Panel><Skeleton className="h-96 w-full" /></Panel>;
   const { invoice: i, business: b } = x;
@@ -45,7 +45,7 @@ export function CustomerInvoicePage() {
           <Button variant="secondary" icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>Print or save as PDF</Button>
         </div>
       </Panel>
-      <InvoicePaper logoUrl={b.logoUrl} invoice={{ ...i, billTo: billedTo(i), periodFrom: null, periodTo: null, note: i.note ?? '' }} />
+      <InvoicePaper powered logoUrl={b.logoUrl} invoice={{ ...i, billTo: billedTo(i), periodFrom: null, periodTo: null, note: i.note ?? '' }} />
     </div>
   );
 }

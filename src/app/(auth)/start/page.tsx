@@ -36,12 +36,12 @@ export default function StartPage() {
     setSent(s);
   };
 
-  if (waiting) return <AuthFrame title="Thank you" subtitle="We look at every new company first. You get an email as soon as you can sign in.">{null}</AuthFrame>;
+  if (waiting) return <AuthFrame atlas title="Thank you" subtitle="We look at every new company first. You get an email as soon as you can sign in.">{null}</AuthFrame>;
   if (sent) return <Code sent={sent} onSent={keep} onWaiting={() => { keep(null); setWaiting(true); }} />;
   const p = page.data;
-  if (page.error) return <AuthFrame title="Start free" subtitle={<SignIn />}><Notice>{page.error}</Notice></AuthFrame>;
-  if (!p || sent === undefined) return <AuthFrame title="Start free" subtitle={<SignIn />}><Skeleton className="h-64 w-full" /></AuthFrame>;
-  if (!p.open) return <AuthFrame title="Contact Atlas to join" subtitle="New companies can't sign up here right now."><p className="text-sm text-muted"><SignIn /></p></AuthFrame>;
+  if (page.error) return <AuthFrame atlas title="Start free" subtitle={<SignIn />}><Notice>{page.error}</Notice></AuthFrame>;
+  if (!p || sent === undefined) return <AuthFrame atlas title="Start free" subtitle={<SignIn />}><Skeleton className="h-64 w-full" /></AuthFrame>;
+  if (!p.open) return <AuthFrame atlas title="Contact Atlas to join" subtitle="New companies can't sign up here right now."><p className="text-sm text-muted"><SignIn /></p></AuthFrame>;
   return step === 1
     ? <Business trialDays={p.trialDays} f={f} setF={setF} onNext={() => setStep(2)} />
     : <You terms={p.terms} f={f} setF={setF} onBack={() => setStep(1)} onSent={keep} reload={page.reload} />;
@@ -66,7 +66,7 @@ function Business({ trialDays, f, setF, onNext }: { trialDays: number; f: Detail
     if (check({ businessName: f.businessName.trim().length < 2 ? 'Type the name of your business.' : undefined, phone: f.phone.trim() && phone.length < 7 ? 'This number is too short.' : undefined })) onNext();
   };
   return (
-    <AuthFrame key="business" step={{ at: 1, of: 3 }} title="Your business" subtitle={`${trialDays ? `Free for ${trialDays} days. ` : ''}No card needed.`}>
+    <AuthFrame atlas key="business" step={{ at: 1, of: 3 }} title="Your business" subtitle={`${trialDays ? `Free for ${trialDays} days. ` : ''}No card needed.`}>
       <form noValidate onSubmit={submit} className="space-y-5">
         <Input label="Business name" name="business" autoComplete="organization" maxLength={150} autoFocus {...bind('businessName')} />
         <Input label="Phone (you can leave it out)" name="phone" type="tel" autoComplete="tel" maxLength={30} placeholder="0803 123 4567" {...bind('phone')} />
@@ -95,7 +95,7 @@ function You({ terms, f, setF, onBack, onSent, reload }: { terms: ConsentWords |
     });
   };
   return (
-    <AuthFrame key="you" step={{ at: 2, of: 3 }} title="About you" subtitle="You sign in with this email and password.">
+    <AuthFrame atlas key="you" step={{ at: 2, of: 3 }} title="About you" subtitle="You sign in with this email and password.">
       <form noValidate onSubmit={submit} className="space-y-5">
         {error && <Notice>{error}</Notice>}
         <Input label="Your name" name="name" autoComplete="name" maxLength={150} autoFocus {...bind('fullName')} />
@@ -149,7 +149,7 @@ function Code({ sent, onSent, onWaiting }: { sent: Sent; onSent: (s: Sent | null
   });
 
   return (
-    <AuthFrame step={{ at: 3, of: 3 }} title="Check your email" subtitle={`We sent a 6-digit code to ${sent.email}.`}>
+    <AuthFrame atlas step={{ at: 3, of: 3 }} title="Check your email" subtitle={`We sent a 6-digit code to ${sent.email}.`}>
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (code.length === 6) void confirm(code); }} className="space-y-5">
         {again && !error && <Notice tone="ok">{again}</Notice>}
         {over ? <Notice>{error}</Notice> : (

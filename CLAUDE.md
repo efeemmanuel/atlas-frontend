@@ -28,7 +28,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Permissions live in the API's `permissions.catalog.ts`. Check the exact one for each button (e.g. `shipments.dispatch`, not `shipments.manage`).
 - Lists get an `ExportButton`. Hidden money comes as null (`money()` says "Hidden"; better to leave the column or card out), hidden phones and numbers as dots (`isHidden`).
 - What a business switched off (`useSession().branding.switches`, Settings) is left out everywhere: `part` in `src/lib/nav.ts` for a screen, the switch itself for a button or a field. Public pages get it from the API (`may`).
-- Settings (`components/admin/ways.tsx`) is one page with six topics. A switch counts at once, numbers have a Save, and what few people need sits in a `Fold`. Anything new to choose goes into one of the six.
+- Settings (`components/admin/ways.tsx`) has one tab with six topics. A switch counts at once, numbers have a Save, and what few people need sits in a `Fold`. Anything new to choose goes into one of the six.
 - `useSession().branches` holds the branches a person works in, for everybody (`/auth/me/branches`); `branches.view` is only for the Branches screen.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it. Hide branch fields and columns while there is only one.
 - `/start` is where a company signs up by itself, in three steps (the business, the person, the code from their email); `/platform/tenants/sign-ups` has its settings and who waits for a yes.
@@ -40,7 +40,8 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 ## Look and feel
 - Build screens ONLY from the shared parts in `src/components/ui`. Add a new shared part there rather than one-off styling in a screen.
 - Colours ONLY through tokens: bg-bg, bg-surface, bg-surface-2, border-line, text-fg, text-muted, bg-brand / text-brand / bg-brand-soft, text-ok / warn / bad / info. Never raw colours.
-  One look, light and dark, with each business's own brand colour and logo (Appearance page); light or dark is each person's choice.
+  One look, light and dark, with each business's own brand colour and logo (Settings, Your look); light or dark is each person's choice.
+  Their look is on every page: menu, sign-in, pages of clients, riders and receivers, invoices. `PoweredBy` sits small under each of them and can't be switched off. Set a colour only with `showBrand` (`lib/appearance.ts`): it also picks readable words for on top of it.
 - Anything to type in or press gets `border-edge` (dividers and panels keep `border-line`). `text-ok/warn/bad/info/brand` are inks made to be read; `bg-…` keeps the bright one.
 - A page's title shows once: the top bar has it for lists and forms, a record's own card for records (`own` in `lib/page-title.tsx`). A subtitle fits on one line.
 - Tooltips come by themselves: give an icon button an `aria-label`, anything else a `title`. A figure whose name doesn't say how it is worked out gets `about`, one or two plain sentences that match what the API really counts.
@@ -50,7 +51,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Pages for records people work in and for longer forms (`RecordPage`, `FormPage`, `rowHref` on the list). A `Drawer` is only for short add/edit forms and quick looks, a `Dialog` for one question.
 - Drop-downs over records use `SearchSelect` (the API searches, 30 results at most); lists already in the browser use `ListSelect`; a plain `Select` only for short fixed choices.
 - Anything sticky sits under `top-[var(--top)]`; a bar at the bottom sits above `var(--foot)`. Lists show as a table or as tiles (`lib/list-view.ts`).
-- Every page before sign-in uses `AuthFrame`: the same for every business, form on the right, Atlas in three moving drawings on the left (`auth-art.tsx`, own SVG, no 3D; it stands still when somebody's device asks for less movement).
+- Every page before sign-in uses `AuthFrame`: one design for every business in its own logo and colour (its link `/login?b=`, an invitation, or who signed in here last; `atlas` keeps it Atlas's), form on the right, Atlas in three moving drawings on the left (`auth-art.tsx`, own SVG, no 3D; it stands still when somebody's device asks for less movement).
 - A code is typed in `CodeInput`, one box per digit; a password in `PasswordInput` (or `NewPassword` when choosing one). What is wrong is said under the field, in one plain line (`lib/checks.ts`).
 
 ## Deliveries

@@ -1,6 +1,7 @@
 /** /r/<token>: a rider's own page with everything they carry, without signing in. Works without network (public/sw.js). */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { PoweredBy } from '@/components/powered-by';
 import { RiderPage } from '@/components/rider-page/rider-page';
 
 // The address itself is the key: keep it out of search engines and out of referrers.
@@ -12,6 +13,7 @@ export default function Page() {
       <Suspense fallback={<p className="p-4 text-sm text-muted">Loading…</p>}>
         <RiderPage />
       </Suspense>
+      <PoweredBy className="mt-10" />
     </main>
   );
 }

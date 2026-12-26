@@ -74,7 +74,7 @@ export function NewTenant({ plans }: { plans: Plan[] }) {
         )}
         {step === 1 && <SetupFields value={f.setup} onChange={(setup) => set({ setup })} plans={plans} />}
         {step === 2 && (
-          <FormSection title="How it looks" hint="Or leave it as it is. Their admin can change it any time under Appearance, and add a logo there.">
+          <FormSection title="How it looks" hint="Or leave it as it is. Their admin can change it any time under Settings, Your look, and add a logo there.">
             <Swatches label="Brand colour" value={f.color} onChange={(color) => set({ color })} />
           </FormSection>
         )}

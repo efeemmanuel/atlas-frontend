@@ -85,7 +85,7 @@ export function InvoiceDetail({ id }: { id: string }) {
         {i && (
           <>
             {i.status === 'void' && <Notice tone="neutral" title={`Cancelled by ${i.voidedBy}`}>{i.voidReason}</Notice>}
-            <InvoicePaper logoUrl={i.seller.logoUrl} invoice={{ ...i, billTo: billedTo(i), periodFrom: null, periodTo: null, note: i.note ?? '' }} />
+            <InvoicePaper powered logoUrl={i.seller.logoUrl} invoice={{ ...i, billTo: billedTo(i), periodFrom: null, periodTo: null, note: i.note ?? '' }} />
           </>
         )}
       </RecordPage>

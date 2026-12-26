@@ -57,7 +57,7 @@ export default function PlatformLogin() {
 
   if (at.step === 'password')
     return (
-      <AuthFrame title="Atlas team" subtitle="For the people who run Atlas.">
+      <AuthFrame atlas title="Atlas team" subtitle="For the people who run Atlas.">
         <form key="password" noValidate onSubmit={first} className="space-y-5">
           {error && <Notice>{error}</Notice>}
           <Input big label="Email" name="email" type="email" autoComplete="username" value={email} error={wrong.email} onChange={(e) => { setEmail(e.target.value); setWrong({ ...wrong, email: undefined }); }} />
@@ -70,7 +70,7 @@ export default function PlatformLogin() {
   if (at.step === 'code') {
     const enter = (code: string) => { if (!busy) void send(() => go('POST', { code })); };
     return (
-      <AuthFrame title="Enter your code" subtitle="Open your authenticator app and type the code for Atlas.">
+      <AuthFrame atlas title="Enter your code" subtitle="Open your authenticator app and type the code for Atlas.">
         <form key="code" noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (digits.length === 6) enter(digits); }}>
           <CodeInput label="Code" length={6} autoFocus value={digits} error={error || undefined} onChange={(v) => { setDigits(v); setError(''); }} onFull={enter} />
           <Button type="submit" busy={busy} disabled={digits.length < 6} size="lg" className="w-full">Sign in</Button>
@@ -86,7 +86,7 @@ export default function PlatformLogin() {
     if (mine.check()) void send(() => go('PUT', { newPassword: mine.value, code: digits }));
   };
   return (
-    <AuthFrame title="Set up your account" subtitle="You do this once.">
+    <AuthFrame atlas title="Set up your account" subtitle="You do this once.">
       <form key="setup" noValidate className="space-y-5" onSubmit={finish}>
         {error && <Notice>{error}</Notice>}
         <div className="space-y-2 text-sm text-fg">

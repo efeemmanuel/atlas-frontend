@@ -5,7 +5,7 @@
 'use client';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api, setOpenedIn } from './api';
-import { applyBusiness, applyMode, Mode, motionAllowed } from './appearance';
+import { applyMode, keepBrand, Mode, motionAllowed } from './appearance';
 
 /** Parts of Atlas a business can do without (Settings). What is off stays out of the screens. */
 export type Switches = Record<'clientPages' | 'clientRequests' | 'customerLinks' | 'cashAtDoor' | 'closeDay' | 'askAtlas' | 'suggestRiders', boolean>;
@@ -15,6 +15,8 @@ export interface Branding {
   name: string;
   brandColor: string | null;
   logoUrl: string | null;
+  /** The end of its own sign-in address: /login?b=<slug>. */
+  slug: string | null;
   country: string;
   currency: string;
   timezone: string;
@@ -114,7 +116,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // The business's colour applies to every screen.
   useEffect(() => {
-    if (data) applyBusiness(data.branding);
+    if (!data) return;
+    const { name, logoUrl, brandColor } = data.branding;
+    // Somebody of the Atlas team looks in from outside: their sign-in page stays Atlas's.
+    keepBrand(brandColor, data.platform ? undefined : { name, logoUrl, brandColor });
   }, [data]);
 
   const reloadBranding = useCallback(async () => {
