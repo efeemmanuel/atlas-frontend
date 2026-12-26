@@ -202,14 +202,19 @@ select:not([multiple]) {
 /* Pages before sign-in: one flat colour behind the form, and the drawings beside it (components/auth-art.tsx). Dark is graphite and blue, not a dark green. */
 .plain-page {
   --plain: #ffffff;
-  --art-page: color-mix(in srgb, var(--brand) 7%, #f6f7f9);
-  --art-ink: #22304a; --art-paper: #ffffff; --art-grey: #b9c3d1; --art-ground: color-mix(in srgb, var(--brand) 16%, #dfe5ea);
-  --art-soft: color-mix(in srgb, var(--brand) 14%, #ffffff); --art-mid: color-mix(in srgb, var(--brand) 32%, #ffffff);
-  --art-skin: #8a5a3b; --art-box: #dba66b; --art-box-dark: #bf8549; --art-sun: #f5b942; --art-far: var(--art-soft);
   background: var(--plain);
 }
 .dark .plain-page {
   --plain: #121316; --surface: #1b1d21; --surface-2: rgb(255 255 255 / 0.06); --fg: #f3f4f6; --muted: #a0a4ad;
+}
+/* The colours of the drawings, there and on the guides (components/support/guide-art.tsx). */
+.plain-page, .art-colours {
+  --art-page: color-mix(in srgb, var(--brand) 7%, #f6f7f9);
+  --art-ink: #22304a; --art-paper: #ffffff; --art-grey: #b9c3d1; --art-ground: color-mix(in srgb, var(--brand) 16%, #dfe5ea);
+  --art-soft: color-mix(in srgb, var(--brand) 14%, #ffffff); --art-mid: color-mix(in srgb, var(--brand) 32%, #ffffff);
+  --art-skin: #8a5a3b; --art-box: #dba66b; --art-box-dark: #bf8549; --art-sun: #f5b942; --art-far: var(--art-soft);
+}
+.dark .plain-page, .dark .art-colours {
   --art-page: #1d1f24;
   --art-ink: #0c0d10; --art-paper: #eceef2; --art-grey: #868b96; --art-ground: #33363d;
   --art-soft: #cdd3de; --art-mid: #596173; --art-far: #3d424d; --art-sun: #f0f1f4;
@@ -249,4 +254,7 @@ text.art-d4 { animation-delay: 2.2s; }
 @keyframes art-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes art-note { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes art-press { 50% { transform: scale(0.95); } }
+/* The step of a guide that is playing fills its piece of the bar. */
+.guide-fill { animation: guide-fill linear both; }
+@keyframes guide-fill { from { width: 0; } to { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .art * { animation: none !important; } }
