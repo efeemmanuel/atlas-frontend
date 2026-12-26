@@ -5,7 +5,7 @@
 'use client';
 import { ArrowLeft, Navigation, Phone } from 'lucide-react';
 import { useCallback, useState } from 'react';
-import { BusinessHeader } from '@/components/client-page/seller-page';
+import { BusinessHeader } from '@/components/client-page/business-header';
 import type { ConsentWords } from '@/components/consent/consent-box';
 import { doneOn, Opened, OneDelivery, ReceiverAnswer, SAVED } from '@/components/shipments/delivery-link';
 import { Ask, Question, RoadHelp } from '@/components/shipments/road-help';

@@ -33,6 +33,8 @@ export interface Opened {
   };
   lines: { lineId: string; lineNumber: number; product: string | null; planned: number; loaded: number | null }[];
   proof: { required: boolean; method: 'code' | 'signature' | 'both' };
+  /** Who has the code: the client passes it on, unless the business tells receivers itself. */
+  codeWith?: 'client' | 'receiver';
   /** The business whose goods these are. */
   business: string;
   /** Why it can't be delivered: only for the rider. */
@@ -53,7 +55,7 @@ export interface ReceiverSays { is: Answer; person: string | null; phone: string
 export function ReceiverAnswer({ says: a, zone }: { says?: ReceiverSays | null; zone?: string }) {
   if (!a || a.is === 'yes') return null;
   const note = a.note && `“${a.note}”`;
-  if (a.is === 'someone_else') return <Notice tone="info" title={`${a.person} receives it`}>{a.phone && <TextLink href={`tel:${a.phone}`}>{a.phone}</TextLink>} {note} They have the code from the receiver.</Notice>;
+  if (a.is === 'someone_else') return <Notice tone="info" title={`${a.person} receives it`}>{a.phone && <TextLink href={`tel:${a.phone}`}>{a.phone}</TextLink>} {note} They have the code.</Notice>;
   if (a.is === 'leave_with') return <Notice tone="info" title="Nobody is at home. Leave it with:">{note} Ask them for the code.</Notice>;
   if (a.is === 'before') return <Notice tone="warn" title={`They leave at ${clock(a.before!, zone)}`}>{note || 'Try to be there before that.'}</Notice>;
   if (a.is === 'another_day') return <Notice tone="warn" title={`They ask for ${day(a.day!)}`}>{note} Call the office before you go there.</Notice>;
@@ -119,7 +121,7 @@ export function OneDelivery({ path, got, kept, onDone, reload }: { path: string;
         <>
           {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the goods' }, { value: 'handover', label: 'Hand over' }]} />}
           {now === 'load' && <ConfirmLoad path={path} label={`${x.number}: goods checked`} rows={rows} onDone={(saved) => (canReceive ? setStep('handover') : onDone(saved ? SAVED : { title: 'Goods confirmed', text: 'Open this same page again when you reach the receiver.' }))} />}
-          {now === 'handover' && <Receive path={path} label={`${x.number}: delivered`} rows={rows} business={got.business} proof={got.proof} collect={got.collect} byDriver={role === 'driver'} onDone={(short) => onDone(short === 'kept' ? SAVED : { title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : role === 'driver' ? 'Well done.' : 'Thank you. You can close this page.' })} />}
+          {now === 'handover' && <Receive client={got.codeWith !== 'receiver'} path={path} label={`${x.number}: delivered`} rows={rows} business={got.business} proof={got.proof} collect={got.collect} byDriver={role === 'driver'} onDone={(short) => onDone(short === 'kept' ? SAVED : { title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : role === 'driver' ? 'Well done.' : 'Thank you. You can close this page.' })} />}
           {now === 'handover' && role === 'driver' && <CouldNot path={path} label={`${x.number}: not delivered`} reasons={got.failures} onDone={(saved) => onDone(saved ? SAVED : { title: 'The office knows', text: 'Keep the goods with you until they tell you what to do. Open this again for the next try.' })} />}
           {x.status === 'delivery_failed' && <Panel><EmptyState title="The office knows it wasn't delivered">Keep the goods with you until they tell you what to do. Then open this again.</EmptyState></Panel>}
           {!now && x.status !== 'delivery_failed' && <Panel><EmptyState title="Nothing to do right now">This delivery is {statusWords(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
@@ -175,7 +177,7 @@ function ConfirmLoad({ path, label, rows, onDone }: { path: string; label: strin
 const NO_CODE = ['Their phone is off', "They can't find it", 'Somebody else received it'];
 
 /** Money first, then the code: once it is given, nobody has a reason to pay any more. */
-function Receive({ path, label, rows, business, proof, collect, byDriver, onDone }: { collect: Opened['collect']; path: string; label: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean | 'kept') => void }) {
+function Receive({ client, path, label, rows, business, proof, collect, byDriver, onDone }: { /** The client has the code and passes it on. */ client: boolean; collect: Opened['collect']; path: string; label: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean | 'kept') => void }) {
   const ref = useRefOf();
   /** Nobody can check the code now, so a photo goes with it. */
   const [unchecked, setUnchecked] = useState(false);
@@ -220,13 +222,13 @@ function Receive({ path, label, rows, business, proof, collect, byDriver, onDone
     <Panel title={byDriver ? 'At the door' : 'Count what arrived'}>
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (!busy) check(); }}>
         {collect && <PaidFields value={paid} expected={collect.amount} currency={collect.currency} />}
-        {needsCode && !without && <CodeField path={path} code={code} setCode={setCode} after={!!collect} onNone={byDriver ? () => { setNoCode(''); setCode(''); setError(''); } : undefined} />}
+        {needsCode && !without && <CodeField client={client} path={path} code={code} setCode={setCode} after={!!collect} onNone={byDriver ? () => { setNoCode(''); setCode(''); setError(''); } : undefined} />}
         {unchecked && !without && <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={(p) => { setPhotos(p); setError(''); }} upload={asText} help="The code is checked when there is network. If it is wrong, the office is told." />}
         {without && (
           <div className="space-y-4 rounded-ctl border border-line p-4">
             <p className="text-sm font-medium text-fg">Why is there no code?</p>
             <ChoiceChips label="Why is there no code?" value={noCode} onChange={(v) => { setNoCode(v); setError(''); }} items={NO_CODE.map((v) => ({ value: v, label: v }))} />
-            <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={setPhotos} upload={asText} help="The office and the receiver are told that there was no code." />
+            <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={setPhotos} upload={asText} help={`The office and the ${client ? 'client' : 'receiver'} are told that there was no code.`} />
             <Button size="sm" variant="ghost" onClick={() => { setNoCode(null); setPhotos([]); setError(''); }}>They have the code after all</Button>
           </div>
         )}
@@ -251,25 +253,25 @@ function Receive({ path, label, rows, business, proof, collect, byDriver, onDone
   );
 }
 
-/** The receiver sees the code on their own page. Whoever has no internet can get it by SMS; it never shows here. */
-function CodeField({ path, code, setCode, after, onNone }: { path: string; code: string; setCode: (v: string) => void; after: boolean; onNone?: () => void }) {
+/** The client passes the code on (or the receiver has it on their own page). It can be sent again; it never shows here. */
+function CodeField({ client, path, code, setCode, after, onNone }: { client: boolean; path: string; code: string; setCode: (v: string) => void; after: boolean; onNone?: () => void }) {
   const { busy, error, run } = useSave();
   const [sent, setSent] = useState<{ sent: boolean; to: string }>();
   const send = () => run(async () => setSent(await api(`${path}/send-code`, { method: 'POST' })));
   return (
     <div className="space-y-3">
-      <Input label={after ? 'Money first, then their code' : 'Their delivery code'} required inputMode="numeric" autoComplete="one-time-code" pattern="\d{4}" title="4 digits" maxLength={4} placeholder="4 digits" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} help="The receiver sees it on their delivery page and says it once the goods are in their hands." />
+      <Input label={after ? 'Money first, then their code' : 'Their delivery code'} required inputMode="numeric" autoComplete="one-time-code" pattern="\d{4}" title="4 digits" maxLength={4} placeholder="4 digits" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} help={client ? 'They got it from the client and say it once the goods are in their hands.' : 'The receiver sees it on their delivery page and says it once the goods are in their hands.'} />
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" busy={busy} onClick={send}>{sent ? 'Text it again' : 'Text them the code'}</Button>
+        <Button size="sm" variant="secondary" busy={busy} onClick={send}>{sent ? 'Send it again' : client ? 'Send the code to the client again' : 'Text them the code'}</Button>
         {onNone && <Button size="sm" variant="ghost" onClick={onNone}>They have no code</Button>}
       </div>
       {error && <Notice>{error}</Notice>}
-      {sent && !error && (sent.sent ? <Notice tone="ok">Sent to {sent.to}.</Notice> : <Notice tone="warn">The text couldn&apos;t be sent to {sent.to}.{onNone ? ' Press “They have no code” and take a photo.' : ' Ask the office for help.'}</Notice>)}
+      {sent && !error && (sent.sent ? <Notice tone="ok">Sent to {sent.to}.{client && ' Ask the receiver to call them for it.'}</Notice> : <Notice tone="warn">It couldn&apos;t be sent to {sent.to}.{onNone ? ' Press “They have no code” and take a photo.' : ' Ask the office for help.'}</Notice>)}
     </div>
   );
 }
 
-/** Nobody there, refused, wrong address. Why, a photo and where the phone is go to the office; the receiver is asked if the rider came. */
+/** Nobody there, refused, wrong address. Why, a photo and where the phone is go to the office; the client or the receiver is asked if the rider came. */
 function CouldNot({ path, label, reasons, onDone }: { path: string; label: string; reasons: Opened['failures']; onDone: (kept: boolean) => void }) {
   const ref = useRefOf();
   const [open, setOpen] = useState(false);
@@ -286,7 +288,7 @@ function CouldNot({ path, label, reasons, onDone }: { path: string; label: strin
           <ChoiceChips label="Why" value={reasonId} onChange={(v) => { setReason(v); setError(''); }} items={reasons.map((r) => ({ value: r.id, label: r.name }))} />
           <PhotoPicker camera max={1} label="Photo of the place" photos={photos} onChange={setPhotos} upload={asText} help="Shows that you were there." />
           <Textarea label="Want to add something?" maxLength={300} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-          <p className="text-sm text-muted">Send it from the door: where you are and the time go with it, and the receiver is asked if you came.</p>
+          <p className="text-sm text-muted">Send it from the door: where you are and the time go with it, and somebody is asked if you came.</p>
         </FormDialog>
       )}
     </>

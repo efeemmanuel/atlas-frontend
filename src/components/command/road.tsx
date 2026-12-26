@@ -56,7 +56,7 @@ export function AttentionList({ got, items, picked, onPick, onWrite, onHandle }:
             </button>
             <div className="mt-2 flex flex-wrap gap-1.5 pl-[18px] empty:hidden">
               {who && <Call who={who} />}
-              {onWrite && a.shipmentId && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: a.shipmentId!, to: tell ? 'customer' : 'team', ready: tell ?? 'check' })}>{tell ? 'Tell the receiver' : 'Ask a colleague'}</Button>}
+              {onWrite && a.shipmentId && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: a.shipmentId!, to: tell ? 'customer' : 'team', ready: tell ?? 'check' })}>{tell ? 'Tell the client' : 'Ask a colleague'}</Button>}
               {onHandle && a.eventId && <Button size="sm" variant="ghost" icon={<Check className="h-3.5 w-3.5" />} onClick={() => onHandle(a)}>Handled</Button>}
             </div>
           </li>
@@ -145,7 +145,7 @@ export function Next({ version, onPick, onWrite }: { version: number; onPick: (i
           </button>
           <span className="flex flex-col items-end gap-1.5">
             <Badge tone={VERDICT[x.verdict][1]}>{VERDICT[x.verdict][0]}</Badge>
-            {onWrite && ['late', 'will_be_late'].includes(x.verdict) && <Button size="sm" variant="ghost" aria-label={`Tell the receiver of ${x.number}`} icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: x.id, to: 'customer', ready: 'late' })} />}
+            {onWrite && ['late', 'will_be_late'].includes(x.verdict) && <Button size="sm" variant="ghost" aria-label={`Tell the client of ${x.number}`} icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: x.id, to: 'customer', ready: 'late' })} />}
           </span>
         </li>
       ))}

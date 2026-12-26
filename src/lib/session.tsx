@@ -16,6 +16,8 @@ export interface Branding {
   timezone: string;
   /** A delivery is only closed with the receiver's code. */
   deliveryCode: boolean;
+  /** Messages about deliveries go to the receiver. Otherwise to the client, who tells their own customer. */
+  tellReceivers: boolean;
   /** When a second person has to agree. `all`: everything; `important`: only where money can go missing. */
   approvals: 'none' | 'important' | 'all';
   /** Who usually pays for a delivery, as the business set it. */

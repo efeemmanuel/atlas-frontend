@@ -1,82 +1,65 @@
-/** /s/<token>: a client's own page. They send deliveries, follow them, and see what they owe and what is held for them. No session here; the token is the key. */
+/** /s/<token>: a client's own page. Today in numbers, on a map and in a list with the codes; after signing in also the days before, what they owe and what is held for them. */
 'use client';
-import { ChevronRight, Mail, Phone, Plus } from 'lucide-react';
-import Link from 'next/link';
+import { CheckCircle2, Download, Lock, LogOut, Mail, Package, Phone, Plus, Truck, Wallet, XCircle } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import type { FeeFrom } from '@/components/cash/types';
 import { useLive } from '@/components/command/data';
-import { Badge, Button, EmptyState, Input, Notice, Panel, Select, Skeleton, Tabs, TextLink, useToast } from '@/components/ui';
-import { DEFAULT_BRAND } from '@/lib/appearance';
-import { api } from '@/lib/api';
-import { addressLine, clock, day, exactMoney } from '@/lib/format';
+import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
+import { PublicMap } from '@/components/map/lazy';
+import type { Pin } from '@/components/map/map-view';
+import { Badge, Button, EmptyState, Input, Notice, Panel, Select, Skeleton, StatCard, Tabs, TextLink, useToast } from '@/components/ui';
+import { api, download } from '@/lib/api';
+import { addressLine, day, exactMoney, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
+import { BusinessHeader } from './business-header';
+import { DaysBefore } from './days-before';
+import { DeliveriesList } from './deliveries-list';
 import { newRow, Row, RowsEditor, toDelivery } from './rows-editor';
-import { ASK_FEE, SellerPage } from './types';
+import { ClientSignIn } from './sign-in';
+import { ASK_FEE, ClientDelivery, ClientPageAnswer, SellerPage } from './types';
 
-const DONE = ['delivered', 'returned'];
-const SAYS: Record<string, string> = { draft: 'Accepted', assigned: 'Accepted', ready: 'Accepted', dispatched: 'On the way', in_transit: 'On the way', delivered: 'Delivered', delivery_failed: "Couldn't deliver", returned: 'Returned' };
-
-/** The business a page without a sign-in belongs to: its logo, its name, and one line under it. */
-export function BusinessHeader({ business: b, children }: { business: { name: string; logoUrl: string | null; brandColor: string | null }; children: React.ReactNode }) {
-  useEffect(() => {
-    document.documentElement.style.setProperty('--brand', b.brandColor ?? DEFAULT_BRAND);
-  }, [b.brandColor]);
-  return (
-    <header className="flex items-center gap-3">
-      {/* The business's own logo, from wherever they keep it. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {b.logoUrl ? <img src={b.logoUrl} alt="" className="h-10 w-10 rounded-ctl object-contain" /> : <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-ctl bg-brand font-semibold text-brand-fg">{b.name.slice(0, 1)}</span>}
-      <div className="min-w-0"><p className="truncate font-semibold text-fg">{b.name}</p><p className="text-sm text-muted">{children}</p></div>
-    </header>
-  );
-}
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const WHY = 'Enter your phone number to see your earlier days and your bills. No password.';
 
 export function ClientOwnPage() {
   const { token } = useParams<{ token: string }>();
+  const [version, setVersion] = useState(0);
+  const [signing, setSigning] = useState(false);
+  const { data: x, error } = useLive<ClientPageAnswer>(`/client-page/${token}`, 20, version);
+  const again = () => setVersion((v) => v + 1);
+  if (!x) return error ? <Panel><EmptyState title="Can't show this page">{error}</EmptyState></Panel> : <Panel><Skeleton className="h-64 w-full" /></Panel>;
+  const signed = () => { setSigning(false); again(); };
+  if ('signIn' in x) return <ClientSignIn token={token} business={x.business} why="Enter your phone number to see your deliveries. No password." onDone={signed} />;
+  if (signing) return <ClientSignIn token={token} business={x.business} why={WHY} onDone={signed} onCancel={() => setSigning(false)} />;
+  return <Dashboard token={token} page={x} offline={!!error} again={again} onSignIn={() => setSigning(true)} />;
+}
+
+function Dashboard({ token, page: x, offline, again, onSignIn }: { token: string; page: SellerPage; offline: boolean; again: () => void; onSignIn: () => void }) {
   const toast = useToast();
   const { busy, error: failed, run } = useSave();
-  const [version, setVersion] = useState(0);
   const [adding, setAdding] = useState(false);
-  const [tab, setTab] = useState<'open' | 'done'>('open');
-  const { data: x, error } = useLive<SellerPage>(`/client-page/${token}`, 30, version);
-  if (!x) return error ? <Panel><EmptyState title="Can't show this page">{error}</EmptyState></Panel> : <Panel><Skeleton className="h-64 w-full" /></Panel>;
-
-  const b = x.business, cash = (n: number) => exactMoney(n, b.currency);
-  const again = () => setVersion((v) => v + 1);
-  const open = x.deliveries.filter((d) => !DONE.includes(d.status)), done = x.deliveries.filter((d) => DONE.includes(d.status));
-  const rows = tab === 'open' ? open : done;
+  const [tab, setTab] = useState<'today' | 'later' | 'before'>('today');
+  const b = x.business, cash = (n: number) => exactMoney(n, b.currency), c = x.counts;
+  const now = x.deliveries.filter((d) => d.today), later = x.deliveries.filter((d) => !d.today);
   const withdraw = (id: string) => run(async () => { await api(`/client-page/${token}/requests/${id}/withdraw`, { method: 'POST' }); toast('Taken back.'); again(); });
+  const leave = () => run(async () => { await api('/client-session', { method: 'DELETE', body: { token } }); setTab('today'); again(); });
 
-  if (adding) return <div className="space-y-4"><BusinessHeader business={b}>{x.client}</BusinessHeader><SendDeliveries token={token} page={x} onClose={() => setAdding(false)} onSent={() => { setAdding(false); setTab('open'); again(); }} /></div>;
+  if (adding) return <div className="space-y-4"><BusinessHeader business={b}>{x.client}</BusinessHeader><SendDeliveries token={token} page={x} onClose={() => setAdding(false)} onSent={() => { setAdding(false); again(); }} /></div>;
   return (
     <div className="space-y-4">
-      <BusinessHeader business={b}>{x.client}</BusinessHeader>
-      {error && <Notice tone="warn">No connection right now. This is the last we heard.</Notice>}
+      <BusinessHeader business={b} action={x.signed && <Button size="sm" variant="ghost" busy={busy} icon={<LogOut aria-hidden className="h-4 w-4" />} onClick={leave}>Sign out</Button>}>{x.client}</BusinessHeader>
+      {offline && <Notice tone="warn">No connection right now. This is the last we heard.</Notice>}
       {failed && <Notice>{failed}</Notice>}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <StatCard label="Today" value={c.all} icon={<Package />} />
+        <StatCard label="On the way" value={c.onTheWay} icon={<Truck />} />
+        <StatCard label="Delivered" value={c.delivered} icon={<CheckCircle2 />} />
+        <StatCard label="Not delivered" value={c.failed} tone={c.failed ? 'bad' : undefined} icon={<XCircle />} />
+        <div className="col-span-2 sm:col-span-1"><StatCard label="Collected for you" value={cash(c.collected)} icon={<Wallet />} about="What your customers paid at the door today for the goods themselves." /></div>
+      </div>
       <Button size="lg" className="w-full" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Send a delivery</Button>
-      {(x.owes.total > 0 || x.collected.ready + x.collected.coming > 0) && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {x.owes.total > 0 && (
-            <Panel title="You owe">
-              <p className="text-2xl font-semibold tabular-nums text-fg">{cash(x.owes.total)}</p>
-              <ul className="mt-2 space-y-1 text-sm text-muted">
-                {x.owes.invoices.map((i) => <li key={i.number}>{i.token ? <TextLink href={`/i/${i.token}`}>{i.number}</TextLink> : i.number}: {cash(i.left)}, {i.late ? <span className="text-bad">was due {day(i.dueOn)}</span> : `due ${day(i.dueOn)}`}</li>)}
-                {x.owes.notBilled.count > 0 && <li>{x.owes.notBilled.count === 1 ? '1 delivery' : `${x.owes.notBilled.count} deliveries`} not on a bill yet: {cash(x.owes.notBilled.amount)}</li>}
-              </ul>
-            </Panel>
-          )}
-          {x.collected.ready + x.collected.coming > 0 && (
-            <Panel title="Collected for you">
-              <p className="text-2xl font-semibold tabular-nums text-fg">{cash(x.collected.ready + x.collected.coming)}</p>
-              <ul className="mt-2 space-y-1 text-sm text-muted">
-                {x.collected.ready > 0 && <li>{cash(x.collected.ready)} is ready to be paid to you</li>}
-                {x.collected.coming > 0 && <li>{cash(x.collected.coming)} is still being checked</li>}
-              </ul>
-            </Panel>
-          )}
-        </div>
-      )}
+      <LiveMap rows={now} country={b.country} />
       {x.requests.length > 0 && (
         <Panel title="Sent by you">
           <ul className="divide-y divide-line">
@@ -96,25 +79,15 @@ export function ClientOwnPage() {
           </ul>
         </Panel>
       )}
-      <Panel title="Your deliveries">
-        <Tabs value={tab} onChange={setTab} items={[{ value: 'open', label: 'Under way', count: open.length }, { value: 'done', label: 'Last 30 days', count: done.length }]} />
-        {rows.length ? (
-          <ul className="mt-3 divide-y divide-line">
-            {rows.map((d) => (
-              <li key={d.id}>
-                <Link href={`/s/${token}/${d.id}`} className="flex items-center justify-between gap-3 py-3 text-sm hover:bg-surface-2">
-                  <span className="min-w-0">
-                    <span className="block font-medium text-fg">{d.receiver ?? d.number}</span>
-                    <span className="block truncate text-muted">{d.place}</span>
-                    <span className="block text-xs text-muted">{[d.number, d.rider && !DONE.includes(d.status) && `with ${d.rider}`, d.deliveredAt ? `${day(d.deliveredAt)}, ${clock(d.deliveredAt, b.timezone)}` : d.arrivesAt ? `arrives about ${clock(d.arrivesAt, b.timezone)}` : d.dueBy && `for ${d.dueBy === x.today ? 'today' : day(d.dueBy)}`].filter(Boolean).join(' · ')}</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2"><Badge status={d.status}>{SAYS[d.status] ?? d.status}</Badge><ChevronRight aria-hidden className="h-4 w-4 text-muted" /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="mt-4 text-sm text-muted">{tab === 'open' ? 'Nothing under way.' : 'Nothing delivered in the last 30 days.'}</p>}
+      <Panel title="Your deliveries" action={now.length > 0 && <Button size="sm" variant="secondary" disabled={busy} icon={<Download aria-hidden className="h-4 w-4" />} onClick={() => run(() => download(`/client-page/${token}/file`))}>Today in Excel</Button>}>
+        <Tabs value={tab} onChange={setTab} items={[{ value: 'today', label: 'Today', count: now.length }, ...(later.length ? [{ value: 'later' as const, label: 'Later', count: later.length }] : []), { value: 'before', label: 'Days before' }]} />
+        <div className="mt-4">
+          {tab === 'before' ? (x.signed ? <DaysBefore token={token} currency={b.currency} zone={b.timezone} today={x.today} /> : <Locked onSignIn={onSignIn} />)
+            : (tab === 'later' ? later : now).length ? <DeliveriesList token={token} rows={tab === 'later' ? later : now} zone={b.timezone} today={x.today} />
+            : <p className="text-sm text-muted">Nothing today yet.</p>}
+        </div>
       </Panel>
+      {x.money ? <Money money={x.money} cash={cash} /> : tab !== 'before' && <Panel><Locked onSignIn={onSignIn} /></Panel>}
       {(b.phone || b.email) && (
         <Panel title="Questions?">
           <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -123,7 +96,62 @@ export function ClientOwnPage() {
           </p>
         </Panel>
       )}
-      <p className="text-center text-xs text-muted">Keep this link to yourself: whoever has it sees this page.</p>
+      {x.openUntil && <p className="text-center text-xs text-muted">Keep this link to yourself: whoever has it sees today&apos;s deliveries and their codes. It opens by itself until {when(x.openUntil, b.timezone)}.</p>}
+    </div>
+  );
+}
+
+function Locked({ onSignIn }: { onSignIn: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="flex min-w-0 items-center gap-2 text-sm text-muted"><Lock aria-hidden className="h-4 w-4 shrink-0" />Your earlier days and your bills open with your phone number.</p>
+      <Button size="sm" variant="secondary" onClick={onSignIn}>Open them</Button>
+    </div>
+  );
+}
+
+/** The riders who have something of theirs, and where it goes. Nothing on the road, no map. */
+function LiveMap({ rows, country }: { rows: ClientDelivery[]; country: string }) {
+  const calm = useSyncExternalStore(() => () => {}, still, () => true);
+  const pins = useMemo(() => {
+    const list: Pin[] = [], seen = new Set<string>();
+    for (const d of rows) {
+      if (!d.position) continue;
+      if (d.destination) list.push({ id: `to-${d.id}`, lat: d.destination.latitude, lng: d.destination.longitude, label: `To ${d.receiver ?? d.number}`, node: <GoalPin />, z: 1 });
+      // One rider can have several of them.
+      const { latitude, longitude, heading, seenAt } = d.position, key = `${latitude},${longitude}`, type = d.vehicleType ?? 'motorbike';
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({ id: `rider-${d.rider}-${d.vehicleType}`, lat: latitude, lng: longitude, heading, seenAt, label: d.rider || 'Rider', z: 2, node: heading === null ? <VehiclePin type={type} state="on_road" /> : <MovingPin type={type} state="on_road" /> });
+    }
+    return list;
+  }, [rows]);
+  if (!pins.length) return null;
+  return <Panel pad={false}><div className="h-64 sm:h-80"><PublicMap gentle country={country} motion={!calm} pins={pins} /></div></Panel>;
+}
+
+function Money({ money: { owes, collected: c }, cash }: { money: NonNullable<SellerPage['money']>; cash: (n: number) => string }) {
+  if (!owes.total && !(c.ready + c.coming)) return null;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {owes.total > 0 && (
+        <Panel title="You owe">
+          <p className="text-2xl font-semibold tabular-nums text-fg">{cash(owes.total)}</p>
+          <ul className="mt-2 space-y-1 text-sm text-muted">
+            {owes.invoices.map((i) => <li key={i.number}>{i.token ? <TextLink href={`/i/${i.token}`}>{i.number}</TextLink> : i.number}: {cash(i.left)}, {i.late ? <span className="text-bad">was due {day(i.dueOn)}</span> : `due ${day(i.dueOn)}`}</li>)}
+            {owes.notBilled.count > 0 && <li>{owes.notBilled.count === 1 ? '1 delivery' : `${owes.notBilled.count} deliveries`} not on a bill yet: {cash(owes.notBilled.amount)}</li>}
+          </ul>
+        </Panel>
+      )}
+      {c.ready + c.coming > 0 && (
+        <Panel title="Held for you">
+          <p className="text-2xl font-semibold tabular-nums text-fg">{cash(c.ready + c.coming)}</p>
+          <ul className="mt-2 space-y-1 text-sm text-muted">
+            {c.ready > 0 && <li>{cash(c.ready)} is ready to be paid to you</li>}
+            {c.coming > 0 && <li>{cash(c.coming)} is still being checked</li>}
+          </ul>
+        </Panel>
+      )}
     </div>
   );
 }

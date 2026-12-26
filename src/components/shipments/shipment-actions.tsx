@@ -34,7 +34,7 @@ export const LABELS = {
 };
 export type Action = keyof typeof LABELS;
 
-export interface ShipmentRights { assign: boolean; dispatch: boolean; deliver: boolean; cancel: boolean; links: boolean; /** Every delivery needs the receiver's code. */ code?: boolean; /** ... unless this person may do without. */ noCode?: boolean }
+export interface ShipmentRights { assign: boolean; dispatch: boolean; deliver: boolean; cancel: boolean; links: boolean; /** The business tells receivers itself, so they can have a link. */ receivers?: boolean; /** Every delivery needs the receiver's code. */ code?: boolean; /** ... unless this person may do without. */ noCode?: boolean }
 const NEEDS: Record<Action, keyof ShipmentRights> = {
   assign: 'assign', reassign: 'assign', truck: 'assign', ready: 'dispatch', dispatch: 'dispatch', receiverLink: 'links', driverLink: 'links',
   deliver: 'deliver', noCode: 'noCode', fail: 'deliver', retry: 'deliver', return: 'deliver', delay: 'deliver', cancel: 'cancel',
@@ -56,7 +56,7 @@ export function actionsFor(x: Pick<FullShipment, 'status' | 'late' | 'onTime'>, 
       return { main: may('dispatch')[0], more: [...link, ...may('reassign'), ...delay, ...may('cancel')] };
     case 'dispatched':
     case 'in_transit': {
-      const all: Action[] = [...(can.links ? (['receiverLink'] as const) : []), ...(coded ? [] : may('deliver')), ...link, ...may('truck'), ...delay, ...may('fail'), ...(coded ? may('noCode') : [])];
+      const all: Action[] = [...(can.links && can.receivers ? (['receiverLink'] as const) : []), ...(coded ? [] : may('deliver')), ...link, ...may('truck'), ...delay, ...may('fail'), ...(coded ? may('noCode') : [])];
       return { main: all[0], more: all.slice(1) };
     }
     case 'delivery_failed':
@@ -295,7 +295,7 @@ function DeliverDialog({ rows, reasons, withoutCode, ...p }: Props & { rows: Qua
   return (
     <FormDialog title={`${p.shipment.number} delivered?`} submitLabel="Mark delivered" onClose={p.onClose} onSubmit={save} busy={busy} error={error}>
       <p className="text-sm text-muted">Enter what the receiver accepted. This can&apos;t be undone.</p>
-      {withoutCode && <Notice tone="warn">The receiver gets a message that this was delivered without their code, and the owners are told.</Notice>}
+      {withoutCode && <Notice tone="warn">{s.branding.tellReceivers ? 'The receiver' : 'The client'} gets a message that this was delivered without the code, and the owners are told.</Notice>}
       {withoutCode && <Textarea label="Why is there no code?" required maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} />}
       <Quantities value={q} what="Delivered" />
       {collects && <PaidFields value={paid} expected={expected} currency={s.branding.currency} />}

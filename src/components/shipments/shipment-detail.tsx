@@ -42,7 +42,7 @@ export function ShipmentDetail({ id }: { id: string }) {
   const customers = useRecords<{ id: string; name: string; phone: string | null; contactPerson: string | null }>('/partners', s.can('partners.view') ? [x?.customerPartnerId] : []);
   const customer = x?.customerPartnerId ? customers[x.customerPartnerId] : null;
 
-  const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record'), code: s.branding.deliveryCode, noCode: s.can('pod.nocode') };
+  const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record'), receivers: s.branding.tellReceivers, code: s.branding.deliveryCode, noCode: s.can('pod.nocode') };
   const { main, more } = x ? actionsFor(x, can) : { main: undefined, more: [] };
   const rows = (x?.lines ?? []).map((l) => ({ id: l.id, label: l.description ?? `Item ${l.lineNumber}`, expected: l.quantityLoaded ?? l.quantityPlanned }));
   const delay = reasons.find((r) => r.id === x?.delayReasonId)?.name;
