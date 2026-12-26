@@ -1,23 +1,15 @@
 /**
- * The side menu. An item shows only when its module is on for the business and the user
- * holds its permission; the same rule blocks the screen if its address is typed in.
- * (The API still checks both on every call.)
+ * The side menu. An item shows only when the user holds its permission; the same rule blocks the screen if its address is typed in.
+ * (The API still checks it on every call.)
  */
-import { BarChart3, Bell, Boxes, Building2, BusFront, CalendarCheck, CalendarDays, CircleUserRound, ClipboardCheck, Factory, FileBarChart, FlaskConical, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MessageCircle, MapPin, MessageCircleQuestion, Network, Package, Palette, Plug, Radar, Receipt, ReceiptText, Route, Scale, ScrollText, Settings, Settings2, Shield, ShieldAlert, ShoppingCart, Tags, Truck, UserRound, Users, Wallet, Warehouse, Workflow } from 'lucide-react';
+import { BarChart3, Bell, Building2, CalendarCheck, ClipboardCheck, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircle, MessageCircleQuestion, Package, Palette, Plug, Radar, ReceiptText, Route, ScrollText, Settings, Settings2, Shield, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
 
 export interface NavItem {
   label: string;
   href: string;
-  /** Another address that belongs to it: its second tab. */
-  also?: string;
   icon: LucideIcon;
-  module?: string;
   /** One key, or several (any one is enough). */
   permission?: string | string[];
-  /** What it needs instead while its module is off for the business. */
-  instead?: { module: string; permission: string };
-  /** For the people who work here: not for someone from Atlas looking inside. */
-  own?: boolean;
   /** A group inside its section that opens and closes. It comes after the section's other screens. */
   group?: NavGroup;
 }
@@ -33,75 +25,40 @@ export interface NavSection {
   items: NavItem[];
 }
 
-export const HOME: NavItem = { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, module: 'reports', permission: 'dashboard.view' };
+export const HOME: NavItem = { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, permission: 'dashboard.view' };
 
 /** How the business is set up, inside Admin. */
 const CONFIGURATION: NavGroup = { label: 'Configuration', icon: Settings2 };
 
-/** Logistics, Supply chain (with its stock) and Insight follow the three sector packs; a section without a single screen isn't shown. */
+/** A section without a single screen for this person isn't shown. */
 export const NAV: NavSection[] = [
   {
-    section: 'Logistics',
+    section: 'Deliveries',
     icon: Truck,
     items: [
-      { label: 'Command center', href: '/command-center', icon: Radar, module: 'fleet', permission: 'vehicles.view', instead: { module: 'shipments', permission: 'shipments.view' } },
-      { label: 'Today', href: '/today', icon: CalendarCheck, module: 'shipments', permission: 'shipments.view' },
-      { label: 'Shipments', href: '/shipments', icon: Truck, module: 'shipments', permission: 'shipments.view' },
-      { label: 'Trips', href: '/trips', icon: BusFront, module: 'passengers', permission: 'passengers.view' },
-      { label: 'Routes', href: '/routes', icon: Route, module: 'routes', permission: 'shipments.view' },
-      { label: 'Vehicles', href: '/vehicles', icon: Truck, module: 'fleet', permission: 'vehicles.view' },
-      { label: 'Drivers', href: '/drivers', icon: UserRound, module: 'fleet', permission: 'drivers.view' },
-      { label: 'Delivery costs', href: '/delivery-costs', icon: Receipt, module: 'costs', permission: 'costs.view' },
+      { label: 'Command center', href: '/command-center', icon: Radar, permission: 'vehicles.view' },
+      { label: 'Today', href: '/today', icon: CalendarCheck, permission: 'shipments.view' },
+      { label: 'All deliveries', href: '/shipments', icon: Package, permission: 'shipments.view' },
+      { label: 'Routes', href: '/routes', icon: Route, permission: 'shipments.view' },
+      { label: 'Riders', href: '/drivers', icon: UserRound, permission: 'drivers.view' },
+      { label: 'Vehicles', href: '/vehicles', icon: Truck, permission: 'vehicles.view' },
     ],
   },
   {
-    section: 'Supply chain',
-    icon: Workflow,
-    items: [
-      { label: 'Processes', href: '/plans', also: '/processes', icon: Workflow, module: 'plans', permission: 'processes.view' },
-      { label: 'Orders', href: '/orders', icon: ShoppingCart, module: 'orders', permission: 'orders.view' },
-      { label: 'Production', href: '/production', icon: Factory, module: 'production', permission: 'production.view' },
-      { label: 'Recipes', href: '/recipes', icon: FlaskConical, module: 'production', permission: 'recipes.view' },
-      { label: 'Products', href: '/products', icon: Package, module: 'products', permission: 'products.view' },
-      { label: 'Categories & units', href: '/product-setup', icon: Tags, module: 'products', permission: 'products.view' },
-      { label: 'Warehouses', href: '/warehouses', icon: Warehouse, module: 'locations', permission: 'locations.view' },
-      { label: 'Suppliers', href: '/suppliers', icon: Building2, module: 'suppliers', permission: 'partners.view' },
-    ],
-  },
-  {
-    section: 'Stock',
-    icon: Boxes,
-    items: [
-      { label: 'Stock levels', href: '/stock', icon: Boxes, module: 'inventory', permission: 'inventory.view' },
-      { label: 'Goods matching', href: '/goods-matching', icon: Scale, module: 'inventory', permission: 'chain.view' },
-    ],
-  },
-  {
-    section: 'Customers',
+    section: 'Clients',
     icon: Handshake,
     items: [
-      { label: 'Customers', href: '/customers', icon: Handshake, module: 'customers', permission: 'partners.view' },
-      { label: 'Invoices', href: '/invoices', icon: ReceiptText, module: 'invoices', permission: 'invoices.view' },
+      { label: 'Clients', href: '/customers', icon: Handshake, permission: 'partners.view' },
+      { label: 'Invoices', href: '/invoices', icon: ReceiptText, permission: 'invoices.view' },
     ],
   },
   {
     section: 'Insight',
     icon: BarChart3,
     items: [
-      { label: 'Ask Atlas', href: '/ask', icon: MessageCircleQuestion, module: 'assistant', permission: 'ai.ask' },
-      { label: 'Early warnings', href: '/warnings', icon: ShieldAlert, module: 'warnings', permission: 'warnings.view' },
-      { label: 'Analytics', href: '/analytics', icon: BarChart3, module: 'analytics', permission: 'analytics.view' },
-      { label: 'Reports', href: '/reports', icon: FileBarChart, module: 'reports', permission: 'reports.view' },
-      { label: 'Notifications', href: '/notifications', icon: Bell, module: 'alerts', permission: 'alerts.view' },
-    ],
-  },
-  {
-    section: 'People',
-    icon: Users,
-    items: [
-      { label: 'My space', href: '/my-space', icon: CircleUserRound, module: 'staff', own: true },
-      { label: 'Staff', href: '/staff', icon: Network, module: 'staff', permission: 'staff.view' },
-      { label: 'Leave', href: '/leave', icon: CalendarDays, module: 'staff', permission: 'leave.view' },
+      { label: 'Ask Atlas', href: '/ask', icon: MessageCircleQuestion, permission: 'ai.ask' },
+      { label: 'Reports', href: '/reports', icon: FileBarChart, permission: 'reports.view' },
+      { label: 'Notifications', href: '/notifications', icon: Bell, permission: 'alerts.view' },
     ],
   },
   {
@@ -110,7 +67,7 @@ export const NAV: NavSection[] = [
     items: [
       { label: 'Users and access', href: '/employees', icon: Users, permission: 'employees.view' },
       { label: 'Roles', href: '/roles', icon: Shield, permission: 'roles.view' },
-      { label: 'Branches', href: '/branches', icon: MapPin, module: 'branches', permission: 'branches.view' },
+      { label: 'Branches', href: '/branches', icon: MapPin, permission: 'branches.view' },
       { label: 'Atlas bills', href: '/billing', icon: Wallet, permission: 'billing.view' },
       { label: 'Support', href: '/support', icon: LifeBuoy, permission: 'support.use' },
       { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view', group: CONFIGURATION },
@@ -123,26 +80,18 @@ export const NAV: NavSection[] = [
 
 /** Pages under a screen that need something else than the screen itself. The API decides whose record it may be. */
 const PAGES: NavItem[] = [
-  { label: 'Processes', href: '/plans/new', icon: Workflow, module: 'plans', permission: 'processes.start' },
-  { label: 'Processes', href: '/processes/new', icon: Workflow, module: 'plans', permission: 'processes.manage' },
-  { label: 'Stock levels', href: '/stock/opening', icon: Boxes, module: 'inventory', permission: 'inventory.opening' },
-  { label: 'Stock levels', href: '/stock/came-in', icon: Boxes, module: 'inventory', permission: 'inventory.receive' },
-  { label: 'Recipes', href: '/recipes/new', icon: FlaskConical, module: 'production', permission: 'recipes.manage' },
-  { label: 'Shipments', href: '/following', icon: Truck, module: 'shipments' },
-  { label: 'Command center', href: '/messages', icon: MessageCircle, module: 'shipments' },
-  { label: 'Routes', href: '/routes/suggest', icon: Route, module: 'routes', permission: 'shipments.assign' },
-  { label: 'Routes', href: '/routes/new', icon: Route, module: 'routes', permission: 'shipments.assign' },
-  { label: 'Today', href: '/today/cash/give-in', icon: CalendarCheck, module: 'cash', permission: 'cash.receive' },
-  { label: 'Today', href: '/today/cash', icon: CalendarCheck, module: 'cash', permission: 'cash.view' },
-  { label: 'Trips', href: '/trips/new', icon: BusFront, module: 'passengers', permission: 'passengers.plan' },
-  { label: 'Ticket money', href: '/trips/money', icon: BusFront, module: 'passengers', permission: 'private.prices' },
-  { label: 'Vehicles', href: '/vehicles/given-out/new', icon: Truck, module: 'hires', permission: 'hires.manage' },
-  { label: 'Vehicles', href: '/vehicles/given-out', icon: Truck, module: 'hires', permission: 'hires.view' },
-  { label: 'Invoices', href: '/invoices/new', icon: ReceiptText, module: 'invoices', permission: 'invoices.manage' },
-  { label: 'Prices', href: '/products/prices', icon: Tags, module: 'products', permission: ['products.prices'] },
-  { label: 'Staff', href: '/staff/people', icon: Network, module: 'staff' },
-  { label: 'Leave', href: '/leave/requests', icon: CalendarDays, module: 'staff' },
-  { label: 'Leave', href: '/leave/setup', icon: CalendarDays, module: 'staff', permission: 'leave.setup' },
+  { label: 'All deliveries', href: '/following', icon: Package },
+  { label: 'Command center', href: '/messages', icon: MessageCircle },
+  { label: 'Routes', href: '/routes/suggest', icon: Route, permission: 'shipments.assign' },
+  { label: 'Routes', href: '/routes/new', icon: Route, permission: 'shipments.assign' },
+  { label: 'Today', href: '/today/paste', icon: CalendarCheck, permission: 'shipments.manage' },
+  { label: 'Today', href: '/today/tell', icon: CalendarCheck, permission: 'pod.record' },
+  { label: 'Today', href: '/today/requests', icon: CalendarCheck, permission: 'partners.view' },
+  { label: 'Today', href: '/today/cash/give-in', icon: CalendarCheck, permission: 'cash.receive' },
+  { label: 'Today', href: '/today/cash', icon: CalendarCheck, permission: 'cash.view' },
+  { label: 'Today', href: '/today/close', icon: CalendarCheck, permission: 'cash.view' },
+  { label: 'Today', href: '/today/pay', icon: CalendarCheck, permission: 'cash.riders' },
+  { label: 'Invoices', href: '/invoices/new', icon: ReceiptText, permission: 'invoices.manage' },
   { label: 'Message templates', href: '/templates/new', icon: Mail, permission: 'templates.manage' },
   { label: 'Message templates', href: '/templates/edit', icon: Mail, permission: 'templates.manage' },
   { label: 'Message templates', href: '/templates/send', icon: Mail, permission: 'templates.send' },
@@ -154,29 +103,22 @@ export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
   { label: 'Businesses', href: '/platform/tenants', icon: Building2, permission: 'businesses.view' },
   { label: 'Billing', href: '/platform/billing', icon: Wallet, permission: 'billing.view' },
   { label: 'Support', href: '/platform/support', icon: LifeBuoy, permission: 'support.view' },
-  { label: 'Sector packs', href: '/platform/packs', icon: Boxes, permission: 'packs.view' },
   { label: 'Plans', href: '/platform/plans', icon: Tags, permission: 'plans.view' },
   { label: 'Message templates', href: '/platform/templates', icon: Mail, permission: 'templates.view' },
   { label: 'Consent', href: '/platform/consent', icon: ScrollText, permission: 'consent.view' },
   { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck, permission: 'activity.view' },
 ];
-/** The Atlas team itself. My space is for everyone, whatever their role. */
+/** The Atlas team itself. */
 export const PLATFORM_PEOPLE: NavItem[] = [
-  { label: 'My space', href: '/platform/my-space', icon: CircleUserRound },
-  { label: 'Staff', href: '/platform/staff', icon: Network, permission: 'staff.view' },
-  { label: 'Leave', href: '/platform/leave', icon: CalendarDays, permission: 'leave.view' },
   { label: 'Sign-ins', href: '/platform/team', icon: Users, permission: 'team.view' },
   { label: 'Roles', href: '/platform/roles', icon: Shield, permission: 'team.view' },
 ];
-/** Pages under those screens that need more than seeing the list, or (empty) nothing at all: the API decides whose record it may be. */
+/** Pages under those screens that need more than seeing the list. */
 const PLATFORM_PAGES: [RegExp, string][] = [
-  [/^\/platform\/(my-space|staff\/people\/[^/]+|leave\/requests\/[^/]+)$/, ''],
-  [/^\/platform\/leave\/setup$/, 'leave.setup'],
   [/^\/platform\/tenants\/new$/, 'businesses.create'],
   [/^\/platform\/tenants\/[^/]+\/setup$/, 'businesses.setup'],
   [/^\/platform\/tenants\/[^/]+\/billing$/, 'billing.manage'],
   [/^\/platform\/billing\/(new|[^/]+\/edit)$/, 'billing.manage'],
-  [/^\/platform\/packs\/.+/, 'packs.manage'],
   [/^\/platform\/plans\/.+/, 'plans.manage'],
   [/^\/platform\/roles\/new$/, 'team.roles'],
   [/^\/platform\/consent\/[^/]+$/, 'consent.manage'],
@@ -195,10 +137,7 @@ export function split({ items }: NavSection): { loose: NavItem[]; groups: NavSec
   return { loose: items.filter((i) => !i.group), groups: groups.map((g) => ({ section: g.label, icon: g.icon, items: items.filter((i) => i.group === g).map((i) => ({ ...i, group: undefined })) })) };
 }
 
-/** A business with only Supply chain that brings its own goods has deliveries, not a Logistics pack: its menu doesn't say Logistics. */
-export const sectionsFor = (packs: string[]): NavSection[] => (!packs.length || packs.includes('logistics') ? NAV : NAV.map((s) => (s.section === 'Logistics' ? { ...s, section: 'Deliveries' } : s)));
-
-const covers = (i: NavItem, path: string) => [i.href, i.also].some((h) => h && (path === h || path.startsWith(`${h}/`)));
+const covers = (i: NavItem, path: string) => path === i.href || path.startsWith(`${i.href}/`);
 /** The closest one only: an address inside another belongs to the longer one. */
 export const closest = (items: NavItem[], path: string): NavItem | undefined => items.filter((i) => covers(i, path)).sort((a, b) => b.href.length - a.href.length)[0];
 

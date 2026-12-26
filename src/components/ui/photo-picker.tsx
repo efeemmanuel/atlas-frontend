@@ -6,7 +6,7 @@ import { Notice, Skeleton } from './feedback';
 
 export interface Picked { id: string; url: string }
 
-export function PhotoPicker({ label, help, max, photos, onChange, upload, required }: { label: string; help?: string; max: number; photos: Picked[]; onChange: (change: (p: Picked[]) => Picked[]) => void; upload: (file: Blob) => Promise<string>; required?: boolean }) {
+export function PhotoPicker({ label, help, max, photos, onChange, upload, required, camera }: { label: string; help?: string; max: number; photos: Picked[]; onChange: (change: (p: Picked[]) => Picked[]) => void; upload: (file: Blob) => Promise<string>; required?: boolean; /** Proof from the spot: opens the camera, and stays small enough for a bad network. */ camera?: boolean }) {
   const id = useId();
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState('');
@@ -16,7 +16,7 @@ export function PhotoPicker({ label, help, max, photos, onChange, upload, requir
     setBusy(some.length);
     for (const file of some) {
       try {
-        const small = await shrink(file);
+        const small = await shrink(file, camera ? 1000 : 1600, camera ? 0.7 : 0.82);
         const saved = await upload(small);
         onChange((p) => [...p, { id: saved, url: URL.createObjectURL(small) }]);
       } catch (e) {
@@ -40,7 +40,7 @@ export function PhotoPicker({ label, help, max, photos, onChange, upload, requir
         {photos.length + busy < max && (
           <label className="relative grid size-24 cursor-pointer place-items-center rounded-ctl border border-dashed border-muted/50 text-center text-xs font-medium text-fg transition focus-within:border-brand focus-within:ring-2 focus-within:ring-brand-soft hover:bg-surface-2">
             <span><Camera className="mx-auto mb-1 size-6 text-muted" aria-hidden />Add photo</span>
-            <input type="file" accept="image/*" multiple className="sr-only" required={required && !photos.length} aria-labelledby={`${id}-label`} aria-describedby={help ? `${id}-help` : undefined} onClick={(e) => { e.currentTarget.value = ''; }} onChange={(e) => add([...(e.target.files ?? [])])} />
+            <input type="file" accept="image/*" multiple={max > 1} capture={camera ? 'environment' : undefined} className="sr-only" required={required && !photos.length} aria-labelledby={`${id}-label`} aria-describedby={help ? `${id}-help` : undefined} onClick={(e) => { e.currentTarget.value = ''; }} onChange={(e) => add([...(e.target.files ?? [])])} />
           </label>
         )}
       </div>
@@ -50,14 +50,17 @@ export function PhotoPicker({ label, help, max, photos, onChange, upload, requir
   );
 }
 
-/** At most 1600 pixels, as JPG: a phone's picture of 8 MB becomes a few hundred KB. */
-async function shrink(file: File): Promise<Blob> {
+/** A picture as text, for the few that travel inside the answer itself. */
+export const asText = (file: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => no(new Error("This picture can't be read.")); r.readAsDataURL(file); });
+
+/** So many pixels at most, as JPG: a phone's picture of 8 MB becomes a few hundred KB. */
+async function shrink(file: File, most: number, quality: number): Promise<Blob> {
   const image = await createImageBitmap(file).catch(() => { throw new Error("This picture can't be read. Choose a JPG or PNG."); });
-  const by = Math.min(1, 1600 / Math.max(image.width, image.height));
+  const by = Math.min(1, most / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(image.width * by);
   canvas.height = Math.round(image.height * by);
   canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
-  return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("This picture can't be read."))), 'image/jpeg', 0.82));
+  return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("This picture can't be read."))), 'image/jpeg', quality));
 }

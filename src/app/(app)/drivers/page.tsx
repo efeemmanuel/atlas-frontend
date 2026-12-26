@@ -1,6 +1,6 @@
-/** Drivers: cards, chips, search, filters, saved views, sort and paging. Drivers are records, not logins. */
+/** Riders: cards, chips, search, filters, saved views, sort and paging. Riders are records, not logins (the code calls them drivers). */
 'use client';
-import { BadgeAlert, CircleCheck, Plus, Route, UsersRound } from 'lucide-react';
+import { BadgeAlert, CircleCheck, Plus, Route, Truck, UsersRound } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
@@ -9,7 +9,6 @@ import { DriverForm } from '@/components/fleet/driver-form';
 import { OutWith } from '@/components/fleet/out-now';
 import { Driver, driverState, EMPLOYMENT, employmentOf } from '@/components/fleet/types';
 import { ImportButton } from '@/components/imports/import-button';
-import { Model } from '@/components/three/lazy';
 import {
   ActiveFilters, Avatar, Badge, Button, ChoiceChips, Input, MultiChips, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Notice, PageHeader, Pager, Panel, QuickFilters, SavedViews, SearchBox,
   SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters,
@@ -77,9 +76,9 @@ export default function DriversPage() {
 
   return (
     <div>
-      <PageHeader title="Drivers" subtitle={branch ? `Drivers of ${branch.name}` : 'Everyone who drives: what they have now, and how they do'} actions={<><ImportButton kind="drivers" /><ExportButton list="drivers" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add driver</Button>}</>} />
+      <PageHeader title="Riders" subtitle={branch ? `Riders of ${branch.name}` : 'Everyone who carries deliveries: what they have now, and how they do'} actions={<><ImportButton kind="drivers" /><ExportButton list="drivers" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add rider</Button>}</>} />
       <StatStrip>
-        <StatCard label="Active drivers" value={summary ? st('active') : '—'} hint={summary ? `${summary.total} in total` : undefined} icon={<UsersRound />} />
+        <StatCard label="Active riders" value={summary ? st('active') : '—'} hint={summary ? `${summary.total} in total` : undefined} icon={<UsersRound />} />
         <StatCard label="Available" value={summary ? a('available') : '—'} hint="Free for a trip" icon={<CircleCheck />} />
         <StatCard label="On a trip" value={summary ? a('on_trip') : '—'} hint="On the road now" icon={<Route />} />
         <StatCard label="Suspended" value={summary ? st('suspended') : '—'} hint="Can't take trips" icon={<BadgeAlert />} tone={st('suspended') ? 'warn' : undefined} />
@@ -110,10 +109,10 @@ export default function DriversPage() {
           rowKey={(d) => d.id}
           rowHref={(d) => `/drivers/${d.id}`}
           columns={[
-            { key: 'name', header: 'Driver', cell: (d) => <span className="flex items-center gap-3"><Avatar name={d.fullName} /><span><span className="font-medium">{d.fullName}</span><span className="block text-xs text-muted">{d.code} · {d.phone}</span></span></span> },
+            { key: 'name', header: 'Rider', cell: (d) => <span className="flex items-center gap-3"><Avatar name={d.fullName} /><span><span className="font-medium">{d.fullName}</span><span className="block text-xs text-muted">{d.code} · {d.phone}</span></span></span> },
             { key: 'employment', header: 'Works as', cell: (d) => employmentOf(d.employmentType) },
             ...(s.can('vehicles.view') ? [{ key: 'assigned', header: 'Assigned vehicle', keep: true, about: 'The vehicle they have from day to day.', cell: (d: Driver) => (d.assigned ? <>{d.assigned.registration}<span className="block text-xs text-muted">{words(d.assigned.type)}</span></> : <span className="text-muted">None</span>) }] : []),
-            ...((s.moduleOn('shipments') || s.moduleOn('passengers')) && (s.can('vehicles.view') || s.can('shipments.view')) ? [{ key: 'now', header: 'Out now', keep: true, about: 'The vehicle they have on the road right now, and what for.', cell: (d: Driver) => <OutWith now={d.now} show="vehicle" /> }] : []),
+            ...(s.can('vehicles.view') || s.can('shipments.view') ? [{ key: 'now', header: 'Out now', keep: true, about: 'The vehicle they have on the road right now, and what for.', cell: (d: Driver) => <OutWith now={d.now} show="vehicle" /> }] : []),
             ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (d: Driver) => s.branches.find((b) => b.id === d.branchId)?.name ?? '—' }] : []),
             { key: 'licence', header: 'Licence expires', cell: (d) => <LicenceDate date={d.licenceExpiresAt} /> },
             { key: 'work', header: 'Last 30 days', align: 'right', cell: (d) => <Work d={d} /> },
@@ -122,15 +121,15 @@ export default function DriversPage() {
           ]}
           empty={
             v.q || state || licence || tags.length ? (
-              <EmptyState title="No drivers match" action={<Button variant="secondary" onClick={() => F.reset(['sort', 'limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
+              <EmptyState title="No riders match" action={<Button variant="secondary" onClick={() => F.reset(['sort', 'limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
             ) : (
-              <EmptyState art={<Model kind="truck" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={branch ? `No drivers in ${branch.name}` : 'No drivers yet'}>{canAdd ? 'Add your first driver to send out shipments.' : 'Drivers appear here once someone adds them.'}</EmptyState>
+              <EmptyState icon={<Truck />} title={branch ? `No riders in ${branch.name}` : 'No riders yet'}>{canAdd ? 'Add your first rider to send out deliveries.' : 'Riders appear here once someone adds them.'}</EmptyState>
             )
           }
         />
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} onLimit={(l) => F.set({ limit: String(l) })} />
       </Panel>
-      <FilterDrawer open={panel} onClose={() => setPanel(false)} eyebrow="Drivers" values={v} defaults={F.defaults} onApply={(d) => F.set({ ...d, state: '', chip: d.states || d.licence ? '' : v.chip })}>
+      <FilterDrawer open={panel} onClose={() => setPanel(false)} eyebrow="Riders" values={v} defaults={F.defaults} onApply={(d) => F.set({ ...d, state: '', chip: d.states || d.licence ? '' : v.chip })}>
         {(d, set) => (
           <>
             <FilterSection title="Status" hint="Pick one or more.">

@@ -1,12 +1,9 @@
 /** What the alerts API returns, how its rules are named, and telling the bell when something changed. */
 export const RULES = {
-  low_stock: 'Low stock',
-  expiry_risk: 'Expiring or expired',
-  unusual_adjustment: 'Unusual adjustment',
   delivery_shortage: 'Delivered short',
-  shipment_late: 'Late shipment',
+  shipment_late: 'Late delivery',
   vehicle_due: 'Vehicle service or document due',
-  licence_due: 'Driver licence due',
+  licence_due: 'Rider licence due',
 } as const;
 
 export interface Alert {
@@ -15,7 +12,7 @@ export interface Alert {
   severity: 'info' | 'warning' | 'critical';
   title: string;
   message: string;
-  entityType: 'product' | 'batch' | 'shipment' | 'vehicle' | 'driver' | 'stock_adjustment';
+  entityType: 'shipment' | 'vehicle' | 'driver';
   entityId: string;
   branchId: string | null;
   status: 'open' | 'acknowledged' | 'closed';
@@ -28,13 +25,10 @@ export interface FullAlert extends Alert {
 }
 
 /** The record an alert is about: where it opens, and what the user needs to open it. */
-export const ABOUT: Record<Alert['entityType'], { label: string; module: string; permission: string; href: (id: string) => string }> = {
-  product: { label: 'See its stock', module: 'inventory', permission: 'inventory.view', href: (id) => `/stock?product=${id}` },
-  batch: { label: 'Open the batch', module: 'inventory', permission: 'inventory.view', href: (id) => `/stock?batch=${id}` },
-  stock_adjustment: { label: 'Open stock levels', module: 'inventory', permission: 'inventory.view', href: () => '/stock' },
-  shipment: { label: 'Open the shipment', module: 'shipments', permission: 'shipments.view', href: (id) => `/shipments/${id}` },
-  vehicle: { label: 'Open the vehicle', module: 'fleet', permission: 'vehicles.view', href: (id) => `/vehicles/${id}` },
-  driver: { label: 'Open the driver', module: 'fleet', permission: 'drivers.view', href: (id) => `/drivers/${id}` },
+export const ABOUT: Record<Alert['entityType'], { label: string; permission: string; href: (id: string) => string }> = {
+  shipment: { label: 'Open the delivery', permission: 'shipments.view', href: (id) => `/shipments/${id}` },
+  vehicle: { label: 'Open the vehicle', permission: 'vehicles.view', href: (id) => `/vehicles/${id}` },
+  driver: { label: 'Open the rider', permission: 'drivers.view', href: (id) => `/drivers/${id}` },
 };
 
 export const statusLabel = (a: Alert) => (a.status === 'open' ? 'New' : a.status === 'acknowledged' ? 'Being dealt with' : a.autoResolved ? 'Cleared' : 'Closed');

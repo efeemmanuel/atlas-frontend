@@ -7,7 +7,7 @@
  */
 'use client';
 import { Loader2 } from 'lucide-react';
-import { ButtonHTMLAttributes, forwardRef, ReactNode } from 'react';
+import { AnchorHTMLAttributes, ButtonHTMLAttributes, forwardRef, ReactNode } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg' | 'icon';
@@ -32,6 +32,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode;
 }
 
+const LOOK = 'inline-flex shrink-0 items-center justify-center rounded-ctl font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg';
+
+/** Looks like a button, but goes somewhere else: a call, a map. */
+export function LinkButton({ variant = 'secondary', size = 'md', icon, className = '', children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, 'variant' | 'size' | 'icon'>) {
+  return <a {...rest} className={`${LOOK} ${VARIANT[variant]} ${SIZE[size]} ${className}`}>{icon}{children}</a>;
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = 'primary', size = 'md', busy, icon, className = '', children, type = 'button', ...rest }, ref) {
   return (
     <button
@@ -40,7 +47,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {...rest}
       disabled={busy || rest.disabled}
       aria-busy={busy || undefined}
-      className={`inline-flex shrink-0 items-center justify-center rounded-ctl font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT[variant]} ${SIZE[size]} ${className}`}
+      className={`${LOOK} disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT[variant]} ${SIZE[size]} ${className}`}
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : icon}
       {size !== 'icon' && children}

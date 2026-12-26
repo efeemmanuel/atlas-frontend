@@ -1,7 +1,7 @@
-/** How vehicles, warehouses and delivery points look on a map. */
+/** How vehicles, branches and delivery points look on a map. */
 'use client';
 import type { ReactNode } from 'react';
-import { Bike, Bus, Car, CircleX, Clock, CirclePause, Factory, Flag, Fuel, Handshake, LucideIcon, Container, Motorbike, Siren, Store, TriangleAlert, Truck, UserRound, Van, Warehouse, WifiOff } from 'lucide-react';
+import { Bike, Bus, Car, CircleX, Clock, CirclePause, Flag, Fuel, LucideIcon, Container, Motorbike, Siren, Store, TriangleAlert, Truck, UserRound, Van, WifiOff } from 'lucide-react';
 
 export const VEHICLE_ICON: Record<string, LucideIcon> = { truck: Truck, van: Van, bus: Bus, tanker: Fuel, motorbike: Motorbike, tricycle: Motorbike, bicycle: Bike, pickup: Truck, trailer: Container, car: Car, other: Truck };
 
@@ -67,18 +67,8 @@ export function MovingPin({ type, state, selected, pulse, fresh = 'live' }: { ty
   );
 }
 
-export const PLACE_TYPES = { warehouse: 'Warehouse', store: 'Store', factory_floor: 'Factory floor', third_party_warehouse: 'Third-party warehouse' };
-export type PlaceType = keyof typeof PLACE_TYPES;
-const PLACE_ICON: Record<PlaceType, LucideIcon> = { warehouse: Warehouse, store: Store, factory_floor: Factory, third_party_warehouse: Handshake };
-
-export function PlacePin({ type, inactive, selected }: { type: PlaceType; inactive?: boolean; selected?: boolean }) {
-  const I = PLACE_ICON[type] ?? Warehouse;
-  return (
-    <span className={`flex items-center justify-center rounded-ctl border-2 border-bg shadow-lg ${inactive ? 'bg-bg text-muted' : 'bg-brand text-brand-fg'} ${selected ? 'h-11 w-11 ring-4 ring-brand-soft' : 'h-9 w-9'}`}>
-      <I className="h-[18px] w-[18px]" />
-    </span>
-  );
-}
+/** One of the business's own branches. */
+export const PlacePin = () => <span className="flex h-9 w-9 items-center justify-center rounded-ctl border-2 border-bg bg-brand text-brand-fg shadow-lg"><Store className="h-[18px] w-[18px]" /></span>;
 
 /** Where a delivery is going. */
 /** Whoever goes along with a load. */

@@ -1,4 +1,4 @@
-/** On a shipment for a customer: the page they can follow it on, and what they were told. */
+/** On a delivery: the page they can follow it on, and what they were told. */
 'use client';
 import { Check, Copy, MessageCircle, Send, Share2 } from 'lucide-react';
 import { useState } from 'react';
@@ -6,9 +6,10 @@ import { MessageDialog } from '@/components/command/message-dialog';
 import { useGet } from '@/components/platform/types';
 import { Badge, Button, Dialog, Input, Notice, Panel, Switch, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { isHidden, when } from '@/lib/format';
+import { when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { Share, TellButton } from './tell';
 
 export const CHANNELS = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' };
 export const MOMENTS = { ready: 'Are you ready?', on_the_way: 'On the way', where_now: 'Where it is', delayed: 'Running late', nearby: 'Almost there', delivered: 'Delivered', failed: "Couldn't deliver" };
@@ -19,20 +20,22 @@ interface Log {
   regular: { every: number; on: boolean } | null;
   refused: boolean;
   phone: string | null;
+  /** Their page, sent from somebody's own WhatsApp. */
+  shared: { toldAt: string | null; toldBy: string | null; openedAt: string | null } | null;
   messages: { id: string; moment: keyof typeof MOMENTS | 'by_hand' | 'written'; channel: keyof typeof CHANNELS; sentTo: string | null; text: string; status: 'sending' | 'sent' | 'failed'; problem: string | null; at: string; sentBy: string | null; /** How often this one went out: only the last is listed. */ times: number | null }[];
 }
 
-export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: string; number: string; status: string }) {
+export function CustomerUpdates({ shipmentId, status }: { shipmentId: string; status: string }) {
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
   const { data: log, set, error: loadError } = useGet<Log>(`/shipments/${shipmentId}/customer-updates`);
-  const [url, setUrl] = useState('');
+  const [page, setPage] = useState<Share | null>(null);
   const [copied, setCopied] = useState(false);
   const [writing, setWriting] = useState(false);
   const may = s.can('pod.record');
   const reload = async () => set(await api<Log>(`/shipments/${shipmentId}/customer-updates`));
-  const share = () => run(async () => setUrl((await api<{ url: string }>(`/shipments/${shipmentId}/tracking-link`, { method: 'POST' })).url));
+  const share = () => run(async () => setPage(await api<Share>(`/shipments/${shipmentId}/tracking-link`, { method: 'POST' })));
   const send = () =>
     run(async () => {
       try {
@@ -44,19 +47,20 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
     });
   if (loadError) return <Notice>{loadError}</Notice>;
   if (!log) return null;
-  const words = `Follow your delivery ${number} from ${s.branding.name} here: ${url}`;
+  const close = () => { setPage(null); setCopied(false); }, { shared } = log;
   return (
-    <Panel title="Customer updates" action={(may || s.can('messages.send')) && (
+    <Panel title="Messages to the receiver" action={(may || s.can('messages.send')) && (
       <div className="flex flex-wrap gap-2">
         {s.can('messages.send') && !log.refused && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => setWriting(true)}>Write a message</Button>}
         {may && ['draft', 'assigned', 'ready'].includes(status) && !log.refused && <Button size="sm" variant="secondary" busy={busy} icon={<Send className="h-3.5 w-3.5" />} onClick={send}>Ask if they are ready</Button>}
         {may && ['dispatched', 'in_transit', 'delivered', 'delivery_failed'].includes(status) && !log.refused && <Button size="sm" variant="secondary" busy={busy} icon={<Send className="h-3.5 w-3.5" />} onClick={send}>Send an update</Button>}
-        {may && <Button size="sm" variant="secondary" busy={busy} icon={<Share2 className="h-3.5 w-3.5" />} onClick={share}>Share tracking link</Button>}
+        {may && <Button size="sm" variant="secondary" busy={busy} icon={<Share2 className="h-3.5 w-3.5" />} onClick={share}>Send them their page</Button>}
       </div>
     )}>
       {writing && <MessageDialog start={{ shipmentId, to: 'customer' }} onClose={() => setWriting(false)} onSent={reload} />}
       {error && <div className="mb-3"><Notice>{error}</Notice></div>}
-      <p className="text-sm text-muted">{log.refused ? 'This customer chose not to get messages.' : log.automatic ? `Atlas tells the customer by ${log.channels.map((c) => (c === 'email' ? 'email' : CHANNELS[c])).join(' and ')} as things happen.` : 'Automatic messages are off. Turn them on in Settings, Deliveries.'}</p>
+      <p className="text-sm text-muted">{log.refused ? 'They chose not to get messages.' : log.automatic ? `Atlas tells the receiver by ${log.channels.map((c) => (c === 'email' ? 'email' : CHANNELS[c])).join(' and ')} as things happen.` : 'Automatic messages are off. Turn them on in Settings, Deliveries.'}</p>
+      {(shared?.toldAt || shared?.openedAt) && <p className="mt-1 text-sm text-fg">{[shared.toldAt && `${shared.toldBy ?? 'Somebody'} sent them their page on ${when(shared.toldAt, s.branding.timezone)}`, shared.openedAt ? `it was first opened on ${when(shared.openedAt, s.branding.timezone)}` : 'it was not opened yet'].filter(Boolean).join(', ').replace(/^i/, 'I')}.</p>}
       {log.regular && !['delivered', 'returned', 'delivery_failed'].includes(status) && <div className="mt-4"><Switch checked={log.regular.on} disabled={!may || busy} onChange={(on) => run(async () => { set(await api<Log>(`/shipments/${shipmentId}/customer-updates`, { method: 'PUT', body: { on } })); toast(on ? 'They hear where it is again.' : 'They no longer hear where it is.'); })} label={`Tell them where it is every ${log.regular.every} minutes`} help="For this delivery, while it is on the road." /></div>}
       {log.messages.length > 0 && (
         <ul className="mt-3 divide-y divide-line">
@@ -73,13 +77,13 @@ export function CustomerUpdates({ shipmentId, number, status }: { shipmentId: st
           ))}
         </ul>
       )}
-      <Dialog open={!!url} onClose={() => { setUrl(''); setCopied(false); }} title="Tracking link" footer={<Button variant="secondary" onClick={() => { setUrl(''); setCopied(false); }}>Close</Button>}>
-        <p className="text-sm text-muted">Anyone with this link sees where the delivery is and when it should arrive. It closes two days after the delivery.</p>
+      <Dialog open={!!page} onClose={close} title="Their page" footer={<Button variant="secondary" onClick={close}>Close</Button>}>
+        <p className="text-sm text-muted">{s.branding.deliveryCode ? 'Send it only to the receiver, never to the rider: their delivery code is on it.' : 'Anyone with this link sees where the delivery is and when it should arrive.'} It closes two days after the delivery.</p>
         <div className="mt-4 flex items-end gap-2">
-          <div className="min-w-0 flex-1"><Input label="Link" readOnly value={url} onFocus={(e) => e.target.select()} /></div>
-          <Button variant="secondary" icon={copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => null)}>{copied ? 'Copied' : 'Copy'}</Button>
+          <div className="min-w-0 flex-1"><Input label="Link" readOnly value={page?.url ?? ''} onFocus={(e) => e.target.select()} /></div>
+          <Button variant="secondary" icon={copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} onClick={() => navigator.clipboard.writeText(page!.url).then(() => setCopied(true), () => null)}>{copied ? 'Copied' : 'Copy'}</Button>
         </div>
-        <div className="mt-4"><Button icon={<MessageCircle className="h-4 w-4" />} onClick={() => window.open(`https://wa.me/${(isHidden(log.phone) ? '' : (log.phone ?? '')).replace(/\D/g, '')}?text=${encodeURIComponent(words)}`, '_blank', 'noopener')}>Send from my WhatsApp</Button></div>
+        <div className="mt-4">{page && <TellButton shipmentId={shipmentId} share={page} onTold={() => { close(); void reload(); }} />}</div>
       </Dialog>
     </Panel>
   );

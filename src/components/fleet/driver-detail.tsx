@@ -1,4 +1,4 @@
-/** One driver's page, and what can be done: on or off duty, suspend, reinstate, deactivate. */
+/** One rider's page, and what can be done: on or off duty, suspend, reinstate, deactivate. */
 'use client';
 import { MoreHorizontal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -8,10 +8,10 @@ import { api } from '@/lib/api';
 import { day, daysBack, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
+import { RiderPay } from '@/components/rider-pay/panel';
+import { OwnPageLink } from '@/components/own-page-link';
 import { DriverForm } from './driver-form';
-import { DriverScore } from './driver-score';
 import { DriverCash } from '@/components/cash/panels';
-import { HirePanel } from '@/components/hires/panels';
 import { AssignedPanel } from './assigned';
 import { OutPanel } from './out-now';
 import { Driver, driverState, employmentOf } from './types';
@@ -55,8 +55,8 @@ export function DriverDetail({ id }: { id: string }) {
   return (
     <>
       <RecordPage
-        back={{ href: '/drivers', label: 'Drivers' }}
-        title={d?.fullName ?? 'Driver'}
+        back={{ href: '/drivers', label: 'Riders' }}
+        title={d?.fullName ?? 'Rider'}
         badge={d && <Badge status={driverState(d)}>{words(driverState(d))}</Badge>}
         error={loadError}
         loading={!d}
@@ -80,8 +80,9 @@ export function DriverDetail({ id }: { id: string }) {
           <>
             {d.suspensionReason && <Notice title="Suspended">{d.suspensionReason}</Notice>}
             <AssignedPanel driver={d} onChanged={load} />
+            {s.can('pod.record') && d.status !== 'inactive' && <OwnPageLink path={`/rider-pages/${d.id}`} name={d.fullName} phone={d.phone} sees="what they carry, the receivers' phones and the cash they hold" about={`${d.fullName} sees every delivery they carry and hands it over, without signing in and also without network.`} message={`${s.branding.name}: your deliveries are here, every day. Open it once with network, then it also works without:`} />}
             <DriverCash id={d.id} name={d.fullName} />
-            <HirePanel by="driver" id={d.id} name={d.fullName} empty="No vehicle given to them for money." stopped={d.status !== 'active'} />
+            <RiderPay id={d.id} />
             <OutPanel now={d.now} show="vehicle" />
             <Panel title="Details">
               <Facts>
@@ -95,20 +96,19 @@ export function DriverDetail({ id }: { id: string }) {
                 <Fact label="Emergency contact">{[d.emergencyContactName, d.emergencyContactPhone].filter(Boolean).join(' · ') || '—'}</Fact>
               </Facts>
             </Panel>
-            {s.moduleOn('shipments') && <DriverScore id={d.id} />}
-            <RelatedShipments title="Deliveries" filters={{ driverId: d.id }} empty="No shipments given to this driver yet." />
+            <RelatedShipments title="Deliveries" filters={{ driverId: d.id }} empty="No deliveries given to this rider yet." />
           </>
         )}
       </RecordPage>
       {d && editing && <DriverForm driver={d} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
       {asking === 'suspend' && (
-        <FormDialog title={`Suspend ${d?.fullName}?`} submitLabel="Suspend driver" danger onClose={() => setAsking(null)} onSubmit={() => act('suspend', 'suspended', { reason })} busy={busy} error={error}>
-          <p className="text-sm text-muted">They can&apos;t be given a shipment until reinstated.</p>
+        <FormDialog title={`Suspend ${d?.fullName}?`} submitLabel="Suspend rider" danger onClose={() => setAsking(null)} onSubmit={() => act('suspend', 'suspended', { reason })} busy={busy} error={error}>
+          <p className="text-sm text-muted">They can&apos;t be given a delivery until reinstated.</p>
           <Textarea label="Reason" required maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
         </FormDialog>
       )}
       <Confirm open={asking === 'deactivate'} onClose={() => setAsking(null)} onConfirm={() => act('deactivate', 'deactivated')} title={`Deactivate ${d?.fullName}?`} confirmLabel="Deactivate" danger busy={busy}>
-        <p>For drivers who have left. You can reinstate them later.</p>
+        <p>For riders who have left. You can reinstate them later.</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       </Confirm>
     </>

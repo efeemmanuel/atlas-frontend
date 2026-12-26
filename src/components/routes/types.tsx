@@ -1,4 +1,4 @@
-/** Routes: one vehicle, one day, many stops. The API works out the order, the times and the load. */
+/** Routes: one vehicle, one day, many stops. The API works out the order and the times. */
 'use client';
 import { span } from '@/components/command/data';
 import type { Pin } from '@/components/map/map-view';
@@ -7,29 +7,27 @@ import { num } from '@/lib/format';
 import { useWorkedOut } from '@/lib/records';
 
 export type RouteStatus = 'planned' | 'on_road' | 'done' | 'cancelled';
-export interface Load { unit: string; load: number; capacity: number | null; over: boolean; unknown: number }
 export interface Stop {
   shipmentId: string; kind: 'pickup' | 'drop'; lat: number | null; lng: number | null; km: number | null; minutes: number | null; arrivesAt: string | null;
-  number: string; status: string; receiver: string; address: string | null; dueBy: string | null; expectedAt: string | null; deliveredAt: string | null; kg: number; items: { name: string; quantity: number; unit: string | null }[];
+  number: string; status: string; receiver: string; address: string | null; dueBy: string | null; expectedAt: string | null; deliveredAt: string | null; items: { name: string; quantity: number }[] | null;
 }
-interface Way { km: number; minutes: number; trafficMinutes: number; backAt: string | null; leavesAt: string; source: 'traffic' | 'learned' | 'guess' }
-export interface RouteCosts { trips: number; perKm: number | null; expected: number | null; spent: number }
+interface Way { km: number; minutes: number; trafficMinutes: number; backAt: string | null; leavesAt: string; source: 'traffic' | 'guess' }
 export interface RouteRow extends Way {
   id: string; number: string; day: string; branchId: string; driverId: string | null; driver: string | null; vehicleId: string | null; vehicle: string | null; vehicleType: string | null; start: string | null;
   shipments: number; delivered: number; failed: number; finished: number; leftAt: string | null; status: RouteStatus;
 }
 export interface FullRoute extends RouteRow {
-  startLocationId: string; startLat: number | null; startLng: number | null; comesBack: boolean; stopMinutes: number; ownOrder: boolean; suggested: boolean; stops: Stop[]; path: [number, number][] | null; note: string | null; plannedBy: string | null; createdAt: string; lastAt: string | null;
-  load: Load; actual: { km: number | null; minutes: number | null }; costs: RouteCosts | null; position: { lat: number; lng: number; heading: number | null; seenAt: string } | null;
+  startLat: number | null; startLng: number | null; comesBack: boolean; stopMinutes: number; ownOrder: boolean; suggested: boolean; stops: Stop[]; path: [number, number][] | null; note: string | null; plannedBy: string | null; createdAt: string; lastAt: string | null;
+  actual: { minutes: number | null }; position: { lat: number; lng: number; heading: number | null; seenAt: string } | null;
 }
 export interface Preview extends Way {
-  stops: Stop[]; ownOrder: boolean; path: [number, number][] | null; difference: { km: number; minutes: number }; start: { name: string; lat: number; lng: number }; load: Load; otherRoutes: string[]; late: { number: string; dueBy: string }[]; costs: RouteCosts | null;
+  stops: Stop[]; ownOrder: boolean; path: [number, number][] | null; difference: { km: number; minutes: number }; start: { name: string; lat: number; lng: number }; otherRoutes: string[]; late: { number: string; dueBy: string }[];
 }
 
 /** One route Atlas suggests. Nothing is saved until somebody accepts it. */
 export interface Suggested {
   shipmentIds: string[]; driverId: string | null; driver: string | null; vehicleId: string | null; vehicle: string | null; vehicleType: string | null; stops: Stop[]; leavesAt: string; backAt: string | null; km: number; minutes: number; source: Way['source'];
-  load: Load; why: string[]; saves: { km: number; minutes: number; money: number | null };
+  why: string[]; saves: { km: number; minutes: number };
 }
 export interface Suggestions {
   start: { name: string; lat: number; lng: number }; routes: Suggested[]; left: { id: string; number: string; receiver: string; dueBy: string | null; why: string }[]; free: { vehicles: number; drivers: number }; saves: Suggested['saves'];
@@ -43,12 +41,11 @@ export const RouteBadge = ({ status }: { status: RouteStatus }) => <Badge tone={
 /** Where the times come from, said on every screen that shows them. */
 export const SOURCE: Record<Way['source'], string> = {
   traffic: 'Real roads, with the traffic expected at that time.',
-  learned: 'From how fast your own vehicles drove here before.',
-  guess: 'A rough guess from the distance. It gets better as your vehicles share their position.',
+  guess: 'A rough guess from the distance, without the traffic.',
 };
 export const distance = (km: number) => `${num(Math.round(km * 10) / 10)} km`;
 export const stopKey = (s: { shipmentId: string; kind: string }) => s.kind + s.shipmentId;
-/** Two shipments for the same door share a number. */
+/** Two deliveries for the same door share a number. */
 export function numbered(stops: Stop[]) {
   let n = 0;
   return stops.map((s, i) => {
@@ -57,7 +54,6 @@ export function numbered(stops: Stop[]) {
     return { ...s, n };
   });
 }
-export const loadText = (l: Load) => `${num(Math.round(l.load))} ${l.unit}`;
 
 const DOT = { todo: 'bg-brand text-brand-fg', done: 'bg-ok text-white', failed: 'bg-bad text-white', pickup: 'bg-fg text-bg' };
 export const lookOf = (s: Stop): keyof typeof DOT => (['delivered', 'returned'].includes(s.status) ? 'done' : s.status === 'delivery_failed' ? 'failed' : s.kind === 'pickup' ? 'pickup' : 'todo');

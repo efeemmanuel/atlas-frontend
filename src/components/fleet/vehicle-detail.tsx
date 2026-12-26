@@ -7,13 +7,11 @@ import { api } from '@/lib/api';
 import { num, words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { HirePanel } from '@/components/hires/panels';
 import { AssignedPanel } from './assigned';
 import { OutPanel } from './out-now';
 import { makeAndModel, Vehicle, vehicleState } from './types';
 import { VehicleDocuments } from './vehicle-documents';
 import { VehicleForm } from './vehicle-form';
-import { VehicleResults } from './vehicle-results';
 import { VehicleServicing } from './vehicle-servicing';
 
 export function VehicleDetail({ id }: { id: string }) {
@@ -44,7 +42,7 @@ export function VehicleDetail({ id }: { id: string }) {
       <RecordPage
         back={{ href: '/vehicles', label: 'Vehicles' }}
         title={v?.registrationNumber ?? 'Vehicle'}
-        badge={v && <><Badge status={vehicleState(v)}>{words(vehicleState(v))}</Badge>{v.given && <Badge tone="info">With {v.given.name}</Badge>}</>}
+        badge={v && <><Badge status={vehicleState(v)}>{words(vehicleState(v))}</Badge></>}
         error={loadError}
         loading={!v}
         actions={
@@ -72,7 +70,6 @@ export function VehicleDetail({ id }: { id: string }) {
                 <Fact label="Colour">{v.colour ?? '—'}</Fact>
                 <Fact label="Capacity">{v.capacity == null ? '—' : `${num(v.capacity)} ${v.capacityUnit ?? ''}`}</Fact>
                 <Fact label="Odometer">{num(v.odometerKm)} km</Fact>
-                {v.kmPerLitre != null && <Fact label="Km on a litre">{num(v.kmPerLitre)}</Fact>}
                 <Fact label="Ownership">{words(v.ownership)}</Fact>
                 {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === v.branchId)?.name ?? '—'}</Fact>}
               </Facts>
@@ -83,9 +80,7 @@ export function VehicleDetail({ id }: { id: string }) {
         {v && (
           <>
             <AssignedPanel vehicle={v} onChanged={load} />
-            <HirePanel by="vehicle" id={v.id} name={v.registrationNumber} empty="Not given out to a paying driver or a client." out={!!v.given} stopped={v.status === 'retired'} />
             <OutPanel now={v.now} show="driver" />
-            {s.moduleOn('costs') && s.can('costs.view') && <VehicleResults id={v.id} />}
             <VehicleDocuments vehicle={v} canManage={may('documents')} />
             <VehicleServicing vehicle={v} canManage={may('maintenance')} onChanged={load} />
           </>

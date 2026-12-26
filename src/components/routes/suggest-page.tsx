@@ -1,17 +1,16 @@
 /** Suggested routes: Atlas puts the waiting deliveries together, says why, and a person accepts each one, changes it, or leaves it. */
 'use client';
-import { Check, CircleDollarSign, Package, Route, Sparkles, Truck } from 'lucide-react';
+import { Check, Package, Route, Sparkles, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { span } from '@/components/command/data';
 import { useGet } from '@/components/platform/types';
-import { Model } from '@/components/three/lazy';
 import { Badge, Button, Confirm, EmptyState, FormSection, Input, ListSelect, Notice, PageHeader, Panel, Skeleton, StatCard, StatStrip, TextLink, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { clock, day, money, num, todayIn } from '@/lib/format';
+import { clock, day, num, todayIn } from '@/lib/format';
 import { useForm, useWorkedOut } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { LoadMeter, nextStart } from './route-form';
+import { nextStart } from './route-form';
 import { RouteMap } from './route-map';
 import { distance, numbered, SOURCE, StopDot, Suggested, Suggestions } from './types';
 
@@ -30,7 +29,7 @@ export function SuggestPage() {
   // Counts up when a route was made, so the rest is worked out again.
   const [made, setMade] = useState(0);
   const ready = startId && f.day >= today && /^\d\d:\d\d$/.test(f.time) && Number.isInteger(hours) && hours >= 1 && hours <= 14 && f.stopMinutes !== '' && Number.isInteger(stop) && stop >= 0 && stop <= 240;
-  const body = ready ? { day: f.day, time: f.time, startLocationId: startId, hours, stopMinutes: stop } : null;
+  const body = ready ? { day: f.day, time: f.time, branchId: startId, hours, stopMinutes: stop } : null;
   return (
     <div>
       <PageHeader back={{ href: '/routes', label: 'Routes' }} title="Suggested routes" subtitle="Which deliveries belong on one vehicle, and why. You decide." />
@@ -47,7 +46,7 @@ export function SuggestPage() {
       </Panel>
       <div className="mt-5">
         {waiting.error && <Notice>{waiting.error}</Notice>}
-        {waiting.data && !usable.length && <Panel><EmptyState title="No warehouse is on the map yet">Set the place of a warehouse first, so Atlas knows where the vehicles leave from.</EmptyState></Panel>}
+        {waiting.data && !usable.length && <Panel><EmptyState title="No branch is on the map yet">Set the place of a branch first, under Branches, so Atlas knows where the vehicles leave from.</EmptyState></Panel>}
         {body && <Results key={made} body={body} onMade={(n) => { toast(n === 1 ? 'Route planned.' : `${n} routes planned.`); setMade(made + 1); }} onChange={(r) => router.push(`/routes/new?${new URLSearchParams({
           shipments: r.shipmentIds.join(), day: body.day, time: body.time, start: startId, stop: String(stop), ...(r.driverId && { driver: r.driverId, driverName: r.driver ?? '' }), ...(r.vehicleId && { vehicle: r.vehicleId, vehicleName: r.vehicle ?? '' }) })}`)} />}
       </div>
@@ -55,14 +54,14 @@ export function SuggestPage() {
   );
 }
 
-function Results({ body, onMade, onChange }: { body: { day: string; time: string; startLocationId: string; stopMinutes: number }; onMade: (n: number) => void; onChange: (r: Suggested) => void }) {
+function Results({ body, onMade, onChange }: { body: { day: string; time: string; branchId: string; stopMinutes: number }; onMade: (n: number) => void; onChange: (r: Suggested) => void }) {
   const s = useSession();
   const { data: d, error, busy } = useWorkedOut<Suggestions>('/routes/suggest', body);
   const [chosen, setChosen] = useState('');
   const [saving, setSaving] = useState<string>();
   const [problem, setProblem] = useState('');
   const [all, setAll] = useState(false);
-  const cur = s.branding.currency, zone = s.branding.timezone;
+  const zone = s.branding.timezone;
   if (error) return <Notice>{error}</Notice>;
   if (!d) return <div className="grid gap-4 lg:grid-cols-2"><Skeleton className="h-72 w-full" /><Skeleton className="h-72 w-full" /></div>;
   const shown = d.routes.find((r) => keyOf(r) === chosen) ?? d.routes[0];
@@ -73,7 +72,7 @@ function Results({ body, onMade, onChange }: { body: { day: string; time: string
     try {
       for (const r of routes) {
         setSaving(keyOf(r));
-        await api('/routes', { method: 'POST', body: { day: body.day, time: body.time, startLocationId: body.startLocationId, stopMinutes: body.stopMinutes, shipmentIds: r.shipmentIds, driverId: r.driverId, vehicleId: r.vehicleId, suggested: true } });
+        await api('/routes', { method: 'POST', body: { day: body.day, time: body.time, branchId: body.branchId, stopMinutes: body.stopMinutes, shipmentIds: r.shipmentIds, driverId: r.driverId, vehicleId: r.vehicleId, suggested: true } });
         n++;
       }
     } catch (e) {
@@ -89,18 +88,17 @@ function Results({ body, onMade, onChange }: { body: { day: string; time: string
       {problem && <Notice>{problem}</Notice>}
       {d.routes.length > 0 && (
         <StatStrip>
-          <StatCard label="Routes" value={d.routes.length} hint={`${d.free.vehicles} vehicles and ${d.free.drivers} drivers free`} icon={<Truck />} />
+          <StatCard label="Routes" value={d.routes.length} hint={`${d.free.vehicles} vehicles and ${d.free.drivers} riders free`} icon={<Truck />} />
           <StatCard label="Deliveries on them" value={together} hint={d.left.length ? `${d.left.length} left out` : 'Everything that is waiting'} icon={<Package />} />
           <StatCard label="Driving saved" about="The distance on these routes, compared with driving to each delivery and back on its own." value={distance(d.saves.km)} hint={`${span(d.saves.minutes)} less than one by one`} icon={<Route />} />
-          {d.saves.money !== null && <StatCard label="Money saved, about" about="The kilometres saved, times what a kilometre has cost you so far. An estimate, not a promise." value={money(d.saves.money, cur)} hint="At what a km cost before" icon={<CircleDollarSign />} />}
         </StatStrip>
       )}
-      {!d.routes.length && <Panel><EmptyState art={<Model kind="van" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={d.left.length ? 'No route to suggest' : 'Nothing is waiting'}>{d.left.length ? 'None of the waiting deliveries can go that day. The reasons are below.' : `No delivery from ${d.start.name} waits for a vehicle.`}</EmptyState></Panel>}
+      {!d.routes.length && <Panel><EmptyState icon={<Truck />} title={d.left.length ? 'No route to suggest' : 'Nothing is waiting'}>{d.left.length ? 'None of the waiting deliveries can go that day. The reasons are below.' : `No delivery from ${d.start.name} waits for a vehicle.`}</EmptyState></Panel>}
       {shown && (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="space-y-3 lg:order-2">
             {d.routes.length > 1 && d.routes.every(can) && <div className="flex justify-end"><Button variant="secondary" icon={<Check className="h-4 w-4" />} disabled={!!saving || busy} onClick={() => setAll(true)}>Accept all {d.routes.length}</Button></div>}
-            {d.routes.map((r, i) => <SuggestionCard key={keyOf(r)} r={r} n={i + 1} zone={zone} currency={cur} open={r === shown} busy={saving === keyOf(r)} disabled={!!saving || busy} onOpen={() => setChosen(keyOf(r))} onAccept={can(r) ? () => accept([r]) : undefined} onChange={() => onChange(r)} />)}
+            {d.routes.map((r, i) => <SuggestionCard key={keyOf(r)} r={r} n={i + 1} zone={zone} open={r === shown} busy={saving === keyOf(r)} disabled={!!saving || busy} onOpen={() => setChosen(keyOf(r))} onAccept={can(r) ? () => accept([r]) : undefined} onChange={() => onChange(r)} />)}
           </div>
           <div className="lg:sticky lg:top-[var(--top)] lg:order-1">
             <Panel pad={false}><RouteMap key={keyOf(shown)} className="h-[22rem] overflow-hidden rounded-panel lg:h-[30rem]" start={d.start} stops={shown.stops} path={null} comesBack /></Panel>
@@ -115,12 +113,12 @@ function Results({ body, onMade, onChange }: { body: { day: string; time: string
           </ul>
         </Panel>
       )}
-      <Confirm open={all} onClose={() => setAll(false)} onConfirm={() => accept(d.routes)} busy={!!saving} title={`Plan all ${d.routes.length} routes?`} confirmLabel="Plan them">{together} deliveries go to these drivers and vehicles for {day(body.day)}. Nothing leaves until somebody sends it out.</Confirm>
+      <Confirm open={all} onClose={() => setAll(false)} onConfirm={() => accept(d.routes)} busy={!!saving} title={`Plan all ${d.routes.length} routes?`} confirmLabel="Plan them">{together} deliveries go to these riders and vehicles for {day(body.day)}. Nothing leaves until somebody sends it out.</Confirm>
     </div>
   );
 }
 
-function SuggestionCard({ r, n, zone, currency, open, busy, disabled, onOpen, onAccept, onChange }: { r: Suggested; n: number; zone?: string; currency: string; open: boolean; busy: boolean; disabled: boolean; onOpen: () => void; onAccept?: () => void; onChange: () => void }) {
+function SuggestionCard({ r, n, zone, open, busy, disabled, onOpen, onAccept, onChange }: { r: Suggested; n: number; zone?: string; open: boolean; busy: boolean; disabled: boolean; onOpen: () => void; onAccept?: () => void; onChange: () => void }) {
   return (
     <Panel className={open ? 'ring-2 ring-brand' : ''}>
       <button type="button" aria-expanded={open} onClick={onOpen} className="flex w-full flex-wrap items-start justify-between gap-2 text-left">
@@ -128,7 +126,7 @@ function SuggestionCard({ r, n, zone, currency, open, busy, disabled, onOpen, on
           <span className="block font-semibold text-fg">{r.driver && r.vehicle ? `${r.driver} with ${r.vehicle}` : `Route ${n}`}</span>
           <span className="block text-sm text-muted">{r.shipmentIds.length} {r.shipmentIds.length === 1 ? 'delivery' : 'deliveries'}, {distance(r.km)}, {clock(r.leavesAt, zone)}{r.backAt && ` to ${clock(r.backAt, zone)}`}</span>
         </span>
-        {r.saves.km > 0 && <Badge tone="ok">Saves {num(r.saves.km)} km{r.saves.money ? `, ${money(r.saves.money, currency)}` : ''}</Badge>}
+        {r.saves.km > 0 && <Badge tone="ok">Saves {num(r.saves.km)} km</Badge>}
       </button>
       {open && (
         <div className="mt-4 space-y-4">
@@ -142,7 +140,6 @@ function SuggestionCard({ r, n, zone, currency, open, busy, disabled, onOpen, on
               </li>
             ))}
           </ol>
-          <LoadMeter load={r.load} />
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" disabled={disabled} onClick={onChange}>Change it first</Button>
             {onAccept && <Button busy={busy} disabled={disabled} onClick={onAccept}>Accept this route</Button>}

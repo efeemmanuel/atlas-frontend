@@ -1,11 +1,11 @@
-/** Write to a customer (WhatsApp, email or SMS) or to colleagues (behind their bell), starting from a ready message. */
+/** Write to a client or receiver (WhatsApp, email or SMS) or to colleagues (behind their bell), starting from a ready message. */
 'use client';
+import { statusWords } from '@/components/shipments/types';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { useGet } from '@/components/platform/types';
 import { Checkbox, ChoiceChips, FormDialog, Notice, SearchSelect, Segmented, Select, Skeleton, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { words } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { withQuery } from './data';
 import type { Writing } from './road';
@@ -53,8 +53,8 @@ export function MessageDialog({ start, onClose, onSent }: { start: Writing; onCl
     });
   const check = () => {
     if (to === 'team' && !people.length) return setError('Choose who should get it.');
-    if (to === 'customer' && !c?.customer) return setError('Choose the customer.');
-    if (to === 'customer' && !channel) return setError('There is no way to reach this customer yet. Add a phone number or email, or connect a service under Integrations.');
+    if (to === 'customer' && !c?.customer) return setError('Choose the client.');
+    if (to === 'customer' && !channel) return setError('There is no way to reach this person yet. Add a phone number or email, or connect a service under Integrations.');
     void send();
   };
 
@@ -72,7 +72,7 @@ export function MessageDialog({ start, onClose, onSent }: { start: Writing; onCl
           {!start.shipmentId && !!c?.deliveries?.length && (
             <Select label="About a delivery" value={shipmentId} onChange={(e) => { setShipmentId(e.target.value); setTyped(undefined); }} help="They also get the link to follow it.">
               <option value="">No, something else</option>
-              {c.deliveries.map((d) => <option key={d.id} value={d.id}>{d.number}, {words(d.status).toLowerCase()}</option>)}
+              {c.deliveries.map((d) => <option key={d.id} value={d.id}>{d.number}, {statusWords(d.status).toLowerCase()}</option>)}
             </Select>
           )}
           {refused && <Notice tone="warn">{c.customer!.name} chose not to get messages. Call them instead.</Notice>}

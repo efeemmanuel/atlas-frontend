@@ -1,11 +1,11 @@
-/** Records linked to the one on the page, five at a time: a customer's orders, an order's shipments, a driver's deliveries. */
+/** Records linked to the one on the page, five at a time: a client's or a rider's deliveries. */
 'use client';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { ReactNode } from 'react';
 import { Badge, Notice, Pager, Panel, Skeleton } from '@/components/ui';
-import { isLate, Shipment } from '@/components/shipments/types';
-import { day, when, words } from '@/lib/format';
+import { statusWords, isLate, Shipment } from '@/components/shipments/types';
+import { addressLine, day, when } from '@/lib/format';
 import { useList } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
@@ -49,10 +49,10 @@ export function RelatedList<T extends { id: string }>({ title, action, path, fil
   );
 }
 
-/** Shipments of one order or one driver. Shows nothing to people who can't see shipments. */
-export function RelatedShipments({ title, filters, empty }: { title: string; filters: { orderId: string } | { driverId: string }; empty: string }) {
+/** Deliveries of one client or one rider. Shows nothing to people who can't see deliveries. */
+export function RelatedShipments({ title = 'Deliveries', filters, empty = 'No deliveries yet.' }: { title?: string; filters: { customerId: string } | { driverId: string }; empty?: string }) {
   const s = useSession();
-  if (!s.moduleOn('shipments') || !s.can('shipments.view')) return null;
+  if (!s.can('shipments.view')) return null;
   return (
     <RelatedList<Shipment>
       title={title}
@@ -61,9 +61,9 @@ export function RelatedShipments({ title, filters, empty }: { title: string; fil
       empty={empty}
       row={(x) => ({
         href: `/shipments/${x.id}`,
-        title: x.number,
-        note: x.deliveredAt ? `Delivered ${when(x.deliveredAt, s.branding.timezone)}` : x.expectedDeliveryTo ? `Due ${day(x.expectedDeliveryTo)}` : 'No delivery date',
-        badge: <span className="flex flex-wrap justify-end gap-1">{(isLate(x) || x.onTime === false) && <Badge status="late">Late</Badge>}<Badge status={x.status}>{words(x.status)}</Badge></span>,
+        title: x.receiverName ?? x.number,
+        note: [x.receiverName && x.number, x.destinationAddress && addressLine(x.destinationAddress), x.deliveredAt ? `Delivered ${when(x.deliveredAt, s.branding.timezone)}` : x.expectedDeliveryTo && `Due ${day(x.expectedDeliveryTo)}`].filter(Boolean).join(' · '),
+        badge: <span className="flex flex-wrap justify-end gap-1">{(isLate(x) || x.onTime === false) && <Badge status="late">Late</Badge>}<Badge status={x.status}>{statusWords(x.status)}</Badge></span>,
       })}
     />
   );

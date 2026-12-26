@@ -1,20 +1,20 @@
-/** Plan a route: choose the shipments, Atlas finds the best order, a person decides. */
+/** Plan a route: choose the deliveries, Atlas finds the best order, a person decides. */
 'use client';
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { span } from '@/components/command/data';
 import { Driver, Vehicle } from '@/components/fleet/types';
 import { useGet } from '@/components/platform/types';
-import { Button, Checkbox, EmptyState, Fact, Facts, FormPage, FormSection, Input, ListSelect, Meter, Notice, Option, Panel, SearchBox, SearchSelect, Skeleton, Switch, Textarea, useToast } from '@/components/ui';
+import { Button, Checkbox, EmptyState, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchBox, SearchSelect, Skeleton, Switch, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { clock, day, money, num, todayIn, toLocalInput } from '@/lib/format';
+import { clock, day, num, todayIn, toLocalInput } from '@/lib/format';
 import { useForm, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { RouteMap } from './route-map';
 import { StopList } from './stop-list';
-import { distance, FullRoute, loadText, Preview, SOURCE, stopKey, totalTime, usePreview } from './types';
+import { distance, FullRoute, Preview, SOURCE, stopKey, totalTime, usePreview } from './types';
 
-interface Waiting { id: string; number: string; receiver: string; address: string | null; dueBy: string | null; kg: number; lat: number | null; items: { name: string; quantity: number; unit: string | null }[] | null }
+interface Waiting { id: string; number: string; receiver: string; address: string | null; dueBy: string | null; lat: number | null }
 type Order = { shipmentId: string; kind: 'pickup' | 'drop' }[];
 
 /** Eight in the morning, or a quarter of an hour that is still to come; in the evening, tomorrow. */
@@ -36,7 +36,7 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
   const [search, setSearch] = useState('');
   const { f, set, bind, dirty } = useForm({
     ...(route ? { day: route.day, time: clock(route.leavesAt, zone).slice(0, 5) } : { ...nextStart(zone), ...(from?.day && from.day >= today && { day: from.day }), ...(from?.time && { time: from.time }) }),
-    startId: route?.startLocationId ?? from?.startId ?? '',
+    startId: route?.branchId ?? from?.startId ?? '',
     comesBack: route?.comesBack ?? true, stopMinutes: String(route?.stopMinutes ?? from?.stopMinutes ?? 15), note: route?.note ?? '',
     ids: route ? [...new Set(route.stops.map((x) => x.shipmentId))] : chosen,
     order: (route?.ownOrder ? route.stops.map(({ shipmentId, kind }) => ({ shipmentId, kind })) : null) as Order | null,
@@ -49,14 +49,14 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
   const usable = starts.filter((x) => x.onMap);
   const startId = f.startId || (usable.length === 1 ? usable[0].id : '');
   const ready = startId && ids.length > 0 && f.day >= today && /^\d\d:\d\d$/.test(f.time);
-  const ask = ready ? { day: f.day, time: f.time, startLocationId: startId, comesBack: f.comesBack, stopMinutes: Number(f.stopMinutes) || 0, shipmentIds: ids, ...(f.order && { order: f.order }) } : null;
+  const ask = ready ? { day: f.day, time: f.time, branchId: startId, comesBack: f.comesBack, stopMinutes: Number(f.stopMinutes) || 0, shipmentIds: ids, ...(f.order && { order: f.order }) } : null;
   const plan = usePreview(ask && { ...ask, ...(f.vehicle && { vehicleId: f.vehicle.id }), ...(route && { routeId: route.id }) });
   const p = plan.data;
 
   const rows = waiting.data?.data ?? [];
   const q = search.trim().toLowerCase();
   const shown = rows.filter((x) => !q || [x.number, x.receiver, x.address].some((t) => t?.toLowerCase().includes(q)));
-  // Another choice of shipments: the best order is worked out afresh.
+  // Another choice of deliveries: the best order is worked out afresh.
   const pick = (ids: string[]) => set({ ids, order: null });
   const move = (from: number, to: number) => {
     if (!p) return;
@@ -68,8 +68,8 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
   };
   const save = () => run(async () => {
     // Without all of these there is nothing to send, and the API could only complain about the first field it misses.
-    if (!startId) throw new Error('Choose the warehouse this route starts at.');
-    if (!ids.length) throw new Error('Choose at least one shipment for this route.');
+    if (!startId) throw new Error('Choose the branch this route starts at.');
+    if (!ids.length) throw new Error('Choose at least one delivery for this route.');
     if (f.day < today) throw new Error('Choose today or a later day.');
     if (!ask) throw new Error('Enter the time it leaves.');
     const { id } = await api<{ id: string }>(route ? `/routes/${route.id}` : '/routes', { method: route ? 'PUT' : 'POST', body: { ...ask, driverId: f.driver?.id, vehicleId: f.vehicle?.id, ...(f.note.trim() && { note: f.note }) } });
@@ -77,7 +77,7 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
     onSaved(id);
   });
   const assignable = (kind: string) => (term: string) => `/${kind}/assignable?date=${f.day}${f.day > today ? '&onTripToo=true' : ''}&q=${term}`;
-  if (!s.can('drivers.view') || !s.can('vehicles.view')) return <Notice tone="warn">To plan a route you also need to see drivers and vehicles. Ask an administrator to add these to your role.</Notice>;
+  if (!s.can('drivers.view') || !s.can('vehicles.view')) return <Notice tone="warn">To plan a route you also need to see riders and vehicles. Ask an administrator to add these to your role.</Notice>;
 
   return (
     <FormPage
@@ -87,9 +87,9 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
         <div className="space-y-4">
           <Panel pad={false}>
             {p ? <RouteMap key={p.stops.map(stopKey).sort().join()} className="h-[22rem] overflow-hidden rounded-panel" start={p.start} stops={p.stops} path={p.path} comesBack={f.comesBack} />
-              : <EmptyState title="The map comes here">Choose a warehouse and at least one shipment.</EmptyState>}
+              : <EmptyState title="The map comes here">Choose a branch and at least one delivery.</EmptyState>}
           </Panel>
-          {p && <Panel title="This route"><Figures p={p} zone={zone} currency={s.branding.currency} /></Panel>}
+          {p && <Panel title="This route"><Figures p={p} zone={zone} /></Panel>}
         </div>
       }
     >
@@ -100,14 +100,14 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
           <ListSelect label="Starts at" required options={usable.map((x) => ({ id: x.id, label: x.name }))} value={startId} onChange={(id) => set({ startId: id })} />
           <Input label="Minutes at each stop" type="number" min={0} max={240} required {...bind('stopMinutes')} />
         </div>
-        {waiting.data && usable.length < starts.length && <p className="text-xs text-muted">{usable.length ? 'Not in the list' : 'No warehouse is on the map yet'}: {starts.filter((x) => !x.onMap).map((x) => x.name).join(', ')}. Set {starts.length - usable.length === 1 ? 'its place' : 'their places'} under Warehouses to start there.</p>}
+        {waiting.data && usable.length < starts.length && <p className="text-xs text-muted">{usable.length ? 'Not in the list' : 'No branch is on the map yet'}: {starts.filter((x) => !x.onMap).map((x) => x.name).join(', ')}. Set {starts.length - usable.length === 1 ? 'its place' : 'their places'} under Branches to start there.</p>}
         <Switch label="Comes back to the start" checked={f.comesBack} onChange={(comesBack) => set({ comesBack })} />
       </FormSection>
 
-      <FormSection title="What goes along" hint="Shipments that haven't left yet. What is due first is on top.">
+      <FormSection title="What goes along" hint="Deliveries that haven't left yet. What is due first is on top.">
         {waiting.error && <Notice>{waiting.error}</Notice>}
         {!waiting.data && !waiting.error ? <Skeleton className="h-40 w-full" /> : rows.length === 0 ? (
-          <EmptyState title="Nothing is waiting">Shipments appear here once they are made from an order, a transfer or as a delivery on their own.</EmptyState>
+          <EmptyState title="Nothing is waiting">Deliveries appear here once somebody adds them.</EmptyState>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -124,39 +124,39 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
                   <Checkbox
                     label={x.receiver} checked={ids.includes(x.id)} disabled={ids.length >= 40 && !ids.includes(x.id)}
                     onChange={(e) => pick(e.target.checked ? [...ids, x.id] : ids.filter((i) => i !== x.id))}
-                    help={[x.number, x.address, x.dueBy && `by ${day(x.dueBy)}${x.dueBy < today ? ' (late)' : ''}`, x.kg > 0 && `${num(Math.round(x.kg))} kg`, x.lat === null && 'not on the map'].filter(Boolean).join(' · ')}
+                    help={[x.number, x.address, x.dueBy && `by ${day(x.dueBy)}${x.dueBy < today ? ' (late)' : ''}`, x.lat === null && 'not on the map'].filter(Boolean).join(' · ')}
                   />
                 </li>
               ))}
-              {shown.length === 0 && <li className="py-6 text-center text-sm text-muted">No shipment matches.</li>}
+              {shown.length === 0 && <li className="py-6 text-center text-sm text-muted">No delivery matches.</li>}
             </ul>
             {rows.length >= (waiting.data?.most ?? Infinity) && <p className="text-xs text-muted">Showing the first {rows.length}. Pick a branch at the top to see fewer.</p>}
           </>
         )}
       </FormSection>
 
-      <FormSection title="Who drives">
+      <FormSection title="Who carries them">
         <div className="grid gap-4 sm:grid-cols-2">
-          <SearchSelect label="Driver" required placeholder="Search name, code or phone" empty="No driver is free with a valid licence." value={f.driver} onChange={(driver) => set({ driver })} url={assignable('drivers')} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: d.code })} />
+          <SearchSelect label="Rider" required placeholder="Search name, code or phone" empty="No rider is free with a valid licence." value={f.driver} onChange={(driver) => set({ driver })} url={assignable('drivers')} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: d.code })} />
           <SearchSelect label="Vehicle" required placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={f.vehicle} onChange={(vehicle) => set({ vehicle })} url={assignable('vehicles')} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: [v.type, v.capacity && `${num(v.capacity)} ${v.capacityUnit ?? ''}`.trim()].filter(Boolean).join(' · ') })} />
         </div>
       </FormSection>
 
       <FormSection title="Order of the stops" hint="Atlas starts with the order that takes the least time. Drag a stop, or use the arrows, when you know better.">
         {plan.error && <Notice>{plan.error}</Notice>}
-        {!ready && <p className="text-sm text-muted">Choose a warehouse and shipments first.</p>}
+        {!ready && <p className="text-sm text-muted">Choose a branch and deliveries first.</p>}
         {ready && !p && !plan.error && <Skeleton className="h-40 w-full" />}
         {p && !plan.error && (
           <div aria-busy={plan.busy} className={`space-y-4 transition-opacity ${plan.busy ? 'opacity-60' : ''}`}>
             <Worth p={p} onBest={() => set({ order: null })} />
             <Warnings p={p} vehicle={f.vehicle?.label} />
             <StopList stops={p.stops} zone={zone} onMove={move} />
-            <div className="border-t border-line pt-4 lg:hidden"><Figures p={p} zone={zone} currency={s.branding.currency} /></div>
+            <div className="border-t border-line pt-4 lg:hidden"><Figures p={p} zone={zone} /></div>
           </div>
         )}
       </FormSection>
       <FormSection title="Anything else">
-        <Textarea label="Note for the driver (optional)" rows={2} maxLength={500} {...bind('note')} />
+        <Textarea label="Note for the rider (optional)" rows={2} maxLength={500} {...bind('note')} />
       </FormSection>
     </FormPage>
   );
@@ -179,15 +179,14 @@ function Warnings({ p, vehicle }: { p: Preview; vehicle?: string }) {
   const lost = p.stops.filter((s) => s.lat === null).length;
   return (
     <>
-      {p.load.over && <Notice tone="bad" title="Too heavy">{loadText(p.load)} on a vehicle that may carry {num(p.load.capacity!)} {p.load.unit}. Take something off, or choose a bigger vehicle.</Notice>}
       {p.late.length > 0 && <Notice tone="warn">{p.late.length === 1 ? `${p.late[0].number} was promised for ${day(p.late[0].dueBy)}, before this day.` : `${p.late.length} of these were promised for an earlier day: ${p.late.map((l) => l.number).join(', ')}.`}</Notice>}
       {p.otherRoutes.length > 0 && <Notice tone="neutral">{vehicle ?? 'This vehicle'} also has {p.otherRoutes.join(', ')} that day. Leave enough time between them.</Notice>}
-      {lost > 0 && <Notice tone="warn">{lost === 1 ? 'One stop isn’t' : `${lost} stops aren’t`} on the map, so {lost === 1 ? 'it comes' : 'they come'} last and {lost === 1 ? 'isn’t' : 'aren’t'} in the times. Pin the address on the order or delivery to include it.</Notice>}
+      {lost > 0 && <Notice tone="warn">{lost === 1 ? 'One stop isn’t' : `${lost} stops aren’t`} on the map, so {lost === 1 ? 'it comes' : 'they come'} last and {lost === 1 ? 'isn’t' : 'aren’t'} in the times. Pin the address on the delivery to include it.</Notice>}
     </>
   );
 }
 
-function Figures({ p, zone, currency }: { p: Preview; zone?: string; currency: string }) {
+function Figures({ p, zone }: { p: Preview; zone?: string }) {
   return (
     <div className="space-y-4">
       <Facts>
@@ -195,21 +194,8 @@ function Figures({ p, zone, currency }: { p: Preview; zone?: string; currency: s
         <Fact label="Driving">{span(p.minutes)}{p.trafficMinutes > 0 && `, ${span(p.trafficMinutes)} of it traffic`}</Fact>
         <Fact label="With stops">{totalTime(p)}</Fact>
         <Fact label="Back at">{p.backAt && clock(p.backAt, zone)}</Fact>
-        {p.costs?.expected && <Fact label="Expected cost">{money(p.costs.expected, currency)}</Fact>}
       </Facts>
-      <LoadMeter load={p.load} />
-      {p.costs && !p.costs.expected && <p className="text-xs text-muted">No cost yet: Atlas needs at least five trips of this vehicle with costs and a tracked distance.</p>}
       <p className="text-xs text-muted">{SOURCE[p.source]}</p>
-    </div>
-  );
-}
-
-export function LoadMeter({ load }: { load: FullRoute['load'] }) {
-  return (
-    <div>
-      {load.capacity ? <Meter label="Load" value={Math.min(load.load, load.capacity)} of={load.capacity} text={`${loadText(load)} of ${num(load.capacity)} ${load.unit}`} /> : load.load > 0 && <p className="text-sm text-fg">Load: {loadText(load)}</p>}
-      {load.over && <p className="mt-1 text-xs font-medium text-bad">More than this vehicle may carry.</p>}
-      {load.unknown > 0 && <p className="mt-1 text-xs text-muted">{load.unknown} {load.unknown === 1 ? 'line has' : 'lines have'} no {load.unit === 'kg' ? 'weight' : 'volume'}, so {load.unknown === 1 ? 'it isn’t' : 'they aren’t'} counted.</p>}
     </div>
   );
 }

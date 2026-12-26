@@ -1,15 +1,13 @@
 /** Every business's support requests in one inbox: those waiting for a reply first, urgent ones on top. */
 'use client';
-import { usePlatform } from '@/components/platform/session';
+import { Package } from 'lucide-react';
 import { useGet } from '@/components/platform/types';
 import { KINDS, STATUS, Status, SupportRow } from '@/components/support/types';
-import { Model } from '@/components/three/lazy';
 import { ActiveFilters, Badge, DataTable, EmptyState, Notice, PageHeader, Pager, Panel, QuickFilters, SearchBox, Select, Toolbar, useUrlFilters } from '@/components/ui';
 import { ago } from '@/lib/format';
 import { useList } from '@/lib/records';
 
 export default function PlatformSupportPage() {
-  const { motion } = usePlatform();
   const F = useUrlFilters({ q: '', status: '', kind: '', tenantId: '' });
   const v = F.values;
   const list = useList<SupportRow>('/platform/support', v);
@@ -43,7 +41,7 @@ export default function PlatformSupportPage() {
           ]}
           empty={Object.values(v).some(Boolean)
             ? <EmptyState title="No requests match">Try another search or fewer filters.</EmptyState>
-            : <EmptyState art={<Model kind="parcel" show3d motion={motion} size={120} />} title="No requests yet">When a business writes to Atlas, it shows here.</EmptyState>}
+            : <EmptyState icon={<Package />} title="No requests yet">When a business writes to Atlas, it shows here.</EmptyState>}
         />
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
       </Panel>

@@ -1,7 +1,6 @@
-/** Lists as a table or as tiles: what the person chose on this device, or else what the theme starts with. */
+/** Lists as a table or as tiles: what the person chose on this device, or else a table. */
 'use client';
 import { useSyncExternalStore } from 'react';
-import { useLook } from './look';
 
 export type ListView = 'table' | 'tiles';
 const KEY = 'atlas.list-view';
@@ -13,8 +12,7 @@ const subscribe = (f: () => void) => {
 
 export function useListView() {
   const chosen = useSyncExternalStore(subscribe, () => localStorage.getItem(KEY), () => null) as ListView | null;
-  const { theme } = useLook();
-  return chosen ?? (theme === 'command' ? 'tiles' : 'table');
+  return chosen ?? 'table';
 }
 export function setListView(v: ListView) {
   localStorage.setItem(KEY, v);

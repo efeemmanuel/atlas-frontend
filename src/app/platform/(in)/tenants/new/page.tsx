@@ -2,10 +2,10 @@
 import { useRouter } from 'next/navigation';
 import { NewTenant } from '@/components/platform/new-tenant';
 import { CatalogError } from '@/components/platform/setup-fields';
-import { useCatalog } from '@/components/platform/types';
+import { Plan, useGet } from '@/components/platform/types';
 
 export default function NewTenantPage() {
-  const { catalog, error } = useCatalog();
+  const { data: plans, error } = useGet<Plan[]>('/platform/plans');
   const key = useRouter().bfcacheId;
-  return catalog ? <NewTenant key={key} catalog={catalog} /> : <CatalogError error={error} />;
+  return plans ? <NewTenant key={key} plans={plans} /> : <CatalogError error={error} />;
 }

@@ -1,4 +1,4 @@
-/** Money customers paid: every payment, which invoices it covered, and who recorded it. */
+/** Money clients paid: every payment, which invoices it covered, and who recorded it. */
 'use client';
 import { HandCoins } from 'lucide-react';
 import { useState } from 'react';
@@ -22,11 +22,11 @@ export function PaymentsPage() {
   const done = () => { setAsking(null); list.reload(); };
   return (
     <div>
-      <PageHeader title="Payments" subtitle="Money customers paid you" actions={may.pay && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => setAsking('new')}>Record payment</Button>} />
+      <PageHeader title="Payments" subtitle="Money clients paid you" actions={may.pay && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => setAsking('new')}>Record payment</Button>} />
       <InvoiceTabs at="payments" />
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
-        <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search number, reference or customer" />}>
+        <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search number, reference or client" />}>
           <FilterButton count={v.from || v.to ? 1 : 0} onClick={() => setPanel(true)} />
         </Toolbar>
         <QuickFilters value={v.method} onChange={(method) => F.set({ method })} items={[{ value: '', label: 'All' }, ...Object.entries(METHODS).map(([value, label]) => ({ value, label }))]} />
@@ -34,7 +34,7 @@ export function PaymentsPage() {
           rows={list.rows} loading={list.loading} rowKey={(p) => p.id}
           columns={[
             { key: 'number', header: 'Payment', cell: (p) => <><span className="font-medium">{p.number}</span><span className="block text-xs text-muted">{day(p.paidOn)}</span></> },
-            { key: 'customer', header: 'Customer', cell: (p) => <span className="flex items-center gap-2.5"><Avatar name={p.customer} size="sm" /><span>{p.customer}<span className="flex flex-wrap gap-x-2 text-xs">{p.invoices?.map((i) => <TextLink key={i.id} href={`/invoices/${i.id}`}>{i.number}</TextLink>)}</span></span></span> },
+            { key: 'customer', header: 'Client', cell: (p) => <span className="flex items-center gap-2.5"><Avatar name={p.customer} size="sm" /><span>{p.customer}<span className="flex flex-wrap gap-x-2 text-xs">{p.invoices?.map((i) => <TextLink key={i.id} href={`/invoices/${i.id}`}>{i.number}</TextLink>)}</span></span></span> },
             { key: 'how', header: 'How', cell: (p) => <>{METHODS[p.method] ?? p.method}{p.reference && <span className="block text-xs text-muted">{p.reference}</span>}</> },
             { key: 'by', header: 'Recorded by', cell: (p) => p.recordedBy },
             { key: 'amount', header: 'Amount', align: 'right', cell: (p) => <span className={`font-medium tabular-nums ${p.reversedAt ? 'text-muted line-through' : ''}`}>{exactMoney(p.amount, p.currency)}</span> },

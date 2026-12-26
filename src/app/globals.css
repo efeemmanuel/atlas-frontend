@@ -3,10 +3,9 @@
 /*
  * Atlas design tokens.
  *
- * Three things combine on <html>:
- *   data-theme="glass|clean|midnight|command|tower"  chosen by the business admin (everyone sees it)
- *   class="dark"                                 each user's light / dark / follow-device choice
- *   --brand                                      the business's colour (Atlas default below)
+ * Two things combine on <html>:
+ *   class="dark"   each user's light / dark / follow-device choice
+ *   --brand        the business's colour (Atlas default below)
  * Screens never use raw colours: only the tokens below, through Tailwind
  * (bg-bg, bg-surface, text-fg, text-muted, border-line, bg-brand, ...).
  */
@@ -18,13 +17,16 @@
   --brand-fg: #ffffff;
   --brand-soft: color-mix(in srgb, var(--brand) 12%, transparent);
 
-  --bg: #f4f6fa;
-  --bg-art: none;
-  --surface: #ffffff;
-  --surface-2: #f6f7f9;
-  --line: #e4e7ec;
+  /* Frosted panels over a soft page. */
+  --bg: #e9eef6;
+  --bg-art: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #c7d7f5aa, transparent 60%);
+  --surface: rgb(255 255 255 / 0.66);
+  --surface-2: rgb(16 24 40 / 0.045);
+  --line: rgb(16 24 40 / 0.09);
+  --rim: rgb(255 255 255 / 0.75);
   --fg: #101828;
-  --muted: #667085;
+  --muted: #5b657a;
   --ok: #12b76a;
   --warn: #f79009;
   --bad: #f04438;
@@ -35,49 +37,20 @@
   --bad-ink: #b42318;
   --info-ink: #175cd3;
   --brand-ink: var(--brand);
-  /* The edge of something you can type in or press. --rim, where a theme has one, is the edge of a panel. */
+  /* The edge of something you can type in or press. --rim is the edge of a panel. */
   --edge: color-mix(in srgb, var(--fg) 20%, transparent);
 
-  --radius: 14px;
-  --radius-sm: 10px;
-  --shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
-  --blur: 0px;
-  --sidebar: var(--surface);
-}
-
-@supports (color: oklch(from red l c h)) {
-  :root { --brand-ink: oklch(from var(--brand) min(l, 0.5) c h); }
-}
-.dark {
-  --ok-ink: #47cd89;
-  --warn-ink: #fdb022;
-  --bad-ink: #f97066;
-  --info-ink: #6bb1fb;
-  --brand-ink: color-mix(in oklab, var(--brand) 50%, white);
-}
-@supports (color: oklch(from red l c h)) {
-  .dark { --brand-ink: oklch(from var(--brand) max(l, 0.76) c h); }
-}
-
-/* Glass: frosted panels over a soft scene (default). */
-[data-theme="glass"],
-[data-theme="command"] {
-  --bg: #e9eef6;
-  --bg-art: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, #c7d7f5aa, transparent 60%);
-  --surface: rgb(255 255 255 / 0.66);
-  --surface-2: rgb(16 24 40 / 0.045);
-  --line: rgb(16 24 40 / 0.09);
-  --rim: rgb(255 255 255 / 0.75);
-  --muted: #5b657a;
   --radius: 20px;
   --radius-sm: 12px;
   --shadow: 0 8px 32px rgb(31 41 72 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.6);
   --blur: 18px;
   --sidebar: rgb(255 255 255 / 0.55);
 }
-.dark[data-theme="glass"],
-.dark[data-theme="command"] {
+
+@supports (color: oklch(from red l c h)) {
+  :root { --brand-ink: oklch(from var(--brand) min(l, 0.5) c h); }
+}
+.dark {
   --bg: #0a0f1e;
   --bg-art: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 60%),
     radial-gradient(900px 500px at -10% 110%, #1d2b55aa, transparent 60%);
@@ -89,68 +62,14 @@
   --muted: #98a2b3;
   --shadow: 0 8px 32px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.05);
   --sidebar: rgb(17 23 42 / 0.6);
+  --ok-ink: #47cd89;
+  --warn-ink: #fdb022;
+  --bad-ink: #f97066;
+  --info-ink: #6bb1fb;
+  --brand-ink: color-mix(in oklab, var(--brand) 50%, white);
 }
-
-/* Command: same glass, bigger rounding; the dashboard gets a full 3D stage. */
-[data-theme="command"] {
-  --radius: 24px;
-}
-
-/* Clean: white pages, crisp lines, no effects. */
-[data-theme="clean"]:not(.dark) {
-  --bg: #ffffff;
-  --surface-2: #f5f6f9;
-}
-.dark[data-theme="clean"],
-.dark:not([data-theme]) {
-  --bg: #0c0e12;
-  --surface: #15181e;
-  --surface-2: #1b1f27;
-  --line: #262b35;
-  --fg: #f2f4f7;
-  --muted: #98a2b3;
-  --shadow: none;
-  --sidebar: #111318;
-}
-
-/* Midnight: dark-first, high contrast, glowing accents (light version keeps a dark menu). */
-[data-theme="midnight"] {
-  --bg: #f2f3f7;
-  --radius: 16px;
-  --sidebar: #0d0f14;
-}
-.dark[data-theme="midnight"] {
-  --bg: #050608;
-  --bg-art: radial-gradient(800px 400px at 100% 0%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 60%);
-  --surface: #0f1115;
-  --surface-2: #16191f;
-  --line: #1e2128;
-  --fg: #f5f5f6;
-  --muted: #8b90a0;
-  --shadow: 0 0 0 1px rgb(255 255 255 / 0.02);
-  --sidebar: #0a0b0f;
-}
-
-/* Control Tower: a control room. Square corners, thin lines and a fine grid; made for dark, with a daylight version. */
-[data-theme="tower"] {
-  --bg: #e7ebee;
-  --grid: color-mix(in srgb, var(--fg) 5%, transparent);
-  --bg-art: repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 48px), repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 48px);
-  --surface: #fafbfc;
-  --surface-2: #eef1f4;
-  --line: #ccd4da;
-  --radius: 6px;
-  --radius-sm: 4px;
-  --shadow: none;
-  --sidebar: #0a1014;
-}
-.dark[data-theme="tower"] {
-  --bg: #05090c;
-  --surface: #0b1115;
-  --surface-2: #121b21;
-  --line: #22303a;
-  --fg: #e8eff2;
-  --muted: #8d9da6;
+@supports (color: oklch(from red l c h)) {
+  .dark { --brand-ink: oklch(from var(--brand) max(l, 0.76) c h); }
 }
 
 @theme inline {
@@ -196,22 +115,18 @@ body, .page-bg {
   background-attachment: fixed;
 }
 
-/* A panel: the one surface style every theme draws differently. */
+/* A panel: the one surface style. */
 .panel {
   background: var(--surface);
-  border: 1px solid var(--rim, var(--line));
+  border: 1px solid var(--rim);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   backdrop-filter: blur(var(--blur)) saturate(1.4);
 }
 
-/* Animations follow the business switch (html.no-motion) and the device's reduced-motion setting. */
+/* Animations follow the device's reduced-motion setting. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
-}
-html.no-motion *, html.no-motion *::before, html.no-motion *::after {
-  animation-duration: 0.001ms !important;
-  transition-duration: 0.001ms !important;
 }
 
 /* For anything that floats over the page: glass colours are see-through, so the page colour goes under them. */
@@ -232,30 +147,7 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
 
 /* Panels lying over a map: a little of it shows through. */
 .panel.floats { background: linear-gradient(var(--surface), var(--surface)), color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px) saturate(1.3); }
-[data-theme="tower"] .panel.floats { background: color-mix(in srgb, var(--surface) 86%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / 0.25), inset 0 2px 0 -1px color-mix(in srgb, var(--brand) 70%, var(--line)); }
 
-/* The dark side menu of Midnight and Control Tower, even in light mode. */
-[data-theme="midnight"] .menu-dark,
-[data-theme="tower"] .menu-dark {
-  --fg: #f5f5f6;
-  --muted: #8b90a0;
-  --surface-2: #1a1d24;
-  --line: #1e2128;
-  /* What opens beside the menu is as dark as the menu, or its light words would stand on white. */
-  --surface: #12151b;
-  --bg: #12151b;
-  --edge: color-mix(in srgb, var(--fg) 20%, transparent);
-  --ok-ink: #47cd89;
-  --warn-ink: #fdb022;
-  --bad-ink: #f97066;
-  --info-ink: #6bb1fb;
-  --brand-ink: color-mix(in oklab, var(--brand) 50%, white);
-  color: var(--fg);
-}
-@supports (color: oklch(from red l c h)) {
-  [data-theme="midnight"] .menu-dark,
-  [data-theme="tower"] .menu-dark { --brand-ink: oklch(from var(--brand) max(l, 0.76) c h); }
-}
 
 /* Every drop-down of the browser gets the arrow our own ones have. */
 select:not([multiple]) {
@@ -270,7 +162,7 @@ select:not([multiple]) {
 /* The bar with a form's buttons floats a little above the bottom: nothing of the form shows in that gap. */
 .form-bar::after { content: ''; position: absolute; inset-inline: -1px; top: calc(100% + 1px); height: 1rem; background: var(--bg-art), var(--bg); background-attachment: fixed; }
 
-/* Scrollbars: thin and quiet, in the theme's colours. */
+/* Scrollbars: thin and quiet, in our colours. */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--muted) 35%, transparent) transparent; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--muted) 35%, transparent); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
@@ -278,7 +170,7 @@ select:not([multiple]) {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* The map's own buttons and credits, in the theme's colours. */
+/* The map's own buttons and credits, in our colours. */
 .maplibregl-ctrl-group { background: var(--bg) !important; border: 1px solid var(--line); border-radius: var(--radius-sm) !important; box-shadow: none !important; overflow: hidden; }
 .maplibregl-ctrl-group button + button { border-top-color: var(--line) !important; }
 .dark .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
@@ -286,7 +178,7 @@ select:not([multiple]) {
 .maplibregl-ctrl-attrib a { color: var(--muted) !important; }
 .dark .maplibregl-ctrl-attrib-button { filter: invert(1); }
 
-/* Printing a page that has a paper on it prints only the paper, dark on white whatever the theme. */
+/* Printing a page that has a paper on it prints only the paper, dark on white also at night. */
 @media print {
   html:has(.paper) { background: #fff !important; color-scheme: light !important; }
   body:has(.paper) *:not(:has(.paper)):not(.paper):not(.paper *) { display: none !important; }
@@ -297,9 +189,7 @@ select:not([multiple]) {
   }
 }
 
-/* ==================================================================== layouts
-   Colours are above; this is how each theme arranges a page. The menu and top bar are in components/frame.tsx.
-   Written against the shared parts (.panel-head, .stats, .dt, .record-…), so every screen follows without styling of its own.
+/* The page around a screen (components/frame.tsx).
    --top: a sticky part stays under it. --foot: a bar at the bottom stays above it. --chrome: what is not page, for screens that fill the window. */
 .frame { --foot: 0px; --top: calc(5.5rem + var(--bar)); --chrome: 126px; }
 .frame-top { background: linear-gradient(var(--surface), var(--surface)), var(--bg); border-bottom: 1px solid var(--line); margin-bottom: 12px; }
@@ -307,141 +197,16 @@ select:not([multiple]) {
 .frame-main { padding: 0 12px 24px; }
 
 @media (min-width: 768px) {
+  .frame-row { gap: 12px; padding: 12px; }
+  .frame-top { top: calc(12px + var(--bar)); border: 1px solid var(--rim); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(var(--blur)) saturate(1.4); }
+  .frame-line { padding-inline: 16px; }
+  .frame-main { padding-inline: 4px; }
+
   /* Tiles: every row of a list is a card of its own. */
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; padding: 4px 16px 16px; }
   .tiles > li { border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.75); background: var(--surface); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
   .tiles > li:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--brand) 40%, transparent); }
-
-  /* ------------------------------------------------ Glass: floating side menu */
-  [data-layout="side"] .frame-row { gap: 12px; padding: 12px; }
-  [data-layout="side"] .frame-top { top: calc(12px + var(--bar)); border: 1px solid var(--rim, var(--line)); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(var(--blur)) saturate(1.4); }
-  [data-layout="side"] .frame-line { padding-inline: 16px; }
-  [data-layout="side"] .frame-main { padding-inline: 4px; }
-
-  /* ------------------------------------------- Clean: menu on top, open pages */
-  [data-layout="top"] { --top: calc(7.75rem + var(--bar)); --chrome: 234px; }
-  [data-layout="top"] .frame-top { margin-bottom: 0; }
-  [data-layout="top"] .frame-line { min-height: 60px; max-width: 1440px; margin-inline: auto; padding-inline: 20px; }
-  [data-layout="top"] .frame-title, [data-layout="top"] .frame-main { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: 28px; }
-  [data-layout="top"] .frame-title { padding-top: 28px; padding-bottom: 18px; }
-  [data-layout="top"] .page-actions { position: relative; z-index: 11; margin-top: -66px; margin-bottom: 26px; width: fit-content; max-width: 38%; margin-left: auto; min-height: 40px; }
-  [data-layout="top"] .form-page { margin-inline: 0; }
-  [data-layout="top"] .stats > * { border-left: 1px solid var(--line); }
-  [data-layout="top"] .stats > :first-child { border-left: 0; }
-  [data-layout="top"] .panel-flush { backdrop-filter: none; background: none; border: 0; box-shadow: none; border-radius: 0; }
-  [data-layout="top"] .panel-flush .toolbar { padding-inline: 0; }
-  [data-layout="top"] .panel-flush > .toolbar + [role="radiogroup"] { padding-inline: 0; }
-  [data-layout="top"] .tiles { padding-inline: 0; }
-  [data-layout="top"] .dt th { background: none; text-transform: none; letter-spacing: 0; font-size: 12px; padding-top: 10px; padding-bottom: 10px; }
-  [data-layout="top"] .dt td { padding-top: 16px; padding-bottom: 16px; }
-  [data-layout="top"] .record-hero { backdrop-filter: none; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: 0 0 22px; margin-bottom: 26px; }
-  [data-layout="top"] .record-hero h1 { font-size: 26px; }
-  [data-layout="top"] .record-side .panel { backdrop-filter: none; background: none; border: 0; border-left: 2px solid var(--line); border-radius: 0; box-shadow: none; padding-block: 4px; }
-  [data-layout="top"] .record-side .panel-head { border: 0; padding-bottom: 0; }
-
-  /* --------------------------------- Midnight: two-step menu, glow, row cards */
-  [data-layout="double"] { --top: calc(5.25rem + var(--bar)); --chrome: 104px; }
-  [data-layout="double"] .frame-top { background: linear-gradient(var(--bg) 72%, transparent); border: 0; margin-bottom: 4px; }
-  [data-layout="double"] .frame-line { min-height: 76px; padding-inline: 28px; }
-  [data-layout="double"] .frame-line h1 { font-size: 24px; }
-  [data-layout="double"] .frame-main { padding-inline: 28px; }
-  [data-layout="double"] .stats .stat-value { font-size: clamp(1.4rem, 16cqw, 2.5rem); }
-  [data-layout="double"] .panel-flush:has(.dt, .tiles) { background: none; border: 0; box-shadow: none; }
-  [data-layout="double"] .panel-flush .toolbar, [data-layout="double"] .panel-flush > .toolbar + [role="radiogroup"], [data-layout="double"] .tiles { padding-inline: 0; }
-  [data-layout="double"] .dt { border-collapse: separate; border-spacing: 0 8px; }
-  [data-layout="double"] .dt th { background: none; border: 0; padding-block: 2px; }
-  [data-layout="double"] .dt td { background: var(--surface); border-block: 1px solid var(--line); padding-block: 15px; transition: background 0.15s; }
-  [data-layout="double"] .dt td:first-child { border-left: 1px solid var(--line); border-radius: 12px 0 0 12px; }
-  [data-layout="double"] .dt td:last-child { border-right: 1px solid var(--line); border-radius: 0 12px 12px 0; }
-  [data-layout="double"] .dt tbody tr:hover td { background: var(--surface-2); }
-  [data-layout="double"] .dt tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
-  [data-layout="double"] .record-hero { background: linear-gradient(110deg, color-mix(in srgb, var(--brand) 16%, transparent), transparent 60%), var(--surface); }
-
-  /* ------------------------------------------- Command: stage, dock and tiles */
-  [data-layout="dock"] { --top: calc(5rem + var(--bar)); --chrome: 184px; }
-  [data-layout="dock"] .frame-top { background: none; border: 0; padding: 10px 14px 0; margin-bottom: 6px; pointer-events: none; }
-  [data-layout="dock"] .frame-line { pointer-events: auto; min-height: 56px; padding: 6px 10px 6px 12px; background: linear-gradient(var(--surface), var(--surface)), color-mix(in srgb, var(--bg) 80%, transparent); border: 1px solid var(--rim, var(--line)); border-radius: 999px; box-shadow: var(--shadow); backdrop-filter: blur(16px) saturate(1.4); }
-  [data-layout="dock"] .frame-main { width: 100%; max-width: 1600px; margin-inline: auto; padding: 0 24px 24px; }
-  [data-layout="dock"] .frame-stage { position: relative; overflow: hidden; height: 236px; margin: -66px 0 0; padding: 106px 40px 0; }
-  [data-layout="dock"] .frame-stage h1 { font-size: 38px; }
-  [data-layout="dock"] .page-actions { position: relative; z-index: 11; margin-top: -62px; margin-bottom: 20px; min-height: 42px; width: fit-content; max-width: 60%; margin-left: auto; }
-  [data-layout="dock"] .page-actions > * { backdrop-filter: blur(10px); }
-  [data-layout="dock"] .record-hero { padding: 28px 32px; background: radial-gradient(600px 220px at 100% 0%, var(--brand-soft), transparent 75%), var(--surface); }
-  [data-layout="dock"] .record-hero h1 { font-size: 28px; }
-
-  /* --------------------------------------- Control Tower: dense, edge to edge */
-  [data-layout="rail"] { --top: calc(3.75rem + var(--bar)); --foot: 28px; --chrome: 110px; }
-  [data-layout="rail"] .frame-top { margin-bottom: 12px; }
-  [data-layout="rail"] .frame-line { min-height: 48px; padding: 4px 12px; }
-  [data-layout="rail"] .top-title { display: flex; align-items: center; gap: 8px; }
-  [data-layout="rail"] .top-title h1 { flex-shrink: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
-  [data-layout="rail"] .crumbs { flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
-  [data-layout="rail"] .top-note { margin-left: 6px; }
-  [data-layout="rail"] .frame-main { padding: 0 12px 44px; }
-  [data-layout="rail"] .toolbar { padding: 8px 10px; }
-  [data-layout="rail"] .dt th { padding-block: 6px; font-size: 10.5px; }
-  [data-layout="rail"] .dt td { padding-block: 6px; font-size: 13px; border-left: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
-  [data-layout="rail"] .dt td:first-child { border-left: 0; }
-  [data-layout="rail"] .dt tbody tr:nth-child(even) { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
-  [data-layout="rail"] .record-hero { padding: 14px 16px; margin-bottom: 10px; border-left: 3px solid var(--brand); }
-  [data-layout="rail"] .record-cols, [data-layout="rail"] .record-main, [data-layout="rail"] .record-side { gap: 10px; }
-  [data-layout="rail"] .record-main > * + *, [data-layout="rail"] .record-side > * + * { margin-top: 10px; }
 }
-
-/* These hold on phones too. */
-[data-layout="top"] .panel-mark { display: none; }
-[data-layout="top"] .panel-pad > .panel-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-[data-layout="top"] .stats { gap: 0; border-block: 1px solid var(--line); }
-[data-layout="top"] .stats .panel { border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; transform: none; height: 100%; }
-[data-layout="top"] .stats .stat-icon { background: none; color: var(--muted); width: auto; height: auto; }
-[data-layout="top"] .tabs { gap: 22px; border-bottom: 1px solid var(--line); padding: 0 4px; margin-inline: 0; }
-[data-layout="top"] .tab { border-radius: 0; padding: 10px 0; box-shadow: none; background: none; color: var(--muted); margin-bottom: -1px; border-bottom: 2px solid transparent; }
-[data-layout="top"] .tab[aria-selected="true"] { color: var(--fg); border-color: var(--brand); }
-[data-layout="double"] .stats .stat { border-top: 2px solid var(--brand); background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 13%, transparent), transparent 55%), var(--surface); }
-.dark [data-layout="double"] .stats .stat-value { text-shadow: 0 0 26px color-mix(in srgb, var(--brand) 75%, transparent); }
-[data-layout="double"] .tab { border-radius: var(--radius-sm); }
-[data-layout="double"] .tab[aria-selected="true"] { background: var(--brand); color: var(--brand-fg); box-shadow: 0 6px 20px -6px var(--brand); }
-[data-layout="dock"] .stats .stat { text-align: center; }
-[data-layout="dock"] .stats .stat-main { flex-direction: column-reverse; align-items: center; gap: 8px; }
-[data-layout="dock"] .stats .stat-main > div { width: 100%; }
-[data-layout="dock"] .stats .stat-icon { width: 46px; height: 46px; border-radius: 16px; background: var(--brand); color: var(--brand-fg); box-shadow: 0 10px 22px -8px var(--brand); }
-[data-layout="dock"] .stats .stat-foot { justify-content: center; margin-top: 4px; }
-[data-layout="dock"] .panel-mark { width: 8px; height: 8px; }
-[data-layout="dock"] .tabs { width: fit-content; max-width: 100%; margin-inline: auto; padding: 5px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
-[data-layout="dock"] .tab[aria-selected="true"] { background: var(--brand); color: var(--brand-fg); }
-[data-layout="rail"] .panel-pad { padding: 14px; }
-[data-layout="rail"] .panel-pad > .panel-head { margin: -14px -14px 14px; padding: 7px 14px; min-height: 36px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
-[data-layout="rail"] .panel-flush > .panel-head { padding: 7px 14px; min-height: 36px; margin: 0; background: var(--surface-2); border-bottom: 1px solid var(--line); }
-[data-layout="rail"] .panel-head h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; }
-[data-layout="rail"] .panel-head h2 .block { text-transform: none; letter-spacing: 0; }
-[data-layout="rail"] .panel-mark { width: 6px; height: 6px; border-radius: 0; }
-[data-layout="rail"] .stats { gap: 8px; margin-bottom: 8px; }
-[data-layout="rail"] .stats .stat { padding: 9px 12px; height: 100%; border-left: 3px solid var(--brand); }
-[data-layout="rail"] .stats .stat-main > div { flex: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-[data-layout="rail"] .stats .stat-label { text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; }
-[data-layout="rail"] .stats .stat-value { margin: 0; font-size: 1.25rem; }
-[data-layout="rail"] .stats .stat-icon { display: none; }
-[data-layout="rail"] .stats .stat-foot { margin-top: 2px; }
-[data-layout="rail"] .tabs { gap: 0; padding: 0; margin: 0; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-sm); }
-[data-layout="rail"] .tab { border-radius: 0; padding: 7px 14px; box-shadow: none; }
-[data-layout="rail"] .tab[aria-selected="true"] { background: var(--brand); color: var(--brand-fg); }
-@media (min-width: 1024px) {
-  /* Midnight keeps a record's details on the left; Command lays them out in a row below; Control Tower gives the work more room. */
-  [data-layout="double"] .record-side { order: -1; }
-  [data-layout="dock"] .record-cols { grid-template-columns: minmax(0, 1fr); }
-  [data-layout="dock"] .record-main { grid-column: auto; }
-  [data-layout="dock"] .record-side { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
-  [data-layout="dock"] .record-side > * { margin: 0 !important; }
-  [data-layout="rail"] .record-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  [data-layout="rail"] .record-main { grid-column: span 3; }
-}
-@media (max-width: 767px) {
-  [data-layout="top"] .stats > * { border-top: 1px solid var(--line); }
-  [data-layout="top"] .stats > :nth-child(even) { border-left: 1px solid var(--line); }
-}
-/* The dock is there on phones too. */
-[data-layout="dock"] { --foot: 84px; }
-[data-layout="dock"] .frame-row { padding-bottom: var(--foot); }
 
 /* An open dropdown list lifts its whole section, so the list isn't hidden under a sticky action bar or the next section. */
 .panel:has([data-dropdown]) { position: relative; z-index: 30; }

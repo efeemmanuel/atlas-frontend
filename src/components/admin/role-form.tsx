@@ -78,7 +78,6 @@ export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at:
     .map((a) => (a.area.toLowerCase().includes(word) ? a : { ...a, permissions: a.permissions.filter((p) => `${p.name} ${p.description}`.toLowerCase().includes(word)) }))
     .filter((a) => a.permissions.length)
     .sort((a, b) => Number(b.area === PRIVATE) - Number(a.area === PRIVATE)); // what a role may see at all comes first
-  const hidden = areas ? f.permissions.filter((k) => !shown.includes(k)).length : 0;
   /** Doing something on a screen needs seeing it, so "view" goes on with the others, and they go off with it. */
   const everything = areas?.flatMap((a) => a.permissions) ?? [];
   const needsOf = (key: string) => [viewOf(key), ...(everything.find((p) => p.key === key)?.needs ?? [])].filter((k) => k !== key && shown.includes(k));
@@ -194,7 +193,6 @@ export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at:
             );
           })}
         </div>
-        {hidden > 0 && !role?.isSystem && <p className="text-xs text-muted">{hidden === 1 ? '1 more permission belongs' : `${hidden} more permissions belong`} to modules that are switched off. The role keeps {hidden === 1 ? 'it' : 'them'}.</p>}
       </FormPage>
       <Confirm open={deleting} onClose={() => setDeleting(false)} onConfirm={remove} title={`Delete ${role?.name}?`} confirmLabel="Delete role" danger busy={removal.busy}>
         <p>This can&apos;t be undone.</p>

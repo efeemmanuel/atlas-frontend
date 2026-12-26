@@ -10,8 +10,8 @@ import { ApprovalChoice, ApprovalLevel, Organisation, TEAM_SIZES, TeamSize } fro
 
 const MEANS: Record<ApprovalLevel, string> = {
   none: 'Nobody waits for anybody. What a person records counts at once, with their name and the time.',
-  important: 'A second person is asked only where goods or money go missing: a count that differs, cash, and selling below the price. An owner never waits.',
-  all: 'Everything is agreed by a second person: opening a process, every count, templates, recipes, receipts, cash and prices below the usual.',
+  important: 'A second person is asked only where money can go missing: and cash. An owner never waits.',
+  all: 'Everything is agreed by a second person: cash that is given in, corrections and what is let off.',
 };
 const NAMES: Record<ApprovalLevel, string> = { none: 'No approvals', important: 'Only where it matters', all: 'Everything' };
 
@@ -22,7 +22,7 @@ export function Approvals({ org, onSaved, readOnly }: { org: Organisation; onSav
   const [team, setTeam] = useState<{ people: number }>();
   const { f, set, bind, dirty } = useForm({ teamSize: (org.settings.teamSize ?? '') as TeamSize | '', approvals: org.settings.approvals ?? ('auto' as ApprovalChoice), cash: String(org.settings.cashSecondCountFrom || '') });
   useEffect(() => {
-    api<{ approvals: { people: number } }>('/protection/readiness').then((r) => setTeam(r.approvals), () => setTeam({ people: 0 }));
+    api<{ users: number }>('/settings/plan').then((r) => setTeam({ people: r.users }), () => setTeam({ people: 0 }));
   }, []);
   if (!team) return <Panel title="Approvals"><Skeleton className="h-32 w-full" /></Panel>;
 
@@ -54,8 +54,8 @@ export function Approvals({ org, onSaved, readOnly }: { org: Organisation; onSav
         </div>
         <p className="text-sm text-muted">{MEANS[level]}</p>
         {level !== 'none' && team.people === 1 && <Notice tone="warn" title="You are the only person here">Nobody else can approve yet, so Atlas lets you go on by yourself until somebody joins.</Notice>}
-        {level === 'none' && team.people > 1 && <Notice tone="warn" title={`${num(team.people)} people work here`}>Without a second person, missing goods or cash can go unnoticed for longer.</Notice>}
-        {level === 'important' && s.moduleOn('cash') && (
+        {level === 'none' && team.people > 1 && <Notice tone="warn" title={`${num(team.people)} people work here`}>Without a second person, missing cash can go unnoticed for longer.</Notice>}
+        {level === 'important' && (
           <div className="sm:w-1/2 sm:pr-2"><Input label={`Count cash twice from (${s.branding.currency})`} type="number" min={0} step="0.01" inputMode="decimal" placeholder="Always" disabled={readOnly} help="Below this one count is enough, when nothing is missing. Empty: always twice" {...bind('cash')} /></div>
         )}
         {!readOnly && <Button type="submit" busy={busy} disabled={!dirty}>Save</Button>}

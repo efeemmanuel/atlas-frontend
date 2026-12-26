@@ -7,7 +7,7 @@ import { useSession } from '@/lib/session';
 export function BranchChoice({ value, onChange }: { value: string[] | null; onChange: (ids: string[] | null) => void }) {
   const s = useSession();
   const branches = s.branches.filter((b) => b.status === 'active' || value?.includes(b.id));
-  if (!s.moduleOn('branches') || (!value && branches.length < 2)) return null;
+  if ((!value && branches.length < 2)) return null;
   return (
     <div className="space-y-3">
       <Segmented label="Where the role applies" value={value ? 'some' : 'all'} onChange={(v) => onChange(v === 'all' ? null : [])} items={[{ value: 'all', label: 'All branches' }, { value: 'some', label: 'Only some' }]} />

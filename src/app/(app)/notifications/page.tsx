@@ -1,12 +1,11 @@
 /** Notifications: what needs attention, newest first. Most close by themselves once the problem is gone. */
 'use client';
-import { RefreshCw, SlidersHorizontal } from 'lucide-react';
+import { Package, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AlertDrawer } from '@/components/notifications/alert-drawer';
 import { RulesForm } from '@/components/notifications/rules-form';
 import { Alert, alertsChanged, RULES, statusLabel } from '@/components/notifications/types';
-import { Model } from '@/components/three/lazy';
 import { Badge, Button, DataTable, EmptyState, Notice, PageHeader, Pager, Panel, Select, Tabs, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ago, words } from '@/lib/format';
@@ -78,7 +77,7 @@ export default function AlertsPage() {
             status || rule ? (
               <EmptyState title="No notifications match">Try other filters.</EmptyState>
             ) : (
-              <EmptyState art={<Model kind="parcel" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="All clear">Nothing needs attention right now.</EmptyState>
+              <EmptyState icon={<Package />} title="All clear">Nothing needs attention right now.</EmptyState>
             )
           }
         />

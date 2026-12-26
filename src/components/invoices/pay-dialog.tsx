@@ -1,4 +1,4 @@
-/** Money a customer paid: for one invoice, or for whatever is oldest. */
+/** Money a client paid: for one invoice, or for whatever is oldest. */
 'use client';
 import { useState } from 'react';
 import { METHODS } from '@/components/billing/types';
@@ -36,7 +36,7 @@ export function PayDialog({ customer, invoice, onClose, onDone }: { customer?: O
   const more = invoice && owes && owes.owed > invoice.left;
   return (
     <FormDialog title="Record a payment" onClose={onClose} onSubmit={submit} submitLabel="Record payment" busy={busy} error={error}>
-      {!customer && <SearchSelect label="Customer" required placeholder="Who paid" value={who} onChange={setWho} url={(q) => `/partners?role=customer&q=${q}`} toOption={(c: { id: string; name: string; code: string }) => ({ id: c.id, label: c.name, note: c.code })} />}
+      {!customer && <SearchSelect label="Client" required placeholder="Who paid" value={who} onChange={setWho} url={(q) => `/partners?q=${q}`} toOption={(c: { id: string; name: string; code: string }) => ({ id: c.id, label: c.name, note: c.code })} />}
       {invoice ? <p className="text-sm text-muted">{exactMoney(invoice.left, cur)} is left on {invoice.number}. Record less if only part came in.{more && ` They owe ${exactMoney(owes.owed, cur)} in all; anything above this invoice goes to their oldest one.`}</p>
         : owes && <p className="text-sm text-muted">{owes.owed ? `${who?.label} owes ${exactMoney(owes.owed, cur)} on ${owes.open} ${owes.open === 1 ? 'invoice' : 'invoices'}. The oldest is paid first.` : `${who?.label} owes nothing at the moment.`}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -94,7 +94,7 @@ export function ReverseDialog({ payment: p, currency, onClose, onDone }: { payme
   return (
     <FormDialog title={`Reverse ${p.number}?`} onClose={onClose} onSubmit={submit} submitLabel="Reverse payment" danger busy={busy} error={error}>
       <p className="text-sm text-muted">{exactMoney(p.whole, currency)} is owed again on every invoice it paid. It stays in the list, marked as reversed, and the owners are told.</p>
-      <Textarea label="Why" required maxLength={500} placeholder="Recorded for the wrong customer" {...bind('reason')} />
+      <Textarea label="Why" required maxLength={500} placeholder="Recorded for the wrong client" {...bind('reason')} />
     </FormDialog>
   );
 }

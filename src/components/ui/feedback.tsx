@@ -41,9 +41,8 @@ const STATUS_TONE: Record<string, Tone> = {
 
 /** What a status means, where its name alone leaves a question. */
 const STATUS_ABOUT: Record<string, string> = {
-  partially_fulfilled: 'Part of the order was delivered. The rest is still to come.', delivery_failed: 'The driver was there, but the goods were not handed over. Try again or bring them back.', returned: 'The goods came back to a warehouse.',
-  awaiting_check: 'Counted once. A second person still has to count it.', recount: 'The two counts differ. Both count again.', needs_supervisor: 'The counts still differ. A supervisor counts and decides.',
-  voided: 'Taken back. It is kept for history and no longer counts in stock.', retired: 'No longer used. It is kept for history.', recalled: 'This batch may not be sent out.',
+  delivery_failed: 'The rider was there, but the goods were not handed over. Try again or bring them back.', returned: 'The goods came back to the office or the client.',
+  retired: 'No longer used. It is kept for history.',
 };
 
 /** The text colour of a status, for dots and lines that match its Badge. */
@@ -59,10 +58,10 @@ export function Badge({ tone, status, children, dot = true }: { tone?: Tone; sta
   );
 }
 
-export function EmptyState({ art, title, children, action }: { art?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      {art && <div className="mb-4">{art}</div>}
+      {icon && <span aria-hidden className="mb-4 flex h-20 w-20 items-center justify-center rounded-panel bg-brand-soft text-brand [&>svg]:h-9 [&>svg]:w-9">{icon}</span>}
       <p className="text-base font-semibold text-fg">{title}</p>
       {children && <p className="mt-1 max-w-sm text-sm text-muted">{children}</p>}
       {action && <div className="mt-5">{action}</div>}

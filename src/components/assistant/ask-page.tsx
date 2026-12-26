@@ -1,13 +1,14 @@
-/** Ask Atlas: questions in plain words about the business, and ready-made ones that work without an AI. */
+/** Ask Atlas: questions in plain words about the business, ready-made ones that work without an AI, and how things stand now. */
 'use client';
-import { History, MessageSquarePlus, Plug, Trash2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, CalendarCheck, History, MessageSquarePlus, Plug, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { ConsentBox } from '@/components/consent/consent-box';
 import { useGet } from '@/components/platform/types';
-import { Model } from '@/components/three/lazy';
 import { Button, Confirm, Notice, PageHeader, Panel, Skeleton, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ago } from '@/lib/format';
+import { ago, num } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { AnswerCard, Question, Thinking } from './answer';
 import { AskBar } from './ask-bar';
@@ -25,7 +26,8 @@ export function AskPage() {
   const [error, setError] = useState('');
   const [forget, setForget] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  const ai = start.data?.ai ?? null;
+  const ai = start.data?.ai ?? null, left = start.data?.left;
+  const talks = !!ai && !start.data?.consent && (!left || left.used < left.of);
 
   const ask = async (what: { question: string } | { ready: string }, text: string) => {
     setAsking(text);
@@ -34,6 +36,7 @@ export function AskPage() {
       const a = await api<Answer>('/assistant/ask', { method: 'POST', body: { ...what, ...(chat.length && { chatId: chat[chat.length - 1].chatId }), ...(s.branchId && { branchId: s.branchId }) } });
       setChat((c) => [...c, a]);
       past.reload();
+      start.reload();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -81,33 +84,44 @@ export function AskPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-5">
           {start.error && <Notice>{start.error}</Notice>}
+          {start.data?.consent && (rights.agree
+            ? <ConsentBox words={start.data.consent} label={`I agree that this may go to the AI service (now ${ai})`} go="Switch it on" onAgree={async () => start.set(await api<Start>('/assistant/agree', { method: 'POST', body: { version: start.data!.consent!.version } }))} />
+            : <Notice tone="info">An owner has to agree first to what goes to the AI. Until then Atlas answers with the figures only.</Notice>)}
           {start.data && !ai && (
-            <Notice tone="info" title="Your own questions need an AI">
-              The questions below work without one. To ask in your own words, {rights.connect ? 'connect your AI account.' : 'ask your administrator to connect one under Integrations.'}
-              {rights.connect && <span className="mt-2 block"><Button size="sm" variant="secondary" icon={<Plug className="h-3.5 w-3.5" />} onClick={() => router.push('/integrations?kind=ai')}>Connect AI</Button></span>}
+            <Notice tone="info" title="No AI is connected">
+              Atlas answers with the figures only, and understands simple questions. {rights.connect ? 'Connect an AI of your choice to ask anything in your own words.' : 'An owner can connect one under Integrations.'}
+              {rights.connect && <span className="mt-2 block"><Button size="sm" variant="secondary" icon={<Plug className="h-3.5 w-3.5" />} onClick={() => router.push('/integrations?kind=ai')}>Connect an AI</Button></span>}
             </Notice>
           )}
+          {empty && !!start.data?.brief.length && (
+            <Panel title="How things stand" pad={false}>
+              <ul className="divide-y divide-line">
+                {start.data.brief.map((l) => (
+                  <li key={l.text}>
+                    <Link href={l.href} className="flex items-center gap-3 px-5 py-3 text-sm text-fg outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand">
+                      {l.act ? <AlertCircle aria-hidden className="h-4 w-4 shrink-0 text-warn" /> : <CalendarCheck aria-hidden className="h-4 w-4 shrink-0 text-muted" />}
+                      <span className="min-w-0 flex-1">{l.text}</span><ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-muted" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
           {empty && (
-            <Panel>
-              <div className="flex flex-col items-center gap-4 pb-5 text-center sm:flex-row sm:text-left">
-                <Model kind="warehouse" show3d={s.branding.show3d} motion={s.motion} size={110} />
-                <div>
-                  <h2 className="text-lg font-semibold text-fg">What do you want to know, {s.user.fullName.split(' ')[0]}?</h2>
-                  <p className="mt-1 max-w-lg text-sm text-muted">Atlas looks it up in the records you may see. It never guesses a figure, and it changes nothing.</p>
-                </div>
-              </div>
+            <Panel title={`What do you want to know, ${s.user.fullName.split(' ')[0]}?`}>
               {ready ?? (!start.error && <Skeleton className="h-40 w-full" />)}
             </Panel>
           )}
           {chat.map((a) => <div key={a.id} className="space-y-3"><Question>{a.question}</Question><AnswerCard a={a} onRated={(h) => rated(a.id, h)} /></div>)}
-          {asking && <div className="space-y-3"><Question>{asking}</Question><Thinking ai={!!ai} /></div>}
+          {asking && <div className="space-y-3"><Question>{asking}</Question><Thinking ai={talks} /></div>}
           {error && <Notice>{error}</Notice>}
           {!empty && !asking && ready}
           <div ref={end} />
           <div className="sticky bottom-[calc(var(--foot,0px)+12px)] z-10">
             <div className="panel solid !p-3">
-              <AskBar onAsk={(q) => ask({ question: q }, q)} busy={!!asking} disabled={!ai} autoFocus={!!ai} placeholder={ai ? (chat.length ? 'Ask on' : 'Which customer owes me the most?') : 'Connect an AI to ask in your own words'} />
-              {ai && <p className="mt-2 px-1 text-xs text-muted">Your question and the figures behind the answer go to {ai}, the AI account of {s.branding.name}. Phone numbers and addresses don&apos;t.</p>}
+              <AskBar onAsk={(q) => ask({ question: q }, q)} busy={!!asking} autoFocus placeholder={chat.length ? 'Ask on' : 'How many bags did we send out today?'} />
+              {talks && <p className="mt-2 px-1 text-xs text-muted">Your question and the figures behind the answer go to {ai}. Atlas never adds phone numbers, addresses or delivery codes.{left && ` ${num(left.of - left.used)} of ${num(left.of)} AI questions left this month.`}</p>}
+              {left && left.used >= left.of && <p className="mt-2 px-1 text-xs text-muted">The {num(left.of)} AI questions of this month are used up. Atlas still answers with the figures.</p>}
             </div>
           </div>
         </div>

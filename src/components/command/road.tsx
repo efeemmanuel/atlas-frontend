@@ -19,7 +19,7 @@ export interface Attention {
 }
 /** Writing to somebody about a delivery, with the ready message that fits. */
 export interface Writing { shipmentId?: string; to?: 'customer' | 'team'; ready?: string }
-/** The customer should hear about these; about the others the driver is asked first. */
+/** The receiver should hear about these; about the others the rider is asked first. */
 const TELL: Record<string, string> = { late: 'late', late_ahead: 'late', breakdown: 'trouble', accident: 'trouble' };
 
 export const useAttention = (on: boolean, version: number) => {
@@ -39,7 +39,7 @@ const Call = ({ who, big }: { who: { name: string; phone: string }; big?: boolea
 export function AttentionList({ got, items, picked, onPick, onWrite, onHandle }: { got: { data?: { data: Attention[] }; error: string; loading: boolean }; items: FleetItem[]; picked: string | null; onPick: (id: string) => void; onWrite?: (w: Writing) => void; onHandle?: (a: Attention) => void }) {
   if (got.loading) return <div className="space-y-2 p-3"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>;
   if (!got.data) return <div className="p-3"><Notice>{got.error}</Notice></div>;
-  if (!got.data.data.length) return <EmptyState title="All is well">Long stops, detours, late deliveries and what drivers report show up here.</EmptyState>;
+  if (!got.data.data.length) return <EmptyState title="All is well">Long stops, detours, late deliveries and what riders report show up here.</EmptyState>;
   return (
     <ul className="h-full divide-y divide-line overflow-y-auto border-t border-line">
       {got.data.data.map((a) => {
@@ -56,7 +56,7 @@ export function AttentionList({ got, items, picked, onPick, onWrite, onHandle }:
             </button>
             <div className="mt-2 flex flex-wrap gap-1.5 pl-[18px] empty:hidden">
               {who && <Call who={who} />}
-              {onWrite && a.shipmentId && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: a.shipmentId!, to: tell ? 'customer' : 'team', ready: tell ?? 'check' })}>{tell ? 'Tell the customer' : 'Ask a colleague'}</Button>}
+              {onWrite && a.shipmentId && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: a.shipmentId!, to: tell ? 'customer' : 'team', ready: tell ?? 'check' })}>{tell ? 'Tell the receiver' : 'Ask a colleague'}</Button>}
               {onHandle && a.eventId && <Button size="sm" variant="ghost" icon={<Check className="h-3.5 w-3.5" />} onClick={() => onHandle(a)}>Handled</Button>}
             </div>
           </li>
@@ -75,7 +75,7 @@ export function HandleDialog({ about, onClose, onDone }: { about: Attention; onC
   return (
     <FormDialog title={about.title} onClose={onClose} onSubmit={save} submitLabel="Mark as handled" busy={busy} error={error}>
       <p className="text-sm text-muted">{about.why}</p>
-      <Textarea label="What was done?" required minLength={3} maxLength={300} rows={3} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="Called the driver. A tyre was changed and he drives on." help={about.kind === 'off_route' ? 'The road it takes now becomes the planned one.' : 'It stays in the story of this trip.'} />
+      <Textarea label="What was done?" required minLength={3} maxLength={300} rows={3} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="Called the rider. A tyre was changed, back on the road." help={about.kind === 'off_route' ? 'The road it takes now becomes the planned one.' : 'It stays in the story of this trip.'} />
     </FormDialog>
   );
 }
@@ -145,7 +145,7 @@ export function Next({ version, onPick, onWrite }: { version: number; onPick: (i
           </button>
           <span className="flex flex-col items-end gap-1.5">
             <Badge tone={VERDICT[x.verdict][1]}>{VERDICT[x.verdict][0]}</Badge>
-            {onWrite && ['late', 'will_be_late'].includes(x.verdict) && <Button size="sm" variant="ghost" aria-label={`Tell the customer of ${x.number}`} icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: x.id, to: 'customer', ready: 'late' })} />}
+            {onWrite && ['late', 'will_be_late'].includes(x.verdict) && <Button size="sm" variant="ghost" aria-label={`Tell the receiver of ${x.number}`} icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: x.id, to: 'customer', ready: 'late' })} />}
           </span>
         </li>
       ))}

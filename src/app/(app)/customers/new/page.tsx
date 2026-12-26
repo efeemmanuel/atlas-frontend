@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { NewPartnerPage } from '@/components/partners/partners-screen';
+import { NewClientPage } from '@/components/partners/partners-screen';
 
-export default function NewCustomerRoute() {
-  return <NewPartnerPage key={useRouter().bfcacheId} kind="customer" />;
+export default function NewClientRoute() {
+  return <NewClientPage key={useRouter().bfcacheId} />;
 }

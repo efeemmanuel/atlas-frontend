@@ -1,21 +1,27 @@
-/** The two tabs of Today, and the money of one delivery, one driver and one client on their own pages. */
+/** The tabs of Today, and the money of one delivery, one rider and one client on their own pages. */
 'use client';
 import { HandCoins } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useLive, withQuery } from '@/components/command/data';
 import { useGet } from '@/components/platform/types';
 import { RelatedList } from '@/components/related-list';
 import { FullShipment } from '@/components/shipments/types';
 import { Badge, Button, Fact, Facts, Notice, Panel, Tabs, TextLink } from '@/components/ui';
 import { day, exactMoney } from '@/lib/format';
 import { useSession } from '@/lib/session';
+import { usePayRights } from '@/components/rider-pay/types';
 import { CorrectDialog, PayClientDialog, TransferDialog } from './dialogs';
 import { CashHandover, Client, Collection, FEE_FROM, HandoverBadge, MoneyBadge, Payout, useCashRights } from './types';
 
-export function TodayTabs({ at }: { at: 'deliveries' | 'cash' }) {
+const TABS = { deliveries: '/today', requests: '/today/requests', cash: '/today/cash', pay: '/today/pay', close: '/today/close' };
+export function TodayTabs({ at }: { at: keyof typeof TABS }) {
+  const s = useSession();
   const router = useRouter();
-  if (!useCashRights().view) return null;
-  return <div className="mb-4"><Tabs value={at} onChange={(to) => router.push(to === 'cash' ? '/today/cash' : '/today')} items={[{ value: 'deliveries', label: 'Deliveries' }, { value: 'cash', label: 'Cash' }]} /></div>;
+  const cash = useCashRights().view, pay = usePayRights().pay, asks = s.can('shipments.view') && s.can('partners.view');
+  const { data } = useLive<{ total: number }>(asks && at !== 'requests' ? withQuery('/delivery-requests', { branchId: s.branchId }) : null, 60);
+  if (!cash && !asks) return null;
+  return <div className="mb-4"><Tabs value={at} onChange={(to) => router.push(TABS[to])} items={[{ value: 'deliveries', label: 'Deliveries' }, ...(asks ? [{ value: 'requests' as const, label: 'Requests', count: data?.total || undefined }] : []), ...(cash ? [{ value: 'cash' as const, label: 'Cash' }] : []), ...(pay ? [{ value: 'pay' as const, label: 'Rider pay' }] : []), ...(cash ? [{ value: 'close' as const, label: 'Close the day' }] : [])]} /></div>;
 }
 
 /** On a delivery: what is collected at the door, and where that money is now. */
@@ -23,7 +29,7 @@ export function DoorMoney({ shipment: x }: { shipment: FullShipment }) {
   const s = useSession();
   const may = useCashRights();
   const goods = x.collectGoods ?? 0, fee = x.feeFrom === 'receiver' ? (x.charge ?? 0) : 0, expected = Math.round((goods + fee) * 100) / 100;
-  const has = s.moduleOn('cash') && s.can('private.prices') && expected > 0;
+  const has = s.can('private.prices') && expected > 0;
   const { data, error, reload } = useGet<{ data: Collection[] }>(has && may.view && x.status === 'delivered' ? `/cash/collections?shipmentId=${x.id}` : null);
   const [open, setOpen] = useState<'correct' | 'bank' | null>(null);
   if (!has) return null;

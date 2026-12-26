@@ -53,7 +53,7 @@ export function FormDrawer({ title, onClose, onSubmit, submitLabel = 'Save', bus
         }
       >
         {error && <div ref={errorAt}><Notice>{error}</Notice></div>}
-        <form id={id} onSubmit={(e) => { e.preventDefault(); if (!busy) onSubmit(); }}>
+        <form id={id} onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); /* opened from a form: that one is not sent */ if (!busy) onSubmit(); }}>
           <fieldset disabled={readOnly} className="min-w-0 space-y-4">{children}</fieldset>
         </form>
         {after}

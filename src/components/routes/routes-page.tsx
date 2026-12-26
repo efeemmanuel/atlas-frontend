@@ -1,12 +1,12 @@
 /** Routes: what goes out, who drives and how far along they are. */
 'use client';
+import { RiderLink, VehicleLink } from '@/components/record-links';
 import { CalendarClock, CircleCheckBig, Plus, Route, Sparkles, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { span } from '@/components/command/data';
 import { ExportButton } from '@/components/exports/export-button';
 import { VEHICLE_ICON } from '@/components/map/icons';
-import { Model } from '@/components/three/lazy';
 import { ActiveFilters, Avatar, Button, ChoiceChips, DATE_PRESETS, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Input, Meter, Notice, PageHeader, Pager, Panel, presetLabel, presetRange, QuickFilters, SearchBox, StatCard, StatStrip, Toolbar, useUrlFilters } from '@/components/ui';
 import { api } from '@/lib/api';
 import { clock, day, todayIn } from '@/lib/format';
@@ -55,7 +55,7 @@ export function RoutesPage() {
       </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
-        <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search route, driver, vehicle or customer" />}><FilterButton count={v.when ? 1 : 0} onClick={() => setPanel(true)} /></Toolbar>
+        <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search route, rider, vehicle or receiver" />}><FilterButton count={v.when ? 1 : 0} onClick={() => setPanel(true)} /></Toolbar>
         <QuickFilters value={v.show} onChange={(show) => F.set({ show })} items={[{ value: '', label: 'All' }, { value: 'planned', label: 'Planned', count: now?.all.planned }, { value: 'on_road', label: 'On the road', count: now?.all.on_road, tone: 'info' }, { value: 'done', label: 'Done' }, { value: 'cancelled', label: 'Cancelled' }]} />
         <ActiveFilters items={v.when ? [{ key: 'when', label: presetLabel(v.when, v.from, v.to), onRemove: () => F.set({ when: '', from: '', to: '' }) }] : []} onClear={() => F.set({ when: '', from: '', to: '' })} />
         <DataTable<RouteRow>
@@ -69,7 +69,7 @@ export function RoutesPage() {
             { key: 'status', header: 'Status', cell: (r) => <RouteBadge status={r.status} /> },
           ]}
           empty={filtered ? <EmptyState title="No routes match" action={<Button variant="secondary" onClick={() => F.reset(['limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
-            : <EmptyState art={<Model kind="van" show3d={s.branding.show3d} motion={s.motion} size={120} />} title="No routes yet" action={canPlan && <Button onClick={() => router.push('/routes/new')}>Plan a route</Button>}>Put many deliveries on one vehicle. Atlas finds the order that takes the least time.</EmptyState>}
+            : <EmptyState icon={<Truck />} title="No routes yet" action={canPlan && <Button onClick={() => router.push('/routes/new')}>Plan a route</Button>}>Put many deliveries on one vehicle. Atlas finds the order that takes the least time.</EmptyState>}
         />
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} onLimit={(l) => F.set({ limit: String(l) })} />
       </Panel>
@@ -91,7 +91,7 @@ function Crew({ r }: { r: RouteRow }) {
   return (
     <span className="flex items-center gap-2.5">
       <Avatar name={r.driver ?? r.vehicle!} size="sm" />
-      <span className="min-w-0">{r.driver ?? r.vehicle}{r.driver && r.vehicle && <span className="flex items-center gap-1 text-xs text-muted"><Icon aria-hidden className="h-3.5 w-3.5" />{r.vehicle}</span>}</span>
+      <span className="min-w-0">{r.driver ? <RiderLink id={r.driverId}>{r.driver}</RiderLink> : <VehicleLink id={r.vehicleId}>{r.vehicle}</VehicleLink>}{r.driver && r.vehicle && <span className="flex items-center gap-1 text-xs text-muted"><Icon aria-hidden className="h-3.5 w-3.5" /><VehicleLink id={r.vehicleId}>{r.vehicle}</VehicleLink></span>}</span>
     </span>
   );
 }

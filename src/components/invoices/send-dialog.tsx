@@ -1,4 +1,4 @@
-/** Bringing an invoice, a reminder or a receipt to the customer: by Atlas (email, SMS, WhatsApp) or from one's own WhatsApp. */
+/** Bringing an invoice, a reminder or a receipt to the client: by Atlas (email, SMS, WhatsApp) or from one's own WhatsApp. */
 'use client';
 import { Copy, MessageCircle, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -10,7 +10,7 @@ import { byWay, FullSalesInvoice, SendResult, SendWay, SendWhat, WAYS, WHATS } f
 
 interface Share { url: string; text: string; phone: string | null; ways: { by: SendWay; problem: string | null }[] }
 
-/** The customer's page, the words to send, and which ways work today. Null `what` asks nothing. */
+/** The client's page, the words to send, and which ways work today. Null `what` asks nothing. */
 export function useShare(id: string, what: SendWhat | null) {
   const [got, setGot] = useState<{ what: SendWhat; share?: Share; error?: string }>();
   useEffect(() => {
@@ -60,7 +60,7 @@ export function SendDialog({ invoice: i, onClose, onSent }: { invoice: FullSales
             <p className="text-sm font-medium text-fg">Or send it yourself</p>
             <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" />} onClick={() => whatsapp(share.phone, share.text)}>Send from my WhatsApp</Button>
             <div className="flex items-end gap-2">
-              <div className="min-w-0 flex-1"><Input label="Link for the customer" readOnly value={share.url} onFocus={(e) => e.target.select()} /></div>
+              <div className="min-w-0 flex-1"><Input label="Link for the client" readOnly value={share.url} onFocus={(e) => e.target.select()} /></div>
               <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={copy}>Copy</Button>
             </div>
           </div>

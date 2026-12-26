@@ -1,5 +1,5 @@
-import { PartnersScreen } from '@/components/partners/partners-screen';
+import { ClientsScreen } from '@/components/partners/partners-screen';
 
-export default function CustomersPage() {
-  return <PartnersScreen kind="customer" />;
+export default function ClientsRoute() {
+  return <ClientsScreen />;
 }

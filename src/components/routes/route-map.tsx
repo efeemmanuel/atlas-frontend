@@ -11,7 +11,7 @@ export function RouteMap({ start, stops, path, comesBack, vehicle, fit, classNam
 }) {
   const at: Place[] = stops.flatMap((s) => (s.lat !== null && s.lng !== null ? [{ lat: s.lat, lng: s.lng }] : []));
   const pins: Pin[] = [
-    ...(start ? [{ id: 'start', lat: start.lat, lng: start.lng, label: `Starts at ${start.name}`, node: <PlacePin type="warehouse" /> }] : []),
+    ...(start ? [{ id: 'start', lat: start.lat, lng: start.lng, label: `Starts at ${start.name}`, node: <PlacePin /> }] : []),
     ...stopPins(stops),
     ...(vehicle ? [{ id: 'vehicle', lat: vehicle.lat, lng: vehicle.lng, heading: vehicle.heading ?? 0, seenAt: vehicle.seenAt, z: 200, label: vehicle.label, node: <MovingPin type={vehicle.type} state="on_road" selected /> }] : []),
   ];

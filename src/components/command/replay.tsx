@@ -77,7 +77,7 @@ export function useReplay(on: boolean, picked: string | null, onPick: (id: strin
           <Segmented label="Speed" value={speed} onChange={setSpeed} items={[{ value: '60', label: 'Slow', title: 'One minute a second' }, { value: '300', label: 'Normal', title: 'Five minutes a second' }, { value: '900', label: 'Fast', title: 'A quarter of an hour a second' }]} />
         </>
       ) : (
-        <p className="flex-1 text-sm text-muted">{got.error || (got.loading ? 'Loading…' : 'Nothing was recorded on this day. Movements are kept for 30 days, from drivers who share their position.')}</p>
+        <p className="flex-1 text-sm text-muted">{got.error || (got.loading ? 'Loading…' : 'Nothing was recorded on this day. Movements are kept for 30 days, from riders who share their position.')}</p>
       )}
       <Button size="icon" variant="ghost" aria-label="Back to live" title="Back to live" icon={<X className="h-4 w-4" />} onClick={onClose} />
     </div>

@@ -1,5 +1,5 @@
 'use client';
-/** Surfaces: Panel (the one card style; each theme draws it), page header, stat card. */
+/** Surfaces: Panel (the one card style), page header, stat card. */
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { About } from './tooltip';

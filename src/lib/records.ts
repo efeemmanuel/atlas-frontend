@@ -1,6 +1,5 @@
-/** small hooks shared by the list screens (products, customers, locations, orders). */
+/** small hooks shared by the list screens (clients, riders, invoices). */
 'use client';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChangeEvent, useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 
@@ -79,20 +78,6 @@ export function useRecords<T extends { id: string }>(path: string, ids: (string 
   return got;
 }
 
-/** For lists whose records open in a drawer: an address ending in ?open=<id> opens that record, then clears itself. */
-export function useOpenFromAddress<T>(path: string, open: (record: T) => void, failed: (message: string) => void, /** For `?open=new`. */ add?: () => void) {
-  const id = useSearchParams().get('open');
-  const router = useRouter();
-  const page = usePathname();
-  useEffect(() => {
-    if (!id) return;
-    let current = true;
-    (id === 'new' ? Promise.resolve().then(() => current && add?.()) : api<T>(`${path}/${id}`).then((r) => current && open(r), (e) => current && failed(e.message))).then(() => current && router.replace(page));
-    return () => {
-      current = false;
-    };
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-}
 
 /** Asks the API to work something out again a moment after the question changed. The last answer stays while a new one is on its way. */
 export function useWorkedOut<T>(path: string, body: object | null) {

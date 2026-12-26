@@ -1,4 +1,4 @@
-/** What goes on every invoice: tax, how long customers have, and where they pay. */
+/** What goes on every invoice: tax, how long clients have, and where they pay. */
 'use client';
 import { Button, FormSection, Input, Notice, Panel, Skeleton, Textarea, useToast } from '@/components/ui';
 import { useGet } from '@/components/platform/types';
@@ -33,7 +33,7 @@ function Form({ rules: r, readOnly, onSaved }: { rules: Rules; readOnly: boolean
               <Input label="Days to pay" type="number" required min={0} max={365} {...bind('daysToPay')} />
             </div>
           </FormSection>
-          <FormSection title="Where customers pay" hint="Printed on every invoice. When this changes, the other owners get an email.">
+          <FormSection title="Where clients pay" hint="Printed on every invoice. When this changes, the other owners get an email.">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Bank" maxLength={100} {...bind('bankName')} />
               <Input label="Account number" maxLength={40} inputMode="numeric" {...bind('accountNumber')} />

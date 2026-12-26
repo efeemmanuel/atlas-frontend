@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ReactNode } from 'react';
 import { useListView } from '@/lib/list-view';
+import { InsideLink } from './facts';
 import { EmptyState, Skeleton } from './feedback';
 import { About } from './tooltip';
 
@@ -70,7 +71,7 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
                   {columns.map((c, i) => (
                     <td key={c.key} className={`${hide(c, i)} whitespace-nowrap px-3 py-3.5 first:pl-5 last:pr-5 xl:px-4 ${i === 0 ? 'font-medium text-fg' : 'text-fg/90'} ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''}`}>
                       {/* The first cell holds the real link, for the keyboard, screen readers and new tabs. */}
-                      {rowHref && i === 0 ? <Link href={rowHref(r)} onClick={(e) => e.stopPropagation()} className="block rounded-ctl outline-none focus-visible:ring-2 focus-visible:ring-brand">{c.cell(r)}</Link> : c.cell(r)}
+                      {rowHref && i === 0 ? <Link href={rowHref(r)} onClick={(e) => e.stopPropagation()} className="block rounded-ctl outline-none focus-visible:ring-2 focus-visible:ring-brand"><InsideLink value>{c.cell(r)}</InsideLink></Link> : c.cell(r)}
                     </td>
                   ))}
                   {open && <td className="pr-4 text-muted"><ChevronRight className="h-4 w-4 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" /></td>}
@@ -106,7 +107,7 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
             return (
               <li key={rowKey(r)}>
                 {rowHref ? (
-                  <Link href={rowHref(r)} className="block p-4 outline-none transition-colors active:bg-surface-2 focus-visible:bg-surface-2">{inner}</Link>
+                  <Link href={rowHref(r)} className="block p-4 outline-none transition-colors active:bg-surface-2 focus-visible:bg-surface-2"><InsideLink value>{inner}</InsideLink></Link>
                 ) : onRowClick ? (
                   <button type="button" onClick={() => onRowClick(r)} className="block w-full p-4 text-left outline-none active:bg-surface-2 focus-visible:bg-surface-2">{inner}</button>
                 ) : (

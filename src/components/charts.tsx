@@ -9,7 +9,7 @@
 'use client';
 import { Table2, BarChart3 } from 'lucide-react';
 import { ReactNode, useState } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Panel } from './ui';
 
 /** Status colours for charts (validated defaults). */
@@ -69,28 +69,6 @@ export const short = (label: string) => label.replace(/([\d,]+)(\.\d+)?/, (m, wh
 });
 
 export const shortDate = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-
-/** One measure over time, as a soft area in the brand colour. */
-export function TrendArea({ data, dataKey, name, format, height = 220 }: { data: any[]; dataKey: string; name: string; format?: (n: number) => string; height?: number }) {
-  const id = `g-${dataKey}`;
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.35} />
-            <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        {grid}
-        <XAxis dataKey="date" tickFormatter={shortDate} {...axis} minTickGap={24} />
-        <YAxis {...axis} tickFormatter={format ? (n: number) => short(format(n)) : undefined} width={60} allowDecimals={false} />
-        <Tooltip content={<Tip format={format} />} cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }} />
-        <Area type="monotone" dataKey={dataKey} name={name} stroke="var(--brand)" strokeWidth={2} fill={`url(#${id})`} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface)' }} />
-      </AreaChart>
-    </ResponsiveContainer>
-  );
-}
 
 /** Deliveries per day, split on time / late (stacked; status colours with a legend). */
 export function OnTimeBars({ data, height = 220, name = shortDate }: { data: any[]; height?: number; /** What a point is called when it isn't a day. */ name?: (date: string) => string }) {

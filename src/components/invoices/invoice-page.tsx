@@ -1,4 +1,4 @@
-/** What a customer sees of their invoice, without signing in. Once it is paid, the same page is the receipt. */
+/** What a client sees of their invoice, without signing in. Once it is paid, the same page is the receipt. */
 'use client';
 import { Copy, Printer } from 'lucide-react';
 import { useParams } from 'next/navigation';

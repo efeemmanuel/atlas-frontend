@@ -1,13 +1,13 @@
-/** One business at a glance: its health, figures against the period before, charts, branches, people and features; beside them its details. */
+/** One business at a glance: its health, figures against the period before, charts, branches and people; beside them its details. */
 'use client';
-import { Banknote, CheckCircle2, CircleAlert, CircleX, ClipboardList, MapPin, PackageCheck, Timer, Truck, Users, Wallet } from 'lucide-react';
-import { ReactNode, useState } from 'react';
+import { statusWords } from '@/components/shipments/types';
+import { CheckCircle2, CircleAlert, CircleX, MapPin, PackageCheck, Timer, Truck, Users } from 'lucide-react';
+import { ReactNode } from 'react';
 import { AccountDetail, owingText } from '@/components/billing/types';
-import { ChartPanel, OnTimeBars, RankBars, TrendArea } from '@/components/charts';
-import { Avatar, Badge, DataTable, EmptyState, Fact, Panel, Segmented, Skeleton, StatCard, TextLink } from '@/components/ui';
-import { ago, change, day, exactMoney, money, num, words } from '@/lib/format';
+import { ChartPanel, OnTimeBars, RankBars } from '@/components/charts';
+import { Avatar, Badge, DataTable, EmptyState, Fact, Panel, Skeleton, StatCard, TextLink } from '@/components/ui';
+import { ago, change, day, exactMoney, num, words } from '@/lib/format';
 import { usePlatform } from './session';
-import { PackDots } from './tenant-bits';
 import { Figures, Insights, priceOf, TenantDetail, useGet } from './types';
 
 const rate = (f: Pick<Figures, 'onTime' | 'late'>) => (f.onTime + f.late ? Math.round((f.onTime / (f.onTime + f.late)) * 100) : null);
@@ -15,50 +15,27 @@ const many = (n: number, one: string, more = `${one}s`) => `${num(n)} ${n === 1 
 const Nothing = ({ children }: { children: ReactNode }) => <p className="py-10 text-center text-sm text-muted">{children}</p>;
 
 export function TenantOverview({ tenant: t, insights: i, busy }: { tenant: TenantDetail; insights?: Insights; busy: boolean }) {
-  const [measure, setMeasure] = useState<'orderValue' | 'orders'>('orderValue');
   if (!i) return <div className="space-y-5"><Skeleton className="h-32 w-full" /><Skeleton className="h-72 w-full" /><Skeleton className="h-72 w-full" /></div>;
-  const has = (key: string) => i.features.some((f) => f.key === key);
-  const cash = (n: number) => money(n, i.currency);
   const [onTime, wasOnTime] = [rate(i.now), rate(i.before)];
   const room = (max: number | null) => (max === null ? '' : ` of ${num(max)} allowed`);
   const invited = i.people.invited ? `, ${i.people.invited} invited` : '';
   const each = i.interval === 'week' ? 'per week' : 'per day';
-  const [orders, shipments, costs, fleet] = [has('orders'), has('shipments'), has('costs'), has('fleet')];
-  // Rows stay full whatever features it has: an odd number makes the first card wide.
-  const cards = 2 + 2 * Number(orders) + 2 * Number(shipments) + Number(fleet) + Number(costs);
-  const used = i.features.filter((f) => f.total !== null);
   return (
     <div aria-busy={busy} className={`space-y-5 transition-opacity ${busy ? 'opacity-60' : ''}`}>
       <Panel title="Health"><Health health={i.health} /></Panel>
-      <div className={`stats grid grid-cols-2 gap-3 ${cards % 4 === 1 || cards === 6 ? 'lg:grid-cols-3' : cards > 2 ? 'lg:grid-cols-4' : ''} ${cards % 2 ? '[&>:first-child]:col-span-2' : ''}`}>
-        {orders && <StatCard label="Order value" value={cash(i.now.orderValue)} icon={<Banknote />} change={change(i.now.orderValue, i.before.orderValue)} hint={`was ${cash(i.before.orderValue)}`} />}
-        {orders && <StatCard label="Orders" value={num(i.now.orders)} icon={<ClipboardList />} change={change(i.now.orders, i.before.orders)} hint={`was ${num(i.before.orders)}`} />}
-        {shipments && <StatCard label="Delivered" value={num(i.now.delivered)} icon={<PackageCheck />} change={change(i.now.delivered, i.before.delivered)} hint={`was ${num(i.before.delivered)}`} />}
-        {shipments && <StatCard label="On time" value={onTime === null ? '—' : `${onTime}%`} icon={<Timer />} tone={onTime !== null && onTime < 70 ? 'bad' : undefined} hint={wasOnTime === null ? many(i.now.late, 'late delivery', 'late deliveries') : `was ${wasOnTime}%`} />}
+      <div className="stats grid grid-cols-2 gap-3 lg:grid-cols-5 [&>:first-child]:max-lg:col-span-2">
+        <StatCard label="Delivered" value={num(i.now.delivered)} icon={<PackageCheck />} change={change(i.now.delivered, i.before.delivered)} hint={`was ${num(i.before.delivered)}`} />
+        <StatCard label="On time" value={onTime === null ? '—' : `${onTime}%`} icon={<Timer />} tone={onTime !== null && onTime < 70 ? 'bad' : undefined} hint={wasOnTime === null ? many(i.now.late, 'late delivery', 'late deliveries') : `was ${wasOnTime}%`} />
         <StatCard label="People active" value={num(i.people.active)} icon={<Users />} hint={`${num(i.people.joined)} joined${invited}${room(t.use.maxUsers)}`} tone={t.use.maxUsers !== null && t.use.users >= t.use.maxUsers ? 'warn' : undefined} />
         <BranchCard tenant={t} />
-        {fleet && <StatCard label="Fleet" value={num(i.fleet.vehicles)} icon={<Truck />} hint={`${many(i.fleet.drivers, 'driver')}, ${num(i.fleet.onTheRoad)} on the road`} />}
-        {costs && <StatCard label="Delivery costs" value={cash(i.now.costs)} icon={<Wallet />} change={change(i.now.costs, i.before.costs)} goodWhen="down" hint={`was ${cash(i.before.costs)}`} />}
+        <StatCard label="Vehicles" value={num(i.fleet.vehicles)} icon={<Truck />} hint={`${many(i.fleet.drivers, 'rider')}, ${num(i.fleet.onTheRoad)} on the road`} />
       </div>
-
-      {orders && (
-        <ChartPanel
-          title={measure === 'orders' ? 'Orders' : 'Order value'}
-          subtitle={`${each}, cancelled left out`}
-          action={<Segmented label="Show" value={measure} onChange={setMeasure} items={[{ value: 'orderValue', label: 'Value' }, { value: 'orders', label: 'Orders' }]} />}
-          table={{ headers: ['From', 'Orders', 'Value'], rows: i.trend.map((r) => [day(r.date), r.orders, cash(r.orderValue)]) }}
-        >
-          {i.now.orders ? <TrendArea key={measure} data={i.trend} dataKey={measure} name={measure === 'orders' ? 'Orders' : 'Order value'} format={measure === 'orders' ? undefined : cash} height={250} /> : <Nothing>No orders in this period.</Nothing>}
-        </ChartPanel>
-      )}
 
       <div className="grid items-start gap-5 xl:grid-cols-2 [&>*]:min-w-0">
         <div className="space-y-5">
-        {shipments && (
           <ChartPanel title="Deliveries" subtitle={`${each}, on time and late`} table={{ headers: ['From', 'On time', 'Late'], rows: i.trend.map((r) => [day(r.date), r.onTime, r.late]) }}>
             {i.now.onTime + i.now.late ? <OnTimeBars data={i.trend} /> : <Nothing>No deliveries in this period.</Nothing>}
           </ChartPanel>
-        )}
         <Panel title="Who does the most">
           {i.busiest.length ? (
             <ul className="space-y-3">
@@ -73,40 +50,22 @@ export function TenantOverview({ tenant: t, insights: i, busy }: { tenant: Tenan
           ) : <Nothing>Nobody did anything in this period.</Nothing>}
         </Panel>
         </div>
-        <div className="space-y-5 empty:hidden">
-        {orders && <Panel title="Where its orders stand"><Standing rows={i.orderStatus} empty="No orders in this period." /></Panel>}
-        {shipments && <Panel title="Where its shipments stand"><Standing rows={i.shipmentStatus} empty="No shipments in this period." /></Panel>}
+        <div className="space-y-5">
+        <Panel title="Where its deliveries stand"><Standing rows={i.shipmentStatus.map((r) => ({ ...r, status: statusWords(r.status) }))} empty="No deliveries in this period." /></Panel>
         </div>
       </div>
 
-      {(orders || shipments) && (
         <Panel pad={false} title="Branches">
           <DataTable
             rows={i.branches}
             rowKey={(b) => b.id}
             columns={[
               { key: 'name', header: 'Branch', cell: (b) => <span className="font-medium">{b.name}</span> },
-              ...(orders ? [{ key: 'orders', header: 'Orders', align: 'right' as const, cell: (b: Insights['branches'][number]) => num(b.orders) }, { key: 'value', header: 'Order value', align: 'right' as const, cell: (b: Insights['branches'][number]) => cash(b.value) }] : []),
-              ...(shipments ? [{ key: 'delivered', header: 'Delivered', align: 'right' as const, cell: (b: Insights['branches'][number]) => num(b.delivered) }, { key: 'onTime', header: 'On time', align: 'right' as const, cell: (b: Insights['branches'][number]) => (rate(b) === null ? '—' : `${rate(b)}%`) }] : []),
+              { key: 'delivered', header: 'Delivered', align: 'right', cell: (b) => num(b.delivered) }, { key: 'onTime', header: 'On time', align: 'right', cell: (b) => (rate(b) === null ? '—' : `${rate(b)}%`) },
             ]}
             empty={<EmptyState title="No branches yet">A branch shows here once it is added.</EmptyState>}
           />
         </Panel>
-      )}
-
-      <Panel pad={false} title="How it uses its features">
-        <DataTable
-          rows={used}
-          rowKey={(f) => f.key}
-          columns={[
-            { key: 'name', header: 'Feature', cell: (f) => <span className="font-medium">{f.name}</span> },
-            { key: 'total', header: 'Records', align: 'right', cell: (f) => num(f.total!) },
-            { key: 'added', header: 'New in this period', align: 'right', cell: (f) => num(f.added!) },
-            { key: 'last', header: 'Last added', cell: (f) => (f.last ? ago(f.last) : <Badge tone="warn">Never used</Badge>) },
-          ]}
-          empty={<EmptyState title="No features yet">Give it a sector pack under Packs & plan.</EmptyState>}
-        />
-      </Panel>
     </div>
   );
 }
@@ -133,7 +92,6 @@ const MARK = { good: { I: CheckCircle2, look: 'text-ok', say: 'Good' }, watch: {
 /** The narrow column: who to call, what it has, what it pays, what it asked. */
 export function TenantSide({ tenant: t, onTab }: { tenant: TenantDetail; onTab: (t: 'people' | 'billing') => void }) {
   const { can } = usePlatform();
-  const on = t.features.filter((f) => f.on);
   return (
     <>
       <Panel title="Contact">
@@ -153,9 +111,6 @@ export function TenantSide({ tenant: t, onTab }: { tenant: TenantDetail; onTab: 
       <Panel title="What it has">
         <dl className="space-y-4 text-sm">
           <Fact label="Plan">{t.plan ? `${t.plan}${priceOf(t) && `, ${priceOf(t)}`}` : 'No plan'}</Fact>
-          <Fact label="Sector packs"><PackDots packs={t.packs} /></Fact>
-          <Fact label="Kind of business">{t.modelNames.join(', ')}</Fact>
-          <Fact label={many(on.length, 'feature')}><span className="flex flex-wrap gap-1.5 pt-1">{on.map((f) => <Badge key={f.key} dot={false}>{f.name}</Badge>)}</span></Fact>
         </dl>
       </Panel>
       {can('support.view') && <Asked id={t.id} />}

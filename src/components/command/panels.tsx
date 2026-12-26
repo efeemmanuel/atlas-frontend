@@ -25,12 +25,12 @@ function Rows<T extends { id: string }>({ got, empty, more, children }: { got: {
   );
 }
 
-/** Shipments nobody carries yet: drag one onto a free vehicle, or press Assign. */
+/** Deliveries nobody carries yet: drag one onto a free vehicle, or press Assign. */
 export function Waiting({ version, pick, onAssign, held }: { version: number; pick: (x: Shipment) => (e: PointerEvent<HTMLElement>) => void; onAssign?: (x: Shipment) => void; held?: string }) {
   const s = useSession();
   const got = useLive<Listed<Shipment>>(withQuery('/shipments', { status: 'draft', sort: 'delivery', limit: '30', branchId: s.branchId }), EVERY, version);
   return (
-    <Rows got={got} empty={s.moduleOn('fleet') ? 'Nothing is waiting for a vehicle' : 'Nothing is waiting for somebody to carry it'} more={{ href: '/shipments?status=draft', label: 'See all' }}>
+    <Rows got={got} empty="Nothing is waiting for a rider" more={{ href: '/shipments?status=draft', label: 'See all' }}>
       {(x) => {
         const may = onAssign && s.canAt('shipments.assign', x.branchId);
         return (
@@ -38,7 +38,7 @@ export function Waiting({ version, pick, onAssign, held }: { version: number; pi
             {may && <GripVertical aria-hidden className="h-4 w-4 shrink-0 text-muted max-md:hidden" />}
             <span className="min-w-0 flex-1">
               <Link href={`/shipments/${x.id}`} draggable={false} className="text-sm font-medium text-fg hover:underline">{x.number}</Link>
-              <span className="block truncate text-xs text-muted">{[x.receiverName, x.destinationAddress && addressLine(x.destinationAddress)].filter(Boolean).join(' · ') || words(x.sourceType)}</span>
+              <span className="block truncate text-xs text-muted">{[x.receiverName, x.destinationAddress && addressLine(x.destinationAddress)].filter(Boolean).join(' · ')}</span>
               {x.expectedDeliveryTo && <span className="block text-xs text-muted">Due {day(x.expectedDeliveryTo)}</span>}
             </span>
             {may && <Button size="sm" variant="secondary" onClick={() => onAssign(x)}>Assign</Button>}
@@ -56,7 +56,7 @@ export function Alerts() {
     <Rows got={got} empty="All clear" more={{ href: '/notifications', label: 'See all' }}>
       {(a) => {
         const about = ABOUT[a.entityType];
-        const open = about && s.moduleOn(about.module) && s.can(about.permission) ? about.href(a.entityId) : '/notifications';
+        const open = about && s.can(about.permission) ? about.href(a.entityId) : '/notifications';
         return (
           <Link href={open} className="block px-3.5 py-2.5 outline-none hover:bg-surface-2 focus-visible:bg-surface-2">
             <span className="flex items-center gap-2"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${a.severity === 'critical' ? 'bg-bad' : a.severity === 'warning' ? 'bg-warn' : 'bg-info'}`} /><span className="truncate text-sm font-medium text-fg">{a.title}</span></span>
@@ -73,7 +73,7 @@ export function Drivers() {
   const s = useSession();
   const got = useLive<Listed<{ id: string; fullName: string; phone: string; availability: string }>>(withQuery('/drivers', { status: 'active', limit: '50', branchId: s.branchId }), EVERY);
   return (
-    <Rows got={got} empty="No drivers yet" more={{ href: '/drivers', label: 'See all' }}>
+    <Rows got={got} empty="No riders yet" more={{ href: '/drivers', label: 'See all' }}>
       {(d) => (
         <div className="flex items-center gap-2 px-3.5 py-2.5">
           <Link href={`/drivers/${d.id}`} className="min-w-0 flex-1 truncate text-sm font-medium text-fg hover:underline">{d.fullName}</Link>
@@ -89,10 +89,10 @@ interface Figure { label: string; value: number | undefined; tone?: 'warn' | 'ba
 /** Today in a few numbers, each only for people who may see it. */
 export function useFigures(items: FleetItem[] | undefined, version: number, attention?: number): Figure[] {
   const s = useSession();
-  const seesShipments = s.moduleOn('shipments') && s.can('shipments.view');
+  const seesShipments = s.can('shipments.view');
   const counts = useLive<{ byStatus: Record<string, number>; late: number }>(seesShipments ? withQuery('/shipments/summary', { branchId: s.branchId }) : null, EVERY, version).data;
   const today = todayIn(s.branding.timezone);
-  const all = useLive<{ shipments?: { deliveredInPeriod: number }} >(s.moduleOn('reports') && s.can('dashboard.view') ? withQuery('/dashboard', { from: today, to: today, branchId: s.branchId }) : null, 60, version).data;
+  const all = useLive<{ shipments?: { deliveredInPeriod: number }} >(s.can('dashboard.view') ? withQuery('/dashboard', { from: today, to: today, branchId: s.branchId }) : null, 60, version).data;
   const of = (f: (i: FleetItem) => boolean) => items?.filter(f).length;
   // The same count as the list beside it, where there is one.
   const trouble = attention ?? of(inTrouble);
@@ -101,7 +101,7 @@ export function useFigures(items: FleetItem[] | undefined, version: number, atte
     { label: 'Need attention', value: trouble, tone: trouble ? 'warn' : undefined },
     ...(seesShipments ? [{ label: 'Late', value: counts?.late, tone: counts?.late ? ('bad' as const) : undefined }, { label: 'Waiting', value: counts && (counts.byStatus.draft ?? 0) }] : []),
     ...(all?.shipments ? [{ label: 'Delivered today', value: all.shipments.deliveredInPeriod }] : []),
-    ...(s.moduleOn('fleet') ? [{ label: 'Free vehicles', value: of((i) => i.state === 'free') }] : []),
+    { label: 'Free vehicles', value: of((i) => i.state === 'free') },
   ];
 }
 

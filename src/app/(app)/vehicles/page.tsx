@@ -8,10 +8,8 @@ import { DueTab } from '@/components/fleet/due';
 import { makeAndModel, Vehicle, VEHICLE_TYPES, vehicleState } from '@/components/fleet/types';
 import { OutWith } from '@/components/fleet/out-now';
 import { VehicleForm } from '@/components/fleet/vehicle-form';
-import { VehicleTabs } from '@/components/hires/panels';
 import { ImportButton } from '@/components/imports/import-button';
 import { VEHICLE_ICON } from '@/components/map/icons';
-import { Model } from '@/components/three/lazy';
 import {
   ActiveFilters, Badge, Button, ChoiceChips, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Notice, PageHeader, Pager, Panel, QuickFilters, SavedViews, SearchBox,
   SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters,
@@ -49,7 +47,6 @@ export default function VehiclesPage() {
   return (
     <div>
       <PageHeader title="Vehicles" subtitle={branch ? `Vehicles of ${branch.name}` : 'Every vehicle, who has it and where it stands'} actions={<><ImportButton kind="vehicles" /><ExportButton list="vehicles" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add vehicle</Button>}</>} />
-      <VehicleTabs at="vehicles" />
       <StatStrip>
         <StatCard label="In the fleet" value={summary ? summary.total - st('retired') : '—'} hint="Not retired" icon={<Truck />} />
         <StatCard label="Available" value={summary ? a('available') : '—'} hint="Ready for a trip" icon={<CircleCheck />} />
@@ -94,8 +91,8 @@ export default function VehiclesPage() {
                 { key: 'reg', header: 'Vehicle', cell: (x) => <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand-soft text-fg"><TypeIcon type={x.type} /></span><span><span className="font-medium">{x.registrationNumber}</span><span className="block text-xs text-muted">{x.code}</span></span></span> },
                 { key: 'type', header: 'Type', cell: (x) => <>{words(x.type)}{makeAndModel(x) && <span className="block text-xs text-muted">{makeAndModel(x)}</span>}</> },
                 ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (x: Vehicle) => s.branches.find((b) => b.id === x.branchId)?.name ?? '—' }] : []),
-                ...(s.can('drivers.view') ? [{ key: 'assigned', header: 'Assigned to', keep: true, about: 'The driver or client who has this vehicle from day to day.', cell: (x: Vehicle) => <>{x.assigned?.name ?? x.given?.name ?? <span className="text-muted">Nobody</span>}{x.given && <span className="block text-xs text-muted">{x.given.to === 'driver' ? 'Pays for it' : x.assigned ? `For ${x.given.name}` : 'Client'}</span>}</> }] : []),
-                ...((s.moduleOn('shipments') || s.moduleOn('passengers')) && (s.can('drivers.view') || s.can('shipments.view')) ? [{ key: 'now', header: 'Out now', keep: true, about: 'Who has it on the road right now, and what for.', cell: (x: Vehicle) => <OutWith now={x.now} show="driver" /> }] : []),
+                ...(s.can('drivers.view') ? [{ key: 'assigned', header: 'Assigned to', keep: true, about: 'The rider who has this vehicle from day to day.', cell: (x: Vehicle) => x.assigned?.name ?? <span className="text-muted">Nobody</span> }] : []),
+                ...(s.can('drivers.view') || s.can('shipments.view') ? [{ key: 'now', header: 'Out now', keep: true, about: 'Who has it on the road right now, and what for.', cell: (x: Vehicle) => <OutWith now={x.now} show="driver" /> }] : []),
                 { key: 'capacity', header: 'Capacity', align: 'right', cell: (x) => (x.capacity == null ? '—' : `${num(x.capacity)} ${x.capacityUnit ?? ''}`) },
                 { key: 'odometer', header: 'Odometer', align: 'right', cell: (x) => <span className="tabular-nums">{num(x.odometerKm)} km</span> },
                 { key: 'status', header: 'Status', cell: (x) => <Badge status={vehicleState(x)}>{words(vehicleState(x))}</Badge> },
@@ -104,7 +101,7 @@ export default function VehiclesPage() {
                 v.q || state || v.type ? (
                   <EmptyState title="No vehicles match" action={<Button variant="secondary" onClick={() => F.reset(['sort', 'limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
                 ) : (
-                  <EmptyState art={<Model kind="van" show3d={s.branding.show3d} motion={s.motion} size={120} />} title={branch ? `No vehicles in ${branch.name}` : 'No vehicles yet'}>{canAdd ? 'Add your first vehicle, then its documents, so it can take trips.' : 'Vehicles appear here once someone adds them.'}</EmptyState>
+                  <EmptyState icon={<Truck />} title={branch ? `No vehicles in ${branch.name}` : 'No vehicles yet'}>{canAdd ? 'Add your first vehicle, then its documents, so it can take trips.' : 'Vehicles appear here once someone adds them.'}</EmptyState>
                 )
               }
             />

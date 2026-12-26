@@ -1,15 +1,14 @@
 /**
- * Command center: the fleet on one map, with panels people arrange themselves. The theme decides how it starts:
- * panels side by side, or floating over a map that fills the screen (src/components/command/layout.ts).
- * Vehicles that need attention come first. A waiting shipment dropped on a free vehicle opens the assign form.
+ * Command center: every rider on one map, with panels people arrange themselves (how it starts: src/components/command/layout.ts).
+ * Vehicles that need attention come first. A waiting delivery dropped on a free vehicle opens the assign form.
  */
 'use client';
 import { Bell, CircleAlert, Clock, Hash, LayoutGrid, Map as MapIcon, MapPinned, Maximize, MessageCircle, Minimize, PackageOpen, RotateCcw, Rewind, Truck, Tv as TvIcon, UserRound, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AssignDialog } from '@/components/shipments/shipment-actions';
 import { Shipment } from '@/components/shipments/types';
-import { age, ahead, behind, FleetItem, freshness, inTrouble, moves, span, Trip, MapPlace, nameOf, troubleFirst, useLive, useNow, withQuery } from '@/components/command/data';
-import { PanelId, USUAL, useLayout } from '@/components/command/layout';
+import { age, ahead, behind, FleetItem, freshness, inTrouble, moves, span, Trip, nameOf, troubleFirst, useLive, useNow, withQuery } from '@/components/command/data';
+import { PanelId, useLayout } from '@/components/command/layout';
 import { Alerts, Drivers, Numbers, useFigures, Waiting } from '@/components/command/panels';
 import { Held, usePickUp } from '@/components/command/pick-up';
 import { useReplay } from '@/components/command/replay';
@@ -23,29 +22,17 @@ import { GoalPin, MovingPin, PlacePin, STATES, VehiclePin } from '@/components/m
 import { MapView } from '@/components/map/lazy';
 import type { Pin, Place } from '@/components/map/map-view';
 import { Board, BoardPanel, Button, Checkbox, Confirm, Menu, MenuItem, Notice, PageHeader, Skeleton, Tabs, useToast } from '@/components/ui';
-import { add, covers, remove } from '@/lib/board';
+import { add, remove } from '@/lib/board';
+import { useWide } from '@/lib/look';
 import { useSession } from '@/lib/session';
 
 const NO_ITEMS: FleetItem[] = [];
 
-function useWide() {
-  const [wide, setWide] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 768px)').matches);
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const on = () => setWide(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return wide;
-}
-
 export default function CommandCenterPage() {
-  const s = useSession();
   return (
     <>
-      <PageHeader title="Command center" subtitle={s.moduleOn('fleet') ? 'Your vehicles and deliveries, live' : 'Your deliveries, live'} />
-      {/* Each theme has its own layout, so changing the theme starts afresh. */}
-      <CommandCenter key={s.branding.theme} />
+      <PageHeader title="Command center" subtitle="Your riders and deliveries, live" />
+      <CommandCenter />
     </>
   );
 }
@@ -72,20 +59,18 @@ function CommandCenter() {
   const [zoning, setZoning] = useState(false);
 
   // ------------------------------------------------ what this person may see
-  const seesShipments = s.moduleOn('shipments') && s.can('shipments.view');
+  const seesShipments = s.can('shipments.view');
   const mayAssign = seesShipments && s.can('shipments.assign');
   const onWrite = seesShipments && s.can('messages.send') ? setWriting : undefined;
   const onHandle = seesShipments && s.can('road.handle') ? setHandling : undefined;
   const mayDrop = mayAssign && s.can('drivers.view');
-  const allowed: PanelId[] = ['map', ...(s.moduleOn('shipments') ? (['attention'] as const) : []), 'vehicles', 'numbers', ...(seesShipments ? (['waiting', 'next'] as const) : []), ...(s.moduleOn('alerts') && s.can('alerts.view') ? (['alerts'] as const) : []), ...(s.can('drivers.view') ? (['drivers'] as const) : [])];
-  const layout = useLayout(s.branding.theme, allowed);
-  const floating = layout.kind === 'floating';
-  const choices = allowed.filter((id) => id !== 'map' || !floating);
+  const allowed: PanelId[] = ['map', 'attention', 'vehicles', 'numbers', ...(seesShipments ? (['waiting', 'next'] as const) : []), ...(s.can('alerts.view') ? (['alerts'] as const) : []), ...(s.can('drivers.view') ? (['drivers'] as const) : [])];
+  const layout = useLayout(allowed);
+  const choices = allowed;
 
   const fleet = useLive<{ items: FleetItem[] }>(withQuery('/fleet-map', { branchId: s.branchId }), following ? 5 : 10, version);
-  const places = useLive<{ data: MapPlace[] }>(s.moduleOn('locations') && s.can('locations.view') ? withQuery('/locations/map', { branchId: s.branchId }) : null, 300).data?.data;
-  const attention = useAttention(s.moduleOn('shipments'), version);
-  const zones = useLive<{ data: Zone[] }>(s.moduleOn('shipments') ? '/map-zones' : null, 300, version).data?.data;
+  const attention = useAttention(true, version);
+  const zones = useLive<{ data: Zone[] }>('/map-zones', 300, version).data?.data;
   const figures = useFigures(fleet.data?.items, version, attention.data?.data.length);
   const items = useMemo(() => (fleet.data ? troubleFirst(fleet.data.items) : NO_ITEMS), [fleet.data]);
   const picking = items.find((i) => i.id === picked);
@@ -139,7 +124,7 @@ function CommandCenter() {
     const chosen = items.find((i) => i.id === at.picked);
     const goal = chosen?.shipment?.destination;
     // Not before the vehicles are known: the map opens on the first pins it gets.
-    const pins: Pin[] = (fleet.loading ? [] : (places ?? [])).map((l) => ({ id: l.id, lat: l.latitude, lng: l.longitude, label: l.name, node: <PlacePin type={l.type} inactive={l.status !== 'active'} />, z: 1 }));
+    const pins: Pin[] = fleet.loading ? [] : s.branches.flatMap((b) => (b.latitude == null || b.longitude == null || b.status !== 'active' ? [] : [{ id: b.id, lat: b.latitude, lng: b.longitude, label: b.name, node: <PlacePin />, z: 1 }]));
     pins.push(...(fleet.loading ? [] : (zones ?? [])).map((z) => ({ id: z.id, lat: z.latitude, lng: z.longitude, label: z.danger ? `${z.name}, danger area` : z.name, node: <ZonePin danger={z.danger} />, z: 0, quiet: true })));
     let line: Place[] | null = null;
     // The road it really takes, when the traffic service knows it; else a straight line to where it is going.
@@ -156,7 +141,7 @@ function CommandCenter() {
         pins.push({
           id: i.id, lat: i.position.latitude, lng: i.position.longitude, label: `${nameOf(i)}, ${STATES[i.state].label.toLowerCase()}`, z: on ? 5 : inTrouble(i) ? 4 : 3, onClick: () => pickItem(i.id), drop: free ? i.id : undefined,
           heading: moves(i) ? i.position.heading : null, seenAt: i.position.seenAt,
-          node: moves(i) ? <MovingPin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} fresh={freshness(i.position.seenAt, now)} /> : <VehiclePin type={i.vehicle?.type ?? 'truck'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
+          node: moves(i) ? <MovingPin type={i.vehicle?.type ?? 'motorcycle'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} fresh={freshness(i.position.seenAt, now)} /> : <VehiclePin type={i.vehicle?.type ?? 'motorcycle'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
         });
       }
       // Under the chosen vehicle, upright whichever way it turns: what is left of the trip, and how fresh the position is.
@@ -181,7 +166,7 @@ function CommandCenter() {
         if (chosen?.position) line = [{ lat: chosen.position.latitude, lng: chosen.position.longitude }, there];
       }
     }
-    return <MapView pins={pins} areas={zones?.map((z) => ({ lat: z.latitude, lng: z.longitude, radiusM: z.radiusM, danger: z.danger }))} line={road ?? line} trail={replaying ? replay.trail : driven} follow={following && !replaying && !tv ? at.picked : null} onLeave={() => setFollowing(false)} under={!chosen || replaying || tv ? 0 : following ? 90 : 290} focus={at.focus} fit={at.fit} still={replaying} covered={floating && wide && !tv ? covers(layout.places) : undefined} buttons={floating && wide ? 'bottom-left' : 'top-right'} />;
+    return <MapView pins={pins} areas={zones?.map((z) => ({ lat: z.latitude, lng: z.longitude, radiusM: z.radiusM, danger: z.danger }))} line={road ?? line} trail={replaying ? replay.trail : driven} follow={following && !replaying && !tv ? at.picked : null} onLeave={() => setFollowing(false)} under={!chosen || replaying || tv ? 0 : following ? 90 : 290} focus={at.focus} fit={at.fit} still={replaying} buttons="top-right" />;
   };
 
   if (!layout.ready) return <Skeleton className="h-[70vh] w-full" />;
@@ -204,14 +189,14 @@ function CommandCenter() {
     map: { title: 'Map', icon: <MapIcon />, body: mapWithCard },
     attention: { title: 'Needs attention', icon: <CircleAlert />, body: <AttentionList got={attention} items={items} picked={picked} onPick={show} onWrite={onWrite} onHandle={onHandle} /> },
     vehicles: {
-      title: s.moduleOn('fleet') ? 'Vehicles' : 'On the road', icon: <Truck />,
+      title: 'Vehicles', icon: <Truck />,
       body: <VehicleList items={items} loading={fleet.loading} error={fleet.error} picked={picked} onPick={pickItem} dropping={!!carry.held} over={over} />,
     },
     numbers: { title: 'Right now', icon: <Hash />, body: <Numbers figures={figures} /> },
-    waiting: { title: s.moduleOn('fleet') ? 'Waiting for a vehicle' : 'Waiting to go', icon: <PackageOpen />, body: <Waiting version={version} pick={mayDrop ? carry.pick : () => () => {}} onAssign={mayAssign ? (shipment) => setAssign({ shipment }) : undefined} held={carry.held?.item.id} /> },
+    waiting: { title: 'Waiting for a rider', icon: <PackageOpen />, body: <Waiting version={version} pick={mayDrop ? carry.pick : () => () => {}} onAssign={mayAssign ? (shipment) => setAssign({ shipment }) : undefined} held={carry.held?.item.id} /> },
     next: { title: 'What happens next', icon: <Clock />, body: <Next version={version} onPick={(id) => items.some((i) => i.id === id) && show(id)} onWrite={onWrite} /> },
     alerts: { title: 'Notifications', icon: <Bell />, body: <Alerts /> },
-    drivers: { title: 'Drivers', icon: <UserRound />, body: <Drivers /> },
+    drivers: { title: 'Riders', icon: <UserRound />, body: <Drivers /> },
   };
   const panels: BoardPanel[] = choices.map((id) => ({ id, ...about[id] }));
   const showing = (id: PanelId) => layout.places.some((p) => p.id === id);
@@ -232,16 +217,16 @@ function CommandCenter() {
         <span aria-hidden className={`h-2 w-2 rounded-full ${replaying ? 'bg-info' : fleet.error ? 'bg-bad' : 'bg-ok'}`} />
         {replaying ? 'Replay' : fleet.at ? `Live, updated ${new Intl.DateTimeFormat('en-GB', { timeStyle: 'medium', timeZone: s.branding.timezone }).format(fleet.at)}` : 'Loading'}
       </span>
-      {urgent.length > 0 && !replaying && !(wide && showing('attention')) && <Button size="sm" variant="secondary" icon={<span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warn" />} onClick={() => (wide ? layout.set(add(layout.places, layout.kind, USUAL.attention)) : setTab('attention'))}>{urgent.length} {urgent.length === 1 ? 'needs' : 'need'} attention</Button>}
+      {urgent.length > 0 && !replaying && !(wide && showing('attention')) && <Button size="sm" variant="secondary" icon={<span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warn" />} onClick={() => (wide ? layout.set(add(layout.places, 'attention')) : setTab('attention'))}>{urgent.length} {urgent.length === 1 ? 'needs' : 'need'} attention</Button>}
       <div className="ml-auto flex flex-wrap items-center gap-1">
         {onWrite && <Button size="sm" variant="ghost" icon={<MessageCircle className="h-4 w-4" />} onClick={() => onWrite({})}>Message</Button>}
-        {wide && s.moduleOn('shipments') && <Button size="sm" variant="ghost" icon={<MapPinned className="h-4 w-4" />} onClick={() => setZoning(true)}>Zones</Button>}
+        {wide && <Button size="sm" variant="ghost" icon={<MapPinned className="h-4 w-4" />} onClick={() => setZoning(true)}>Zones</Button>}
         <Button size="sm" variant="ghost" onClick={() => setFit((n) => n + 1)}>Show all</Button>
         {wide && (
           <Menu trigger={() => <Button size="sm" variant="ghost" icon={<LayoutGrid className="h-4 w-4" />}>Panels</Button>}>
             <div className="w-64" onClick={(e) => e.stopPropagation()}>
               <div className="space-y-2.5 px-3 py-2">
-                {choices.map((id) => <Checkbox key={id} label={about[id].title} checked={showing(id)} onChange={() => layout.set(showing(id) ? remove(layout.places, layout.kind, id) : add(layout.places, layout.kind, USUAL[id]))} />)}
+                {choices.map((id) => <Checkbox key={id} label={about[id].title} checked={showing(id)} onChange={() => layout.set(showing(id) ? remove(layout.places, id) : add(layout.places, id))} />)}
               </div>
               <div className="my-1 h-px bg-line" />
               <MenuItem icon={<RotateCcw />} onClick={layout.reset}>Reset my layout</MenuItem>
@@ -250,7 +235,7 @@ function CommandCenter() {
             </div>
           </Menu>
         )}
-        {s.moduleOn('fleet') && <Button size="sm" variant="ghost" aria-pressed={replaying} icon={<Rewind className="h-4 w-4" />} onClick={() => setReplaying(!replaying)}>Replay</Button>}
+        <Button size="sm" variant="ghost" aria-pressed={replaying} icon={<Rewind className="h-4 w-4" />} onClick={() => setReplaying(!replaying)}>Replay</Button>
         {wide && <Button size="sm" variant="ghost" icon={<TvIcon className="h-4 w-4" />} onClick={() => enter(true)}>TV</Button>}
         <Button size="sm" variant="ghost" aria-label={full ? 'Leave full screen' : 'Full screen'} title={full ? 'Leave full screen' : 'Full screen'} icon={full ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />} onClick={() => (full ? leave() : enter(false))} />
       </div>
@@ -282,8 +267,8 @@ function CommandCenter() {
       {replaying && replay.bar(() => setReplaying(false))}
       {fleet.error && !fleet.data && <Notice>{fleet.error}</Notice>}
       {wide ? (
-        <div className={`min-h-0 flex-1 ${floating ? 'overflow-hidden rounded-panel border border-line' : 'p-0'}`}>
-          <Board kind={layout.kind} panels={panels} places={layout.places} onChange={layout.set} back={floating ? mapWithCard : undefined} />
+        <div className="min-h-0 flex-1">
+          <Board panels={panels} places={layout.places} onChange={layout.set} />
         </div>
       ) : (
         <>

@@ -56,7 +56,7 @@ export function GiveInForm({ driver, carrier, name, onClose, onSaved }: { driver
           ))}
         </ul>
       </FormSection>
-      <FormSection title="Count the money" hint="With the driver beside you.">
+      <FormSection title="Count the money" hint="With the rider beside you.">
         <div className="grid gap-4 sm:grid-cols-2"><Input label={`You counted (${cur})`} type="number" required min={0} step="0.01" inputMode="decimal" {...bind('counted')} /></div>
         {diff < 0 && <Notice tone="warn" title={`${exactMoney(-diff, cur)} is missing.`}>It stays on {name} until they bring it.</Notice>}
         {diff > 0 && <Notice tone="warn" title={`${exactMoney(diff, cur)} too much.`}>Count again, or look whether a delivery has a wrong amount.</Notice>}

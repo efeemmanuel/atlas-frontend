@@ -3,12 +3,14 @@
  * admin apps. Screens set it through PageHeader; the shell shows it.
  */
 'use client';
-import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { createContext, ReactNode, useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { nameHere, walk } from './trail';
 
 export interface PageTitle {
   title: string;
   subtitle?: ReactNode;
-  /** The trail above the title, e.g. ['Orders', 'ORD-00004'] or ['Stock']. */
+  /** The trail above the title, e.g. ['Deliveries', 'SHP-00004'] or ['Routes']. */
   crumbs?: { label: string; href?: string }[];
   /** The page shows its title itself (a record), so the bar only says where it belongs. */
   own?: boolean;
@@ -18,6 +20,9 @@ const Ctx = createContext<{ value: PageTitle | null; set: (t: PageTitle | null) 
 
 export function PageTitleProvider({ children }: { children: ReactNode }) {
   const [value, set] = useState<PageTitle | null>(null);
+  const path = usePathname(), query = useSearchParams().toString();
+  // Before the screen says its title, so that the title lands on the right step.
+  useLayoutEffect(() => walk(path, query ? `${path}?${query}` : path), [path, query]);
   return <Ctx.Provider value={{ value, set }}>{children}</Ctx.Provider>;
 }
 
@@ -33,6 +38,7 @@ export function useSetPageTitle(t: PageTitle) {
   useEffect(() => {
     if (!set) return;
     set(t);
+    nameHere(t.title);
     return () => set(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [set, key]);
