@@ -1,3 +1,4 @@
+import type { Step } from '@/components/map/drive';
 import type { FeeFrom } from '@/components/cash/types';
 import type { Address } from '@/components/shipments/types';
 
@@ -14,7 +15,7 @@ export interface ClientDelivery {
   /** How it was handed over, in words. */
   how: string | null;
   /** Only today's, and only while it is under way. The code only when the client passes it on. */
-  arrivesAt?: string | null; code?: string | null; today?: boolean; position?: (Spot & { heading: number | null; seenAt: string }) | null; destination?: Spot | null;
+  arrivesAt?: string | null; code?: string | null; today?: boolean; position?: (Spot & { heading: number | null; recent?: Step[] | null; seenAt: string }) | null; destination?: Spot | null;
 }
 export interface SellerPage {
   /** What the business has switched on. */

@@ -149,7 +149,7 @@ function CommandCenter() {
       const on = at.picked === i.id || over === i.id;
       pins.push({
         id: i.id, lat: i.position.latitude, lng: i.position.longitude, label: `${nameOf(i)}, ${STATES[i.state].label.toLowerCase()}`, z: on ? 5 : inTrouble(i) ? 4 : 3, onClick: () => pickItem(i.id), drop: free ? i.id : undefined,
-        heading: moves(i) ? i.position.heading : null, seenAt: i.position.seenAt,
+        heading: moves(i) ? i.position.heading : null, seenAt: i.position.seenAt, recent: i.position.recent,
         node: moves(i) ? <MovingPin type={i.vehicle?.type ?? 'motorcycle'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} fresh={freshness(i.position.seenAt, now)} /> : <VehiclePin type={i.vehicle?.type ?? 'motorcycle'} state={i.state} selected={on} pulse={s.motion && inTrouble(i)} />,
       });
     }
@@ -158,7 +158,7 @@ function CommandCenter() {
       const { kmLeft, minutesLeft } = chosen.shipment;
       const fresh = freshness(chosen.position.seenAt, now);
       pins.push({
-        id: 'tag', lat: chosen.position.latitude, lng: chosen.position.longitude, seenAt: chosen.position.seenAt, z: 6,
+        id: 'tag', lat: chosen.position.latitude, lng: chosen.position.longitude, with: chosen.id, z: 6,
         label: `${kmLeft != null ? `${kmLeft.toFixed(kmLeft < 10 ? 1 : 0)} km left, ` : ''}seen ${age(chosen.position.seenAt, now)} ago`,
         node: (
           <span className="pointer-events-none mt-24 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-edge bg-surface px-2.5 py-1 text-xs font-medium text-fg shadow-md">
