@@ -53,7 +53,7 @@ export function Replay() {
   const router = useRouter();
   const query = useSearchParams();
   const today = todayIn(s.branding.timezone);
-  useSetPageTitle({ title: 'Replay', own: true, crumbs: [{ label: 'Live map', href: '/command-center' }] });
+  useSetPageTitle({ title: 'Replay', own: true, crumbs: [{ label: 'Live map', href: '/command-center' }, { label: 'Replay' }] });
   const asked = query.get('day') ?? '';
   const day = /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
   const riders = useLive<{ data: Rider[] }>(withQuery('/fleet-map/replay', { day, branchId: s.branchId }), 300);
