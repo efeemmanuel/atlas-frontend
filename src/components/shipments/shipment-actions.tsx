@@ -367,13 +367,15 @@ export function LinkDialog({ role, shipment, onClose, made }: { shipment: Shipme
   const create = () => run(async () => setLink(await makeLink(shipment.id, role)));
   const own = useRecords<Driver>('/drivers', [role === 'driver' && s.can('drivers.view') ? shipment.driverId : null])[shipment.driverId ?? ''];
   const who = role === 'driver' ? 'rider' : 'receiver';
+  // One of our own riders has one page for everything they carry, and it stays the same.
+  const page = !!link?.url.includes('/r/');
   const phone = role === 'receiver' ? shipment.receiverPhone : shipment.driverId ? own?.phone : shipment.truckDriverPhone;
   const email = role === 'receiver' ? null : shipment.driverId ? own?.email : shipment.truckDriverEmail;
   const message = role === 'driver'
-    ? `${s.branding.name}, delivery ${shipment.number}. Open this link, check the goods, and turn on "Share my position" when you leave: ${link?.url}`
+    ? page ? `${s.branding.name}: ${shipment.number} is on your page, with everything else you carry. Open it once with network, then it also works without: ${link?.url}` : `${s.branding.name}, delivery ${shipment.number}. Open this link, check the goods, and turn on "Share my position" when you leave: ${link?.url}`
     : `${s.branding.name}, delivery ${shipment.number}. Open this link when your goods arrive, count them and confirm: ${link?.url}`;
   const copy = () => navigator.clipboard.writeText(link!.url).then(() => setSaid('Copied.'), () => setSaid('Select the link and copy it.'));
-  // Atlas keeps no copy of a link, so sending it makes a new one; the one shown changes with it.
+  // Atlas keeps no copy of a link for one delivery, so sending it makes a new one; the one shown changes with it.
   const send = (by: 'sms' | 'email') => run(async () => {
     const next = await makeLink(shipment.id, role, by);
     setLink(next);
@@ -384,18 +386,18 @@ export function LinkDialog({ role, shipment, onClose, made }: { shipment: Shipme
     return (
       <FormDialog title={`${role === 'driver' ? 'Rider' : 'Receiver'} link for ${shipment.number}`} submitLabel="Create link" onClose={onClose} onSubmit={create} busy={busy} error={error}>
         <p className="text-sm text-muted">{LINK_TEXT[role]}</p>
-        <p className="text-sm text-muted">A new link closes any earlier {who} link for this delivery.</p>
+        {!shipment.driverId && <p className="text-sm text-muted">A new link closes any earlier {who} link for this delivery.</p>}
       </FormDialog>
     );
   return (
     <Dialog open onClose={onClose} title="Link ready" footer={<Button variant="secondary" onClick={onClose}>Done</Button>}>
       {error && <Notice>{error}</Notice>}
-      <Notice tone="warn">It isn&apos;t shown again. Anyone with the link can use it, so send it only to the {who}.</Notice>
+      <Notice tone="warn">{page ? <>This is the rider&apos;s own page, with everything they carry. It is the same link every day: send it only to them.</> : <>It isn&apos;t shown again. Anyone with the link can use it, so send it only to the {who}.</>}</Notice>
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1"><Input label="Link" readOnly value={link.url} onFocus={(e) => e.target.select()} /></div>
         <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={copy}>Copy</Button>
       </div>
-      <p role="status" className="text-sm text-fg">{said || (made?.sent ? 'Sent by email.' : made?.sent === false ? "It couldn't be sent by email. Copy the link instead." : '')} <span className="text-xs text-muted">Works until {when(link.expiresAt, s.branding.timezone)}.</span></p>
+      <p role="status" className="text-sm text-fg">{said || (made?.sent ? 'Sent by email.' : made?.sent === false ? "It couldn't be sent by email. Copy the link instead." : '')} {!page && <span className="text-xs text-muted">Works until {when(link.expiresAt, s.branding.timezone)}.</span>}</p>
       <div className="flex flex-wrap gap-2">
         <Button icon={<MessageCircle className="h-4 w-4" />} onClick={() => whatsapp(phone, message)}>Send from my WhatsApp</Button>
         {role === 'driver' && phone && <Button variant="secondary" icon={<MessageSquareText className="h-4 w-4" />} disabled={busy} onClick={() => send('sms')}>Send by SMS</Button>}

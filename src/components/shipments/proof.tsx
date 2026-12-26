@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, FormDialog, Notice, Panel, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
-import { num, when } from '@/lib/format';
+import { clock, num, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
@@ -13,7 +13,7 @@ export interface Custody {
   kind: 'loading_confirmed' | 'delivered' | 'correction';
   lines: { shipmentLineId: string; quantity: number; reason?: string | null }[];
   receiverName: string | null;
-  proofMethod: 'code' | 'signature' | 'both' | 'photo' | 'none' | null;
+  proofMethod: 'code' | 'signature' | 'both' | 'photo' | 'wrong_code' | 'none' | null;
   signature: string | null;
   photo: string | null;
   latitude: number | null;
@@ -21,11 +21,13 @@ export interface Custody {
   correctsId: string | null;
   note: string | null;
   recordedAt: string;
+  /** The phone had no network: when it really happened. */
+  happenedAt: string | null;
 }
 /** The goods were at the door, or the rider says so. */
 interface Visit { id: string; reason: string; note: string | null; byRider: boolean; metres: number | null; latitude: number | null; photo: string | null; at: string; came: boolean | null }
 const KIND = { loading_confirmed: 'Rider confirmed the goods', delivered: 'Delivered', correction: 'Correction' };
-const PROOF = { code: 'Proved by code', signature: 'Proved by signature', both: 'Proved by code and signature', photo: 'A photo, without the code', none: 'No proof was required' };
+const PROOF = { code: 'Proved by code', signature: 'Proved by signature', both: 'Proved by code and signature', photo: 'A photo, without the code', wrong_code: 'The code was wrong, with a photo', none: 'No proof was required' };
 
 /** The rider's last count of the goods, with any correction made to it. */
 export function driverCount(records: Custody[]) {
@@ -62,7 +64,7 @@ export function Proof({ shipmentId, rows, canCorrect }: { shipmentId: string; ro
         {records.map((r) => (
           <li key={r.id} className="space-y-2 rounded-ctl border border-line p-3">
             <div className="flex items-start justify-between gap-3">
-              <p className="font-medium text-fg">{KIND[r.kind]}<span className="block text-xs font-normal text-muted">{[when(r.recordedAt, s.branding.timezone), r.receiverName, r.proofMethod && PROOF[r.proofMethod]].filter(Boolean).join(' · ')}</span></p>
+              <p className="font-medium text-fg">{KIND[r.kind]}<span className="block text-xs font-normal text-muted">{[when(r.happenedAt ?? r.recordedAt, s.branding.timezone), r.happenedAt && `no network, sent ${clock(r.recordedAt, s.branding.timezone)}`, r.receiverName, r.proofMethod && PROOF[r.proofMethod]].filter(Boolean).join(' · ')}</span></p>
               {canCorrect && r.kind !== 'correction' && <Button size="sm" variant="ghost" onClick={() => setFixing(r)}>Correct</Button>}
             </div>
             <ul className="space-y-1 text-xs text-muted">

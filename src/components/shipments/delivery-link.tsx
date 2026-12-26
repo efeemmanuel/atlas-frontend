@@ -1,29 +1,33 @@
 /**
  * What a delivery link opens, made for a phone. The link's token is the only key; there is no session here.
+ * A rider of the business has a page with all of theirs instead (rider-page), which opens each one with `OneDelivery`.
+ * Without network the answers are kept on the phone and sent later (lib/offline.ts).
  *   driver    checks the goods, then hands over: the money, then the receiver's code. Or says why it couldn't be delivered
  *   receiver  confirms what arrived, with a code and/or signature as the business requires
  */
 'use client';
-import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
-import { asText, Badge, Button, ChoiceChips, Confirm, EmptyState, Fact, Facts, FormDialog, Input, Notice, Panel, PhotoPicker, Picked, Segmented, SignaturePad, Skeleton, Switch, Textarea } from '@/components/ui';
+import { useCallback, useState } from 'react';
+import { asText, Badge, Button, ChoiceChips, Confirm, EmptyState, Fact, Facts, FormDialog, Input, Notice, Panel, PhotoPicker, Picked, Segmented, SignaturePad, Skeleton, Switch, Textarea, TextLink } from '@/components/ui';
 import { PaidFields, usePaid } from '@/components/cash/paid-fields';
 import { ConsentWords } from '@/components/consent/consent-box';
 import { api } from '@/lib/api';
-import { addressLine, exactMoney } from '@/lib/format';
+import { addressLine, clock, exactMoney } from '@/lib/format';
+import { Kept, sendOrKeep, useKept, useOffline, useSaved, useToken } from '@/lib/offline';
 import { text, useSave } from '@/lib/records';
+import { KeptPanel } from '@/components/rider-page/kept-panel';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
 import { Ask, place as whereIAm, Question, RoadHelp } from './road-help';
 import { SharePosition } from './share-position';
 import { statusWords, period } from './types';
 
-interface Opened {
+export interface Opened {
   role: 'driver' | 'receiver';
   shipment: {
     number: string;
     status: string;
-    destinationAddress: Parameters<typeof addressLine>[0] | null;
+    destinationAddress: (Parameters<typeof addressLine>[0] & { latitude?: number | string | null; longitude?: number | string | null }) | null;
     receiverName: string | null;
+    receiverPhone: string | null;
     expectedDeliveryFrom: string | null;
     expectedDeliveryTo: string | null;
   };
@@ -41,24 +45,38 @@ interface Opened {
   consent: ConsentWords | null;
 }
 
+interface Done { title: string; text: string }
+/** The last word on this delivery is on the phone and not at Atlas yet. */
+export const doneOn = (kept: Kept[], path: string) => kept.some((k) => !k.problem && (k.path === `${path}/receive` || k.path === `${path}/failed`));
+export const SAVED: Done = { title: 'Saved on this phone', text: 'It is sent by itself when there is network.' };
+
 export function DeliveryLink() {
-  const { token } = useParams<{ token: string }>();
+  const token = useToken();
   const path = `/delivery-links/${token}`;
-  const [got, setGot] = useState<Opened>();
-  const [error, setError] = useState('');
-  const [ask, setAsk] = useState<Ask | null>(null);
+  useOffline('/d/');
+  const { got, error, reload } = useSaved<Opened>(path);
+  const again = useCallback(() => void reload(), [reload]);
+  const box = useKept(again);
+  const [done, setDone] = useState<Done | null>(null);
+  const mine = { ...box, kept: box.kept.filter((k) => k.path.startsWith(`${path}/`)) };
+
+  if (done) return <div className="space-y-4"><KeptPanel {...mine} /><Panel><EmptyState title={done.title}>{done.text}</EmptyState></Panel></div>;
+  if (!got) return <Panel>{error ? <EmptyState title="Can't open this delivery" action={<Button variant="secondary" onClick={again}>Try again</Button>}>{error}</EmptyState> : <Skeleton className="h-40 w-full" />}</Panel>;
+  return (
+    <div className="space-y-4">
+      {!got.fresh && <Notice tone="warn" title="No network">You can go on: what you do is saved on this phone. This is from {clock(new Date(got.at).toISOString())}.</Notice>}
+      <KeptPanel {...mine} />
+      <OneDelivery path={path} got={got.data} kept={doneOn(mine.kept, path)} onDone={setDone} reload={reload} />
+    </div>
+  );
+}
+
+/** `reload`: this delivery is a page of its own, so its position is shared from here too. */
+export function OneDelivery({ path, got, kept, onDone, reload }: { path: string; got: Opened; kept: boolean; onDone: (d: Done) => void; reload?: () => Promise<void> }) {
+  const [heard, setHeard] = useState<Ask | null>();
   const [step, setStep] = useState<'load' | 'handover'>('load');
-  const [done, setDone] = useState<{ title: string; text: string } | null>(null);
-  const load = useCallback(() => api<Opened>(path).then((r) => { setGot(r); setAsk(r.ask); }, (e) => setError(e.message)), [path]);
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  if (error) return <Panel><EmptyState title="Can't open this delivery" action={<Button variant="secondary" onClick={() => { setError(''); load(); }}>Try again</Button>}>{error}</EmptyState></Panel>;
-  if (done) return <Panel><EmptyState title={done.title}>{done.text}</EmptyState></Panel>;
-  if (!got) return <Panel><Skeleton className="h-40 w-full" /></Panel>;
-
   const { shipment: x, role } = got;
+  const ask = reload ? (heard === undefined ? got.ask : heard) : null;
   const rows: QuantityRow[] = got.lines.map((l) => ({ id: l.lineId, label: l.product ?? `Item ${l.lineNumber}`, expected: l.loaded ?? l.planned }));
   const canLoad = role === 'driver' && ['assigned', 'ready', 'dispatched'].includes(x.status);
   const canReceive = ['dispatched', 'in_transit'].includes(x.status);
@@ -73,23 +91,30 @@ export function DeliveryLink() {
         </div>
         <Facts>
           {x.destinationAddress && <Fact label="Going to">{addressLine(x.destinationAddress)}</Fact>}
-          <Fact label="Receiver">{x.receiverName ?? '—'}</Fact>
+          <Fact label="Receiver">{x.receiverName ?? '—'}{x.receiverPhone && <> · <TextLink href={`tel:${x.receiverPhone}`}>{x.receiverPhone}</TextLink></>}</Fact>
           <Fact label="Expected">{period(x)}</Fact>
           <Fact label={role === 'driver' ? 'Collect at the door' : 'To pay'}>{got.collect && x.status !== 'delivered' && exactMoney(got.collect.amount, got.collect.currency)}</Fact>
         </Facts>
       </Panel>
-      {ask && <Question key={ask.id} path={path} ask={ask} onAnswered={() => setAsk(null)} />}
-      {role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} consent={got.consent} agreeAt={`${path}/agree`} onAgreed={load} onAsk={setAsk} />}
+      {ask && <Question key={ask.id} path={path} ask={ask} onAnswered={() => setHeard(null)} />}
+      {reload && role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} consent={got.consent} agreeAt={`${path}/agree`} onAgreed={reload} onAsk={setHeard} />}
       {role === 'driver' && !['delivered', 'returned', 'cancelled'].includes(x.status) && <RoadHelp path={path} office={got.office} />}
-      {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the goods' }, { value: 'handover', label: 'Hand over' }]} />}
-      {now === 'load' && <ConfirmLoad path={path} rows={rows} onDone={() => (canReceive ? setStep('handover') : setDone({ title: 'Goods confirmed', text: 'Open this same link again when you reach the receiver.' }))} />}
-      {now === 'handover' && <Receive path={path} rows={rows} business={got.business} proof={got.proof} collect={got.collect} byDriver={role === 'driver'} onDone={(short) => setDone({ title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : 'Thank you. You can close this page.' })} />}
-      {now === 'handover' && role === 'driver' && <CouldNot path={path} reasons={got.failures} onDone={() => setDone({ title: 'The office knows', text: 'Keep the goods with you until they tell you what to do. Open this link again for the next try.' })} />}
-      {x.status === 'delivery_failed' && <Panel><EmptyState title="The office knows it wasn't delivered">Keep the goods with you until they tell you what to do. Then open this link again.</EmptyState></Panel>}
-      {!now && x.status !== 'delivery_failed' && <Panel><EmptyState title="Nothing to do right now">This delivery is {statusWords(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
+      {kept ? <Panel><EmptyState title={SAVED.title}>{SAVED.text}</EmptyState></Panel> : (
+        <>
+          {canLoad && canReceive && <Segmented label="Step" value={step} onChange={setStep} items={[{ value: 'load', label: 'Check the goods' }, { value: 'handover', label: 'Hand over' }]} />}
+          {now === 'load' && <ConfirmLoad path={path} label={`${x.number}: goods checked`} rows={rows} onDone={(saved) => (canReceive ? setStep('handover') : onDone(saved ? SAVED : { title: 'Goods confirmed', text: 'Open this same page again when you reach the receiver.' }))} />}
+          {now === 'handover' && <Receive path={path} label={`${x.number}: delivered`} rows={rows} business={got.business} proof={got.proof} collect={got.collect} byDriver={role === 'driver'} onDone={(short) => onDone(short === 'kept' ? SAVED : { title: 'Delivery confirmed', text: short ? 'Thank you. The missing or damaged goods were reported to the sender.' : role === 'driver' ? 'Well done.' : 'Thank you. You can close this page.' })} />}
+          {now === 'handover' && role === 'driver' && <CouldNot path={path} label={`${x.number}: not delivered`} reasons={got.failures} onDone={(saved) => onDone(saved ? SAVED : { title: 'The office knows', text: 'Keep the goods with you until they tell you what to do. Open this again for the next try.' })} />}
+          {x.status === 'delivery_failed' && <Panel><EmptyState title="The office knows it wasn't delivered">Keep the goods with you until they tell you what to do. Then open this again.</EmptyState></Panel>}
+          {!now && x.status !== 'delivery_failed' && <Panel><EmptyState title="Nothing to do right now">This delivery is {statusWords(x.status).toLowerCase()}. Contact the dispatcher if that looks wrong.</EmptyState></Panel>}
+        </>
+      )}
     </div>
   );
 }
+
+/** One number for one answer, however often it is sent. */
+const useRefOf = () => useState(() => crypto.randomUUID?.() ?? '')[0];
 
 /** Adds the phone's position, only if the person turns it on. */
 function usePlace() {
@@ -108,15 +133,15 @@ function usePlace() {
   return { place, field: <Switch checked={!!place} onChange={toggle} label="Add my location" help={problem || 'Optional. Records where this was confirmed.'} /> };
 }
 
-function ConfirmLoad({ path, rows, onDone }: { path: string; rows: QuantityRow[]; onDone: () => void }) {
+function ConfirmLoad({ path, label, rows, onDone }: { path: string; label: string; rows: QuantityRow[]; onDone: (kept: boolean) => void }) {
+  const ref = useRefOf();
   const q = useQuantities(rows);
   const [note, setNote] = useState('');
   const { place, field } = usePlace();
   const { busy, error, run } = useSave();
   const save = () =>
     run(async () => {
-      await api(`${path}/confirm-loading`, { method: 'POST', body: { lines: q.linesWithReasons(), note: text(note), ...place } });
-      onDone();
+      onDone((await sendOrKeep(ref, `${path}/confirm-loading`, { lines: q.linesWithReasons(), note: text(note), ...place }, label)).kept);
     });
   return (
     <Panel title="Count what you take along">
@@ -134,7 +159,10 @@ function ConfirmLoad({ path, rows, onDone }: { path: string; rows: QuantityRow[]
 const NO_CODE = ['Their phone is off', "They can't find it", 'Somebody else received it'];
 
 /** Money first, then the code: once it is given, nobody has a reason to pay any more. */
-function Receive({ path, rows, business, proof, collect, byDriver, onDone }: { collect: Opened['collect']; path: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean) => void }) {
+function Receive({ path, label, rows, business, proof, collect, byDriver, onDone }: { collect: Opened['collect']; path: string; label: string; rows: QuantityRow[]; business: string; proof: Opened['proof']; byDriver: boolean; onDone: (short: boolean | 'kept') => void }) {
+  const ref = useRefOf();
+  /** Nobody can check the code now, so a photo goes with it. */
+  const [unchecked, setUnchecked] = useState(false);
   const q = useQuantities(rows);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
@@ -154,9 +182,13 @@ function Receive({ path, rows, business, proof, collect, byDriver, onDone }: { c
   const save = () => {
     setAsking(false);
     run(async () => {
-      const proved = without ? { noCode, photo: photos[0].id } : needsCode ? { code } : {};
-      const r = await api(`${path}/receive`, { method: 'POST', body: { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(collect && { paid: paid.body }), ...proved, ...(needsSignature && { signature }), ...place } });
-      onDone(r.shortages > 0);
+      const proved = without ? { noCode, photo: photos[0].id } : needsCode ? { code, ...(photos[0] && { photo: photos[0].id }) } : {};
+      const r = await sendOrKeep<{ shortages: number }>(ref, `${path}/receive`, { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(collect && { paid: paid.body }), ...proved, ...(needsSignature && { signature }), ...place }, label, () => {
+        if (!needsCode || photos.length) return;
+        setUnchecked(true);
+        throw new Error('No network, so nobody can check the code now. Take a photo too, then press Delivered again.');
+      });
+      onDone(r.kept ? 'kept' : r.answer.shortages > 0);
     });
   };
   const check = () => {
@@ -173,6 +205,7 @@ function Receive({ path, rows, business, proof, collect, byDriver, onDone }: { c
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (!busy) check(); }}>
         {collect && <PaidFields value={paid} expected={collect.amount} currency={collect.currency} />}
         {needsCode && !without && <CodeField path={path} code={code} setCode={setCode} after={!!collect} onNone={byDriver ? () => { setNoCode(''); setCode(''); setError(''); } : undefined} />}
+        {unchecked && !without && <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={(p) => { setPhotos(p); setError(''); }} upload={asText} help="The code is checked when there is network. If it is wrong, the office is told." />}
         {without && (
           <div className="space-y-4 rounded-ctl border border-line p-4">
             <p className="text-sm font-medium text-fg">Why is there no code?</p>
@@ -221,13 +254,14 @@ function CodeField({ path, code, setCode, after, onNone }: { path: string; code:
 }
 
 /** Nobody there, refused, wrong address. Why, a photo and where the phone is go to the office; the receiver is asked if the rider came. */
-function CouldNot({ path, reasons, onDone }: { path: string; reasons: Opened['failures']; onDone: () => void }) {
+function CouldNot({ path, label, reasons, onDone }: { path: string; label: string; reasons: Opened['failures']; onDone: (kept: boolean) => void }) {
+  const ref = useRefOf();
   const [open, setOpen] = useState(false);
   const [reasonId, setReason] = useState('');
   const [note, setNote] = useState('');
   const [photos, setPhotos] = useState<Picked[]>([]);
   const { busy, error, setError, run } = useSave();
-  const send = () => (reasonId ? run(async () => { await api(`${path}/failed`, { method: 'POST', body: { reasonId, note: text(note), ...(photos[0] && { photo: photos[0].id }), ...(await whereIAm()) } }); onDone(); }) : setError('Choose why.'));
+  const send = () => (reasonId ? run(async () => { onDone((await sendOrKeep(ref, `${path}/failed`, { reasonId, note: text(note), ...(photos[0] && { photo: photos[0].id }), ...(await whereIAm()) }, label)).kept); }) : setError('Choose why.'));
   return (
     <>
       <Button size="lg" variant="secondary" className="w-full" onClick={() => setOpen(true)}>Couldn&apos;t deliver</Button>

@@ -41,6 +41,9 @@ const nextConfig: NextConfig = {
       ],
     },
   ],
+  // A rider's page and a delivery link are one ready-made page each; the browser reads the key from the address (useToken). With the key
+  // as a part of the route, Next would ask the server for it on every opening, and the page would stay empty without network.
+  rewrites: async () => ['r', 'd'].map((x) => ({ source: `/${x}/:token`, destination: `/${x}` })),
   // Old addresses, from before these screens were renamed.
   redirects: async () => [
     { source: '/alerts', destination: '/notifications', permanent: false },
