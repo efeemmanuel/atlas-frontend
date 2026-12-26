@@ -24,7 +24,7 @@ export function RulesForm({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     api<Rules>('/alert-rules').then((r) => { setSaved(r); setRules(r); }, (e) => setError(e.message));
   }, [setError]);
-  const readOnly = !s.can('alerts.configure');
+  const readOnly = !s.can('settings.manage');
   const set = (rule: string, changes: Rules[string]) => setRules((r) => r && { ...r, [rule]: { ...r[rule], ...changes } });
   const save = () =>
     run(async () => {

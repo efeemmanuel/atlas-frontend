@@ -32,7 +32,7 @@ export function Waiting({ version, pick, onAssign, held }: { version: number; pi
   return (
     <Rows got={got} empty="Nothing is waiting for a rider" more={{ href: '/shipments?status=draft', label: 'See all' }}>
       {(x) => {
-        const may = onAssign && s.canAt('shipments.assign', x.branchId);
+        const may = onAssign && s.canAt('shipments.dispatch', x.branchId);
         return (
           <div onPointerDown={may ? pick(x) : undefined} className={`flex items-center gap-2 py-2.5 pr-3 ${may ? 'cursor-grab select-none pl-1.5 hover:bg-surface-2' : 'pl-3.5'} ${held === x.id ? 'opacity-40' : ''}`}>
             {may && <GripVertical aria-hidden className="h-4 w-4 shrink-0 text-muted max-md:hidden" />}

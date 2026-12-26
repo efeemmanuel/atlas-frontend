@@ -27,8 +27,8 @@ export interface FullAlert extends Alert {
 /** The record an alert is about: where it opens, and what the user needs to open it. */
 export const ABOUT: Record<Alert['entityType'], { label: string; permission: string; href: (id: string) => string }> = {
   shipment: { label: 'Open the delivery', permission: 'shipments.view', href: (id) => `/shipments/${id}` },
-  vehicle: { label: 'Open the vehicle', permission: 'vehicles.view', href: (id) => `/vehicles/${id}` },
-  driver: { label: 'Open the rider', permission: 'drivers.view', href: (id) => `/drivers/${id}` },
+  vehicle: { label: 'Open the vehicle', permission: 'fleet.view', href: (id) => `/vehicles/${id}` },
+  driver: { label: 'Open the rider', permission: 'fleet.view', href: (id) => `/drivers/${id}` },
 };
 
 export const statusLabel = (a: Alert) => (a.status === 'open' ? 'New' : a.status === 'acknowledged' ? 'Being dealt with' : a.autoResolved ? 'Cleared' : 'Closed');

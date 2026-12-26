@@ -66,8 +66,8 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
     driver: null as Option | null, vehicle: null as Option | null,
   });
   const seesCustomers = s.can('partners.view');
-  const mayChoose = !x && !!f.branchId && s.canAt('shipments.assign', f.branchId);
-  const mayAssign = mayChoose && s.can('drivers.view') && s.can('vehicles.view');
+  const mayChoose = !x && !!f.branchId && s.canAt('shipments.dispatch', f.branchId);
+  const mayAssign = mayChoose && s.can('fleet.view');
   /** Somebody who doesn't work here: only a name, and a phone or email for their link. */
   const outside = mayChoose && (!mayAssign || f.carriedBy === 'other');
   const rider = outside ? f.rider.trim() : '';

@@ -21,7 +21,7 @@ export default function SettingsPage() {
   const asked = useSearchParams().get('tab');
   const [picked, setTab] = useState<Tab>();
   const sees = s.can('settings.view');
-  const tabs = TABS.filter((t) => (t.value === 'look' ? s.can('appearance.manage') : sees));
+  const tabs = TABS.filter((t) => (t.value === 'look' ? s.can('settings.manage') : sees));
   const now = picked ?? tabs.find((t) => t.value === asked)?.value ?? tabs[0]?.value;
   const [org, setOrg] = useState<Organisation>();
   const [error, setError] = useState('');

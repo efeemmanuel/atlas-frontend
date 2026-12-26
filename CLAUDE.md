@@ -25,7 +25,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Never hard-code one business, its names or its colours.
 - A screen somebody lacks permission for is hidden from the side menu AND blocked if its address is typed in ("Page not found").
   Add every new screen to `src/lib/nav.ts` with its `permission` (the shell enforces both). Inside a screen, hide buttons the user can't use (`useSession().can('perm')`).
-- Permissions live in the API's `permissions.catalog.ts`. Check the exact one for each button (e.g. `shipments.dispatch`, not `shipments.manage`).
+- Permissions live in the API's `permissions.catalog.ts`. There are 27, one for each kind of work; check which one a button belongs to (e.g. `shipments.dispatch`, not `shipments.manage`).
 - Lists get an `ExportButton`. Hidden money comes as null (`money()` says "Hidden"; better to leave the column or card out), hidden phones and numbers as dots (`isHidden`).
 - What a business switched off (`useSession().branding.switches`, Settings) is left out everywhere: `part` in `src/lib/nav.ts` for a screen, the switch itself for a button or a field. Public pages get it from the API (`may`).
 - Settings (`components/admin/ways.tsx`) has one tab with six topics. A switch counts at once, numbers have a Save, and what few people need sits in a `Fold`. Anything new to choose goes into one of the six.

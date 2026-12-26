@@ -32,7 +32,7 @@ export default function BranchesPage() {
   const [open, setOpen] = useState<Branch | 'new' | null>(null);
   const list = useList<Branch>('/branches', { search: useDebounced(q).trim(), status });
   // A new branch is outside every limited role, so adding one needs the permission for all branches.
-  const canAdd = s.canEverywhere('branches.manage');
+  const canAdd = s.canEverywhere('settings.manage');
   const done = () => {
     setOpen(null);
     list.reload();
@@ -84,7 +84,7 @@ function BranchForm({ branch: b, onClose, onDone }: { branch: Branch | null; onC
   const s = useSession();
   const toast = useToast();
   const { busy, error, run } = useSave();
-  const readOnly = !!b && !s.can('branches.manage');
+  const readOnly = !!b && !s.can('settings.manage');
   const { f, set, bind, dirty } = useForm({
     name: b?.name ?? '',
     code: b?.code ?? '',
@@ -120,7 +120,7 @@ function BranchForm({ branch: b, onClose, onDone }: { branch: Branch | null; onC
       error={error}
       dirty={dirty}
       readOnly={readOnly}
-      actions={b && s.can('branches.deactivate') && !b.isDefault && <StatusAction path={`/branches/${b.id}`} name={b.name} active={b.status === 'active'} explain="Nothing new can be added to it while inactive. Its past records stay, and you can activate it again later." onDone={onDone} />}
+      actions={b && s.can('settings.manage') && !b.isDefault && <StatusAction path={`/branches/${b.id}`} name={b.name} active={b.status === 'active'} explain="Nothing new can be added to it while inactive. Its past records stay, and you can activate it again later." onDone={onDone} />}
     >
       <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
         <Input label="Name" required maxLength={150} {...bind('name')} />

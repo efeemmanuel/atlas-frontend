@@ -21,7 +21,7 @@ export function AlertDrawer({ id, onClose, onChanged }: { id: string; onClose: (
   }, [id]);
   const person = usePeople((a?.history ?? []).map((h) => h.actorId));
   const about = a && ABOUT[a.entityType];
-  const canAct = !!a && a.status !== 'closed' && (a.branchId ? s.canAt('alerts.acknowledge', a.branchId) : s.can('alerts.acknowledge'));
+  const canAct = !!a && a.status !== 'closed' && (a.branchId ? s.canAt('shipments.dispatch', a.branchId) : s.can('shipments.dispatch'));
   const branch = s.branches.find((b) => b.id === a?.branchId);
   const changed = (next: FullAlert) => {
     setAlert(next);

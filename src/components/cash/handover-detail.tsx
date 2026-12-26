@@ -38,7 +38,7 @@ export function CashHandoverDetail({ id }: { id: string }) {
         side={h && (
           <Panel title="Details">
             <Facts>
-              <Fact label="From">{h.driverId && s.can('drivers.view') ? <TextLink href={`/drivers/${h.driverId}`}>{h.who}</TextLink> : h.who}</Fact>
+              <Fact label="From">{h.driverId && s.can('fleet.view') ? <TextLink href={`/drivers/${h.driverId}`}>{h.who}</TextLink> : h.who}</Fact>
               <Fact label={h.status === 'confirmed' && !h.confirmedBy ? 'Counted by' : 'First count by'}>{h.countedBy}</Fact>
               <Fact label="Second count by">{h.confirmedBy}</Fact>
               {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === h.branchId)?.name}</Fact>}

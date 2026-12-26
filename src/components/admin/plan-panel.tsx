@@ -3,12 +3,10 @@
 import { useGet } from '@/components/platform/types';
 import { Meter, Notice, Panel, Skeleton, TextLink } from '@/components/ui';
 import { num } from '@/lib/format';
-import { useSession } from '@/lib/session';
 
 interface Plan { plan: string | null; maxUsers: number | null; maxBranches: number | null; maxQuestions: number | null; users: number; branches: number }
 
 export function PlanPanel() {
-  const s = useSession();
   const { data: p, error } = useGet<Plan>('/settings/plan');
   if (error) return <Notice>{error}</Notice>;
   if (!p) return <Panel title="Your plan"><Skeleton className="h-24 w-full" /></Panel>;
@@ -21,7 +19,7 @@ export function PlanPanel() {
         {line('People who sign in', p.users, p.maxUsers)}
         {line('Branches', p.branches, p.maxBranches)}
         <p className="flex justify-between text-sm"><span className="text-muted">AI questions a month</span><span className="tabular-nums text-fg">{p.maxQuestions === null ? 'No limit' : `Up to ${num(p.maxQuestions)}`}</span></p>
-        <p className="text-sm text-muted">Need more? {s.can('support.use') ? <TextLink href="/support">Write to Atlas support</TextLink> : 'Write to Atlas support'}.</p>
+        <p className="text-sm text-muted">Need more? <TextLink href="/support">Write to Atlas support</TextLink>.</p>
       </div>
     </Panel>
   );

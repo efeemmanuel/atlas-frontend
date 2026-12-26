@@ -77,7 +77,7 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
     onSaved(id);
   });
   const assignable = (kind: string) => (term: string) => `/${kind}/assignable?date=${f.day}${f.day > today ? '&onTripToo=true' : ''}&q=${term}`;
-  if (!s.can('drivers.view') || !s.can('vehicles.view')) return <Notice tone="warn">To plan a route you also need to see riders and vehicles. Ask an administrator to add these to your role.</Notice>;
+  if (!s.can('fleet.view')) return <Notice tone="warn">To plan a route you also need to see riders and vehicles. Ask an administrator to add these to your role.</Notice>;
 
   return (
     <FormPage

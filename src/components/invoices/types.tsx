@@ -34,5 +34,5 @@ export function useInvoiceRights() {
   const s = useSession();
   const on = s.can('private.prices');
   const view = on && s.can('invoices.view');
-  return { view, make: view && s.can('invoices.manage'), cancel: view && s.can('invoices.void'), pay: view && s.can('payments.record'), reverse: view && s.can('payments.reverse') };
+  return { view, make: view && s.can('invoices.manage'), cancel: view && s.can('money.correct'), pay: view && s.can('invoices.manage'), reverse: view && s.can('money.correct') };
 }

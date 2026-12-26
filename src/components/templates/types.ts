@@ -40,9 +40,11 @@ export function useTemplates() {
   const platform = useMaybePlatform();
   const s = useMaybeSession();
   const atlas = !!platform;
-  const can = (permission: string) => !!(platform ?? s)?.can(permission);
+  // The Atlas team has a permission of its own for each; in a business templates are part of its settings.
+  const change = (key: string) => (platform ? platform.can(key) : !!s?.can('settings.manage'));
+  const sees = !atlas && !!s?.can('settings.view');
   return {
-    api: atlas ? '/platform/templates' : '/templates', home: atlas ? '/platform/templates' : '/templates', atlas, timezone: s?.branding.timezone ?? 'Africa/Lagos', manage: can('templates.manage'), send: can('templates.send'),
-    upload: !atlas && can('files.upload'), integrations: !atlas && can('integrations.view'), settings: !atlas && can('settings.view'),
+    api: atlas ? '/platform/templates' : '/templates', home: atlas ? '/platform/templates' : '/templates', atlas, timezone: s?.branding.timezone ?? 'Africa/Lagos', manage: change('templates.manage'), send: change('templates.send'),
+    upload: !atlas, integrations: sees, settings: sees,
   };
 }

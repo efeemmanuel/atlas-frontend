@@ -49,8 +49,8 @@ export default function TodayPage() {
   return (
     <div>
       <PageHeader title={isToday ? 'Today' : day(date)} subtitle={isToday ? `${day(today)}: every delivery, who carries it and where it stands` : 'Every delivery of that day'} actions={<>
-        {s.can('shipments.assign') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
-        {s.can('pod.record') && (s.branding.tellReceivers || (s.can('private.prices') && s.can('private.customers'))) && isToday && !!n?.untold && <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" />} onClick={() => router.push('/today/tell')}>{s.branding.tellReceivers ? 'Tell receivers' : 'Tell the client'} ({n.untold})</Button>}
+        {s.can('shipments.dispatch') && isToday && <Button variant="secondary" icon={<Route className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
+        {s.can('shipments.dispatch') && (s.branding.tellReceivers || (s.can('private.prices') && s.can('private.contacts'))) && isToday && !!n?.untold && <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" />} onClick={() => router.push('/today/tell')}>{s.branding.tellReceivers ? 'Tell receivers' : 'Tell the client'} ({n.untold})</Button>}
         {canCreate && <Button variant="secondary" icon={<ClipboardPaste className="h-4 w-4" />} onClick={() => router.push('/today/paste')}>From a message</Button>}
         {canCreate && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/today/new')}>New delivery</Button>}
       </>} />

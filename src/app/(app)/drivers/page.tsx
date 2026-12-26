@@ -57,7 +57,7 @@ export default function DriversPage() {
   const st = (k: string) => summary?.byStatus[k] ?? 0;
 
   const branch = s.branches.find((b) => b.id === s.branchId);
-  const canAdd = s.can('drivers.manage') && s.branches.some((b) => b.status === 'active');
+  const canAdd = s.can('fleet.manage') && s.branches.some((b) => b.status === 'active');
   const list2 = (csv: string, name: (x: string) => string) => csv.split(',').map(name).join(', ');
   const tag = (key: string, on: boolean, text: string, clear: Partial<typeof v>) => (on ? [{ key, label: text, onRemove: () => F.set(clear) }] : []);
   const tags = [
@@ -111,8 +111,8 @@ export default function DriversPage() {
           columns={[
             { key: 'name', header: 'Rider', cell: (d) => <span className="flex items-center gap-3"><Avatar name={d.fullName} /><span><span className="font-medium">{d.fullName}</span><span className="block text-xs text-muted">{d.code} · {d.phone}</span></span></span> },
             { key: 'employment', header: 'Works as', cell: (d) => employmentOf(d.employmentType) },
-            ...(s.can('vehicles.view') ? [{ key: 'assigned', header: 'Assigned vehicle', keep: true, about: 'The vehicle they have from day to day.', cell: (d: Driver) => (d.assigned ? <>{d.assigned.registration}<span className="block text-xs text-muted">{words(d.assigned.type)}</span></> : <span className="text-muted">None</span>) }] : []),
-            ...(s.can('vehicles.view') || s.can('shipments.view') ? [{ key: 'now', header: 'Out now', keep: true, about: 'The vehicle they have on the road right now, and what for.', cell: (d: Driver) => <OutWith now={d.now} show="vehicle" /> }] : []),
+            ...(s.can('fleet.view') ? [{ key: 'assigned', header: 'Assigned vehicle', keep: true, about: 'The vehicle they have from day to day.', cell: (d: Driver) => (d.assigned ? <>{d.assigned.registration}<span className="block text-xs text-muted">{words(d.assigned.type)}</span></> : <span className="text-muted">None</span>) }] : []),
+            ...(s.can('fleet.view') || s.can('shipments.view') ? [{ key: 'now', header: 'Out now', keep: true, about: 'The vehicle they have on the road right now, and what for.', cell: (d: Driver) => <OutWith now={d.now} show="vehicle" /> }] : []),
             ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (d: Driver) => s.branches.find((b) => b.id === d.branchId)?.name ?? '—' }] : []),
             { key: 'licence', header: 'Licence expires', cell: (d) => <LicenceDate date={d.licenceExpiresAt} /> },
             { key: 'work', header: 'Last 30 days', align: 'right', cell: (d) => <Work d={d} /> },

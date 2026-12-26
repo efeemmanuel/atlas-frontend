@@ -30,7 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const terms = useTerms();
   const [reading, setReading] = useState(false);
 
-  const seesAlerts = s.can('alerts.view');
+  const seesAlerts = s.can('shipments.view');
   const allowed = (i?: NavItem) => !i || (s.can(i.permission) && (!i.part || s.branding.switches[i.part]));
   const home = allowed(HOME) ? HOME : null;
   const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,7 +84,7 @@ export function Shell({ children }: { children: ReactNode }) {
         tools={
           <>
             <ModeButton mode={s.mode} setMode={s.setMode} />
-            {(seesAlerts || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : !s.platform && s.can('support.use') ? '/support' : !s.platform && s.can('billing.view') ? '/billing' : undefined} motion={s.motion} />}
+            {(seesAlerts || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : '/support'} motion={s.motion} />}
             <Menu
               trigger={() => (
                 <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">
@@ -103,7 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
               <div className="my-1 h-px bg-line" />
               <PhoneMode mode={s.mode} setMode={s.setMode} />
-              {s.can('support.use') && <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>}
+              <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>
               {terms && <MenuItem icon={<ScrollText />} onClick={() => setReading(true)}>{terms.title}</MenuItem>}
               {s.platform
                 ? <MenuItem icon={<LogOut />} onClick={() => leaveBusiness(s.tenant.id)}>Exit {s.tenant.name}</MenuItem>

@@ -30,7 +30,7 @@ export function RiderPaymentDetail({ id }: { id: string }) {
           <div className="paper space-y-4">
             <Panel title={`${s.branding.name}, payment ${o.number}`}>
               <Facts>
-                <Fact label="Rider">{s.can('drivers.view') ? <TextLink href={`/drivers/${o.driverId}`}>{o.who}</TextLink> : o.who}</Fact>
+                <Fact label="Rider">{s.can('fleet.view') ? <TextLink href={`/drivers/${o.driverId}`}>{o.who}</TextLink> : o.who}</Fact>
                 <Fact label="Amount">{exactMoney(o.amount, o.currency)}</Fact>
                 <Fact label="Paid on">{day(o.paidOn)}</Fact>
                 <Fact label="How">{METHODS[o.method]}</Fact>

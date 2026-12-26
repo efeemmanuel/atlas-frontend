@@ -34,15 +34,15 @@ export function ShipmentDetail({ id }: { id: string }) {
     api('/shipment-reasons?kind=delay').then(setReasons, () => null);
   }, [load]);
 
-  const drivers = useRecords<{ id: string; fullName: string; phone: string }>('/drivers', s.can('drivers.view') ? [x?.driverId] : []);
-  const vehicles = useRecords<{ id: string; registrationNumber: string }>('/vehicles', s.can('vehicles.view') ? [x?.vehicleId] : []);
+  const drivers = useRecords<{ id: string; fullName: string; phone: string }>('/drivers', s.can('fleet.view') ? [x?.driverId] : []);
+  const vehicles = useRecords<{ id: string; registrationNumber: string }>('/vehicles', s.can('fleet.view') ? [x?.vehicleId] : []);
   const routes = useRecords<{ id: string; number: string }>('/routes', [x?.routeId]);
   const route = x?.routeId ? routes[x.routeId] : null;
   const driver = x?.driverId ? drivers[x.driverId] : null;
   const customers = useRecords<{ id: string; name: string; phone: string | null; contactPerson: string | null }>('/partners', s.can('partners.view') ? [x?.customerPartnerId] : []);
   const customer = x?.customerPartnerId ? customers[x.customerPartnerId] : null;
 
-  const can = { assign: s.can('shipments.assign'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.deliver'), cancel: s.can('shipments.cancel'), links: s.can('pod.record'), receivers: s.branding.tellReceivers, code: s.branding.deliveryCode, noCode: s.can('pod.nocode') };
+  const can = { assign: s.can('shipments.dispatch'), dispatch: s.can('shipments.dispatch'), deliver: s.can('shipments.dispatch'), cancel: s.can('shipments.manage'), links: s.can('shipments.dispatch'), receivers: s.branding.tellReceivers, code: s.branding.deliveryCode, noCode: s.can('pod.nocode') };
   const { main, more } = x ? actionsFor(x, can) : { main: undefined, more: [] };
   const rows = (x?.lines ?? []).map((l) => ({ id: l.id, label: l.description ?? `Item ${l.lineNumber}`, expected: l.quantityLoaded ?? l.quantityPlanned }));
   const delay = reasons.find((r) => r.id === x?.delayReasonId)?.name;
@@ -114,7 +114,7 @@ export function ShipmentDetail({ id }: { id: string }) {
               </ul>
             </Panel>
             {x.status !== 'cancelled' && <CustomerUpdates key={`told-${x.status}`} shipmentId={x.id} status={x.status} />}
-            {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={s.can('pod.correct')} />}
+            {!['draft', 'cancelled'].includes(x.status) && <Proof key={x.status} shipmentId={x.id} rows={rows} canCorrect={s.can('pod.nocode')} />}
           </>
         )}
       </RecordPage>

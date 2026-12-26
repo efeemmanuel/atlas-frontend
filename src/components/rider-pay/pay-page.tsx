@@ -37,7 +37,7 @@ function Owed({ q, limit, onLimit }: P) {
       {list.error && <div className="p-4"><Notice>{list.error}</Notice></div>}
       <DataTable<OwedRider> rows={list.rows} loading={list.loading} rowKey={(r) => r.id}
         columns={[
-          { key: 'who', header: 'Rider', cell: (r) => (s.can('drivers.view') ? <TextLink href={`/drivers/${r.id}`}>{r.who}</TextLink> : <span className="font-medium">{r.who}</span>) },
+          { key: 'who', header: 'Rider', cell: (r) => (s.can('fleet.view') ? <TextLink href={`/drivers/${r.id}`}>{r.who}</TextLink> : <span className="font-medium">{r.who}</span>) },
           { key: 'n', header: 'Deliveries', align: 'right', cell: (r) => <>{r.deliveries}{r.unpriced > 0 && <span className="block text-xs text-warn">{r.unpriced} without a price</span>}</> },
           { key: 'since', header: 'Since', cell: (r) => day(r.since.slice(0, 10)) },
           { key: 'holds', header: 'Cash with them', align: 'right', cell: (r) => <span className="tabular-nums">{r.holds ? exactMoney(r.holds, r.currency) : '—'}</span> },

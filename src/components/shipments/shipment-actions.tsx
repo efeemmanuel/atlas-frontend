@@ -136,7 +136,7 @@ export function AssignDialog({ to, ...p }: { shipment: Shipment; onClose: () => 
   const s = useSession();
   const x = p.shipment;
   const { busy, error, post } = useStep(p);
-  const ownPossible = s.can('drivers.view') && s.can('vehicles.view');
+  const ownPossible = s.can('fleet.view');
   const drivers = useRecords<Driver>('/drivers', [ownPossible ? x.driverId : null]);
   const vehicles = useRecords<Vehicle>('/vehicles', [ownPossible ? x.vehicleId : null]);
   const { f, set, bind } = useForm({
@@ -365,7 +365,7 @@ export function LinkDialog({ role, shipment, onClose, made }: { shipment: Shipme
   const [link, setLink] = useState<Link | undefined>(made);
   const [said, setSaid] = useState('');
   const create = () => run(async () => setLink(await makeLink(shipment.id, role)));
-  const own = useRecords<Driver>('/drivers', [role === 'driver' && s.can('drivers.view') ? shipment.driverId : null])[shipment.driverId ?? ''];
+  const own = useRecords<Driver>('/drivers', [role === 'driver' && s.can('fleet.view') ? shipment.driverId : null])[shipment.driverId ?? ''];
   const who = role === 'driver' ? 'rider' : 'receiver';
   // One of our own riders has one page for everything they carry, and it stays the same.
   const page = !!link?.url.includes('/r/');

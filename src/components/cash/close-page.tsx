@@ -68,7 +68,7 @@ export function ClosePage() {
         <Panel title="Riders" pad={false}>
           <DataTable<RiderDay> rows={x?.riders} loading={!x && !error} rowKey={(r) => r.driverId ?? r.who}
             columns={[
-              { key: 'who', header: 'Rider', cell: (r) => <>{r.driverId && s.can('drivers.view') ? <TextLink href={`/drivers/${r.driverId}`}>{r.who}</TextLink> : <span className="font-medium">{r.who}</span>}{!r.driverId && <span className="block text-xs text-muted">From outside</span>}</> },
+              { key: 'who', header: 'Rider', cell: (r) => <>{r.driverId && s.can('fleet.view') ? <TextLink href={`/drivers/${r.driverId}`}>{r.who}</TextLink> : <span className="font-medium">{r.who}</span>}{!r.driverId && <span className="block text-xs text-muted">From outside</span>}</> },
               { key: 'done', header: 'Delivered', align: 'right', cell: (r) => <>{r.delivered}{r.failedToday > 0 && <span className="block text-xs text-warn">{r.failedToday} not delivered</span>}</> },
               { key: 'goods', header: 'Goods with them', align: 'right', cell: (r) => r.road + r.back || '—' },
               { key: 'cash', header: 'Cash with them', align: 'right', cell: (r) => <span className={`tabular-nums ${r.cash ? 'font-medium' : 'text-muted'}`}>{r.cash ? exactMoney(r.cash, cur) : '—'}</span> },

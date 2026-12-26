@@ -160,10 +160,10 @@ const DUE = [{ k: 'vehicleDue', label: 'Vehicle papers and services: days before
 function Road({ o, save, off }: TopicProps) {
   const s = useSession();
   const toast = useToast();
-  const warn = useGet<AlertRules>(s.can('alerts.view') ? '/alert-rules' : null), rules = warn.data;
+  const warn = useGet<AlertRules>(s.can('shipments.view') ? '/alert-rules' : null), rules = warn.data;
   const { busy, error, run } = useSave();
   const [f, setF] = useState<Record<string, string>>({});
-  const mayWarn = s.can('alerts.configure');
+  const mayWarn = s.can('settings.manage');
   const change = async (body: object) => warn.set(await api('/alert-rules', { method: 'PATCH', body }));
   const now = (k: string) => f[k] ?? String(k === 'vehicleDue' || k === 'licenceDue' ? rules?.[k].days : o[k as (typeof NUMBERS)[number]['k']]);
   const field = (k: string) => ({ value: now(k), onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });

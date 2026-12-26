@@ -38,7 +38,7 @@ export function CustomerUpdates({ shipmentId, status }: { shipmentId: string; st
   const [page, setPage] = useState<Share | null>(null);
   const [copied, setCopied] = useState(false);
   const [writing, setWriting] = useState(false);
-  const may = s.can('pod.record');
+  const may = s.can('shipments.dispatch');
   const reload = async () => set(await api<Log>(`/shipments/${shipmentId}/customer-updates`));
   const share = () => run(async () => setPage(await api<Share>(`/shipments/${shipmentId}/tracking-link`, { method: 'POST' })));
   const send = () =>
@@ -55,12 +55,12 @@ export function CustomerUpdates({ shipmentId, status }: { shipmentId: string; st
   const close = () => { setPage(null); setCopied(false); }, { shared } = log, client = log.to === 'client';
   if (log.noClient) return <Panel title="Messages to the client"><p className="text-sm text-muted">This delivery has no client, so nobody is told about it. Edit the delivery to add one.</p></Panel>;
   // Their page also shows what was collected and whom they send to.
-  const mayShare = may && (!client || (s.can('private.prices') && s.can('private.customers')));
+  const mayShare = may && (!client || (s.can('private.prices') && s.can('private.contacts')));
   const by = log.channels.map((c) => (c === 'email' ? 'email' : CHANNELS[c])).join(' and ');
   return (
-    <Panel title={client ? 'Messages to the client' : 'Messages to the receiver'} action={(may || s.can('messages.send')) && (
+    <Panel title={client ? 'Messages to the client' : 'Messages to the receiver'} action={may && (
       <div className="flex flex-wrap gap-2">
-        {s.can('messages.send') && !log.refused && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => setWriting(true)}>Write a message</Button>}
+        {s.can('shipments.dispatch') && !log.refused && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => setWriting(true)}>Write a message</Button>}
         {may && ['draft', 'assigned', 'ready'].includes(status) && !log.refused && <Button size="sm" variant="secondary" busy={busy} icon={<Send className="h-3.5 w-3.5" />} onClick={send}>Ask if they are ready</Button>}
         {may && ['dispatched', 'in_transit', 'delivered', 'delivery_failed'].includes(status) && !log.refused && <Button size="sm" variant="secondary" busy={busy} icon={<Send className="h-3.5 w-3.5" />} onClick={send}>Send an update</Button>}
         {mayShare && <Button size="sm" variant="secondary" busy={busy} icon={<Share2 className="h-3.5 w-3.5" />} onClick={share}>Send them their page</Button>}

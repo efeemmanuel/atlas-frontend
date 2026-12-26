@@ -18,6 +18,6 @@ export interface RiderPayOf { id: string; who: string; currency: string; rate: R
 
 export function usePayRights() {
   const s = useSession();
-  const pay = s.can('cash.riders') && s.can('private.prices');
-  return { pay, takeBack: pay && s.can('cash.forgive') };
+  const pay = s.can('cash.payout') && s.can('private.prices');
+  return { pay, takeBack: pay && s.can('money.correct') };
 }

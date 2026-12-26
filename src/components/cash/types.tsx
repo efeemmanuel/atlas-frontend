@@ -49,5 +49,5 @@ export function MoneyBadge({ money: c }: { money: Collection }) {
 export function useCashRights() {
   const s = useSession();
   const view = s.branding.switches.cashAtDoor && s.can('private.prices') && s.can('cash.view');
-  return { view, receive: view && s.can('cash.receive'), confirm: view && s.can('cash.confirm'), payout: view && s.can('cash.payout'), forgive: view && s.can('cash.forgive') };
+  return { view, receive: view && s.can('cash.receive'), confirm: view && s.can('cash.confirm'), payout: view && s.can('cash.payout'), forgive: view && s.can('money.correct') };
 }

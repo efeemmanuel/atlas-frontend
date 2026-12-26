@@ -60,11 +60,11 @@ function CommandCenter() {
 
   // ------------------------------------------------ what this person may see
   const seesShipments = s.can('shipments.view');
-  const mayAssign = seesShipments && s.can('shipments.assign');
-  const onWrite = seesShipments && s.can('messages.send') ? setWriting : undefined;
-  const onHandle = seesShipments && s.can('road.handle') ? setHandling : undefined;
-  const mayDrop = mayAssign && s.can('drivers.view');
-  const allowed: PanelId[] = ['map', 'attention', 'vehicles', 'numbers', ...(seesShipments ? (['waiting', 'next'] as const) : []), ...(s.can('alerts.view') ? (['alerts'] as const) : []), ...(s.can('drivers.view') ? (['drivers'] as const) : [])];
+  const mayAssign = seesShipments && s.can('shipments.dispatch');
+  const onWrite = seesShipments && s.can('shipments.dispatch') ? setWriting : undefined;
+  const onHandle = seesShipments && s.can('shipments.dispatch') ? setHandling : undefined;
+  const mayDrop = mayAssign && s.can('fleet.view');
+  const allowed: PanelId[] = ['map', 'attention', 'vehicles', 'numbers', ...(seesShipments ? (['waiting', 'next'] as const) : []), ...(s.can('shipments.view') ? (['alerts'] as const) : []), ...(s.can('fleet.view') ? (['drivers'] as const) : [])];
   const layout = useLayout(allowed);
   const choices = allowed;
 
@@ -230,8 +230,8 @@ function CommandCenter() {
               </div>
               <div className="my-1 h-px bg-line" />
               <MenuItem icon={<RotateCcw />} onClick={layout.reset}>Reset my layout</MenuItem>
-              {s.can('appearance.manage') && <MenuItem icon={<Users />} onClick={() => setAsking('start')}>Make this everyone&apos;s start</MenuItem>}
-              {s.can('appearance.manage') && layout.hasStart && <MenuItem icon={<RotateCcw />} onClick={() => setAsking('clear')}>Back to the Atlas start</MenuItem>}
+              {s.can('settings.manage') && <MenuItem icon={<Users />} onClick={() => setAsking('start')}>Make this everyone&apos;s start</MenuItem>}
+              {s.can('settings.manage') && layout.hasStart && <MenuItem icon={<RotateCcw />} onClick={() => setAsking('clear')}>Back to the Atlas start</MenuItem>}
             </div>
           </Menu>
         )}

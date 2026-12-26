@@ -38,7 +38,7 @@ export default function VehiclesPage() {
   const st = (k: string) => summary?.byStatus[k] ?? 0;
 
   const branch = s.branches.find((b) => b.id === s.branchId);
-  const canAdd = s.can('vehicles.manage') && s.branches.some((b) => b.status === 'active');
+  const canAdd = s.can('fleet.manage') && s.branches.some((b) => b.status === 'active');
   const tags = [
     ...(v.type ? [{ key: 'type', label: `Type: ${words(v.type)}`, onRemove: () => F.set({ type: '' }) }] : []),
     ...(v.state && !v.chip ? [{ key: 'state', label: `Status: ${words(v.state)}`, onRemove: () => F.set({ state: '' }) }] : []),
@@ -91,8 +91,8 @@ export default function VehiclesPage() {
                 { key: 'reg', header: 'Vehicle', cell: (x) => <span className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand-soft text-fg"><TypeIcon type={x.type} /></span><span><span className="font-medium">{x.registrationNumber}</span><span className="block text-xs text-muted">{x.code}</span></span></span> },
                 { key: 'type', header: 'Type', cell: (x) => <>{words(x.type)}{makeAndModel(x) && <span className="block text-xs text-muted">{makeAndModel(x)}</span>}</> },
                 ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (x: Vehicle) => s.branches.find((b) => b.id === x.branchId)?.name ?? '—' }] : []),
-                ...(s.can('drivers.view') ? [{ key: 'assigned', header: 'Assigned to', keep: true, about: 'The rider who has this vehicle from day to day.', cell: (x: Vehicle) => x.assigned?.name ?? <span className="text-muted">Nobody</span> }] : []),
-                ...(s.can('drivers.view') || s.can('shipments.view') ? [{ key: 'now', header: 'Out now', keep: true, about: 'Who has it on the road right now, and what for.', cell: (x: Vehicle) => <OutWith now={x.now} show="driver" /> }] : []),
+                ...(s.can('fleet.view') ? [{ key: 'assigned', header: 'Assigned to', keep: true, about: 'The rider who has this vehicle from day to day.', cell: (x: Vehicle) => x.assigned?.name ?? <span className="text-muted">Nobody</span> }] : []),
+                ...(s.can('fleet.view') || s.can('shipments.view') ? [{ key: 'now', header: 'Out now', keep: true, about: 'Who has it on the road right now, and what for.', cell: (x: Vehicle) => <OutWith now={x.now} show="driver" /> }] : []),
                 { key: 'capacity', header: 'Capacity', align: 'right', cell: (x) => (x.capacity == null ? '—' : `${num(x.capacity)} ${x.capacityUnit ?? ''}`) },
                 { key: 'odometer', header: 'Odometer', align: 'right', cell: (x) => <span className="tabular-nums">{num(x.odometerKm)} km</span> },
                 { key: 'status', header: 'Status', cell: (x) => <Badge status={vehicleState(x)}>{words(vehicleState(x))}</Badge> },

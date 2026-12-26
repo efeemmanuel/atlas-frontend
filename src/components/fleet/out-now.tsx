@@ -22,7 +22,7 @@ export function OutWith({ now, show }: { now?: OutNow | null; show: 'driver' | '
 export function OutPanel({ now, show }: { now?: OutNow | null; show: 'driver' | 'vehicle' }) {
   const s = useSession();
   if (!now) return null;
-  const live = s.can('vehicles.view') && <span className="text-sm"><TextLink href="/command-center">See it on the map</TextLink></span>;
+  const live = s.can('fleet.view') && <span className="text-sm"><TextLink href="/command-center">See it on the map</TextLink></span>;
   return (
     <Panel title="Out now" action={live}>
       <Facts>

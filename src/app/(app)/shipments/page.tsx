@@ -42,8 +42,8 @@ export default function ShipmentsPage() {
   const list = useList<Shipment>('/shipments', filters, Number(v.limit) || 20);
   const summary = useSummary<Summary>('/shipments/summary', s.branchId, list.rows);
 
-  const seesDrivers = s.can('drivers.view');
-  const seesVehicles = s.can('vehicles.view');
+  const seesDrivers = s.can('fleet.view');
+  const seesVehicles = s.can('fleet.view');
   const rows = list.rows ?? [];
   const clients = useRecords<{ id: string; name: string }>('/partners', s.can('partners.view') ? rows.map((x) => x.customerPartnerId) : []);
   const drivers = useRecords<{ id: string; fullName: string }>('/drivers', seesDrivers ? [...rows.map((x) => x.driverId), v.driverId] : []);

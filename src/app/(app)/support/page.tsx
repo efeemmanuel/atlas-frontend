@@ -15,7 +15,7 @@ export default function SupportPage() {
   const F = useUrlFilters({ q: '', status: '' });
   const [asking, setAsking] = useState(false);
   const list = useList<SupportRow>('/support', { q: F.values.q, status: F.values.status });
-  const everyone = s.can('support.all');
+  const everyone = s.can('billing.manage');
   const ask = <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAsking(true)}>Contact Atlas</Button>;
   return (
     <div>

@@ -10,5 +10,5 @@ const linkTo = (path: string, permission: string) => function RecordLink({ id, c
   return id && children && s.can(permission) ? <TextLink href={`${path}/${id}`}>{children}</TextLink> : <>{children}</>;
 };
 export const ClientLink = linkTo('/customers', 'partners.view');
-export const RiderLink = linkTo('/drivers', 'drivers.view');
-export const VehicleLink = linkTo('/vehicles', 'vehicles.view');
+export const RiderLink = linkTo('/drivers', 'fleet.view');
+export const VehicleLink = linkTo('/vehicles', 'fleet.view');

@@ -49,7 +49,7 @@ export function Invitations() {
           { key: 'role', header: 'Role', cell: (i) => <>{i.access.roles?.join(', ') || 'None'}{!!i.access.branches?.length && <span className="block text-xs text-muted">{i.access.branches.join(', ')}</span>}</> },
           { key: 'expires', header: 'Link expires', className: 'whitespace-nowrap', cell: (i) => (i.status === 'pending' || i.status === 'expired' ? when(i.expiresAt, s.branding.timezone) : '—') },
           { key: 'status', header: 'Status', cell: (i) => <Badge status={i.status}>{label(i.status)}</Badge> },
-          ...(s.can('employees.invite')
+          ...(s.can('employees.manage')
             ? [{
                 key: 'do', header: '', align: 'right' as const, cell: (i: Invitation) => (i.status === 'pending' || i.status === 'expired') && (
                   <span className="flex justify-end gap-1">

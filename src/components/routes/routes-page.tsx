@@ -38,7 +38,7 @@ export function RoutesPage() {
   const t = now?.today;
   const km = t?.data.filter((r) => r.status !== 'cancelled').reduce((n, r) => n + r.km, 0);
   const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-  const canPlan = s.can('shipments.assign');
+  const canPlan = s.can('shipments.dispatch');
   const filtered = v.q || v.show || v.when;
   return (
     <div>

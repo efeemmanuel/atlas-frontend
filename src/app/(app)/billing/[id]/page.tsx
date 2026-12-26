@@ -23,7 +23,7 @@ function Bill({ id }: { id: string }) {
   const today = useGet<{ today: string }>('/billing').data?.today;
   const [telling, setTelling] = useState(false);
   // Someone from Atlas working in here records the payment on their own screens instead.
-  const may = i?.status === 'open' && !!today && s.can('billing.pay') && !s.platform;
+  const may = i?.status === 'open' && !!today && s.can('billing.manage') && !s.platform;
   return (
     <>
       <RecordPage

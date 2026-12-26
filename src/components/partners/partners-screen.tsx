@@ -68,7 +68,7 @@ export function ClientsScreen() {
   const summary = useSummary<{ byStatus: Record<string, number>; total: number }>('/partners/summary', '', list.rows);
 
   const branch = s.branches.find((b) => b.id === s.branchId);
-  const canAdd = s.can('partners.create');
+  const canAdd = s.can('partners.manage');
 
   return (
     <div>
@@ -136,7 +136,7 @@ export function ClientPage({ id }: { id: string }) {
   }, [load]);
 
   if (c && editing) return <PartnerForm partner={c} onClose={() => setEditing(false)} onDone={() => load().then(() => setEditing(false))} />;
-  const canEdit = s.can('partners.edit');
+  const canEdit = s.can('partners.manage');
   const next = c?.status === 'active' && canCreate;
   return (
     <RecordPage
@@ -148,7 +148,7 @@ export function ClientPage({ id }: { id: string }) {
       loading={!c}
       actions={c && (
         <>
-          {s.can('partners.deactivate') && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be chosen for new deliveries. You can activate them again later." onDone={load} />}
+          {s.can('partners.manage') && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be chosen for new deliveries. You can activate them again later." onDone={load} />}
           {canEdit && <Button variant={next ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>Edit</Button>}
           {next && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/today/new?${new URLSearchParams({ client: c.id, name: c.name })}`)}>New delivery</Button>}
         </>
@@ -185,7 +185,7 @@ export function ClientPage({ id }: { id: string }) {
 export function NewClientPage() {
   const s = useSession();
   const router = useRouter();
-  if (!s.can('partners.create')) return <PageNotFound />;
+  if (!s.can('partners.manage')) return <PageNotFound />;
   return <PartnerForm partner={null} onClose={() => router.replace('/customers')} onDone={(id) => router.replace(`/customers/${id}`)} />;
 }
 
