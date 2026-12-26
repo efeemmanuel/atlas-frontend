@@ -1,13 +1,13 @@
 /** Routes: what goes out, who drives and how far along they are. */
 'use client';
 import { RiderLink, VehicleLink } from '@/components/record-links';
-import { CalendarClock, CircleCheckBig, Plus, Route, Sparkles, Truck } from 'lucide-react';
+import { Plus, Sparkles, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { span } from '@/components/command/data';
 import { ExportButton } from '@/components/exports/export-button';
 import { VEHICLE_ICON } from '@/components/map/icons';
-import { ActiveFilters, Avatar, Button, ChoiceChips, DATE_PRESETS, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Input, Meter, Notice, PageHeader, Pager, Panel, presetLabel, presetRange, QuickFilters, SearchBox, StatCard, StatStrip, Toolbar, useUrlFilters } from '@/components/ui';
+import { ActiveFilters, Avatar, Button, ChoiceChips, DATE_PRESETS, DataTable, EmptyState, FilterButton, FilterDrawer, FilterSection, Input, Meter, Notice, PageHeader, Pager, Panel, presetLabel, presetRange, QuickFilters, SearchBox, Toolbar, useUrlFilters } from '@/components/ui';
 import { api } from '@/lib/api';
 import { clock, day, todayIn } from '@/lib/format';
 import { useList } from '@/lib/records';
@@ -28,17 +28,13 @@ export function RoutesPage() {
   const branch: Record<string, string> = s.branchId ? { branchId: s.branchId } : {};
   const filters = { search: v.q, status: v.show, from: dates.from, to: dates.to, ...branch };
   const list = useList<RouteRow>('/routes', filters, Number(v.limit) || 20);
-  const [now, setNow] = useState<{ today: Answer; all: Counts }>();
+  const [now, setNow] = useState<{ all: Counts }>();
   useEffect(() => {
     let current = true;
-    const b = s.branchId ? `&branchId=${s.branchId}` : '';
-    Promise.all([api<Answer>(`/routes?from=${today}&to=${today}&limit=100${b}`), api<Answer>(`/routes?limit=1${b}`)]).then(([t, a]) => current && setNow({ today: t, all: a.counts }), () => null);
+    api<Answer>(`/routes?limit=1${s.branchId ? `&branchId=${s.branchId}` : ''}`).then((a) => current && setNow({ all: a.counts }), () => null);
     return () => { current = false; };
-  }, [s.branchId, today]);
-  const t = now?.today;
-  const km = t?.data.filter((r) => r.status !== 'cancelled').reduce((n, r) => n + r.km, 0);
-  const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-  const canPlan = s.can('shipments.assign');
+  }, [s.branchId]);
+  const canPlan = s.can('shipments.dispatch');
   const filtered = v.q || v.show || v.when;
   return (
     <div>
@@ -47,12 +43,6 @@ export function RoutesPage() {
         {canPlan && <Button variant="secondary" icon={<Sparkles className="h-4 w-4" />} onClick={() => router.push('/routes/suggest')}>Suggest routes</Button>}
         {canPlan && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/routes/new')}>Plan a route</Button>}
       </>} />
-      <StatStrip>
-        <StatCard label="Waiting to leave" value={now?.all.planned ?? '—'} hint={t ? `${t.counts.planned} of them today` : ' '} icon={<CalendarClock />} />
-        <StatCard label="On the road" value={now?.all.on_road ?? '—'} hint="Right now" icon={<Truck />} />
-        <StatCard label="Done today" value={t?.counts.done ?? '—'} hint={t ? many(t.data.reduce((n, r) => n + r.delivered, 0), 'delivery').replace('deliverys', 'deliveries') : ' '} icon={<CircleCheckBig />} />
-        <StatCard label="Kilometres today" value={km === undefined ? '—' : distance(km)} hint="As planned" icon={<Route />} />
-      </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
         <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search route, rider, vehicle or receiver" />}><FilterButton count={v.when ? 1 : 0} onClick={() => setPanel(true)} /></Toolbar>

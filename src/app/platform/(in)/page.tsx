@@ -1,6 +1,6 @@
 /** The platform admin's first screen: how many businesses, how they are doing, and who just joined. */
 'use client';
-import { Building2, CirclePause, Moon, Plus, Sparkles } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { ChartPanel, CountBars } from '@/components/charts';
 import { usePlatform } from '@/components/platform/session';
@@ -24,10 +24,10 @@ export default function OverviewPage() {
       {!o ? <CatalogError error={error} /> : (
         <>
           <StatStrip>
-            <StatCard label="Businesses" value={num(o.total)} hint={`${num(o.newThisMonth)} new this month · ${num(o.people)} people`} icon={<Building2 />} href="/platform/tenants" />
-            <StatCard label="Active" value={num(o.active)} hint="Someone was in during the last 30 days" icon={<Sparkles />} href="/platform/tenants?status=active" />
-            <StatCard label="Quiet or waiting" about="Quiet: nobody signed in during the last 30 days. Waiting: nobody has joined yet." value={num(o.quiet + o.waiting)} hint={`${num(o.quiet)} quiet · ${num(o.waiting)} not joined yet`} icon={<Moon />} href={`/platform/tenants?status=${o.quiet || !o.waiting ? 'quiet' : 'waiting'}`} />
-            <StatCard label="Suspended" value={num(o.suspended)} hint="Locked out, nothing deleted" icon={<CirclePause />} href="/platform/tenants?status=suspended" />
+            <StatCard label="Businesses" value={num(o.total)} hint={`${num(o.newThisMonth)} new this month · ${num(o.people)} people`} href="/platform/tenants" />
+            <StatCard label="Active" value={num(o.active)} hint="Someone was in during the last 30 days" href="/platform/tenants?status=active" />
+            <StatCard label="Quiet or waiting" about="Quiet: nobody signed in during the last 30 days. Waiting: nobody has joined yet." value={num(o.quiet + o.waiting)} hint={`${num(o.quiet)} quiet · ${num(o.waiting)} not joined yet`} href={`/platform/tenants?status=${o.quiet || !o.waiting ? 'quiet' : 'waiting'}`} />
+            <StatCard label="Suspended" value={num(o.suspended)} hint="Locked out, nothing deleted" href="/platform/tenants?status=suspended" />
           </StatStrip>
           <div className="grid items-start gap-4 xl:grid-cols-2">
             <ChartPanel title="New businesses" subtitle="Each month" table={{ headers: ['Month', 'New businesses'], rows: months.map((m) => [m.label, m.tenants]) }}>

@@ -53,8 +53,8 @@ export function PhotoPicker({ label, help, max, photos, onChange, upload, requir
 /** A picture as text, for the few that travel inside the answer itself. */
 export const asText = (file: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => no(new Error("This picture can't be read.")); r.readAsDataURL(file); });
 
-/** So many pixels at most, as JPG: a phone's picture of 8 MB becomes a few hundred KB. */
-async function shrink(file: File, most: number, quality: number): Promise<Blob> {
+/** So many pixels at most, as JPG (or PNG, which can be see-through): a phone's picture of 8 MB becomes a few hundred KB. */
+export async function shrink(file: File, most: number, quality: number, type = 'image/jpeg'): Promise<Blob> {
   const image = await createImageBitmap(file).catch(() => { throw new Error("This picture can't be read. Choose a JPG or PNG."); });
   const by = Math.min(1, most / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
@@ -62,5 +62,5 @@ async function shrink(file: File, most: number, quality: number): Promise<Blob> 
   canvas.height = Math.round(image.height * by);
   canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
-  return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("This picture can't be read."))), 'image/jpeg', quality));
+  return new Promise((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error("This picture can't be read."))), type, quality));
 }

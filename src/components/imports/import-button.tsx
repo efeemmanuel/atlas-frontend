@@ -8,5 +8,5 @@ import { ImportKind, IMPORTS, useCanImport } from './kinds';
 export function ImportButton({ kind }: { kind: ImportKind }) {
   const router = useRouter();
   if (!useCanImport(kind)) return null;
-  return <Button variant="secondary" icon={<FileUp className="h-4 w-4" />} onClick={() => router.push(`${IMPORTS[kind].list}/import`)}>Import</Button>;
+  return <Button variant="secondary" className="max-sm:!hidden" icon={<FileUp className="h-4 w-4" />} onClick={() => router.push(`${IMPORTS[kind].list}/import`)}>Import</Button>;
 }

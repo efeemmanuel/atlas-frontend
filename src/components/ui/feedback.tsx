@@ -12,16 +12,18 @@ const TONE: Record<Tone, string> = {
   neutral: 'bg-surface-2 text-muted',
   brand: 'bg-brand-soft text-brand',
 };
+/** A notice is quiet: only its icon has the full colour. */
+const SOFT: Record<Tone, string> = { ok: 'bg-ok/8', warn: 'bg-warn/10', bad: 'bg-bad/8', info: 'bg-surface-2', neutral: 'bg-surface-2', brand: 'bg-brand-soft' };
 const ICON = { ok: CheckCircle2, warn: AlertTriangle, bad: XCircle, info: Info, neutral: Info, brand: Info };
 
 export function Notice({ tone = 'bad', title, children }: { tone?: Tone; title?: string; children: ReactNode }) {
   const I = ICON[tone];
   return (
-    <div role={tone === 'bad' ? 'alert' : 'status'} className={`flex gap-3 rounded-ctl px-3.5 py-3 text-sm ${TONE[tone]}`}>
-      <I className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+    <div role={tone === 'bad' ? 'alert' : 'status'} className={`flex gap-3 rounded-ctl px-4 py-3 text-sm text-fg ${SOFT[tone]}`}>
+      <I className={`mt-0.5 h-4 w-4 shrink-0 ${TONE[tone].split(' ')[1]}`} aria-hidden />
       <div>
         {title && <p className="font-medium">{title}</p>}
-        <div className={title ? 'opacity-90' : ''}>{children}</div>
+        <div className={title ? 'mt-0.5 text-muted' : ''}>{children}</div>
       </div>
     </div>
   );
@@ -61,7 +63,7 @@ export function Badge({ tone, status, children, dot = true }: { tone?: Tone; sta
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      {icon && <span aria-hidden className="mb-4 flex h-20 w-20 items-center justify-center rounded-panel bg-brand-soft text-brand [&>svg]:h-9 [&>svg]:w-9">{icon}</span>}
+      {icon && <span aria-hidden className="mb-3 text-muted [&>svg]:h-8 [&>svg]:w-8 [&>svg]:stroke-[1.5]">{icon}</span>}
       <p className="text-base font-semibold text-fg">{title}</p>
       {children && <p className="mt-1 max-w-sm text-sm text-muted">{children}</p>}
       {action && <div className="mt-5">{action}</div>}

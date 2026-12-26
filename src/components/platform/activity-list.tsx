@@ -183,7 +183,7 @@ function Changes({ changes, whole = false }: { changes: Change[]; whole?: boolea
           </div>
         ))}
       </dl>
-      {!whole && (hidden > 0 || all) && <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="mt-1.5 rounded text-xs font-medium text-fg underline decoration-brand decoration-2 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand">{all ? 'Show less' : `Show ${hidden} more`}</button>}
+      {!whole && (hidden > 0 || all) && <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="mt-1.5 rounded text-xs font-medium text-fg underline decoration-fg/25 underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-brand">{all ? 'Show less' : `Show ${hidden} more`}</button>}
     </>
   );
 }

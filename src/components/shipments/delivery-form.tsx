@@ -3,12 +3,12 @@
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toBranch, useFirstBranch } from '@/components/fleet/branch-field';
-import { FEE_FROM, FeeFrom } from '@/components/cash/types';
+import { FEE_FROM, FeeFrom, payersFor } from '@/components/cash/types';
 import { Driver, Vehicle } from '@/components/fleet/types';
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
 import { PlaceField } from '@/components/map/place-field';
-import { AddressSearch } from '@/components/map/address-search';
+import { AddressSearch, FoundNote } from '@/components/map/address-search';
 import { useGet } from '@/components/platform/types';
 import { Button, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchSelect, Segmented, Select, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -66,15 +66,15 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
     driver: null as Option | null, vehicle: null as Option | null,
   });
   const seesCustomers = s.can('partners.view');
-  const mayChoose = !x && !!f.branchId && s.canAt('shipments.assign', f.branchId);
-  const mayAssign = mayChoose && s.can('drivers.view') && s.can('vehicles.view');
+  const mayChoose = !x && !!f.branchId && s.canAt('shipments.dispatch', f.branchId);
+  const mayAssign = mayChoose && s.can('fleet.view');
   /** Somebody who doesn't work here: only a name, and a phone or email for their link. */
   const outside = mayChoose && (!mayAssign || f.carriedBy === 'other');
   const rider = outside ? f.rider.trim() : '';
   // Money: the price of the delivery, and what is collected at the door for the goods.
   const prices = s.can('private.prices');
-  const charge = Number(f.charge) || 0, goods = prices ? Number(f.collectGoods) || 0 : 0;
-  const payers = (Object.keys(FEE_FROM) as FeeFrom[]).filter((k) => k !== 'goods' || goods > 0);
+  const charge = Number(f.charge) || 0, cashOn = s.branding.switches.cashAtDoor, goods = prices && cashOn ? Number(f.collectGoods) || 0 : 0;
+  const payers = payersFor(cashOn, goods > 0);
   const feeFrom = payers.includes(f.feeFrom) ? f.feeFrom : 'client';
   const cur = s.branding.currency;
   const atDoor = goods + (charge && feeFrom === 'receiver' ? charge : 0), forClient = goods - (charge && feeFrom === 'goods' ? charge : 0);
@@ -137,14 +137,14 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
   );
 
   return (
-    <FormPage back={x ? { href: `/shipments/${x.id}`, label: x.number } : { href: '/today', label: 'Today' }} title={x ? `Edit ${x.number}` : 'New delivery'} submitLabel={x ? 'Save' : driver || rider ? 'Save and assign' : 'Save delivery'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty} summary={summary}>
+    <FormPage back={x ? { href: `/shipments/${x.id}`, label: x.number } : { href: '/today', label: "Today's deliveries" }} title={x ? `Edit ${x.number}` : 'New delivery'} submitLabel={x ? 'Save' : driver || rider ? 'Save and assign' : 'Save delivery'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty} summary={summary}>
       <FormSection title="Who asked for it">
         <div className="grid gap-4 sm:grid-cols-2">
           {seesCustomers && <SearchSelect label="Client" none="No saved client" placeholder="Search name, code or phone" value={f.customer} onChange={choose} url={(q) => `/partners?status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}
           {!x && branches.length > 1 && <ListSelect label="Branch" required options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId, driver: null, vehicle: null })} />}
           <Input label="Deliver on" type="date" {...bind('deliverOn')} />
         </div>
-        <SpotFields label="Pick up from" value={f.from} onChange={(from) => set({ from })} customerId={seesCustomers ? f.customer?.id : undefined} />
+        <SpotFields label="Pick up from" value={f.from} onChange={(from) => set({ from })} customerId={seesCustomers ? f.customer?.id : undefined} map />
       </FormSection>
       <FormSection title="Where it goes">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -165,11 +165,11 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
         {f.items.length < 50 && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => { set({ items: [...f.items, { key: nextKey, description: '', quantity: '1' }] }); setNextKey(nextKey + 1); }}>Add item</Button>}
       </FormSection>
       {prices && (
-        <FormSection title="Money" hint="Leave it empty when there is nothing to pay or collect.">
+        <FormSection title="Money" hint={cashOn ? 'Leave it empty when there is nothing to pay or collect.' : 'Leave it empty when there is nothing to pay.'}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label={`Price of the delivery (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" {...bind('charge')} />
             <Select label="Who pays it" disabled={!charge} value={feeFrom} onChange={(e) => set({ feeFrom: e.target.value as FeeFrom })}>{payers.map((k) => <option key={k} value={k}>{FEE_FROM[k]}</option>)}</Select>
-            <Input label={`Collect for the goods (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" help="What the receiver pays for the goods themselves. It belongs to the client." {...bind('collectGoods')} />
+            {cashOn && <Input label={`Collect for the goods (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" help="What the receiver pays for the goods themselves. It belongs to the client." {...bind('collectGoods')} />}
           </div>
           {goods > 0 && seesCustomers && !f.customer && <Notice tone="warn">Choose the client at the top, so Atlas knows whose money this is.</Notice>}
           {forClient < 0 && <Notice tone="warn">The price is more than what is collected for the goods. Let somebody else pay it.</Notice>}
@@ -189,7 +189,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
           )}
           {mayAssign && !outside && (
             <>
-              <RiderPicks job={{ branchId: f.branchId, date: dayFor, ...(f.to.pin && { latitude: String(f.to.pin.lat), longitude: String(f.to.pin.lng) }), ...(f.from.pin && { fromLatitude: String(f.from.pin.lat), fromLongitude: String(f.from.pin.lng) }) }} chosen={f.driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />
+              <RiderPicks wait={!f.to.pin ? 'address' : f.from.line1.trim() && !f.from.pin ? 'pickup' : undefined} job={{ branchId: f.branchId, date: dayFor, ...(f.to.pin && { latitude: String(f.to.pin.lat), longitude: String(f.to.pin.lng) }), ...(f.from.pin && { fromLatitude: String(f.from.pin.lat), fromLongitude: String(f.from.pin.lng) }) }} chosen={f.driver?.id} onPick={(r) => set({ driver: { id: r.driverId, label: r.driver }, vehicle: { id: r.vehicleId, label: r.vehicle } })} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <SearchSelect label="Rider" none="Nobody yet" required={!!f.vehicle} placeholder="Search name, code or phone" empty="No rider is free with a valid licence." value={f.driver} onChange={(d) => set({ driver: d, ...(d?.own && { vehicle: d.own }) })} url={(q) => `/drivers/assignable?date=${dayFor}&q=${q}`} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: d.code, own: d.assigned ? { id: d.assigned.id, label: d.assigned.registration } : undefined })} />
                 <SearchSelect label="Vehicle" none="None yet" required={!!f.driver} placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={f.vehicle} onChange={(v) => set({ vehicle: v, ...(v?.own && !f.driver && { driver: v.own }) })} url={(q) => `/vehicles/assignable?date=${dayFor}&q=${q}`} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: v.code, own: v.assigned ? { id: v.assigned.id, label: v.assigned.name } : undefined })} />
@@ -214,6 +214,7 @@ function SpotFields({ label, value: v, onChange, customerId, required, map, phon
       {map && <AddressSearch near={v.pin} onPick={(f) => onChange({ line1: f.line1, city: f.city, state: f.state, pin: f.place, saved: false })} />}
       <Input label={label} required={required} maxLength={200} placeholder="14 Allen Avenue" value={v.line1} onChange={(e) => type({ line1: e.target.value })} />
       {known && <PlaceNote place={known} used={false} onUse={(p) => onChange({ line1: p.by === 'receiver' ? p.line1 : v.line1, city: v.city || (p.city ?? ''), state: v.state || (p.state ?? ''), pin: { lat: p.latitude, lng: p.longitude }, saved: false })} />}
+      {map && !v.pin && !known && v.line1.trim() && <FoundNote text={[v.line1, v.city, v.state].map((t) => t.trim()).filter(Boolean).join(', ')} onUse={(a) => onChange({ ...v, city: v.city || a.city, state: v.state || a.state, pin: a.place, saved: false })} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="City" maxLength={100} disabled={needed} value={v.city} onChange={(e) => type({ city: e.target.value })} />
         <Input label="State" maxLength={100} disabled={needed} value={v.state} onChange={(e) => type({ state: e.target.value })} />

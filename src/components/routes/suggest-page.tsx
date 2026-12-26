@@ -1,6 +1,6 @@
 /** Suggested routes: Atlas puts the waiting deliveries together, says why, and a person accepts each one, changes it, or leaves it. */
 'use client';
-import { Check, Package, Route, Sparkles, Truck } from 'lucide-react';
+import { Check, Truck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { span } from '@/components/command/data';
@@ -88,9 +88,9 @@ function Results({ body, onMade, onChange }: { body: { day: string; time: string
       {problem && <Notice>{problem}</Notice>}
       {d.routes.length > 0 && (
         <StatStrip>
-          <StatCard label="Routes" value={d.routes.length} hint={`${d.free.vehicles} vehicles and ${d.free.drivers} riders free`} icon={<Truck />} />
-          <StatCard label="Deliveries on them" value={together} hint={d.left.length ? `${d.left.length} left out` : 'Everything that is waiting'} icon={<Package />} />
-          <StatCard label="Driving saved" about="The distance on these routes, compared with driving to each delivery and back on its own." value={distance(d.saves.km)} hint={`${span(d.saves.minutes)} less than one by one`} icon={<Route />} />
+          <StatCard label="Routes" value={d.routes.length} hint={`${d.free.vehicles} vehicles and ${d.free.drivers} riders free`} />
+          <StatCard label="Deliveries on them" value={together} hint={d.left.length ? `${d.left.length} left out` : 'Everything that is waiting'} />
+          <StatCard label="Driving saved" about="The distance on these routes, compared with driving to each delivery and back on its own." value={distance(d.saves.km)} hint={`${span(d.saves.minutes)} less than one by one`} />
         </StatStrip>
       )}
       {!d.routes.length && <Panel><EmptyState icon={<Truck />} title={d.left.length ? 'No route to suggest' : 'Nothing is waiting'}>{d.left.length ? 'None of the waiting deliveries can go that day. The reasons are below.' : `No delivery from ${d.start.name} waits for a vehicle.`}</EmptyState></Panel>}
@@ -130,7 +130,7 @@ function SuggestionCard({ r, n, zone, open, busy, disabled, onOpen, onAccept, on
       </button>
       {open && (
         <div className="mt-4 space-y-4">
-          <ul className="space-y-1.5 rounded-ctl bg-brand-soft p-3 text-sm text-fg">{r.why.map((w) => <li key={w} className="flex gap-2"><Sparkles aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-brand" />{w}</li>)}</ul>
+          <ul className="space-y-1.5 rounded-ctl bg-surface-2 p-3 text-sm text-fg">{r.why.map((w) => <li key={w} className="flex gap-2"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-brand" />{w}</li>)}</ul>
           <ol className="space-y-2.5">
             {numbered(r.stops).map((x) => (
               <li key={x.kind + x.shipmentId} className="flex items-center gap-3 text-sm">

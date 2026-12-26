@@ -7,13 +7,14 @@ import { useGet } from '@/components/platform/types';
 import { Button, Checkbox, FormDialog, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useSave } from '@/lib/records';
+import { useSession } from '@/lib/session';
 import { useAssistantRights } from './types';
 
 interface Tool { /** The service that does it, by name; null: none. */ by: string | null; consent: ConsentWords | null }
 export interface Tools { orders: Tool; voice: Tool }
 type Task = keyof Tools;
 
-export const useTools = () => useGet<Tools>('/assistant/tools');
+export const useTools = () => useGet<Tools>(useSession().branding.switches.askAtlas ? '/assistant/tools' : null);
 
 /** Yes, for the whole business, to what goes to a service that is connected already. */
 export function AgreeDialog({ task, tool, onClose, onAgreed }: { task: Task; tool: Tool; onClose: () => void; onAgreed: (t: Tools) => void }) {

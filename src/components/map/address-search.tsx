@@ -1,11 +1,12 @@
 /**
  * "Search an address or place": suggestions from Photon (free, built on OpenStreetMap, like our map).
  * Only places in the business's own country are shown. Picking one hands back the street, city, state and pin.
- * What is typed goes to photon.komoot.io; nothing else does.
+ * What is typed here goes to photon.komoot.io, and so does an address typed by hand that has no pin yet (`FoundNote`): never a name or a phone.
  */
 'use client';
 import { MapPin, Search } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Button } from '@/components/ui';
 import { CONTROL } from '@/components/ui/form';
 import { useSession } from '@/lib/session';
 import type { Place } from './map-view';
@@ -26,9 +27,45 @@ function toAddress(f: Feature): FoundAddress & { key: string; title: string; sub
   return { key: `${p.osm_type}${p.osm_id}`, title: line1 || city, sub: [line1 && city, state].filter(Boolean).join(', '), line1: line1 || city, city, state, place: { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) } };
 }
 
+/** Places in one country that fit the words, the best first. */
+async function find(text: string, country: string | undefined, near: Place | null | undefined, signal: AbortSignal) {
+  const url = new URL(PHOTON);
+  url.searchParams.set('q', text);
+  url.searchParams.set('limit', '15');
+  url.searchParams.set('lang', 'en');
+  if (near) { url.searchParams.set('lat', String(near.lat)); url.searchParams.set('lon', String(near.lng)); }
+  const r = await fetch(url, { signal });
+  if (!r.ok) throw new Error(String(r.status));
+  const all: Feature[] = (await r.json()).features ?? [];
+  return all.filter((f) => !country || f.properties.countrycode?.toUpperCase() === country).slice(0, 6).map(toAddress);
+}
+
+/** For an address typed by hand: the place that fits it, put on the map with one tap. Only a person says it is the right one. */
+export function FoundNote({ text, onUse }: { text: string; onUse: (a: FoundAddress) => void }) {
+  const country = useSession().branding.country?.toUpperCase();
+  const [got, setGot] = useState<{ text: string; place?: ReturnType<typeof toAddress> } | null>(null);
+  useEffect(() => {
+    if (text.length < 6) return;
+    const stop = new AbortController();
+    // Without an answer the pin is put by hand, as always.
+    const wait = setTimeout(() => find(text, country, null, stop.signal).then(([place]) => setGot({ text, place }), () => undefined), 900);
+    return () => { clearTimeout(wait); stop.abort(); };
+  }, [text, country]);
+  const p = got?.text === text ? got.place : undefined;
+  if (!p) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0 text-brand" />
+      <span className="min-w-0">Is this the place? <span className="text-fg">{[p.title, p.sub].filter(Boolean).join(', ')}</span></span>
+      <Button size="sm" variant="secondary" onClick={() => onUse(p)}>Put it on the map</Button>
+    </div>
+  );
+}
+
 export function AddressSearch({ onPick, near, label = 'Find the address', placeholder = 'Search a street, shop or area, e.g. Allen Avenue Ikeja', help = 'Fills in the address and the map pin. You can still change anything below.' }: { onPick: (a: FoundAddress) => void; near?: Place | null; label?: string; placeholder?: string; help?: string }) {
   const s = useSession();
   const country = s.branding.country?.toUpperCase();
+  const id = useId();
   const [q, setQ] = useState('');
   const [found, setFound] = useState<ReturnType<typeof toAddress>[]>([]);
   const [open, setOpen] = useState(false);
@@ -43,15 +80,7 @@ export function AddressSearch({ onPick, near, label = 'Find the address', placeh
     const wait = setTimeout(async () => {
       setState('busy');
       try {
-        const url = new URL(PHOTON);
-        url.searchParams.set('q', text);
-        url.searchParams.set('limit', '15');
-        url.searchParams.set('lang', 'en');
-        if (near) { url.searchParams.set('lat', String(near.lat)); url.searchParams.set('lon', String(near.lng)); }
-        const r = await fetch(url, { signal: stop.signal });
-        if (!r.ok) throw new Error(String(r.status));
-        const all: Feature[] = (await r.json()).features ?? [];
-        setFound(all.filter((f) => !country || f.properties.countrycode?.toUpperCase() === country).slice(0, 6).map(toAddress));
+        setFound(await find(text, country, near, stop.signal));
         setActive(0);
         setState('idle');
       } catch (e) {
@@ -72,15 +101,15 @@ export function AddressSearch({ onPick, near, label = 'Find the address', placeh
 
   return (
     <div ref={box} className="relative">
-      <label className="mb-1.5 block text-sm font-medium text-fg" htmlFor="address-search">{label}</label>
+      <label className="mb-1.5 block text-sm font-medium text-fg" htmlFor={id}>{label}</label>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
         <input
-          id="address-search"
+          id={id}
           autoComplete="off"
           role="combobox"
           aria-expanded={showing}
-          aria-controls="address-search-list"
+          aria-controls={`${id}-list`}
           className={`${CONTROL} h-10 pl-9`}
           placeholder={placeholder}
           value={q}
@@ -97,7 +126,7 @@ export function AddressSearch({ onPick, near, label = 'Find the address', placeh
       </div>
       <p className="mt-1 text-xs text-muted">{help}</p>
       {showing && (
-        <div id="address-search-list" role="listbox" data-dropdown className="panel absolute inset-x-0 z-20 mt-1 overflow-hidden !bg-[linear-gradient(var(--surface),var(--surface)),linear-gradient(var(--bg),var(--bg))] text-sm">
+        <div id={`${id}-list`} role="listbox" data-dropdown className="panel solid absolute inset-x-0 z-20 mt-1 overflow-hidden text-sm">
           {state === 'busy' && !found.length && <p className="px-3 py-2.5 text-muted">Searching…</p>}
           {state === 'failed' && <p className="px-3 py-2.5 text-muted">Address search isn&apos;t answering. Type the address below instead.</p>}
           {state === 'idle' && !found.length && <p className="px-3 py-2.5 text-muted">No match. Try a nearby street or landmark, or type the address below.</p>}

@@ -1,7 +1,7 @@
 /** Cash collected at the door: who holds it, what waits for a second count, transfers to look up, and what each client is owed. Second tab of Today. */
 'use client';
 import { ClientLink, RiderLink } from '@/components/record-links';
-import { AlertTriangle, HandCoins, Landmark, Package, Wallet } from 'lucide-react';
+import { Package } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { ReactNode, useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
@@ -36,10 +36,10 @@ export function CashPage() {
       <PageHeader title="Cash on delivery" subtitle="What was collected at the door, who holds it and whose it is" actions={<ExportButton list="cash" filters={{ search: q, branchId: s.branchId }} />} />
       <TodayTabs at="cash" />
       <StatStrip>
-        <StatCard label="With riders" value={t ? money(t.held, cur) : '—'} hint={t ? (t.holders ? `${t.holders} ${t.holders === 1 ? 'person holds' : 'people hold'} cash` : 'Nobody holds cash') : ' '} icon={<HandCoins />} about="Cash collected at the door that nobody in the office has counted yet." />
-        <StatCard label="Transfers to check" value={t ? money(t.transfers, cur) : '—'} hint={t ? `${t.transferCount} to look up in the bank` : ' '} icon={<Landmark />} tone={t?.transferCount ? 'warn' : undefined} />
-        <StatCard label="Owed to clients" value={t ? money(t.clients, cur) : '—'} hint={t ? `${t.clientCount} to pay` : ' '} icon={<Wallet />} about="Money for goods that is in the office and not yet paid to the client. What riders still hold comes on top." />
-        <StatCard label="Missing" value={t ? money(t.short, cur) : '—'} hint={t ? (t.shortCount ? `From ${t.shortCount} hand-over${t.shortCount === 1 ? '' : 's'}` : 'Nothing is missing') : ' '} icon={<AlertTriangle />} tone={t?.short ? 'bad' : undefined} about="What two people counted was less than what was collected, and it isn't brought or let off yet." />
+        <StatCard label="With riders" value={t ? money(t.held, cur) : '—'} hint={t ? (t.holders ? `${t.holders} ${t.holders === 1 ? 'person holds' : 'people hold'} cash` : 'Nobody holds cash') : ' '} about="Cash collected at the door that nobody in the office has counted yet." />
+        <StatCard label="Transfers to check" value={t ? money(t.transfers, cur) : '—'} hint={t ? `${t.transferCount} to look up in the bank` : ' '} tone={t?.transferCount ? 'warn' : undefined} />
+        <StatCard label="Owed to clients" value={t ? money(t.clients, cur) : '—'} hint={t ? `${t.clientCount} to pay` : ' '} about="Money for goods that is in the office and not yet paid to the client. What riders still hold comes on top." />
+        <StatCard label="Missing" value={t ? money(t.short, cur) : '—'} hint={t ? (t.shortCount ? `From ${t.shortCount} hand-over${t.shortCount === 1 ? '' : 's'}` : 'Nothing is missing') : ' '} tone={t?.short ? 'bad' : undefined} about="What two people counted was less than what was collected, and it isn't brought or let off yet." />
       </StatStrip>
       {sum.error && <div className="mb-4"><Notice>{sum.error}</Notice></div>}
       <Panel pad={false}>

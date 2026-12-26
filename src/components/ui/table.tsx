@@ -44,11 +44,11 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
       {!tiles && <div className="thin-scroll hidden overflow-x-auto md:block">
         <table className="dt w-full text-sm">
           <thead>
-            <tr className="text-left text-[11px] font-medium uppercase tracking-wider text-muted">
+            <tr className="text-left text-xs text-muted">
               {columns.map((c, i) => (
-                <th key={c.key} scope="col" className={`${hide(c, i)} whitespace-nowrap border-b border-line bg-surface-2/50 px-3 py-2.5 first:pl-5 last:pr-5 xl:px-4 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}{c.about && <>{' '}<About text={c.about} /></>}</th>
+                <th key={c.key} scope="col" className={`${hide(c, i)} whitespace-nowrap border-b border-line px-3 py-2.5 font-medium first:pl-5 last:pr-5 xl:px-4 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}{c.about && <>{' '}<About text={c.about} /></>}</th>
               ))}
-              {open && <th aria-hidden className="w-8 border-b border-line bg-surface-2/50" />}
+              {open && <th aria-hidden className="w-8 border-b border-line" />}
             </tr>
           </thead>
           <tbody>
@@ -66,7 +66,7 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
                   onClick={open ? (e) => open(r, e) : undefined}
                   onKeyDown={onRowClick ? (e) => e.key === 'Enter' && onRowClick(r) : undefined}
                   tabIndex={onRowClick ? 0 : undefined}
-                  className={`group border-b border-line/50 transition-colors last:border-0 ${open ? 'cursor-pointer outline-none hover:bg-surface-2/70 focus-visible:bg-surface-2/70' : ''}`}
+                  className={`group border-b border-line/50 transition-colors last:border-0 ${open ? 'cursor-pointer outline-none hover:bg-surface-2/60 focus-visible:bg-surface-2/70' : ''}`}
                 >
                   {columns.map((c, i) => (
                     <td key={c.key} className={`${hide(c, i)} whitespace-nowrap px-3 py-3.5 first:pl-5 last:pr-5 xl:px-4 ${i === 0 ? 'font-medium text-fg' : 'text-fg/90'} ${c.align === 'right' ? 'text-right tabular-nums' : ''} ${c.className ?? ''}`}>
@@ -94,10 +94,10 @@ export function DataTable<T>({ columns, rows, rowKey, rowHref, onRowClick, loadi
                 </div>
                 {body.length > 0 && (
                   <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                    {body.map((c) => (
-                      <div key={c.key} className="min-w-0">
-                        <dt className="text-muted">{c.header}</dt>
-                        <dd className="tile-value truncate text-fg/90">{c.cell(r)}</dd>
+                    {body.map((c) => ({ ...c, shown: c.cell(r) })).filter((c) => c.shown !== '—').map((c) => (
+                      <div key={c.key} className={c.header ? 'min-w-0' : 'col-span-2 min-w-0'}>
+                        {c.header && <dt className="text-muted">{c.header}</dt>}
+                        <dd className="tile-value truncate text-fg/90">{c.shown}</dd>
                       </div>
                     ))}
                   </dl>
@@ -139,7 +139,7 @@ export function Pager({ page, limit, total, onChange, onLimit }: { page: number;
         <button type="button" className={`${btn} hover:bg-surface-2`} aria-label="Previous page" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft className="h-4 w-4" /></button>
         {nums.map((n, i) => n === '…'
           ? <span key={`gap${i}`} className="px-1">…</span>
-          : <button type="button" key={n} aria-current={n === page ? 'page' : undefined} onClick={() => onChange(n)} className={`${btn} ${n === page ? 'bg-fg text-bg' : 'text-fg hover:bg-surface-2'}`}>{n}</button>)}
+          : <button type="button" key={n} aria-current={n === page ? 'page' : undefined} onClick={() => onChange(n)} className={`${btn} ${n === page ? 'bg-brand-soft text-brand' : 'text-fg hover:bg-surface-2'}`}>{n}</button>)}
         <button type="button" className={`${btn} hover:bg-surface-2`} aria-label="Next page" disabled={page >= pages} onClick={() => onChange(page + 1)}><ChevronRight className="h-4 w-4" /></button>
       </span>
       {onLimit && (

@@ -18,7 +18,7 @@ async function pass(req: NextRequest, ctx: { params: Promise<{ path: string[] }>
   });
   // Pass the reply through as it is (JSON, CSV and Excel downloads alike).
   const headers = new Headers();
-  for (const h of ['content-type', 'content-disposition']) {
+  for (const h of ['content-type', 'content-disposition', 'cache-control']) {
     const v = res.headers.get(h);
     if (v) headers.set(h, v);
   }

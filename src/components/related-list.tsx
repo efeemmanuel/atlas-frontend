@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { ReactNode } from 'react';
 import { Badge, Notice, Pager, Panel, Skeleton } from '@/components/ui';
-import { statusWords, isLate, Shipment } from '@/components/shipments/types';
+import { statusWords, Shipment } from '@/components/shipments/types';
 import { addressLine, day, when } from '@/lib/format';
 import { useList } from '@/lib/records';
 import { useSession } from '@/lib/session';
@@ -63,7 +63,7 @@ export function RelatedShipments({ title = 'Deliveries', filters, empty = 'No de
         href: `/shipments/${x.id}`,
         title: x.receiverName ?? x.number,
         note: [x.receiverName && x.number, x.destinationAddress && addressLine(x.destinationAddress), x.deliveredAt ? `Delivered ${when(x.deliveredAt, s.branding.timezone)}` : x.expectedDeliveryTo && `Due ${day(x.expectedDeliveryTo)}`].filter(Boolean).join(' · '),
-        badge: <span className="flex flex-wrap justify-end gap-1">{(isLate(x) || x.onTime === false) && <Badge status="late">Late</Badge>}<Badge status={x.status}>{statusWords(x.status)}</Badge></span>,
+        badge: <span className="flex flex-wrap justify-end gap-1">{(x.late || x.onTime === false) && <Badge status="late">Late</Badge>}<Badge status={x.status}>{statusWords(x.status)}</Badge></span>,
       })}
     />
   );

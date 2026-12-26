@@ -1,13 +1,12 @@
 /** What the deliveries API returns (it calls a delivery a shipment), as far as the screens use it. */
 import type { FeeFrom } from '@/components/cash/types';
-import { day, daysBack, num, words } from '@/lib/format';
+import { day, num, words } from '@/lib/format';
 
 export const STATUSES = ['draft', 'assigned', 'ready', 'dispatched', 'in_transit', 'delivered', 'delivery_failed', 'returned', 'cancelled'] as const;
 type Status = (typeof STATUSES)[number];
 /** How a delivery's status is said on screen. It left and it is moving are the same thing to anybody reading. */
 const SAID: Record<Status, string> = { draft: 'Waiting', assigned: 'Has a rider', ready: 'Ready to go', dispatched: 'On the road', in_transit: 'On the road', delivered: 'Delivered', delivery_failed: 'Not delivered', returned: 'Brought back', cancelled: 'Cancelled' };
 export const statusWords = (s: string) => SAID[s as Status] ?? words(s);
-const OPEN: Status[] = ['assigned', 'ready', 'dispatched', 'in_transit', 'delivery_failed'];
 
 export interface Address { label?: string | null; line1?: string | null; line2?: string | null; city?: string | null; state?: string | null; latitude?: number | null; longitude?: number | null }
 export interface Shipment {
@@ -58,6 +57,8 @@ export interface Shipment {
   waitingCharge: number | null;
   collectGoods: number | null;
   feeFrom: FeeFrom | null;
+  /** Past the promised time and not delivered. The API decides (shipments/late.ts there). */
+  late: boolean;
 }
 export interface ShipmentLine {
   id: string;
@@ -68,7 +69,6 @@ export interface ShipmentLine {
   quantityDelivered: number | null;
 }
 export interface FullShipment extends Shipment {
-  late: boolean;
   lines: ShipmentLine[];
   events: { id: string; toStatus: string; actorType: string; note: string | null; occurredAt: string }[];
 }
@@ -108,11 +108,11 @@ export interface Delivery {
 export type Answer = 'yes' | 'someone_else' | 'leave_with' | 'before' | 'another_day' | 'wrong_address';
 export const ANSWER_SHORT: Record<Answer, string> = { yes: 'Will be there', someone_else: 'Somebody else receives it', leave_with: 'Leave it with somebody', before: 'Leaves soon', another_day: 'Asks for another day', wrong_address: 'Gave another address' };
 export interface Rider { driverId: string; driver: string; vehicleId: string; vehicle: string; vehicleType: string; open: number; /** The reasons, in words. */ why: string[]; best: boolean }
+/** What is not on the map yet: without the address or the pickup nobody is named, without the branch the distances are missing. */
+export type NotOnMap = 'address' | 'pickup' | 'branch';
 /** "2 Box of shoes, 1 Letter" */
 export const itemsText = (items: Delivery['items']) => items.map((i) => `${num(i.quantity)} ${i.name}`).join(', ');
 
-/** Open and past its delivery window (the API works it out the same way, on the UTC date). */
-export const isLate = (x: Shipment) => OPEN.includes(x.status) && !!x.expectedDeliveryTo && x.expectedDeliveryTo < daysBack(0);
 
 /** The days it is expected: "26 Dec", "26 Dec – 28 Dec", "By 28 Dec". */
 export function period({ expectedDeliveryFrom: from, expectedDeliveryTo: to }: Pick<Shipment, 'expectedDeliveryFrom' | 'expectedDeliveryTo'>) {

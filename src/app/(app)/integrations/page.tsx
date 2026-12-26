@@ -37,7 +37,7 @@ export default function IntegrationsPage() {
           return (
             <section key={kind} aria-label={title}>
               <div className="mb-3 flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-brand text-brand-fg"><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
+                <Icon className="h-5 w-5 text-muted" aria-hidden />
                 <div>
                   <h2 className="text-sm font-semibold text-fg">{title}</h2>
                   <p className="text-xs text-muted">Used for: {usedFor}</p>

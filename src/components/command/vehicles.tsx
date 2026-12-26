@@ -1,4 +1,4 @@
-/** The vehicles in the command center: the list, and the card of the one that is picked. */
+/** The vehicles in the live map: the list, and the card of the one that is picked. */
 'use client';
 import { ExternalLink, MessageCircle, Navigation, Phone, ScrollText, Truck, X } from 'lucide-react';
 import Link from 'next/link';
@@ -16,8 +16,8 @@ function news(i: FleetItem) {
   if (i.state === 'failed') return 'The delivery failed and the goods are still on it';
   if (i.state === 'stopped' && i.stoppedSince) return `Standing still ${ago(i.stoppedSince).replace(' ago', '')}`;
   if (i.state === 'silent') return i.position ? `Last heard ${ago(i.position.seenAt)}` : "The rider isn't sharing a position";
-  if (i.shipment?.minutesLeft != null) return `${i.shipment.kmLeft} km left, about ${span(i.shipment.minutesLeft)}${i.state === 'late' ? '. It is past its delivery date' : ''}`;
-  if (i.state === 'late') return 'Past its delivery date';
+  if (i.shipment?.minutesLeft != null) return `${i.shipment.kmLeft} km left, about ${span(i.shipment.minutesLeft)}${i.state === 'late' ? '. It is past its promised time' : ''}`;
+  if (i.state === 'late') return 'Past its promised time';
   return null;
 }
 
@@ -128,7 +128,7 @@ export function VehicleCard({ item: i, trip, onClose, big, following, onFollow, 
             {who && (!who.phone || isHidden(who.phone)) && <span className="font-medium text-fg">{who.name}</span>}
             {who?.phone && !isHidden(who.phone) && <a href={`tel:${who.phone}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:underline"><Phone className="h-3.5 w-3.5 text-muted" />{who.name}</a>}
             {x && !onStory && s.can('shipments.view') && <TextLink href={`/shipments/${x.id}`}>Open the delivery</TextLink>}
-            {i.driver && s.can('drivers.view') && <Link href={`/drivers/${i.driver.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Rider</Link>}
+            {i.driver && s.can('fleet.view') && <Link href={`/drivers/${i.driver.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Rider</Link>}
             {i.vehicle && <Link href={`/vehicles/${i.vehicle.id}`} className="inline-flex items-center gap-1.5 text-muted hover:text-fg"><ExternalLink className="h-3.5 w-3.5" />Vehicle</Link>}
           </div>
         </>

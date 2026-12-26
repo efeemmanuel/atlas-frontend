@@ -9,7 +9,7 @@ import { useSession } from '@/lib/session';
 export default function EditRouteRoute() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const may = useSession().can('shipments.assign');
+  const may = useSession().can('shipments.dispatch');
   const { data, error } = useGet<FullRoute>(may ? `/routes/${id}` : null);
   if (!may) return <PageNotFound />;
   if (error) return <Notice>{error}</Notice>;

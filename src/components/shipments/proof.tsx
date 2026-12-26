@@ -38,6 +38,7 @@ export function driverCount(records: Custody[]) {
 
 export function Proof({ shipmentId, rows, canCorrect }: { shipmentId: string; rows: QuantityRow[]; canCorrect: boolean }) {
   const s = useSession();
+  const told = s.branding.tellReceivers ? 'receiver' : 'client';
   const [records, setRecords] = useState<Custody[]>([]);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [error, setError] = useState('');
@@ -58,7 +59,7 @@ export function Proof({ shipmentId, rows, canCorrect }: { shipmentId: string; ro
             {v.note && <p className="text-xs text-muted">{v.note}</p>}
             {/* eslint-disable-next-line @next/next/no-img-element -- a private picture held in this page */}
             {v.photo && <img src={v.photo} alt="Taken by the rider at the door" className="w-full max-w-60 rounded-ctl border border-line" />}
-            <p className={`text-xs font-medium ${v.came === false ? 'text-bad' : 'text-muted'}`}>{v.came === null ? 'The receiver was not asked yet, or has not answered.' : v.came ? 'The receiver says the rider came.' : 'The receiver says nobody came.'}</p>
+            <p className={`text-xs font-medium ${v.came === false ? 'text-bad' : 'text-muted'}`}>{v.came === null ? `The ${told} was not asked yet, or has not answered.` : v.came ? `The ${told} says the rider came.` : `The ${told} says nobody came.`}</p>
           </li>
         ))}
         {records.map((r) => (

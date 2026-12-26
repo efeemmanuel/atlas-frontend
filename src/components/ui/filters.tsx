@@ -76,7 +76,7 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
     if (settled.trim() !== value) onChange(settled.trim());
   }, [settled]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="relative min-w-0 flex-1 sm:max-w-md">
+    <div className="relative min-w-0 flex-1 max-sm:basis-full sm:max-w-md">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <input type="search" aria-label={label ?? placeholder} placeholder={placeholder} maxLength={100} value={text} onChange={(e) => setText(e.target.value)} className={`${CONTROL} h-10 pl-9`} />
     </div>
@@ -89,7 +89,7 @@ export function Toolbar({ search, children, tiles = true }: { search?: ReactNode
   return (
     <div className="toolbar flex flex-wrap items-center gap-2 p-4 pb-3">
       {search}
-      <div className="ml-auto flex flex-wrap items-center gap-2">
+      <div className="flex sm:ml-auto flex-wrap items-center gap-2">
         {children}
         {tiles && (
           <button type="button" onClick={() => setListView(view === 'tiles' ? 'table' : 'tiles')} title={view === 'tiles' ? 'Show as a table' : 'Show as tiles'} aria-label={view === 'tiles' ? 'Show as a table' : 'Show as tiles'} className="hidden h-10 w-10 items-center justify-center rounded-ctl border border-edge bg-surface text-fg transition hover:bg-surface-2 md:inline-flex">
@@ -116,7 +116,7 @@ export function SortMenu({ value, onChange, options }: { value: string; onChange
     <label className="relative inline-flex h-10 items-center rounded-ctl border border-edge bg-surface text-sm text-fg hover:bg-surface-2">
       <ArrowUpDown className="pointer-events-none absolute left-3 h-4 w-4 text-muted" />
       <span className="sr-only">Sort by</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="h-full cursor-pointer bg-transparent pl-9 font-medium outline-none">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="h-full cursor-pointer bg-transparent pl-9 max-sm:max-w-40 font-medium outline-none">
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </label>
@@ -124,12 +124,12 @@ export function SortMenu({ value, onChange, options }: { value: string; onChange
 }
 
 type ChipTone = 'bad' | 'warn' | 'info';
-const CHIP_TONE: Record<ChipTone, string> = { bad: 'text-bad border-bad/30 bg-bad/8', warn: 'text-warn border-warn/30 bg-warn/8', info: 'text-info border-info/30 bg-info/8' };
+const CHIP_TONE: Record<ChipTone, string> = { bad: 'text-bad', warn: 'text-warn', info: 'text-fg' };
 
 /** Chips with counts above a list. One is active at a time. */
 export function QuickFilters({ value, onChange, items }: { value: string; onChange: (v: string) => void; items: { value: string; label: string; count?: number | null; tone?: ChipTone }[] }) {
   return (
-    <div role="radiogroup" aria-label="Quick filters" className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3">
+    <div role="radiogroup" aria-label="Quick filters" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3">
       {items.map((i) => {
         const on = value === i.value;
         return (
@@ -139,10 +139,10 @@ export function QuickFilters({ value, onChange, items }: { value: string; onChan
             role="radio"
             aria-checked={on}
             onClick={() => onChange(i.value)}
-            className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-[13px] font-medium transition ${on ? 'border-fg bg-fg text-bg' : i.tone && i.count ? CHIP_TONE[i.tone] : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}
+            className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-brand ${on ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-surface-2 hover:text-fg'}`}
           >
             {i.label}
-            {i.count != null && <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${on ? 'bg-bg/20' : 'bg-surface-2 text-fg'}`}>{i.count}</span>}
+            {i.count != null && <span className={`tabular-nums ${on ? '' : i.tone && i.count ? CHIP_TONE[i.tone] : 'text-fg'}`}>{i.count}</span>}
           </button>
         );
       })}
@@ -223,7 +223,7 @@ export function ChoiceChips({ value, onChange, items, label }: { value: string; 
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2 sm:col-span-2">
       {items.map((i) => (
         <button type="button" key={`v:${i.value}`} role="radio" aria-checked={value === i.value} onClick={() => onChange(i.value)}
-          className={`rounded-ctl border px-3.5 py-2 text-sm font-medium transition ${value === i.value ? 'border-fg bg-fg text-bg' : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}>
+          className={`rounded-ctl border px-3.5 py-2 text-sm font-medium transition ${value === i.value ? 'border-brand bg-brand-soft text-fg' : 'border-edge bg-surface text-fg hover:bg-surface-2'}`}>
           {i.label}
         </button>
       ))}
@@ -269,12 +269,12 @@ export function SavedViews({ list, values, onPick }: { list: string; values: Val
       trigger={() => (
         <button type="button" className="inline-flex h-10 items-center gap-2 rounded-ctl border border-edge bg-surface px-3.5 text-sm font-medium text-fg hover:bg-surface-2">
           <Bookmark className="h-4 w-4" />
-          <span className="max-w-32 truncate">{current?.name ?? 'Views'}</span>
+          <span className="max-w-32 truncate max-sm:sr-only">{current?.name ?? 'Views'}</span>
         </button>
       )}
     >
       <div className="w-72" onClick={(e) => e.stopPropagation()}>
-        <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Saved views</p>
+        <p className="px-2 pb-1 pt-1 text-xs font-medium text-muted">Saved views</p>
         {views.length === 0 && <p className="px-2 py-2 text-sm text-muted">None yet. Filter the list, then save it here.</p>}
         {views.map((v) => (
           <div key={v.name} className="group flex items-center gap-1 rounded-ctl px-1 hover:bg-surface-2">
@@ -307,7 +307,7 @@ export function StatStrip({ children }: { children: ReactNode }) {
 /** Initials in a soft circle, for people and companies in lists. */
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
   const letters = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
-  return <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full bg-brand-soft font-semibold text-fg ${size === 'sm' ? 'h-7 w-7 text-[10px]' : 'h-9 w-9 text-xs'}`}>{letters}</span>;
+  return <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-semibold text-fg ${size === 'sm' ? 'h-7 w-7 text-[10px]' : 'h-9 w-9 text-xs'}`}>{letters}</span>;
 }
 
 /** Date presets for filter panels, and the from/to they mean. */

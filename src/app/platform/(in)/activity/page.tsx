@@ -1,6 +1,6 @@
 /** Everything platform admins did: figures, when and by whom, filters, exports, and the entries as a timeline or a table. */
 'use client';
-import { Building2, ChevronDown, Download, FileSpreadsheet, FileText, ListChecks, Printer, ShieldAlert, UsersRound } from 'lucide-react';
+import { ChevronDown, Download, FileSpreadsheet, FileText, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { ChartPanel, CountBars, RankBars, WeekHours } from '@/components/charts';
 import { ActivityFeed, Kind, KINDS } from '@/components/platform/activity-list';
@@ -81,10 +81,10 @@ export default function ActivityPage() {
       />
       {got.error && <div className="mb-4"><Notice>{got.error}</Notice></div>}
       <StatStrip>
-        <StatCard label="Things done" value={s ? num(s.total) : '—'} hint={period} icon={<ListChecks />} />
-        <StatCard label="Platform admins" value={s ? num(s.people) : '—'} hint="Who did them" icon={<UsersRound />} />
-        <StatCard label="Businesses" value={s ? num(s.businesses) : '—'} hint="Changed or gone into" icon={<Building2 />} />
-        <StatCard label="Sign-in trouble" value={s ? num(s.kinds.trouble) : '—'} hint="Wrong tries and lock-outs" icon={<ShieldAlert />} tone={s?.kinds.trouble ? 'warn' : undefined} />
+        <StatCard label="Things done" value={s ? num(s.total) : '—'} hint={period} />
+        <StatCard label="Platform admins" value={s ? num(s.people) : '—'} hint="Who did them" />
+        <StatCard label="Businesses" value={s ? num(s.businesses) : '—'} hint="Changed or gone into" />
+        <StatCard label="Sign-in trouble" value={s ? num(s.kinds.trouble) : '—'} hint="Wrong tries and lock-outs" tone={s?.kinds.trouble ? 'warn' : undefined} />
       </StatStrip>
 
       <div className={`mb-4 grid items-stretch gap-4 transition-opacity xl:grid-cols-5 [&>*]:min-w-0 ${got.loading ? 'opacity-60' : ''}`} aria-busy={got.loading}>

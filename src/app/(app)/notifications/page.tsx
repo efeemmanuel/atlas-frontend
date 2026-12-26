@@ -46,7 +46,7 @@ export default function AlertsPage() {
         actions={
           <>
             <Button variant="secondary" icon={<SlidersHorizontal className="h-4 w-4" />} onClick={() => setRules(true)}>Rules</Button>
-            {s.can('alerts.configure') && <Button variant="secondary" busy={busy} icon={<RefreshCw className="h-4 w-4" />} onClick={check}>Check now</Button>}
+            {s.can('settings.manage') && <Button variant="secondary" busy={busy} icon={<RefreshCw className="h-4 w-4" />} onClick={check}>Check now</Button>}
           </>
         }
       />

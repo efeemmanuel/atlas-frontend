@@ -30,7 +30,7 @@ export function RouteDetail({ id }: { id: string }) {
     setVersion((v) => v + 1);
   });
   const planned = r?.status === 'planned';
-  const may = { change: !!r && s.canAt('shipments.assign', r.branchId), send: !!r && s.canAt('shipments.dispatch', r.branchId) };
+  const may = { change: !!r && s.canAt('shipments.dispatch', r.branchId), send: !!r && s.canAt('shipments.dispatch', r.branchId) };
   const right = (x: Stop) => {
     if (x.deliveredAt) return <><Badge tone="ok">{clock(x.deliveredAt, zone)}</Badge>{x.arrivesAt && <span className="block tabular-nums">planned {clock(x.arrivesAt, zone)}</span>}</>;
     if (['delivery_failed', 'returned'].includes(x.status)) return <Badge status={x.status}>{statusWords(x.status)}</Badge>;

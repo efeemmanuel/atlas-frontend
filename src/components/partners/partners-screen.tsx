@@ -8,13 +8,13 @@ import { ClientCash } from '@/components/cash/panels';
 import { CustomerMoney } from '@/components/invoices/panels';
 import { ExportButton } from '@/components/exports/export-button';
 import { toBranch } from '@/components/fleet/branch-field';
-import { Pencil, Plus, Trash2, Store, UserCheck, Users, UserX } from 'lucide-react';
+import { Pencil, Plus, Trash2, Store } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { RelatedShipments } from '@/components/related-list';
 import { StatusAction } from '@/components/status-action';
 import { ImportButton } from '@/components/imports/import-button';
-import { Avatar, QuickFilters, SavedViews, SearchBox, SortMenu, StatCard, StatStrip, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
+import { Avatar, QuickFilters, SavedViews, SearchBox, SortMenu, Toolbar, useSummary, useUrlFilters } from '@/components/ui';
 import { Badge, Button, Checkbox, Confirm, DataTable, Dialog, EmptyState, Fact, Facts, FormPage, Input, ListSelect, Notice, PageHeader, PageNotFound, Pager, Panel, RecordPage, Select, Skeleton, Switch, Textarea, TextLink, useToast } from '@/components/ui';
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
@@ -68,16 +68,11 @@ export function ClientsScreen() {
   const summary = useSummary<{ byStatus: Record<string, number>; total: number }>('/partners/summary', '', list.rows);
 
   const branch = s.branches.find((b) => b.id === s.branchId);
-  const canAdd = s.can('partners.create');
+  const canAdd = s.can('partners.manage');
 
   return (
     <div>
       <PageHeader title="Clients" subtitle={branch ? `Clients whose home branch is ${branch.name}` : 'Whoever sends goods with you, and pays for it'} actions={<><ImportButton kind="customers" /><ExportButton list="customers" filters={filters} count={list.total} />{canAdd && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push('/customers/new')}>Add client</Button>}</>} />
-      <StatStrip>
-        <StatCard label="All clients" value={summary?.total ?? '—'} hint="Active and inactive" icon={<Users />} />
-        <StatCard label="Active" value={summary ? (summary.byStatus.active ?? 0) : '—'} hint="Can be chosen for new deliveries" icon={<UserCheck />} />
-        <StatCard label="Inactive" value={summary ? (summary.byStatus.inactive ?? 0) : '—'} hint="Kept for history" icon={<UserX />} />
-      </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
 
       <Panel pad={false}>
@@ -136,7 +131,7 @@ export function ClientPage({ id }: { id: string }) {
   }, [load]);
 
   if (c && editing) return <PartnerForm partner={c} onClose={() => setEditing(false)} onDone={() => load().then(() => setEditing(false))} />;
-  const canEdit = s.can('partners.edit');
+  const canEdit = s.can('partners.manage');
   const next = c?.status === 'active' && canCreate;
   return (
     <RecordPage
@@ -148,7 +143,7 @@ export function ClientPage({ id }: { id: string }) {
       loading={!c}
       actions={c && (
         <>
-          {s.can('partners.deactivate') && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be chosen for new deliveries. You can activate them again later." onDone={load} />}
+          {s.can('partners.manage') && <StatusAction path={`/partners/${c.id}`} name={c.name} active={c.status === 'active'} explain="They stay on past records but can't be chosen for new deliveries. You can activate them again later." onDone={load} />}
           {canEdit && <Button variant={next ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>Edit</Button>}
           {next && <Button icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`/today/new?${new URLSearchParams({ client: c.id, name: c.name })}`)}>New delivery</Button>}
         </>
@@ -185,7 +180,7 @@ export function ClientPage({ id }: { id: string }) {
 export function NewClientPage() {
   const s = useSession();
   const router = useRouter();
-  if (!s.can('partners.create')) return <PageNotFound />;
+  if (!s.can('partners.manage')) return <PageNotFound />;
   return <PartnerForm partner={null} onClose={() => router.replace('/customers')} onDone={(id) => router.replace(`/customers/${id}`)} />;
 }
 

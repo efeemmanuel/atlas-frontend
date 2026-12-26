@@ -49,7 +49,7 @@ export function DriverDetail({ id }: { id: string }) {
     setReason('');
     setAsking(what);
   };
-  const may = { manage: s.can('drivers.manage'), suspend: s.can('drivers.suspend'), deactivate: s.can('drivers.deactivate') };
+  const may = { manage: s.can('fleet.manage'), suspend: s.can('fleet.manage'), deactivate: s.can('fleet.manage') };
   const onTrip = d?.availability === 'on_trip';
 
   return (
@@ -74,16 +74,9 @@ export function DriverDetail({ id }: { id: string }) {
             {may.manage && d && <Button onClick={() => setEditing(true)}>Edit</Button>}
           </>
         }
-      >
-        {error && !asking && <Notice>{error}</Notice>}
-        {d && (
+        side={d && (
           <>
-            {d.suspensionReason && <Notice title="Suspended">{d.suspensionReason}</Notice>}
-            <AssignedPanel driver={d} onChanged={load} />
-            {s.can('pod.record') && d.status !== 'inactive' && <OwnPageLink path={`/rider-pages/${d.id}`} name={d.fullName} phone={d.phone} sees="what they carry, the receivers' phones and the cash they hold" about={`${d.fullName} sees every delivery they carry and hands it over, without signing in and also without network.`} message={`${s.branding.name}: your deliveries are here, every day. Open it once with network, then it also works without:`} />}
-            <DriverCash id={d.id} name={d.fullName} />
-            <RiderPay id={d.id} />
-            <OutPanel now={d.now} show="vehicle" />
+            {s.can('shipments.dispatch') && d.status !== 'inactive' && <OwnPageLink path={`/rider-pages/${d.id}`} name={d.fullName} phone={d.phone} sees="what they carry, the receivers' phones and the cash they hold" about={`${d.fullName} sees every delivery they carry and hands it over, without signing in and also without network.`} message={`${s.branding.name}: your deliveries are here, every day. Open it once with network, then it also works without:`} />}
             <Panel title="Details">
               <Facts>
                 <Fact label="Code">{d.code}</Fact>
@@ -96,6 +89,17 @@ export function DriverDetail({ id }: { id: string }) {
                 <Fact label="Emergency contact">{[d.emergencyContactName, d.emergencyContactPhone].filter(Boolean).join(' · ') || '—'}</Fact>
               </Facts>
             </Panel>
+          </>
+        )}
+      >
+        {error && !asking && <Notice>{error}</Notice>}
+        {d && (
+          <>
+            {d.suspensionReason && <Notice title="Suspended">{d.suspensionReason}</Notice>}
+            <AssignedPanel driver={d} onChanged={load} />
+            <DriverCash id={d.id} name={d.fullName} />
+            <RiderPay id={d.id} />
+            <OutPanel now={d.now} show="vehicle" />
             <RelatedShipments title="Deliveries" filters={{ driverId: d.id }} empty="No deliveries given to this rider yet." />
           </>
         )}

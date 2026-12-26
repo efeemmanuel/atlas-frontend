@@ -163,7 +163,7 @@ export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at:
             const now = on === 0 ? 'none' : has(keys) ? 'all' : on === see.length && has(see) ? 'see' : 'some';
             const secret = area === PRIVATE;
             return (
-              <section key={area} aria-label={area} className={`mb-4 break-inside-avoid rounded-ctl border p-4 ${secret ? 'border-brand bg-brand-soft [column-span:all]' : 'border-line'}`}>
+              <section key={area} aria-label={area} className={`mb-4 break-inside-avoid rounded-ctl border p-4 ${secret ? 'border-line bg-surface-2 [column-span:all]' : 'border-line'}`}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="flex items-center gap-2 text-sm font-semibold text-fg">{secret && <LockKeyhole className="h-4 w-4" />}{area}<span className="text-xs font-normal text-muted">{on} of {permissions.length}</span></h3>
                   {!readOnly && !word && keys.length > 1 && (
@@ -175,7 +175,7 @@ export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at:
                     />
                   )}
                 </div>
-                {secret && <p className="mb-3 text-xs text-muted">Leave one unticked and it shows as dots for this role, on every screen and in every file.</p>}
+                {secret && <p className="mb-3 text-xs text-muted">Left unticked, it shows as dots for this role, on every screen and in every file.</p>}
                 <div className={secret ? 'grid gap-3 md:grid-cols-2' : 'space-y-4'}>
                   {secret
                     ? permissions.map(tick)
@@ -183,7 +183,7 @@ export function RoleForm({ role, at, onClose, onDone }: { role: Role | null; at:
                         const some = permissions.filter((p) => p.level === level);
                         return some.length > 0 && (
                           <div key={level}>
-                            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted [&>svg]:h-3.5 [&>svg]:w-3.5">{icon}{title}</p>
+                            <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted [&>svg]:h-3.5 [&>svg]:w-3.5">{icon}{title}</p>
                             <div className="space-y-2.5">{some.map(tick)}</div>
                           </div>
                         );

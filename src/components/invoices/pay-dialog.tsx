@@ -67,7 +67,7 @@ export function PaidDialog({ invoice: i, receipts, onClose, onDone, onPart }: { 
     onDone();
   });
   return (
-    <FormDialog title={`Did ${exactMoney(i.left, i.currency)} come in?`} onClose={onClose} onSubmit={submit} submitLabel="Yes, paid" busy={busy} error={error}>
+    <FormDialog title={`Did ${exactMoney(i.left, i.currency)} come in?`} onClose={onClose} onSubmit={submit} submitLabel="Record payment" busy={busy} error={error}>
       <p className="text-sm text-muted">From {i.customer}, for {i.number}. Look in the bank first if it was a transfer.</p>
       <Select label="How they paid" value={method} onChange={(e) => setMethod(e.target.value)}>{Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
       {ways.length > 0 && (

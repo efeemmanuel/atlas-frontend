@@ -26,7 +26,7 @@ export function EmployeeDetail({ id }: { id: string }) {
       toast(`${e!.fullName} ${action}d.`);
       setOpen(null);
     });
-  const canStop = !!e && s.can('employees.deactivate') && !e.isOwner && e.id !== s.user.id;
+  const canStop = !!e && s.can('employees.manage') && !e.isOwner && e.id !== s.user.id;
 
   return (
     <>
@@ -39,7 +39,7 @@ export function EmployeeDetail({ id }: { id: string }) {
         actions={
           <>
             {canStop && (e.status === 'deactivated' ? <Button variant="secondary" busy={busy} onClick={() => change('reactivate')}>Reactivate</Button> : <Button variant="ghost" onClick={() => { setError(''); setOpen('deactivate'); }}>Deactivate</Button>)}
-            {e && s.can('employees.edit') && <Button onClick={() => setOpen('edit')}>Edit</Button>}
+            {e && s.can('employees.manage') && <Button onClick={() => setOpen('edit')}>Edit</Button>}
           </>
         }
       >
@@ -54,7 +54,7 @@ export function EmployeeDetail({ id }: { id: string }) {
                 <Fact label="Last sign-in">{e.lastLoginAt ? when(e.lastLoginAt, s.branding.timezone) : 'Never'}</Fact>
               </Facts>
             </Panel>
-            {s.can('roles.view') && <Roles employee={e} />}
+            {s.can('employees.view') && <Roles employee={e} />}
           </>
         )}
       </RecordPage>
@@ -98,7 +98,7 @@ function Roles({ employee }: { employee: Employee }) {
   useEffect(() => {
     load();
   }, [load]);
-  const canManage = s.can('roles.assign');
+  const canManage = s.can('roles.manage');
   const done = () => {
     setOpen(null);
     setRemoving(null);

@@ -83,6 +83,18 @@ export async function clearTokens(platform = false) {
   if (platform) jar.delete(ENTERED);
 }
 
+/** Clients who signed in on their own page (/s/<token>), the last one first: one browser can be a client of several businesses. */
+const CLIENTS = 'atlas_client', MOST_CLIENTS = 5;
+export async function keepClient(session: string, days: number) {
+  const jar = await cookies();
+  jar.set(CLIENTS, [session, ...(jar.get(CLIENTS)?.value.split('.') ?? [])].slice(0, MOST_CLIENTS).join('.'), { ...cookieBase, maxAge: days * 86_400 });
+}
+export const clearClients = async () => void (await cookies()).delete(CLIENTS);
+const clientOf = async (path: string): Promise<Record<string, string>> => {
+  const client = path.startsWith('/client-page/') && (await cookies()).get(CLIENTS)?.value;
+  return client ? { 'x-client-session': client } : {};
+};
+
 export async function setEntered(id: string | null) {
   const jar = await cookies();
   if (id) jar.set(ENTERED, id, { ...cookieBase, maxAge: PLATFORM.keep });
@@ -136,7 +148,7 @@ export async function callApi(path: string, init: { method?: string; body?: Body
     const token = (await cookies()).get(who.access)?.value;
     return reachApi(path, {
       method: init.method ?? 'GET',
-      headers: { ...(await visitor()), ...(init.contentType ? { 'content-type': init.contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...(tenant ? { 'x-atlas-tenant': tenant } : {}) },
+      headers: { ...(await visitor()), ...(init.contentType ? { 'content-type': init.contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...(tenant ? { 'x-atlas-tenant': tenant } : {}), ...(await clientOf(path)) },
       body: init.body ?? undefined,
     });
   };

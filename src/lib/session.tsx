@@ -5,25 +5,30 @@
 'use client';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { api, setOpenedIn } from './api';
-import { applyBusiness, applyMode, Mode, motionAllowed } from './appearance';
+import { applyMode, keepBrand, Mode, motionAllowed } from './appearance';
+
+/** Parts of Atlas a business can do without (Settings). What is off stays out of the screens. */
+export type Switches = Record<'clientPages' | 'clientRequests' | 'customerLinks' | 'cashAtDoor' | 'closeDay' | 'askAtlas' | 'suggestRiders', boolean>;
 
 export interface Branding {
+  switches: Switches;
   name: string;
   brandColor: string | null;
   logoUrl: string | null;
+  /** The end of its own sign-in address: /login?b=<slug>. */
+  slug: string | null;
   country: string;
   currency: string;
   timezone: string;
   /** A delivery is only closed with the receiver's code. */
   deliveryCode: boolean;
+  /** Messages about deliveries go to the receiver. Otherwise to the client, who tells their own customer. */
+  tellReceivers: boolean;
   /** When a second person has to agree. `all`: everything; `important`: only where money can go missing. */
   approvals: 'none' | 'important' | 'all';
   /** Who usually pays for a delivery, as the business set it. */
   feeFrom: 'receiver' | 'goods' | 'client' | 'paid';
   /** Sign-in, password and invitation pages show this look too. */
-  themedSignIn: boolean;
-  /** For the business's own sign-in link: /login?b=<slug>. */
-  slug: string | null;
 }
 interface Branch {
   id: string;
@@ -111,7 +116,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // The business's colour applies to every screen.
   useEffect(() => {
-    if (data) applyBusiness(data.branding);
+    if (!data) return;
+    const { name, logoUrl, brandColor } = data.branding;
+    // Somebody of the Atlas team looks in from outside: their sign-in page stays Atlas's.
+    keepBrand(brandColor, data.platform ? undefined : { name, logoUrl, brandColor });
   }, [data]);
 
   const reloadBranding = useCallback(async () => {

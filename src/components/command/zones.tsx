@@ -22,7 +22,7 @@ export const ZonePin = ({ danger }: { danger: boolean }) => {
 export function ZonesDrawer({ zones, onClose, onChanged }: { zones: Zone[]; onClose: () => void; onChanged: () => void }) {
   const s = useSession();
   const [edit, setEdit] = useState<Zone | 'new' | null>(null);
-  const may = s.can('road.zones');
+  const may = s.can('shipments.dispatch');
   if (edit) return <ZoneForm zone={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); onChanged(); }} />;
   return (
     <Drawer open onClose={onClose} title="Zones" footer={may && zones.length > 0 && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setEdit('new')}>Add a zone</Button>}>
@@ -31,7 +31,7 @@ export function ZonesDrawer({ zones, onClose, onChanged }: { zones: Zone[]; onCl
       ) : (
         <ul className="divide-y divide-line">
           {zones.map((z) => {
-            const mine = may && (z.branchId ? s.canAt('road.zones', z.branchId) : s.canEverywhere('road.zones'));
+            const mine = may && (z.branchId ? s.canAt('shipments.dispatch', z.branchId) : s.canEverywhere('shipments.dispatch'));
             const about = <><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-fg">{z.name}</span><span className="block text-xs text-muted">{num(z.radiusM)} m around. {z.tell === 'none' ? 'Nobody is told' : `Told when ${{ both: 'arriving and leaving', enter: 'arriving', leave: 'leaving' }[z.tell]}`}</span></span>{z.danger && <Badge tone="bad">Danger</Badge>}</>;
             return <li key={z.id}>{mine ? <button type="button" onClick={() => setEdit(z)} className="flex w-full items-center gap-3 py-3 text-left outline-none hover:bg-surface-2 focus-visible:bg-surface-2">{about}</button> : <div className="flex items-center gap-3 py-3">{about}</div>}</li>;
           })}
@@ -45,8 +45,8 @@ function ZoneForm({ zone, onClose, onDone }: { zone: Zone | null; onClose: () =>
   const s = useSession();
   const toast = useToast();
   const { busy, error, setError, run } = useSave();
-  const all = s.canEverywhere('road.zones');
-  const branches = s.branches.filter((b) => s.canAt('road.zones', b.id));
+  const all = s.canEverywhere('shipments.dispatch');
+  const branches = s.branches.filter((b) => s.canAt('shipments.dispatch', b.id));
   const [start] = useState(() => ({ name: zone?.name ?? '', danger: zone?.danger ?? false, place: zone ? { lat: zone.latitude, lng: zone.longitude } : null, radius: String(zone?.radiusM ?? 500), tell: zone?.tell ?? ('both' as Zone['tell']), branchId: zone?.branchId ?? (all ? '' : (branches[0]?.id ?? '')) }));
   const [f, setF] = useState(start);
   const [asking, setAsking] = useState(false);

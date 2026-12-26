@@ -1,6 +1,6 @@
 /** Close the day: what every rider still has, and what waits for the office. A tab of Today. The API counts; this screen only shows it. */
 'use client';
-import { AlertTriangle, CheckCircle2, Circle, HandCoins, Package, Wallet } from 'lucide-react';
+import { CheckCircle2, Circle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLive, withQuery } from '@/components/command/data';
 import { Badge, Button, DataTable, EmptyState, Notice, PageHeader, Panel, Skeleton, StatCard, StatStrip, TextLink } from '@/components/ui';
@@ -49,7 +49,7 @@ export function ClosePage() {
     { n: o.riders, todo: `${exactMoney(o.riderSum ?? 0, cur)} is owed to ${many(o.riders ?? 0, 'rider')}`, done: 'No rider waits for pay', href: '/today/pay', go: 'Pay' },
     { n: o.unpriced, todo: `${many(o.unpriced ?? 0, 'delivery has', 'deliveries have')} no price yet`, done: 'Every delivery has a price', links: x.unpriced },
     { n: o.bills, todo: `${exactMoney(o.billSum ?? 0, cur)} of ${many(o.bills ?? 0, 'delivery', 'deliveries')} is not on an invoice`, done: 'Everything is invoiced', href: '/invoices?show=to-invoice', go: 'Invoice' },
-  ] as { n: number | null; todo: string; done: string; href?: string; go?: string; links?: CloseDay['unpriced'] }[]).filter((j) => j.n !== null) : [];
+  ] as { n: number | null; todo: string; done: string; href?: string; go?: string; links?: CloseDay['unpriced'] }[]).filter((j) => j.n !== null && (s.branding.switches.cashAtDoor || !j.href?.startsWith('/today/cash'))) : [];
   const left = jobs.filter((j) => j.n).length;
 
   return (
@@ -59,16 +59,16 @@ export function ClosePage() {
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       {x && !unfinished && !left && !short && <div className="mb-4"><Notice tone="ok" title="The day is closed">No rider has goods or cash, and nothing waits for the office.</Notice></div>}
       <StatStrip>
-        <StatCard label="Delivered today" value={o ? String(o.delivered) : '—'} hint={x ? (unfinished ? `${many(unfinished, 'rider is', 'riders are')} not finished` : 'All riders are finished') : ' '} icon={<Package />} />
-        <StatCard label="Collected today" value={o ? money(o.collected, cur) : '—'} hint="At the door, cash and transfers" icon={<Wallet />} about="What receivers paid today, as the riders wrote it down. Transfers count here before somebody saw them in the bank." />
-        <StatCard label="Cash with riders" value={x ? money(held, cur) : '—'} hint={held ? 'Not in the office yet' : 'Nobody holds cash'} icon={<HandCoins />} tone={held ? 'warn' : undefined} about="All cash riders still hold, also from earlier days." />
-        <StatCard label="Missing" value={x ? money(short, cur) : '—'} hint={short ? 'Less than was collected' : 'Nothing is missing'} icon={<AlertTriangle />} tone={short ? 'bad' : undefined} about="What was counted was less than what was collected, and it isn't brought or let off yet." />
+        <StatCard label="Delivered today" value={o ? String(o.delivered) : '—'} hint={x ? (unfinished ? `${many(unfinished, 'rider is', 'riders are')} not finished` : 'All riders are finished') : ' '} />
+        <StatCard label="Collected today" value={o ? money(o.collected, cur) : '—'} hint="At the door, cash and transfers" about="What receivers paid today, as the riders wrote it down. Transfers count here before somebody saw them in the bank." />
+        <StatCard label="Cash with riders" value={x ? money(held, cur) : '—'} hint={held ? 'Not in the office yet' : 'Nobody holds cash'} tone={held ? 'warn' : undefined} about="All cash riders still hold, also from earlier days." />
+        <StatCard label="Missing" value={x ? money(short, cur) : '—'} hint={short ? 'Less than was collected' : 'Nothing is missing'} tone={short ? 'bad' : undefined} about="What was counted was less than what was collected, and it isn't brought or let off yet." />
       </StatStrip>
       <div className="space-y-4">
         <Panel title="Riders" pad={false}>
           <DataTable<RiderDay> rows={x?.riders} loading={!x && !error} rowKey={(r) => r.driverId ?? r.who}
             columns={[
-              { key: 'who', header: 'Rider', cell: (r) => <>{r.driverId && s.can('drivers.view') ? <TextLink href={`/drivers/${r.driverId}`}>{r.who}</TextLink> : <span className="font-medium">{r.who}</span>}{!r.driverId && <span className="block text-xs text-muted">From outside</span>}</> },
+              { key: 'who', header: 'Rider', cell: (r) => <>{r.driverId && s.can('fleet.view') ? <TextLink href={`/drivers/${r.driverId}`}>{r.who}</TextLink> : <span className="font-medium">{r.who}</span>}{!r.driverId && <span className="block text-xs text-muted">From outside</span>}</> },
               { key: 'done', header: 'Delivered', align: 'right', cell: (r) => <>{r.delivered}{r.failedToday > 0 && <span className="block text-xs text-warn">{r.failedToday} not delivered</span>}</> },
               { key: 'goods', header: 'Goods with them', align: 'right', cell: (r) => r.road + r.back || '—' },
               { key: 'cash', header: 'Cash with them', align: 'right', cell: (r) => <span className={`tabular-nums ${r.cash ? 'font-medium' : 'text-muted'}`}>{r.cash ? exactMoney(r.cash, cur) : '—'}</span> },

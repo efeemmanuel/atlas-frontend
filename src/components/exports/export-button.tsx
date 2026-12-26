@@ -6,14 +6,11 @@ import { Button, Menu, MenuItem, useToast } from '@/components/ui';
 import { download } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
-/** Each list the API can save, and the area whose "save to a file" permission it needs. */
-const AREAS = {
-  customers: 'partners', shipments: 'shipments', drivers: 'drivers', vehicles: 'vehicles', employees: 'employees', invoices: 'invoices', cash: 'cash', routes: 'shipments',
-};
+/** The lists the API can save. */
+type List = 'customers' | 'shipments' | 'drivers' | 'vehicles' | 'employees' | 'invoices' | 'cash' | 'routes';
 
-export function ExportButton({ list, filters, count, label }: { list: keyof typeof AREAS; label?: string; filters?: Record<string, string | undefined>; count?: number }) {
-  const s = useSession();
-  if (!s.can(`${AREAS[list]}.export`)) return null;
+export function ExportButton({ list, filters, count, label }: { list: List; label?: string; filters?: Record<string, string | undefined>; count?: number }) {
+  if (!useSession().can('lists.export')) return null;
   return <ExportMenu path={`/exports/${list}`} filters={filters} count={count} label={label} />;
 }
 

@@ -28,7 +28,7 @@ export function MessagePage() {
   const t = m.trip;
   const tz = s.branding.timezone;
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="max-w-3xl space-y-4">
       <PageHeader title={m.mine ? `From ${m.sentBy}` : `To ${m.to}`} subtitle={`${when(m.at, tz)}${m.mine ? '' : m.seenAt ? `, read ${when(m.seenAt, tz)}` : ', not read yet'}`} actions={m.mine && <Button icon={<Reply className="h-4 w-4" />} onClick={() => setReplying(true)}>Reply</Button>} />
       <Panel><p className="whitespace-pre-wrap text-fg">{m.text}</p></Panel>
       {t && (

@@ -1,4 +1,4 @@
-/** What the command center reads, and how often. */
+/** What the live map reads, and how often. */
 'use client';
 import { useEffect, useState } from 'react';
 import { MapState, STATES, TROUBLE } from '@/components/map/icons';

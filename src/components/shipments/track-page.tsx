@@ -1,16 +1,18 @@
 /** What a receiver sees of their delivery: when it comes, where it is, and who to call. No session here; the token is the key. */
 'use client';
-import { Copy, Mail, MessageCircle, Phone, Share2 } from 'lucide-react';
+import { CheckCircle2, Mail, Phone, Undo2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { BusinessHeader } from '@/components/client-page/business-header';
+import { ShareWithCustomer } from '@/components/client-page/share-with-customer';
+import { ClientGate } from '@/components/client-page/sign-in';
 import { ahead, useLive } from '@/components/command/data';
 import { GoalPin, MovingPin, VehiclePin } from '@/components/map/icons';
 import { PublicMap } from '@/components/map/lazy';
 import type { Pin } from '@/components/map/map-view';
-import { Button, EmptyState, Input, LinkButton, Notice, Panel, Skeleton, Steps, Switch, TextLink, useToast } from '@/components/ui';
-import { DEFAULT_BRAND } from '@/lib/appearance';
+import { Button, EmptyState, Notice, Panel, Skeleton, Steps, Switch, TextLink, Timeline } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ago, day } from '@/lib/format';
+import { ago, day, when } from '@/lib/format';
 import { useSave } from '@/lib/records';
 import { AreYouReady, Ready } from './are-you-ready';
 
@@ -18,6 +20,14 @@ interface Tracked {
   business: { name: string; logoUrl: string | null; brandColor: string | null; phone: string | null; email: string | null; timezone: string; country: string };
   number: string;
   status: string;
+  /** Whose goods they are. */
+  from: string | null;
+  /** It ended, or the rider left again: when. */
+  over: { at: string } | null;
+  /** Only on the client's page: who it goes to, and what happened. */
+  receiver?: string | null;
+  steps?: { at: string; text: string }[];
+  mayShare?: boolean;
   dueBy: string | null;
   /** Until it is there: what they answered to "will somebody be there?". Null on a page that only shows. */
   ready: Ready | null;
@@ -51,12 +61,12 @@ function Regular({ path, regular, onSaved }: { path: string; regular: { every: n
 }
 
 /** Their word against the rider's, in one tap. */
-function DidTheyCome({ path, visit, clock, onSaved }: { path: string; visit: NonNullable<Tracked['visit']>; clock: (d: string) => string; onSaved: () => void }) {
+function DidTheyCome({ path, visit, client, clock, onSaved }: { client: boolean; path: string; visit: NonNullable<Tracked['visit']>; clock: (d: string) => string; onSaved: () => void }) {
   const { busy, error, run } = useSave();
   const say = (came: boolean) => run(async () => { await api(path, { method: 'POST', body: { came } }); onSaved(); });
   return (
     <Panel title="Did the rider come?">
-      <p className="text-sm text-fg">The rider told us at {clock(visit.at)}: “{visit.reason}”.</p>
+      <p className="text-sm text-fg">The rider told us at {clock(visit.at)}: “{visit.reason}”.{client && visit.came === null && ' Please ask your customer.'}</p>
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {visit.came === null
         ? <div className="mt-4 grid grid-cols-2 gap-3"><Button size="lg" variant="secondary" disabled={busy} onClick={() => say(true)}>Yes, they came</Button><Button size="lg" variant="secondary" disabled={busy} onClick={() => say(false)}>No, nobody came</Button></div>
@@ -65,48 +75,26 @@ function DidTheyCome({ path, visit, clock, onSaved }: { path: string; visit: Non
   );
 }
 
-/** For the client: a page to send to whoever asks where it is. Another address than the receiver's, because that one has the code on it. */
-function ShareTracking({ path }: { path: string }) {
-  const toast = useToast();
-  const { busy, error, run } = useSave();
-  const [url, setUrl] = useState('');
-  const words = `Follow the delivery here: ${url}`;
-  const copy = () => navigator.clipboard?.writeText(url).then(() => toast('Copied.'), () => toast('Copy it by hand from the box.', 'bad'));
-  return (
-    <div className="mb-4 space-y-3">
-      {!url ? <Button variant="secondary" className="w-full" busy={busy} icon={<Share2 aria-hidden className="h-4 w-4" />} onClick={() => run(async () => setUrl((await api<{ url: string }>(path, { method: 'POST' })).url))}>Share tracking</Button> : (
-        <Panel title="Send this to whoever asks">
-          <p className="text-sm text-muted">They see where it is and when it arrives. Not the delivery code, not your other deliveries.</p>
-          <div className="mt-3"><Input aria-label="The link" readOnly value={url} onFocus={(e) => e.target.select()} /></div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <LinkButton variant="primary" href={`https://wa.me/?text=${encodeURIComponent(words)}`} target="_blank" rel="noopener" icon={<MessageCircle aria-hidden className="h-4 w-4" />}>WhatsApp</LinkButton>
-            <Button variant="secondary" icon={<Copy aria-hidden className="h-4 w-4" />} onClick={copy}>Copy</Button>
-          </div>
-        </Panel>
-      )}
-      {error && <Notice>{error}</Notice>}
-    </div>
-  );
-}
-
-/** The receiver's own page. */
+/** What somebody got from the business or from the client: the receiver's own page, or one that only shows this delivery. */
 export function TrackPage() {
   return <Tracking path={`/track/${useParams<{ token: string }>().token}`} />;
 }
-/** The same for whoever sent it, from their page (/s/<token>). */
+/** The same for the client, from their page (/s/<token>): with what happened, the code, and a button to pass it on. */
 export function SenderTrackPage() {
   const { token, id } = useParams<{ token: string; id: string }>();
-  return <><p className="mb-4 text-sm"><TextLink href={`/s/${token}`}>All your deliveries</TextLink></p><ShareTracking path={`/client-page/${token}/deliveries/${id}/share`} /><Tracking path={`/client-page/${token}/deliveries/${id}`} /></>;
+  const [again, setAgain] = useState(0);
+  return (
+    <>
+      <p className="mb-4 text-sm"><TextLink href={`/s/${token}`}>All your deliveries</TextLink></p>
+      <Tracking key={again} client={{ token, id }} path={`/client-page/${token}/deliveries/${id}`} onSignedIn={() => setAgain((n) => n + 1)} />
+    </>
+  );
 }
 
-function Tracking({ path }: { path: string }) {
+function Tracking({ path, client, onSignedIn }: { path: string; client?: { token: string; id: string }; onSignedIn?: () => void }) {
   const [version, setVersion] = useState(0);
   const { data: x, error } = useLive<Tracked>(path, 10, version);
   const calm = useSyncExternalStore(() => () => {}, still, () => true);
-  const brand = x?.business.brandColor;
-  useEffect(() => {
-    if (x) document.documentElement.style.setProperty('--brand', brand ?? DEFAULT_BRAND);
-  }, [x, brand]);
   const pins = useMemo(() => {
     const list: Pin[] = [];
     if (x?.destination) list.push({ id: 'goal', lat: x.destination.latitude, lng: x.destination.longitude, label: 'Where it is delivered', node: <GoalPin />, z: 1 });
@@ -118,12 +106,15 @@ function Tracking({ path }: { path: string }) {
     return list;
   }, [x]);
 
+  if (!x && error && client) return <ClientGate token={client.token} why={error} onDone={onSignedIn!} />;
   if (!x) return error ? <Panel><EmptyState title="Can't show this delivery">{error}</EmptyState></Panel> : <Panel><Skeleton className="h-64 w-full" /></Panel>;
 
   const b = x.business;
   const clock = (d: string) => new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: b.timezone }).format(new Date(d));
   const failed = ['delivery_failed', 'returned', 'cancelled'].includes(x.status);
   const a = x.arrival;
+  // For somebody waiting for it: how it ended, in one line. The client also sees everything before that.
+  const last = !client && !x.visit && x.over ? ended(x, clock(x.over.at)) : null;
   const [title, note] =
     x.status === 'delivered' ? ['Delivered', x.deliveredAt ? `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: b.timezone }).format(new Date(x.deliveredAt))}, ${clock(x.deliveredAt)}` : 'Thank you.']
     : x.status === 'cancelled' ? ['Cancelled', `Contact ${b.name} if you did not expect this.`]
@@ -134,32 +125,37 @@ function Tracking({ path }: { path: string }) {
     : ['Getting ready', x.dueBy ? `Expected by ${day(x.dueBy)}.` : 'It has not left yet.'];
   const who = x.carrier && [x.carrier.driver && `${x.carrier.driver} is bringing it`, x.carrier.vehicleType && VEHICLE[x.carrier.vehicleType] && `by ${VEHICLE[x.carrier.vehicleType]}`, x.carrier.registrationNumber && `(${x.carrier.registrationNumber})`].filter(Boolean).join(' ');
 
+  if (last) {
+    return (
+      <div className="space-y-4">
+        <BusinessHeader business={b}>{x.from ? `Your order from ${x.from}` : `Delivery ${x.number}`}</BusinessHeader>
+        <Panel><EmptyState icon={x.status === 'delivered' ? <CheckCircle2 /> : <Undo2 />} title={last}>{x.status !== 'delivered' && `${x.from ?? b.name} will tell you what happens next.`}</EmptyState></Panel>
+        <Questions business={b} />
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
-      <header className="flex items-center gap-3">
-        {/* The business's own logo, from wherever they keep it. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {b.logoUrl ? <img src={b.logoUrl} alt="" className="h-10 w-10 rounded-ctl object-contain" /> : <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-ctl bg-brand font-semibold text-brand-fg">{b.name.slice(0, 1)}</span>}
-        <div className="min-w-0"><p className="truncate font-semibold text-fg">{b.name}</p><p className="text-sm text-muted">Delivery {x.number}</p></div>
-      </header>
+      <BusinessHeader business={b}>{client ? `${x.number}, to ${x.receiver ?? 'your customer'}` : x.from ? `Your order from ${x.from}, ${x.number}` : `Delivery ${x.number}`}</BusinessHeader>
       {error && <Notice tone="warn">No connection right now. This is the last we heard.</Notice>}
       <Panel>
         <div aria-live="polite">
           {a && <p className="text-sm text-muted">Arriving</p>}
           <h1 className="text-3xl font-semibold tracking-tight text-fg">{title}</h1>
-          {a?.sure && <p className="mt-1 text-base font-medium text-fg">{a.before ? `You are number ${a.before + 1}. ${a.before === 1 ? '1 delivery comes' : `${a.before} deliveries come`} before yours.` : 'You are next.'}</p>}
+          {a?.sure && <p className="mt-1 text-base font-medium text-fg">{a.before ? `${client ? 'It is' : 'You are'} number ${a.before + 1}. ${a.before === 1 ? '1 delivery comes' : `${a.before} deliveries come`} before ${client ? 'it' : 'yours'}.` : client ? 'It is next.' : 'You are next.'}</p>}
           <p className="mt-1 text-sm text-muted">{note}</p>
         </div>
         <div className="mt-6"><Steps label="Delivery progress" current={STAGE[x.status] ?? 0} finished={x.status === 'delivered'} failed={failed} items={[{ label: 'Getting ready' }, { label: 'On the way' }, { label: 'Delivered' }]} /></div>
       </Panel>
-      {x.visit && <DidTheyCome path={`${path}/came`} visit={x.visit} clock={clock} onSaved={() => setVersion(version + 1)} />}
+      {x.visit && <DidTheyCome path={`${path}/came`} visit={x.visit} client={!!client} clock={clock} onSaved={() => setVersion(version + 1)} />}
       {x.code && (
-        <Panel title="Your delivery code">
+        <Panel title={client ? 'Delivery code' : 'Your delivery code'}>
           <p className="font-mono text-4xl font-semibold tracking-[0.3em] text-fg">{x.code}</p>
-          <p className="mt-2 text-sm text-muted">Say it to the rider only when the goods are in your hands. Nobody else needs it, and we never call to ask for it.</p>
+          <p className="mt-2 text-sm text-muted">{client ? 'Send it to your customer. They say it to the rider only when the goods are in their hands.' : 'Say it to the rider only when the goods are in your hands. Nobody else needs it, and we never call to ask for it.'}</p>
         </Panel>
       )}
-      {x.ready && x.status !== 'cancelled' && <AreYouReady path={`${path}/ready`} ready={x.ready} dueBy={x.dueBy} zone={b.timezone} code={!!x.code} onSaved={() => setVersion(version + 1)} />}
+      {client && x.mayShare && !['delivered', 'returned', 'cancelled'].includes(x.status) && <ShareWithCustomer {...client} name={x.receiver ?? null} className="w-full" />}
+      {x.ready && x.status !== 'cancelled' && <AreYouReady path={`${path}/ready`} ready={x.ready} dueBy={x.dueBy} zone={b.timezone} code={!!x.code} client={!!client} onSaved={() => setVersion(version + 1)} />}
       {x.position && (
         <Panel pad={false}>
           <div className="h-80 sm:h-96"><PublicMap gentle country={b.country} motion={!calm} pins={pins} trail={x.route && ahead(x.route, x.position)} /></div>
@@ -168,14 +164,31 @@ function Tracking({ path }: { path: string }) {
       )}
       {x.regular && <Regular key={String(x.regular.on)} path={`${path}/regular`} regular={x.regular} onSaved={() => setVersion(version + 1)} />}
       {who && <Panel><p className="text-sm text-fg">{who}.</p></Panel>}
-      {(b.phone || b.email) && (
-        <Panel title="Questions?">
-          <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {b.phone && <a href={`tel:${b.phone}`} className="inline-flex items-center gap-2 font-medium text-fg hover:underline"><Phone className="h-4 w-4 text-muted" />{b.phone}</a>}
-            {b.email && <a href={`mailto:${b.email}`} className="inline-flex items-center gap-2 font-medium text-fg hover:underline"><Mail className="h-4 w-4 text-muted" />{b.email}</a>}
-          </p>
-        </Panel>
-      )}
+      {!!x.steps?.length && <Panel title="What happened"><Timeline items={x.steps.map((t, i) => ({ id: String(i), status: /^Delivered/.test(t.text) ? 'delivered' : /^(Couldn't|Brought|Cancelled)/.test(t.text) ? 'delivery_failed' : 'in_transit', label: t.text, at: when(t.at, b.timezone) }))} /></Panel>}
+      <Questions business={b} />
     </div>
+  );
+}
+
+/** "Your order has been delivered at 2:14pm" */
+function ended(x: Tracked, at: string) {
+  const time = at.replace(' ', '');
+  switch (x.status) {
+    case 'delivered': return `Your order has been delivered at ${time}`;
+    case 'returned': return 'Your order went back to the sender';
+    case 'cancelled': return 'This delivery was cancelled';
+    default: return `We couldn't deliver your order at ${time}`;
+  }
+}
+
+function Questions({ business: b }: { business: Tracked['business'] }) {
+  if (!b.phone && !b.email) return null;
+  return (
+    <Panel title="Questions?">
+      <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        {b.phone && <a href={`tel:${b.phone}`} className="inline-flex items-center gap-2 font-medium text-fg hover:underline"><Phone className="h-4 w-4 text-muted" />{b.phone}</a>}
+        {b.email && <a href={`mailto:${b.email}`} className="inline-flex items-center gap-2 font-medium text-fg hover:underline"><Mail className="h-4 w-4 text-muted" />{b.email}</a>}
+      </p>
+    </Panel>
   );
 }

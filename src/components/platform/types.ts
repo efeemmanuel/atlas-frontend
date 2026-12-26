@@ -17,7 +17,10 @@ export interface Tenant {
   id: string; name: string; country: string; state: State; createdAt: string; suspendedReason: string | null; suspendedAt: string | null;
   brandColor: string | null; logoUrl: string | null; plan: string | null; planId: string | null;
   price: number | null; currency: string | null; period: string | null; people: number; lastActive: string | null;
+  /** The last day of the free trial of a company that signed up by itself. */
+  trialEndsOn: string | null; billed: boolean;
 }
+
 export interface Setup {
   planId: string | null;
   /** What is here wins over the plan; null = no limit. */
@@ -45,6 +48,12 @@ export interface Figures { delivered: number; onTime: number; late: number }
 
 export const priceOf = (p: { price: number | null; currency: string | null; period: string | null }) =>
   p.price === null || !p.currency ? '' : p.price === 0 ? 'Free' : `${exactMoney(p.price, p.currency)} a ${p.period === 'yearly' ? 'year' : 'month'}`;
+/** Its free trial, until it is billed. */
+export function trialOf(t: Pick<Tenant, 'trialEndsOn' | 'billed'>) {
+  if (!t.trialEndsOn || t.billed) return null;
+  const left = Math.ceil((Date.parse(`${t.trialEndsOn}T23:59:59`) - Date.now()) / 86_400_000) - 1;
+  return { over: left < 0, text: left < 0 ? 'Trial over' : left === 0 ? 'Trial ends today' : `Trial: ${left} ${left === 1 ? 'day' : 'days'} left` };
+}
 export const businesses = (n: number) => `${n} ${n === 1 ? 'business' : 'businesses'}`;
 
 /** Loads one address, and again on reload(). null: nothing to load. */

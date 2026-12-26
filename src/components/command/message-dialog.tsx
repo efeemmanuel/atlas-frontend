@@ -1,4 +1,4 @@
-/** Write to a client or receiver (WhatsApp, email or SMS) or to colleagues (behind their bell), starting from a ready message. */
+/** Write to the client (WhatsApp, email or SMS) or to colleagues (behind their bell), starting from a ready message. */
 'use client';
 import { statusWords } from '@/components/shipments/types';
 import { X } from 'lucide-react';
@@ -53,21 +53,21 @@ export function MessageDialog({ start, onClose, onSent }: { start: Writing; onCl
     });
   const check = () => {
     if (to === 'team' && !people.length) return setError('Choose who should get it.');
-    if (to === 'customer' && !c?.customer) return setError('Choose the client.');
+    if (to === 'customer' && !c?.customer) return setError(shipmentId ? 'This delivery has no client. Add the client to the delivery first.' : 'Choose the client.');
     if (to === 'customer' && !channel) return setError('There is no way to reach this person yet. Add a phone number or email, or connect a service under Integrations.');
     void send();
   };
 
   return (
-    <FormDialog title={c?.trip ? `Message about ${c.trip.vehicle ?? c.trip.number}` : 'Write a message'} onClose={onClose} onSubmit={check} submitLabel="Send" busy={busy} error={error}>
-      <Segmented label="Who gets it" value={to} onChange={(v) => change(() => { setTo(v); setReady(''); setTyped(undefined); })} items={[{ value: 'customer', label: 'Customer' }, { value: 'team', label: 'Team member' }]} />
+    <FormDialog title={c?.trip ? `${to === 'customer' ? 'Message the client' : 'Message a team member'} about ${c.trip.vehicle ?? c.trip.number}` : to === 'customer' ? 'Message the client' : 'Message a team member'} onClose={onClose} onSubmit={check} submitLabel="Send" busy={busy} error={error}>
+      <Segmented label="Who gets it" value={to} onChange={(v) => change(() => { setTo(v); setReady(''); setTyped(undefined); })} items={[{ value: 'customer', label: 'Client' }, { value: 'team', label: 'Team member' }]} />
       {loadError && <Notice>{loadError}</Notice>}
       {to === 'customer' ? (
         <>
           {start.shipmentId && c?.customer && !customer ? (
             <p className="text-sm text-muted">To <span className="font-medium text-fg">{c.customer.name}</span>{c.trip && <>, delivery {c.trip.number}</>}</p>
           ) : !start.shipmentId && (
-            <SearchSelect label="Customer" required placeholder="Search name or phone" value={customer} onChange={(o) => change(() => { setCustomer(o); setShipmentId(''); setChosen(undefined); setTyped(undefined); })} url={(q) => `/messages/customers?q=${q}`} toOption={(r: { id: string; name: string; refused: boolean }) => ({ id: r.id, label: r.name, note: r.refused ? 'No messages, please' : undefined })} />
+            <SearchSelect label="Client" required placeholder="Search name or phone" value={customer} onChange={(o) => change(() => { setCustomer(o); setShipmentId(''); setChosen(undefined); setTyped(undefined); })} url={(q) => `/messages/customers?q=${q}`} toOption={(r: { id: string; name: string; refused: boolean }) => ({ id: r.id, label: r.name, note: r.refused ? 'No messages, please' : undefined })} />
           )}
           {!start.shipmentId && !!c?.deliveries?.length && (
             <Select label="About a delivery" value={shipmentId} onChange={(e) => { setShipmentId(e.target.value); setTyped(undefined); }} help="They also get the link to follow it.">

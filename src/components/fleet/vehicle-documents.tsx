@@ -14,7 +14,7 @@ export function VehicleDocuments({ vehicle, canManage }: { vehicle: Vehicle; can
   const [error, setError] = useState('');
   const [open, setOpen] = useState<VehicleDocument | 'new' | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const canChoose = useSession().can('settings.lists');
+  const canChoose = useSession().can('settings.manage');
   const load = useCallback(
     () => Promise.all([api(`/vehicles/${vehicle.id}/documents`), api('/vehicle-document-types')]).then(([docs, types]) => setGot({ docs, types }), (e) => setError(e.message)),
     [vehicle.id],

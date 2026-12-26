@@ -38,8 +38,8 @@ export interface FullService extends Service {
 
 export const KINDS: Record<Kind, { title: string; icon: LucideIcon; usedFor: string }> = {
   email: { title: 'Email', icon: Mail, usedFor: 'invitations, password resets and delivery updates' },
-  sms: { title: 'SMS', icon: MessageSquare, usedFor: 'delivery codes and updates for receivers' },
-  whatsapp: { title: 'WhatsApp', icon: MessageCircle, usedFor: 'delivery updates for receivers' },
+  sms: { title: 'SMS', icon: MessageSquare, usedFor: 'delivery codes and updates' },
+  whatsapp: { title: 'WhatsApp', icon: MessageCircle, usedFor: 'delivery updates' },
   ai: { title: 'AI', icon: Bot, usedFor: 'Ask Atlas, and reading deliveries out of messages' },
   speech: { title: 'Speech', icon: Mic, usedFor: 'voice notes and spoken messages with deliveries' },
   storage: { title: 'File storage', icon: HardDrive, usedFor: 'photos, logos and documents' },

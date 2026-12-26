@@ -1,4 +1,4 @@
-/** Where the command center's panels sit: how it starts, and what people save. */
+/** Where the live map's panels sit: how it starts, and what people save. */
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui';

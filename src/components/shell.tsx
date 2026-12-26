@@ -17,6 +17,7 @@ import { callsInFlight, watchCalls } from '@/lib/api';
 import { TermsDialog, useTerms } from './consent/terms-gate';
 import { Frame } from './frame';
 import { Bell, businessFeed } from './notifications/bell';
+import { PoweredBy } from './powered-by';
 import { InsideBar, leaveBusiness } from './platform/inside-bar';
 import { SearchBox } from './search-box';
 import { EmptyState, ListSelect, Menu, MenuItem, PageNotFound, Toaster } from './ui';
@@ -29,8 +30,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const terms = useTerms();
   const [reading, setReading] = useState(false);
 
-  const seesAlerts = s.can('alerts.view');
-  const allowed = (i?: NavItem) => !i || s.can(i.permission);
+  const seesAlerts = s.can('shipments.view');
+  const allowed = (i?: NavItem) => !i || (s.can(i.permission) && (!i.part || s.branding.switches[i.part]));
   const home = allowed(HOME) ? HOME : null;
   const sections = useMemo(() => NAV.map((sec) => ({ ...sec, items: sec.items.filter(allowed) })).filter((sec) => sec.items.length), [s]); // eslint-disable-line react-hooks/exhaustive-deps
   const first = home?.href ?? sections[0]?.items[0]?.href;
@@ -66,6 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Frame
         name={s.branding.name}
         logo={<Logo />}
+        foot={<PoweredBy className="py-3" />}
         items={home ? [home] : []}
         sections={sections}
         active={active}
@@ -82,16 +84,16 @@ export function Shell({ children }: { children: ReactNode }) {
         tools={
           <>
             <ModeButton mode={s.mode} setMode={s.setMode} />
-            {(seesAlerts || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : !s.platform && s.can('support.use') ? '/support' : !s.platform && s.can('billing.view') ? '/billing' : undefined} motion={s.motion} />}
+            {(seesAlerts || !s.platform) && <Bell load={businessFeed} allHref={seesAlerts ? '/notifications' : '/support'} motion={s.motion} />}
             <Menu
               trigger={() => (
                 <button className="ml-1 flex items-center gap-2 rounded-full p-1 pr-2 hover:bg-surface-2" aria-label="Your account">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-semibold text-brand-fg">{initials(s.user.fullName)}</span>
-                  <span className="hidden text-left leading-tight lg:block">
+                  <span className="hidden text-left leading-tight xl:block">
                     <span className="block text-sm font-medium text-fg">{s.user.fullName}</span>
                     <span className="block text-xs text-muted">{s.platform ? 'Platform admin' : s.user.isOwner ? 'Owner' : s.user.email}</span>
                   </span>
-                  <ChevronDown className="hidden h-4 w-4 text-muted lg:block" />
+                  <ChevronDown className="hidden h-4 w-4 text-muted xl:block" />
                 </button>
               )}
             >
@@ -101,7 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
               <div className="my-1 h-px bg-line" />
               <PhoneMode mode={s.mode} setMode={s.setMode} />
-              {s.can('support.use') && <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>}
+              <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support</MenuItem>
               {terms && <MenuItem icon={<ScrollText />} onClick={() => setReading(true)}>{terms.title}</MenuItem>}
               {s.platform
                 ? <MenuItem icon={<LogOut />} onClick={() => leaveBusiness(s.tenant.id)}>Exit {s.tenant.name}</MenuItem>
@@ -132,7 +134,7 @@ function Logo() {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={s.branding.logoUrl} alt={`${s.branding.name} logo`} className="h-9 w-9 shrink-0 rounded-ctl object-contain" />
   ) : (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-brand text-sm font-bold text-brand-fg shadow-sm">{initials(s.branding.name)}</span>
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl bg-brand text-sm font-bold text-brand-fg">{initials(s.branding.name)}</span>
   );
 }
 

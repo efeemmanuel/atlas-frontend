@@ -31,7 +31,7 @@ export function SwitchedOff({ why }: { why: string | null | undefined }) {
   return (
     <Notice tone="warn" title="This message is switched off">
       <p>{why}</p>
-      {t.settings && <p className="mt-1"><Link href="/settings?tab=deliveries" className="font-medium underline underline-offset-2">Open delivery settings</Link></p>}
+      {t.settings && <p className="mt-1"><Link href="/settings" className="font-medium underline underline-offset-2">Open settings</Link></p>}
     </Notice>
   );
 }

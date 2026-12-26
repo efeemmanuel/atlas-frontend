@@ -19,11 +19,6 @@ export interface Back {
   label: string;
 }
 
-/** The header card of a record or form page: title, status, actions and progress. Flat and calm. Above what follows, so its menus open over it. */
-function Hero({ children }: { children: ReactNode }) {
-  return <section className="record-hero panel rise relative z-10 mb-5 p-5 sm:p-6">{children}</section>;
-}
-
 export function RecordPage({ back, title, badge, subtitle, actions, error, loading, steps, side, children }: {
   back: Back;
   title: string;
@@ -41,11 +36,8 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
 }) {
   return (
     <div>
-      {/* Hero: where the record stands, at a glance, with its actions. */}
-      <Hero>
-        <PageHeader back={back} title={title} badge={badge && <span className="flex flex-wrap gap-1.5">{badge}</span>} subtitle={subtitle} actions={actions} flush />
-        {!loading && steps && <div className="mt-5 border-t border-line pt-5">{steps}</div>}
-      </Hero>
+      <PageHeader back={back} title={title} badge={badge && <span className="flex flex-wrap gap-1.5">{badge}</span>} subtitle={subtitle} actions={actions} />
+      {!loading && steps && <div className="panel rise mb-5 p-5">{steps}</div>}
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       {loading && !error && <Panel><div className="space-y-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div></Panel>}
       {!loading && (
@@ -58,8 +50,10 @@ export function RecordPage({ back, title, badge, subtitle, actions, error, loadi
   );
 }
 
-export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, summary, even, children }: FormShell & {
+export function FormPage({ back, title, subtitle, onClose, onSubmit, submitLabel = 'Save', busy, error, dirty, readOnly, actions, after, summary, even, children }: FormShell & {
   back: Back;
+  /** What the page is for, in one line. */
+  subtitle?: string;
   /** What has been filled in so far, beside the form on wide screens. Keep anything essential in the form too. */
   summary?: ReactNode;
   /** The summary is as wide as the form, and comes below it on small screens: for a preview. */
@@ -106,8 +100,8 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
   };
 
   return (
-    <div className={summary ? '' : 'form-page mx-auto max-w-4xl'}>
-      <PageHeader back={back} title={title} />
+    <div className={summary ? '' : 'form-page max-w-4xl'}>
+      <PageHeader back={back} title={title} subtitle={subtitle} />
       {error && <div ref={errorAt} className="mb-4"><Notice>{error}</Notice></div>}
       <div className={summary ? `grid items-start gap-4 ${even ? 'xl:grid-cols-2' : 'lg:grid-cols-3'}` : ''}>
       <div className={`min-w-0 space-y-4 ${even ? '' : 'lg:col-span-2'}`}>
@@ -119,7 +113,7 @@ export function FormPage({ back, title, onClose, onSubmit, submitLabel = 'Save',
         </Panel>
         {(actions || !readOnly) && (
           // A floating bar that stays in reach while scrolling, never over the last field.
-          <div className="form-bar sticky bottom-[calc(1rem+var(--foot,0px))] z-20 flex flex-wrap items-center justify-end gap-2 rounded-panel border border-line p-3 shadow-[var(--shadow)]" style={{ background: 'linear-gradient(var(--surface), var(--surface)), var(--bg)' }}>
+          <div className="form-bar sticky bottom-[calc(1rem+var(--foot,0px))] z-20 flex flex-wrap items-center justify-end gap-2 rounded-panel border border-line bg-surface p-3">
             {unsaved && <span className="mr-auto hidden items-center gap-2 pl-2 text-xs text-muted sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-warn" />Unsaved changes</span>}
             {actions && <div className={unsaved ? '' : 'mr-auto'}>{actions}</div>}
             {!readOnly && <Button variant="secondary" onClick={close}>Cancel</Button>}
@@ -142,9 +136,9 @@ export function FormSection({ title, hint, children }: { title: string; hint?: s
   return (
     <section className="space-y-4 border-t border-line pt-6 first:border-0 first:pt-0">
       <div className="flex items-start gap-3 [counter-increment:section]">
-        <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand ring-1 ring-brand/20 before:content-[counter(section)]" />
+        <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-fg before:content-[counter(section)]" />
         <div>
-          <h2 className="pt-0.5 text-[15px] font-semibold tracking-tight text-fg">{title}</h2>
+          <h2 className="pt-0.5 text-base font-semibold tracking-tight text-fg">{title}</h2>
           {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
         </div>
       </div>

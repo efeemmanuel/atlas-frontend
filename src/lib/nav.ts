@@ -2,7 +2,8 @@
  * The side menu. An item shows only when the user holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks it on every call.)
  */
-import { BarChart3, Bell, Building2, CalendarCheck, ClipboardCheck, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircle, MessageCircleQuestion, Package, Palette, Plug, Radar, ReceiptText, Route, ScrollText, Settings, Settings2, Shield, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
+import { BarChart3, Bell, Building2, CalendarCheck, ClipboardCheck, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircle, MessageCircleQuestion, Package, Plug, Radar, ReceiptText, Route, ScrollText, Settings, Settings2, Shield, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
+import type { Switches } from './session';
 
 export interface NavItem {
   label: string;
@@ -10,6 +11,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** One key, or several (any one is enough). */
   permission?: string | string[];
+  /** The switch in Settings it goes by. */
+  part?: keyof Switches;
   /** A group inside its section that opens and closes. It comes after the section's other screens. */
   group?: NavGroup;
 }
@@ -36,12 +39,12 @@ export const NAV: NavSection[] = [
     section: 'Deliveries',
     icon: Truck,
     items: [
-      { label: 'Command center', href: '/command-center', icon: Radar, permission: 'vehicles.view' },
-      { label: 'Today', href: '/today', icon: CalendarCheck, permission: 'shipments.view' },
+      { label: 'Live map', href: '/command-center', icon: Radar, permission: 'fleet.view' },
+      { label: "Today's deliveries", href: '/today', icon: CalendarCheck, permission: 'shipments.view' },
       { label: 'All deliveries', href: '/shipments', icon: Package, permission: 'shipments.view' },
       { label: 'Routes', href: '/routes', icon: Route, permission: 'shipments.view' },
-      { label: 'Riders', href: '/drivers', icon: UserRound, permission: 'drivers.view' },
-      { label: 'Vehicles', href: '/vehicles', icon: Truck, permission: 'vehicles.view' },
+      { label: 'Riders', href: '/drivers', icon: UserRound, permission: 'fleet.view' },
+      { label: 'Vehicles', href: '/vehicles', icon: Truck, permission: 'fleet.view' },
     ],
   },
   {
@@ -53,12 +56,12 @@ export const NAV: NavSection[] = [
     ],
   },
   {
-    section: 'Insight',
+    section: 'Insights',
     icon: BarChart3,
     items: [
-      { label: 'Ask Atlas', href: '/ask', icon: MessageCircleQuestion, permission: 'ai.ask' },
-      { label: 'Reports', href: '/reports', icon: FileBarChart, permission: 'reports.view' },
-      { label: 'Notifications', href: '/notifications', icon: Bell, permission: 'alerts.view' },
+      { label: 'Ask Atlas', href: '/ask', icon: MessageCircleQuestion, permission: 'ai.ask', part: 'askAtlas' },
+      { label: 'Reports', href: '/reports', icon: FileBarChart, permission: 'dashboard.view' },
+      { label: 'Notifications', href: '/notifications', icon: Bell, permission: 'shipments.view' },
     ],
   },
   {
@@ -66,14 +69,13 @@ export const NAV: NavSection[] = [
     icon: Settings,
     items: [
       { label: 'Users and access', href: '/employees', icon: Users, permission: 'employees.view' },
-      { label: 'Roles', href: '/roles', icon: Shield, permission: 'roles.view' },
-      { label: 'Branches', href: '/branches', icon: MapPin, permission: 'branches.view' },
-      { label: 'Atlas bills', href: '/billing', icon: Wallet, permission: 'billing.view' },
-      { label: 'Support', href: '/support', icon: LifeBuoy, permission: 'support.use' },
+      { label: 'Roles', href: '/roles', icon: Shield, permission: 'employees.view' },
+      { label: 'Branches', href: '/branches', icon: MapPin, permission: 'employees.view' },
+      { label: 'Your Atlas plan', href: '/billing', icon: Wallet, permission: 'billing.manage' },
+      { label: 'Support', href: '/support', icon: LifeBuoy },
       { label: 'Settings', href: '/settings', icon: Settings, permission: 'settings.view', group: CONFIGURATION },
-      { label: 'Appearance', href: '/appearance', icon: Palette, permission: 'appearance.manage', group: CONFIGURATION },
-      { label: 'Message templates', href: '/templates', icon: Mail, permission: 'templates.view', group: CONFIGURATION },
-      { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'integrations.view', group: CONFIGURATION },
+      { label: 'Message templates', href: '/templates', icon: Mail, permission: 'settings.view', group: CONFIGURATION },
+      { label: 'Integrations', href: '/integrations', icon: Plug, permission: 'settings.view', group: CONFIGURATION },
     ],
   },
 ];
@@ -81,20 +83,20 @@ export const NAV: NavSection[] = [
 /** Pages under a screen that need something else than the screen itself. The API decides whose record it may be. */
 const PAGES: NavItem[] = [
   { label: 'All deliveries', href: '/following', icon: Package },
-  { label: 'Command center', href: '/messages', icon: MessageCircle },
-  { label: 'Routes', href: '/routes/suggest', icon: Route, permission: 'shipments.assign' },
-  { label: 'Routes', href: '/routes/new', icon: Route, permission: 'shipments.assign' },
-  { label: 'Today', href: '/today/paste', icon: CalendarCheck, permission: 'shipments.manage' },
-  { label: 'Today', href: '/today/tell', icon: CalendarCheck, permission: 'pod.record' },
-  { label: 'Today', href: '/today/requests', icon: CalendarCheck, permission: 'partners.view' },
-  { label: 'Today', href: '/today/cash/give-in', icon: CalendarCheck, permission: 'cash.receive' },
-  { label: 'Today', href: '/today/cash', icon: CalendarCheck, permission: 'cash.view' },
-  { label: 'Today', href: '/today/close', icon: CalendarCheck, permission: 'cash.view' },
-  { label: 'Today', href: '/today/pay', icon: CalendarCheck, permission: 'cash.riders' },
+  { label: 'Live map', href: '/messages', icon: MessageCircle },
+  { label: 'Routes', href: '/routes/suggest', icon: Route, permission: 'shipments.dispatch' },
+  { label: 'Routes', href: '/routes/new', icon: Route, permission: 'shipments.dispatch' },
+  { label: "Today's deliveries", href: '/today/paste', icon: CalendarCheck, permission: 'shipments.manage' },
+  { label: "Today's deliveries", href: '/today/tell', icon: CalendarCheck, permission: 'shipments.dispatch' },
+  { label: "Today's deliveries", href: '/today/requests', icon: CalendarCheck, permission: 'partners.view' },
+  { label: "Today's deliveries", href: '/today/cash/give-in', icon: CalendarCheck, permission: 'cash.receive', part: 'cashAtDoor' },
+  { label: "Today's deliveries", href: '/today/cash', icon: CalendarCheck, permission: 'cash.view', part: 'cashAtDoor' },
+  { label: "Today's deliveries", href: '/today/close', icon: CalendarCheck, permission: 'cash.view', part: 'closeDay' },
+  { label: "Today's deliveries", href: '/today/pay', icon: CalendarCheck, permission: 'cash.payout' },
   { label: 'Invoices', href: '/invoices/new', icon: ReceiptText, permission: 'invoices.manage' },
-  { label: 'Message templates', href: '/templates/new', icon: Mail, permission: 'templates.manage' },
-  { label: 'Message templates', href: '/templates/edit', icon: Mail, permission: 'templates.manage' },
-  { label: 'Message templates', href: '/templates/send', icon: Mail, permission: 'templates.send' },
+  { label: 'Message templates', href: '/templates/new', icon: Mail, permission: 'settings.manage' },
+  { label: 'Message templates', href: '/templates/edit', icon: Mail, permission: 'settings.manage' },
+  { label: 'Message templates', href: '/templates/send', icon: Mail, permission: 'settings.manage' },
 ];
 
 /** The menu of the people who run Atlas (src/app/platform), each with its platform permission. The API checks the same on every call. */

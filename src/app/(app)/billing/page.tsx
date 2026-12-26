@@ -1,6 +1,6 @@
 /** What this business pays Atlas: what is owed now, how to pay it, and every bill. */
 'use client';
-import { CalendarClock, Check, Copy, Wallet } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { InvoiceTable } from '@/components/billing/invoice-table';
 import { Lines } from '@/components/billing/invoice-paper';
@@ -21,15 +21,15 @@ export default function BillsPage() {
   const s = b?.seller;
   return (
     <div>
-      <PageHeader title="Atlas bills" subtitle="What your business pays for Atlas" />
+      <PageHeader title="Your Atlas plan" subtitle="What your business pays for Atlas, and its bills" />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
       {!b && !error && <Skeleton className="h-64 w-full" />}
       {b && s && (
         <>
           <div className="mb-5 grid gap-4 sm:grid-cols-3">
-            <StatCard label="To pay now" value={b.owing.length ? owingText(b.owing) : 'Nothing'} hint={oldest ? (late ? `Was due ${day(oldest)}` : `Pay by ${day(oldest)}`) : 'You are up to date'} tone={late ? 'bad' : undefined} icon={<Wallet />} />
+            <StatCard label="To pay now" value={b.owing.length ? owingText(b.owing) : 'Nothing'} hint={oldest ? (late ? `Was due ${day(oldest)}` : `Pay by ${day(oldest)}`) : 'You are up to date'} tone={late ? 'bad' : undefined} />
             <StatCard label="Your plan" value={b.plan ?? 'No plan'} hint={b.plan ? priceOf(b) : undefined} />
-            <StatCard label="Next bill" value={b.next ? day(b.next.on) : 'None planned'} hint={b.next ? 'Made on this day' : undefined} icon={<CalendarClock />} />
+            <StatCard label="Next bill" value={b.next ? day(b.next.on) : 'None planned'} hint={b.next ? 'Made on this day' : undefined} />
           </div>
           <div className="grid items-start gap-5 lg:grid-cols-3">
             <div className="min-w-0 lg:col-span-2"><InvoiceTable side="business" F={F} title="Bills" /></div>

@@ -18,10 +18,12 @@ const TABS = { deliveries: '/today', requests: '/today/requests', cash: '/today/
 export function TodayTabs({ at }: { at: keyof typeof TABS }) {
   const s = useSession();
   const router = useRouter();
-  const cash = useCashRights().view, pay = usePayRights().pay, asks = s.can('shipments.view') && s.can('partners.view');
-  const { data } = useLive<{ total: number }>(asks && at !== 'requests' ? withQuery('/delivery-requests', { branchId: s.branchId }) : null, 60);
-  if (!cash && !asks) return null;
-  return <div className="mb-4"><Tabs value={at} onChange={(to) => router.push(TABS[to])} items={[{ value: 'deliveries', label: 'Deliveries' }, ...(asks ? [{ value: 'requests' as const, label: 'Requests', count: data?.total || undefined }] : []), ...(cash ? [{ value: 'cash' as const, label: 'Cash' }] : []), ...(pay ? [{ value: 'pay' as const, label: 'Rider pay' }] : []), ...(cash ? [{ value: 'close' as const, label: 'Close the day' }] : [])]} /></div>;
+  const cash = useCashRights().view, pay = usePayRights().pay, ends = s.branding.switches.closeDay && s.can('private.prices') && s.can('cash.view'), sees = s.can('shipments.view') && s.can('partners.view');
+  const { data } = useLive<{ total: number }>(sees && at !== 'requests' ? withQuery('/delivery-requests', { branchId: s.branchId }) : null, 60);
+  // What was sent before the business switched it off still waits for an answer.
+  const asks = sees && ((s.branding.switches.clientPages && s.branding.switches.clientRequests) || at === 'requests' || !!data?.total);
+  if (!cash && !asks && !pay && !ends) return null;
+  return <div className="mb-4"><Tabs value={at} onChange={(to) => router.push(TABS[to])} items={[{ value: 'deliveries', label: 'Deliveries' }, ...(asks ? [{ value: 'requests' as const, label: 'Requests', count: data?.total || undefined }] : []), ...(cash ? [{ value: 'cash' as const, label: 'Cash' }] : []), ...(pay ? [{ value: 'pay' as const, label: 'Rider pay' }] : []), ...(ends ? [{ value: 'close' as const, label: 'Close the day' }] : [])]} /></div>;
 }
 
 /** On a delivery: what is collected at the door, and where that money is now. */

@@ -1,4 +1,4 @@
-/** The short messages offered in the command center. Atlas comes with some; a business changes the words, hides them or adds its own. */
+/** The short messages offered in the live map. Atlas comes with some; a business changes the words, hides them or adds its own. */
 'use client';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -21,7 +21,7 @@ export function ReadyMessages({ q }: { q: string }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">Offered when somebody writes to a client, a receiver or a colleague from the command center.</p>
+        <p className="text-sm text-muted">Offered when somebody writes to a client or a colleague from the live map.</p>
         {t.manage && <Button variant="secondary" size="sm" icon={<Plus className="h-4 w-4" />} onClick={() => setEdit('new')}>Add a ready message</Button>}
       </div>
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}

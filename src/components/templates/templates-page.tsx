@@ -52,7 +52,7 @@ export function TemplatesPage() {
             columns={[
               { key: 'name', header: 'Message', cell: (k) => <span><span className="block font-medium text-fg">{k.name}{t.atlas && k.channel === 'sms' && ' (SMS)'}</span><span className="block text-xs text-muted">{k.when}</span></span> },
               { key: 'area', header: 'About', cell: (k) => k.area },
-              { key: 'to', header: 'Goes to', cell: (k) => k.to },
+              { key: 'to', header: 'Goes to', cell: (k) => <span className="block w-52 whitespace-normal">{k.to}</span> },
               { key: 'count', header: 'Templates', align: 'right', cell: (k) => k.templates || <span className="text-muted">None</span> },
               { key: 'status', header: 'In use', cell: (k) => (
                 <span className="flex flex-wrap items-center gap-1.5">

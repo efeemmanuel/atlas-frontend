@@ -1,7 +1,7 @@
 /** Invoices: what is owed, what is late, and what was delivered without anybody asking for the money. */
 'use client';
 import { ClientLink } from '@/components/record-links';
-import { AlarmClock, FileWarning, HandCoins, Package, Plus, ReceiptText } from 'lucide-react';
+import { HandCoins, Package, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ExportButton } from '@/components/exports/export-button';
@@ -42,10 +42,10 @@ export function InvoicesPage() {
       </>} />
       <InvoiceTabs at="invoices" />
       <StatStrip>
-        <StatCard label="Owed to you" value={t ? money(t.owed, cur) : '—'} hint={t ? many(t.open, 'open invoice') : ' '} icon={<ReceiptText />} />
-        <StatCard label="Late" value={t ? money(t.late, cur) : '—'} hint={t ? (t.lateCount ? many(t.lateCount, 'invoice') + ' past the date' : 'Nothing late') : ' '} icon={<AlarmClock />} />
-        <StatCard label="Received this month" value={t ? money(t.received, cur) : '—'} hint="Payments recorded" icon={<HandCoins />} />
-        <StatCard label="Not invoiced yet" value={t ? money(t.toInvoice, cur) : '—'} hint={t ? (t.toInvoiceCount ? `${t.toInvoiceCount} delivered and waiting` : 'Everything is invoiced') : ' '} icon={<FileWarning />} />
+        <StatCard label="Owed to you" value={t ? money(t.owed, cur) : '—'} hint={t ? many(t.open, 'open invoice') : ' '} />
+        <StatCard label="Late" value={t ? money(t.late, cur) : '—'} hint={t ? (t.lateCount ? many(t.lateCount, 'invoice') + ' past the date' : 'Nothing late') : ' '} />
+        <StatCard label="Received this month" value={t ? money(t.received, cur) : '—'} hint="Payments recorded" />
+        <StatCard label="Not invoiced yet" value={t ? money(t.toInvoice, cur) : '—'} hint={t ? (t.toInvoiceCount ? `${t.toInvoiceCount} delivered and waiting` : 'Everything is invoiced') : ' '} />
       </StatStrip>
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AgreeDialog, Speak, useTools } from '@/components/assistant/tools';
 import { useAssistantRights } from '@/components/assistant/types';
-import { FEE_FROM, FeeFrom } from '@/components/cash/types';
+import { FEE_FROM, FeeFrom, payersFor } from '@/components/cash/types';
 import { toBranch, useFirstBranch } from '@/components/fleet/branch-field';
 import { useCanCreateDeliveries, useUsual } from '@/components/shipments/delivery-form';
 import { Button, FormPage, FormSection, Input, ListSelect, Option, PageNotFound, SearchSelect, Select, useToast } from '@/components/ui';
@@ -34,7 +34,7 @@ function PasteForm() {
     customer: null as Option | null, branchId: branches.some((b) => b.id === first) ? first : branches.length === 1 ? branches[0].id : '',
     deliverOn: today, pickup: '', price: '', feeFrom: (s.branding.feeFrom ?? 'paid') as FeeFrom,
   });
-  const payers = (Object.keys(FEE_FROM) as FeeFrom[]).filter((k) => k !== 'goods' || rows.every((r) => Number(r.collect) > 0));
+  const payers = payersFor(s.branding.switches.cashAtDoor, rows.every((r) => Number(r.collect) > 0));
   const feeFrom = payers.includes(f.feeFrom) ? f.feeFrom : 'client';
   const choose = async (customer: Option | null) => {
     set({ customer });
@@ -67,7 +67,7 @@ function PasteForm() {
     });
   };
   return (
-    <FormPage back={{ href: '/today', label: 'Today' }} title="From a message" submitLabel={rows.length === 1 ? 'Save delivery' : `Save ${rows.length} deliveries`} onClose={() => router.replace('/today')} onSubmit={save} busy={busy} error={error} dirty={dirty || rows.length > 1 || !!rows[0]?.name}>
+    <FormPage back={{ href: '/today', label: "Today's deliveries" }} title="From a message" subtitle="Paste a WhatsApp message or a list. You check every delivery before it is saved." submitLabel={rows.length === 1 ? 'Save delivery' : `Save ${rows.length} deliveries`} onClose={() => router.replace('/today')} onSubmit={save} busy={busy} error={error} dirty={dirty || rows.length > 1 || !!rows[0]?.name}>
       <FormSection title="The same for all of them">
         <div className="grid gap-4 sm:grid-cols-2">
           {s.can('partners.view') && <SearchSelect label="Client" none="No saved client" placeholder="Search name, code or phone" value={f.customer} onChange={choose} url={(q) => `/partners?status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}
@@ -78,7 +78,7 @@ function PasteForm() {
           {prices && <Select label="Who pays it" value={feeFrom} onChange={(e) => set({ feeFrom: e.target.value as FeeFrom })}>{payers.map((k) => <option key={k} value={k}>{FEE_FROM[k]}</option>)}</Select>}
         </div>
       </FormSection>
-      <FormSection title="The deliveries"><RowsEditor rows={rows} onChange={setRows} currency={s.branding.currency} priced={prices} collects={prices} most={100} places reader={{ read, speak: (add) => <Speak notes onWords={add} />, note: readerNote }} /></FormSection>
+      <FormSection title="The deliveries"><RowsEditor rows={rows} onChange={setRows} currency={s.branding.currency} priced={prices} collects={prices && s.branding.switches.cashAtDoor} most={100} places reader={{ read, speak: (add) => <Speak notes onWords={add} />, note: readerNote }} /></FormSection>
       {agreeing && tools.data && <AgreeDialog task="orders" tool={tools.data.orders} onClose={() => setAgreeing(false)} onAgreed={(t) => { tools.set(t); setAgreeing(false); toast('Switched on.'); }} />}
     </FormPage>
   );

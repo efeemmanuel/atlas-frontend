@@ -1,4 +1,4 @@
-/** What happens on the road, for the command center: the list of what needs somebody, what will be late, and an SOS. */
+/** What happens on the road, for the live map: the list of what needs somebody, what will be late, and an SOS. */
 'use client';
 import { BellOff, Check, Crosshair, MessageCircle, Phone, Siren } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
@@ -32,7 +32,7 @@ const phoneOf = (items: FleetItem[], id: string) => {
   return who?.phone && !isHidden(who.phone) ? { name: who.name, phone: who.phone } : null;
 };
 const Call = ({ who, big }: { who: { name: string; phone: string }; big?: boolean }) => (
-  <a href={`tel:${who.phone}`} aria-label={`Call ${who.name}`} className={`inline-flex items-center gap-1.5 rounded-ctl border border-edge bg-surface font-medium text-fg outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand ${big ? 'h-9 px-3.5 text-sm' : 'h-7 px-2.5 text-xs'}`}><Phone className="h-3.5 w-3.5" aria-hidden />Call{big ? ` ${who.name}` : ''}</a>
+  <a href={`tel:${who.phone}`} aria-label={`Call ${who.name}`} className={`inline-flex items-center gap-1.5 rounded-ctl border border-edge bg-surface font-medium text-fg outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-brand ${big ? 'h-9 px-3.5 text-sm' : 'h-8 px-3 text-xs'}`}><Phone className="h-3.5 w-3.5" aria-hidden />Call{big ? ` ${who.name}` : ''}</a>
 );
 
 /** Everything that needs somebody, worst first, with what to do beside it. */
@@ -56,7 +56,7 @@ export function AttentionList({ got, items, picked, onPick, onWrite, onHandle }:
             </button>
             <div className="mt-2 flex flex-wrap gap-1.5 pl-[18px] empty:hidden">
               {who && <Call who={who} />}
-              {onWrite && a.shipmentId && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: a.shipmentId!, to: tell ? 'customer' : 'team', ready: tell ?? 'check' })}>{tell ? 'Tell the receiver' : 'Ask a colleague'}</Button>}
+              {onWrite && a.shipmentId && <Button size="sm" variant="secondary" icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: a.shipmentId!, to: tell ? 'customer' : 'team', ready: tell ?? 'check' })}>{tell ? 'Tell the client' : 'Ask a colleague'}</Button>}
               {onHandle && a.eventId && <Button size="sm" variant="ghost" icon={<Check className="h-3.5 w-3.5" />} onClick={() => onHandle(a)}>Handled</Button>}
             </div>
           </li>
@@ -145,7 +145,7 @@ export function Next({ version, onPick, onWrite }: { version: number; onPick: (i
           </button>
           <span className="flex flex-col items-end gap-1.5">
             <Badge tone={VERDICT[x.verdict][1]}>{VERDICT[x.verdict][0]}</Badge>
-            {onWrite && ['late', 'will_be_late'].includes(x.verdict) && <Button size="sm" variant="ghost" aria-label={`Tell the receiver of ${x.number}`} icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: x.id, to: 'customer', ready: 'late' })} />}
+            {onWrite && ['late', 'will_be_late'].includes(x.verdict) && <Button size="sm" variant="ghost" aria-label={`Tell the client of ${x.number}`} icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: x.id, to: 'customer', ready: 'late' })} />}
           </span>
         </li>
       ))}

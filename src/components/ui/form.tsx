@@ -1,7 +1,8 @@
 /** Form controls: label, help and error always in the same place; errors are announced to screen readers. */
 'use client';
 import { isHidden } from '@/lib/format';
-import { forwardRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, useId } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { forwardRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, useId, useState } from 'react';
 
 export const CONTROL =
   'w-full rounded-ctl border border-edge bg-surface px-3 text-sm text-fg placeholder:text-muted outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-soft disabled:opacity-60 aria-[invalid=true]:border-bad';
@@ -23,7 +24,7 @@ export function FieldShell({ id, label, help, error, children }: Wrap & { id: st
   );
 }
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & Wrap>(function Input({ label, help: about, error, icon, className = '', ...given }, ref) {
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & Wrap & { /** For pages with one short form: easier to press on a phone. */ big?: boolean; /** Sits at the end of the field: a small button. */ end?: ReactNode }>(function Input({ label, help: about, error, icon, big, end, className = '', ...given }, ref) {
   const auto = useId();
   const id = given.id ?? auto;
   // Dots stand for something this person may not see. Saving the form leaves it as it is.
@@ -34,11 +35,22 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
     <FieldShell id={id} label={label} help={help} error={error}>
       <div className="relative">
         {icon && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
-        <input {...rest} ref={ref} id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : help ? `${id}-help` : undefined} className={`${CONTROL} h-10 ${icon ? 'pl-9' : ''} ${className}`} />
+        <input {...rest} ref={ref} id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : help ? `${id}-help` : undefined} className={`${CONTROL} ${big ? 'h-12 text-base!' : 'h-10'} ${icon ? 'pl-9' : ''} ${end ? 'pr-12' : ''} ${className}`} />
+        {end && <span className="absolute inset-y-0 right-1.5 flex items-center">{end}</span>}
       </div>
     </FieldShell>
   );
 });
+
+/** A password, with an eye to see what was typed. */
+export function PasswordInput(props: Omit<Parameters<typeof Input>[0], 'type' | 'end' | 'ref'>) {
+  const [show, setShow] = useState(false);
+  const Icon = show ? EyeOff : Eye;
+  return (
+    <Input {...props} type={show ? 'text' : 'password'} autoCapitalize="none" spellCheck={false}
+      end={<button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="flex h-9 w-9 items-center justify-center rounded-ctl text-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-brand"><Icon className="h-[18px] w-[18px]" /></button>} />
+  );
+}
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & Wrap>(function Select({ label, help, error, className = '', children, ...rest }, ref) {
   const auto = useId();
