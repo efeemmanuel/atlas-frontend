@@ -63,6 +63,12 @@ function together(models: Model[]) {
 /** Analytics is an add-on: alone it has nothing to look at. The API refuses it too. */
 export const onlyAnalytics = (catalog: Catalog, setup: Setup) => setup.packIds.length > 0 && setup.packIds.every((id) => catalog.packs.find((p) => p.id === id)?.key === 'analytics');
 
+/** The first pack whose kind of business is still to be chosen. */
+export const kindMissing = (catalog: Catalog, setup: Setup) => {
+  const kinds = (p: Catalog['packs'][number]) => catalog.models.filter((m) => m.pack === p.key);
+  return catalog.packs.find((p) => setup.packIds.includes(p.id) && kinds(p).length > 0 && !kinds(p).some((m) => setup.models.includes(m.key)));
+};
+
 export function SetupFields({ value, onChange, catalog, preview, had, prices }: {
   value: Setup;
   preview: ReturnType<typeof usePreview>;
@@ -110,7 +116,7 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
     <>
       <FormSection title="Sector packs" hint="Logistics, Supply chain, or both. Analytics goes on top of either. To change what a pack holds, edit it under Sector packs.">
         <div role="group" aria-label="Sector packs" className="grid gap-4 sm:grid-cols-2">
-          {packs.map((p, i) => <PackCard key={p.id} pack={p} index={i} features={catalog.features} selected={value.packIds.includes(p.id)} onToggle={() => toggle(p.id)} />)}
+          {packs.map((p, i) => <PackCard key={p.id} pack={p} index={i} features={catalog.features} kinds={catalog.models.filter((m) => m.pack === p.key).map((m) => m.name)} selected={value.packIds.includes(p.id)} onToggle={() => toggle(p.id)} />)}
         </div>
         {own.length > 0 && (
           <Notice tone="info" title="This business doesn't match its packs">
@@ -123,7 +129,7 @@ export function SetupFields({ value, onChange, catalog, preview, had, prices }: 
       {withKinds.map((p) => {
         const of = catalog.models.filter((m) => m.pack === p.key);
         return (
-          <FormSection key={p.id} title={`${p.name}: kind of business`} hint="Tick one, or more when it does both. Atlas then shows only what that business needs. None ticked: the usual features of this pack.">
+          <FormSection key={p.id} title={`${p.name}: kind of business`} hint="Tick one, or more when it does both. Atlas then shows only what that business needs.">
             <div role="group" aria-label={`${p.name}: kind of business`} className="grid gap-3 sm:grid-cols-2">
               {of.map((m) => {
                 const on = value.models.includes(m.key);
