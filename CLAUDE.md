@@ -19,6 +19,8 @@ The code, the API and the addresses still say partner/customer, driver, shipment
   Never push, merge or open a pull request to `main`: `dev` moves there only when the owner says it is ready for production. No Claude/AI attribution in commits or PRs.
 - Test data uses human names only (never "Claude", "AI", "test bot").
 - `next.config.ts` says what a page may load (Content-Security-Policy). Something from another address (a map, a font) must be added there, or browsers block it.
+- What a page and this app send each other is sealed on top of https (`lib/seal.ts` in the browser, `lib/seal-server.ts` here, a small copy in `public/sw.js`: change all three together). A page calls Atlas only through `api()` (or `sealedFetch`), never a plain `fetch`;
+  every route under `src/app/api` stands behind `behindSeal`. Live, a change that isn't sealed is refused. `SEAL_KEY` must be the same on every server.
 - Never put secrets in code or commits. `.env*` files stay out of git (only `.env.example`).
 
 ## Many businesses, and who sees what

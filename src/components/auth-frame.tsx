@@ -5,6 +5,7 @@
 'use client';
 import { useSearchParams } from 'next/navigation';
 import { ReactNode, Suspense, useEffect, useState } from 'react';
+import { sealedFetch } from '@/lib/seal';
 import { Look, showBrand } from '@/lib/appearance';
 import { AtlasInThree } from './auth-art';
 import { PoweredBy } from './powered-by';
@@ -38,7 +39,7 @@ function FromLink({ onLook }: { onLook: (look: Look | null) => void }) {
   useEffect(() => {
     let on = true;
     const say = (l: Look | null) => { if (on) onLook(l); };
-    if (slug) fetch(`/api/sign-in-look/${encodeURIComponent(slug)}`).then((r) => r.json()).then((x) => say(x.look ?? null), () => say(null));
+    if (slug) sealedFetch(`/api/sign-in-look/${encodeURIComponent(slug)}`).then((r) => r.json()).then((x) => say(x.look ?? null), () => say(null));
     else say(null);
     return () => { on = false; };
   }, [slug, onLook]);

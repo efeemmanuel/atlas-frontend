@@ -5,6 +5,7 @@
  * DELETE  sign out
  */
 import { cookies } from 'next/headers';
+import { behindSeal } from '@/lib/seal-server';
 import { callApi, clearTokens, PLATFORM_REFRESH, reachApi, saveTokens, visitor } from '@/lib/server-api';
 
 async function signIn(path: string, req: Request) {
@@ -15,12 +16,12 @@ async function signIn(path: string, req: Request) {
   return Response.json({ admin: body.admin });
 }
 
-export const POST = (req: Request) => signIn('/platform/login', req);
-export const PUT = (req: Request) => signIn('/platform/set-up', req);
+export const POST = behindSeal((req) => signIn('/platform/login', req));
+export const PUT = behindSeal((req) => signIn('/platform/set-up', req));
 
-export async function DELETE() {
+export const DELETE = behindSeal(async () => {
   const rt = (await cookies()).get(PLATFORM_REFRESH)?.value;
   if (rt) await callApi('/platform/logout', { method: 'POST', body: JSON.stringify({ refreshToken: rt }), contentType: 'application/json' }).catch(() => null);
   await clearTokens(true);
   return Response.json({ message: 'Signed out.' });
-}
+});

@@ -1,4 +1,5 @@
-/** Browser-side calls. They go to this app's /api/..., which adds the token. */
+/** Browser-side calls. They go to this app's /api/..., which adds the token. Always through `sealedFetch`, never a plain fetch. */
+import { sealedFetch } from './seal';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -55,7 +56,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
 
 async function call<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
   const form = init.body instanceof FormData ? init.body : undefined;
-  const res = await fetch(`/api${path}`, {
+  const res = await sealedFetch(`/api${path}`, {
     method: init.method ?? 'GET',
     headers: { ...base(), ...(init.body !== undefined && !form && { 'content-type': 'application/json' }) },
     body: form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
@@ -68,14 +69,14 @@ async function call<T>(path: string, init: { method?: string; body?: unknown }):
 
 /** A file only signed-in people may see (a photo), as an address this page can show. Give it back with URL.revokeObjectURL. */
 export async function fileUrl(path: string) {
-  const res = await fetch(`/api${path}`, { headers: base() });
+  const res = await sealedFetch(`/api${path}`, { headers: base() });
   if (!res.ok) throw failed(res.status, await res.json().catch(() => null), path);
   return URL.createObjectURL(await res.blob());
 }
 
 /** Saves a file the API makes (CSV, Excel) under the name the API gives it. */
 export async function download(path: string) {
-  const res = await fetch(`/api${path}`, { headers: base() });
+  const res = await sealedFetch(`/api${path}`, { headers: base() });
   if (!res.ok) throw failed(res.status, await res.json().catch(() => null), path);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await res.blob());
