@@ -97,7 +97,7 @@ export function useFigures(items: FleetItem[] | undefined, version: number, atte
   // The same count as the list beside it, where there is one.
   const trouble = attention ?? of(inTrouble);
   return [
-    { label: 'On the road', value: of((i) => !['loading', 'free', 'off'].includes(i.state)) },
+    { label: 'Vehicles out', value: of((i) => !['loading', 'free', 'off'].includes(i.state)) },
     { label: 'Need attention', value: trouble, tone: trouble ? 'warn' : undefined },
     ...(seesShipments ? [{ label: 'Late', value: counts?.late, tone: counts?.late ? ('bad' as const) : undefined }, { label: 'Waiting', value: counts && (counts.byStatus.draft ?? 0) }] : []),
     ...(all?.shipments ? [{ label: 'Delivered today', value: all.shipments.deliveredInPeriod }] : []),

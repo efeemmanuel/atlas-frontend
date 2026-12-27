@@ -55,6 +55,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Drop-downs over records use `SearchSelect` (the API searches, 30 results at most); lists already in the browser use `ListSelect`; a plain `Select` only for short fixed choices.
 - Anything sticky sits under `top-[var(--top)]`; a bar at the bottom sits above `var(--foot)`. Lists show as a table or as tiles (`lib/list-view.ts`).
 - Every page before sign-in uses `AuthFrame`: one design for every business in its own logo and colour, but only from its link `/login?b=` or an invitation; plain `/login` and the password pages are always Atlas's, whoever signed in here last (`atlas`), form on the right, Atlas in three moving drawings on the left (`auth-art.tsx`, own SVG, no 3D; it stands still when somebody's device asks for less movement).
+- On a slow network a page shows before its own code is there. `Button type="submit"` can't be pressed until then (else the browser puts what was typed, passwords too, in the address), and `Input` picks up what was typed before. Never send a form with a plain `<button>`.
 - A code is typed in `CodeInput`, one box per digit; a password in `PasswordInput` (or `NewPassword` when choosing one). What is wrong is said under the field, in one plain line (`lib/checks.ts`).
 
 ## Deliveries

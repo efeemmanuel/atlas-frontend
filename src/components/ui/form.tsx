@@ -2,7 +2,7 @@
 'use client';
 import { isHidden } from '@/lib/format';
 import { Eye, EyeOff } from 'lucide-react';
-import { forwardRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, useId, useState } from 'react';
+import { forwardRef, InputHTMLAttributes, ChangeEvent, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
 export const CONTROL =
   'w-full rounded-ctl border border-edge bg-surface px-3 text-sm text-fg placeholder:text-muted outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-soft disabled:opacity-60 aria-[invalid=true]:border-bad';
@@ -31,9 +31,16 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   const hidden = isHidden(given.value) && !given.readOnly;
   const rest = hidden ? { ...given, type: 'text', readOnly: true, title: 'Hidden from you' } : given;
   const help = hidden ? "Hidden from you. Saving won't change it." : about;
+  // Typed, or filled in by the browser, before the page's own code was there (a slow network): it stands in the field, so the form has to hear it.
+  const box = useRef<HTMLDivElement>(null);
+  const early = useEffectEvent(() => {
+    const el = box.current?.querySelector('input');
+    if (el?.value && given.value === '') given.onChange?.({ target: el, currentTarget: el } as ChangeEvent<HTMLInputElement>);
+  });
+  useEffect(() => early(), []);
   return (
     <FieldShell id={id} label={label} help={help} error={error}>
-      <div className="relative">
+      <div ref={box} className="relative">
         {icon && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
         <input {...rest} ref={ref} id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : help ? `${id}-help` : undefined} className={`${CONTROL} ${big ? 'h-12 text-base!' : 'h-10'} ${icon ? 'pl-9' : ''} ${end ? 'pr-12' : ''} ${className}`} />
         {end && <span className="absolute inset-y-0 right-1.5 flex items-center">{end}</span>}

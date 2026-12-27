@@ -12,12 +12,13 @@ import { Spark } from '@/components/assistant/spark';
 import { examplesFor, useAssistantRights } from '@/components/assistant/types';
 import { ChartPanel, OnTimeBars, RankBars } from '@/components/charts';
 import { GetStarted, StartStep } from '@/components/dashboard-start';
+import { RULES } from '@/components/notifications/types';
 import { Period, PeriodPicker, periodFor } from '@/components/period';
 import { useCanCreateDeliveries } from '@/components/shipments/delivery-form';
 import { FollowingBar } from '@/components/shipments/following-page';
 import { About, Button, EmptyState, Notice, Panel, Skeleton, StatCard } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ago, change, day, num, previous, todayIn, words } from '@/lib/format';
+import { ago, change, day, exactMoney, num, previous, todayIn, words } from '@/lib/format';
 import { useSession } from '@/lib/session';
 
 interface Dashboard {
@@ -30,6 +31,8 @@ interface Dashboard {
   alerts: { open: number; byRule: Record<string, number> };
   activity: { at: string; actor: string | null; did: string }[];
   start: StartStep[] | null;
+  /** This minute. `missing` is null for whoever may not see cash. */
+  needs: { late: number; sos: number; road: number; missing: number | null };
 }
 interface Trend { interval: string; rows: { date: string; delivered: number; onTime: number; late: number }[] }
 
@@ -65,7 +68,7 @@ export default function DashboardPage() {
   const hello = `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${s.user.fullName.split(' ')[0]}`;
   const branchName = s.branches.find((b) => b.id === s.branchId)?.name ?? (s.branches.length > 1 ? 'All my branches' : s.branding.name);
 
-  const needs = d ? needsOf(d, s.can('shipments.view')) : [];
+  const needs = d ? needsOf(d, s) : [];
 
   return (
     <div className="space-y-8">
@@ -161,7 +164,10 @@ export default function DashboardPage() {
 
 interface Need { title: string; what: string; href: string; tone: 'bad' | 'warn' }
 /** What waits for somebody, the most serious first. The figures are the API's. */
-function needsOf(d: Dashboard, deliveries: boolean): Need[] {
+function needsOf(d: Dashboard, s: ReturnType<typeof useSession>): Need[] {
+  const deliveries = s.can('shipments.view'), n = d.needs, map = s.can('fleet.view') ? '/command-center' : '/today';
+  // Late has its own line, counted now; the notification about it is only made once an hour.
+  const told = Object.entries(d.alerts.byRule).filter(([k]) => k !== 'shipment_late' || !deliveries), open = told.reduce((sum, [, x]) => sum + x, 0);
   const f = d.shipments.failed, late = (at: string | null) => !!at && new Date(at) < new Date();
   const due = [
     ...d.fleet.licencesExpiring.map((x) => ({ who: x.driver, what: 'licence', at: x.expiresAt as string | null, href: '/drivers' })),
@@ -169,8 +175,12 @@ function needsOf(d: Dashboard, deliveries: boolean): Need[] {
     ...d.fleet.serviceDue.map((x) => ({ who: x.vehicle, what: 'service', at: x.dueAt, href: '/vehicles' })),
   ].sort((a, b) => Number(late(b.at)) - Number(late(a.at)));
   return [
+    ...(n.sos && deliveries ? [{ title: n.sos === 1 ? 'A rider asked for help' : `${num(n.sos)} riders asked for help`, what: 'SOS. Call them now, then mark it as handled.', href: map, tone: 'bad' as const }] : []),
+    ...(n.missing ? [{ title: `${exactMoney(n.missing, s.branding.currency)} is missing`, what: 'Less was given in than was collected.', href: s.branding.switches.closeDay ? '/today/close' : '/today/cash', tone: 'bad' as const }] : []),
     ...(f && deliveries ? [{ title: `${num(f)} not delivered`, what: 'The goods are still with the rider. Try again or return them.', href: '/shipments?status=delivery_failed', tone: 'bad' as const }] : []),
-    ...(d.alerts.open ? [{ title: `${num(d.alerts.open)} to look at`, what: Object.entries(d.alerts.byRule).map(([k, n]) => `${words(k)} (${n})`).join(', '), href: '/notifications', tone: 'warn' as const }] : []),
+    ...(n.late && deliveries ? [{ title: n.late === 1 ? '1 delivery is late' : `${num(n.late)} deliveries are late`, what: 'Past the promised time.', href: '/today?show=late', tone: 'warn' as const }] : []),
+    ...(n.road && deliveries ? [{ title: `${num(n.road)} to look at on the road`, what: 'A stop, a detour, a code that was missing or something a rider reported.', href: map, tone: 'warn' as const }] : []),
+    ...(open ? [{ title: `${num(open)} ${open === 1 ? 'notification' : 'notifications'}`, what: told.map(([k, x]) => `${RULES[k as keyof typeof RULES] ?? words(k)} (${x})`).join(', '), href: '/notifications', tone: 'warn' as const }] : []),
     ...due.slice(0, 3).map((x) => ({ title: `${x.who}: ${x.what}`, what: x.at ? (late(x.at) ? `was due ${day(x.at)}` : `due ${day(x.at)}`) : 'due soon', href: x.href, tone: late(x.at) ? ('bad' as const) : ('warn' as const) })),
   ];
 }

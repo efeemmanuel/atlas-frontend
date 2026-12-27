@@ -7,7 +7,7 @@
  */
 'use client';
 import { Loader2 } from 'lucide-react';
-import { AnchorHTMLAttributes, ButtonHTMLAttributes, forwardRef, ReactNode } from 'react';
+import { AnchorHTMLAttributes, ButtonHTMLAttributes, forwardRef, ReactNode, useSyncExternalStore } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg' | 'icon';
@@ -39,13 +39,21 @@ export function LinkButton({ variant = 'secondary', size = 'md', icon, className
   return <a {...rest} className={`${LOOK} ${VARIANT[variant]} ${SIZE[size]} ${className}`}>{icon}{children}</a>;
 }
 
+const never = () => () => {};
+/**
+ * False only while the page's own code is still on its way (a slow network). A form sent then goes out as the browser does it by itself:
+ * what was typed, the password too, ends up in the address. So nothing can be sent before Atlas is there to send it.
+ */
+const useLoaded = () => useSyncExternalStore(never, () => true, () => false);
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = 'primary', size = 'md', busy, icon, className = '', children, type = 'button', ...rest }, ref) {
+  const loaded = useLoaded();
   return (
     <button
       ref={ref}
       type={type}
       {...rest}
-      disabled={busy || rest.disabled}
+      disabled={busy || rest.disabled || (type === 'submit' && !loaded)}
       aria-busy={busy || undefined}
       className={`${LOOK} disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT[variant]} ${SIZE[size]} ${className}`}
     >

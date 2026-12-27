@@ -24,20 +24,25 @@ interface Props {
 }
 
 export function AuthFrame(p: Props) {
-  return p.atlas || p.look ? <Page {...p} look={p.look ?? null} /> : <Suspense fallback={<Page {...p} look={undefined} />}><Chosen {...p} /></Suspense>;
+  return p.atlas || p.look ? <Page {...p} look={p.look ?? null} /> : <Chosen {...p} />;
 }
 
+/** The form stands outside the wait for the address: built again, it would lose what somebody on a slow network already typed. */
 function Chosen(p: Props) {
+  const [look, setLook] = useState<Look | null>();
+  return <><Suspense><FromLink onLook={setLook} /></Suspense><Page {...p} look={look} /></>;
+}
+
+function FromLink({ onLook }: { onLook: (look: Look | null) => void }) {
   const slug = useSearchParams().get('b');
-  const [asked, setAsked] = useState<Look | null>();
   useEffect(() => {
-    if (!slug) return;
     let on = true;
-    const say = (l: Look | null) => on && setAsked(l);
-    fetch(`/api/sign-in-look/${encodeURIComponent(slug)}`).then((r) => r.json()).then((x) => say(x.look ?? null), () => say(null));
+    const say = (l: Look | null) => { if (on) onLook(l); };
+    if (slug) fetch(`/api/sign-in-look/${encodeURIComponent(slug)}`).then((r) => r.json()).then((x) => say(x.look ?? null), () => say(null));
+    else say(null);
     return () => { on = false; };
-  }, [slug]);
-  return <Page {...p} look={slug ? asked : null} />;
+  }, [slug, onLook]);
+  return null;
 }
 
 /** `look` undefined: not known yet. */
