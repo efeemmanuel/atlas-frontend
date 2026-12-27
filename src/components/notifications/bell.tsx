@@ -23,8 +23,10 @@ export function Bell({ load, allHref, motion, platform }: { platform?: boolean; 
   useEffect(() => readySound(), []);
   useEffect(() => {
     let current = true;
-    const look = () =>
-      load().then((next) => {
+    // Not while the tab is hidden: it looks again the moment it shows.
+    const look = () => {
+      if (document.hidden) return;
+      return load().then((next) => {
         if (!current) return;
         const keys = next.items.map((i) => `${i.id}@${i.at}`);
         const fresh = known.current && keys.find((k) => !known.current!.has(k));
@@ -38,13 +40,16 @@ export function Bell({ load, allHref, motion, platform }: { platform?: boolean; 
           chime();
         }
       }, () => null);
+    };
     look();
     const t = setInterval(look, 30_000);
     const off = onAlertsChanged(look);
+    document.addEventListener('visibilitychange', look);
     return () => {
       current = false;
       clearInterval(t);
       off();
+      document.removeEventListener('visibilitychange', look);
     };
   }, [load]);
 

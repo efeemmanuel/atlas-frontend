@@ -53,12 +53,13 @@ export default function DashboardPage() {
     const now = todayIn(s.branding.timezone);
     const p = previous(period.from, period.to);
     const days = (new Date(period.to).getTime() - new Date(period.from).getTime()) / 86_400_000;
-    Promise.all([api<Dashboard>(`/dashboard?${q(period.from, period.to)}`), api<Dashboard>(`/dashboard?${q(p.from, p.to)}`), api<Trend>(`/dashboard/trends?${q(period.from, period.to, { interval: days > 45 ? 'week' : 'day' })}`), api<Dashboard>(`/dashboard?${q(now, now)}`)])
-      .then(([mine, before, t, sofar]) => {
-        setD(mine);
-        setToday(sofar);
-        setPrev(before);
-        setTrend(t);
+    // One answer for the whole page: this period, the one before, today and the trend.
+    api<Dashboard & { page: { before: Dashboard; today: Dashboard; trend: Trend } }>(`/dashboard?${q(period.from, period.to, { beforeFrom: p.from, beforeTo: p.to, today: now, trend: days > 45 ? 'week' : 'day' })}`)
+      .then(({ page, ...mine }) => {
+        setD(mine as Dashboard);
+        setToday(page.today);
+        setPrev(page.before);
+        setTrend(page.trend);
         setError('');
       })
       .catch((e) => setError(e.message));
