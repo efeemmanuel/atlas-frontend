@@ -15,6 +15,7 @@ import { Badge, Button, EmptyState, Fact, Facts, LinkButton, Notice, Panel, Skel
 import { addressLine, clock, exactMoney } from '@/lib/format';
 import { useKept, useOffline, useSaved, useToken } from '@/lib/offline';
 import { KeptPanel } from './kept-panel';
+import { Locked, PhoneGate } from './phone-gate';
 
 interface Day {
   rider: string;
@@ -32,6 +33,7 @@ interface Day {
   deliveries: (Opened & { key: string; /** About when they are there. The API gives the list in the best order to go. */ arrivesAt?: string | null })[];
   done: { number: string; receiver: string | null; at: string }[];
 }
+const isLocked = (x: Day | Locked): x is Locked => !!(x as Locked).phone;
 const ON_ROAD = ['dispatched', 'in_transit', 'delivery_failed'];
 
 /** The phone's own map app, by the place on the map or else by the words. */
@@ -42,7 +44,7 @@ export function RiderPage() {
   const token = useToken();
   const path = `/rider-page/${token}`;
   useOffline('/r/');
-  const { got, error, reload } = useSaved<Day>(path);
+  const { got, error, reload } = useSaved<Day | Locked>(path);
   const again = useCallback(() => void reload(), [reload]);
   const box = useKept(again);
   const [key, setKey] = useState('');
@@ -52,6 +54,7 @@ export function RiderPage() {
 
   if (!got) return <Panel>{error ? <EmptyState title="Can't open your deliveries" action={<Button variant="secondary" onClick={again}>Try again</Button>}>{error}</EmptyState> : <Skeleton className="h-40 w-full" />}</Panel>;
   const x = got.data;
+  if (isLocked(x)) return <PhoneGate token={token} x={x} onDone={reload}><KeptPanel {...box} /></PhoneGate>;
   const open = x.deliveries.find((d) => d.key === key);
   const isKept = (d: { key: string }) => doneOn(box.kept, `/delivery-links/${d.key}`);
   const todo = x.deliveries.filter((d) => !isKept(d)), saved = x.deliveries.filter(isKept);

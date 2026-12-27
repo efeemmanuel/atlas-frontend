@@ -8,7 +8,7 @@ import { isHidden } from '@/lib/format';
 import { useSave } from '@/lib/records';
 
 /** `path` gives the address (POST), another one (POST /renew) and, with `closes`, shuts it (DELETE). */
-export function OwnPageLink({ path, name, phone, about, sees, message, closes }: { path: string; name: string; phone: string | null; /** What it is for. */ about: string; /** What whoever has the link gets to see. */ sees: string; message: string; closes?: boolean }) {
+export function OwnPageLink({ path, name, phone, about, sees, message, closes, children, onNew }: { path: string; name: string; phone: string | null; /** What it is for. */ about: string; /** What whoever has the link gets to see. */ sees: string; message: string; closes?: boolean; children?: React.ReactNode; /** Another address was made. */ onNew?: () => void }) {
   const toast = useToast();
   const { busy, error, run } = useSave();
   const [url, setUrl] = useState('');
@@ -17,7 +17,7 @@ export function OwnPageLink({ path, name, phone, about, sees, message, closes }:
   const post = async (at: string) => setUrl((await api<{ url: string }>(at, { method: 'POST' })).url);
   const shut = () => { setUrl(''); setCopied(false); };
   const sure = () => run(async () => {
-    if (asking === 'renew') { await post(`${path}/renew`); setCopied(false); toast('New link made. The old one no longer works.'); }
+    if (asking === 'renew') { await post(`${path}/renew`); setCopied(false); toast('New link made. The old one no longer works.'); onNew?.(); }
     else { await api(path, { method: 'DELETE' }); shut(); toast('Their page is closed.'); }
     setAsking(null);
   });
@@ -25,6 +25,7 @@ export function OwnPageLink({ path, name, phone, about, sees, message, closes }:
     <Panel title="Their own page" action={<Button size="sm" variant="secondary" busy={busy && !url} icon={<Share2 className="h-3.5 w-3.5" />} onClick={() => run(() => post(path))}>Get the link</Button>}>
       {error && !url && <div className="mb-3"><Notice>{error}</Notice></div>}
       <p className="text-sm text-muted">{about}</p>
+      {children}
       <Dialog open={!!url && !asking} onClose={shut} title={`Page of ${name}`} footer={<>{closes && <Button variant="ghost" onClick={() => setAsking('close')}>Cut them off</Button>}<Button variant="ghost" onClick={() => setAsking('renew')}>New link</Button><Button variant="secondary" onClick={shut}>Done</Button></>}>
         <p className="text-sm text-muted">Send it only to {name}: whoever has the link sees {sees}.</p>
         <div className="mt-4 flex items-end gap-2">
