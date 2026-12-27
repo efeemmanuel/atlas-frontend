@@ -69,6 +69,8 @@ export interface ShipmentLine {
   quantityDelivered: number | null;
 }
 export interface FullShipment extends Shipment {
+  /** When it was last saved: an edit form sends it back, and is refused if somebody saved since. */
+  updatedAt?: string;
   lines: ShipmentLine[];
   events: { id: string; toStatus: string; actorType: string; note: string | null; occurredAt: string }[];
 }

@@ -10,6 +10,8 @@ export const employmentOf = (v: string) => EMPLOYMENT.find((e) => e.value === v)
 export interface OutNow { driver?: { id: string; name: string } | null; vehicle?: { id: string; registration: string; type: string } | null; deliveries?: number; clients?: string[] }
 
 export interface Vehicle {
+  /** When it was last saved: an edit form sends it back, and is refused if somebody saved since. */
+  updatedAt?: string;
   id: string;
   branchId: string;
   code: string;
@@ -63,6 +65,8 @@ export interface ServiceRecord {
 }
 
 export interface Driver {
+  /** When it was last saved: an edit form sends it back, and is refused if somebody saved since. */
+  updatedAt?: string;
   id: string;
   branchId: string;
   code: string;

@@ -35,7 +35,7 @@ export function DriverForm({ driver: d, onClose, onSaved }: { driver: Driver | n
         emergencyContactName: text(f.emergencyContactName),
         emergencyContactPhone: text(f.emergencyContactPhone),
       };
-      const saved = await api<Driver>(d ? `/drivers/${d.id}` : '/drivers', { method: d ? 'PATCH' : 'POST', body });
+      const saved = await api<Driver>(d ? `/drivers/${d.id}` : '/drivers', { method: d ? 'PATCH' : 'POST', body: d ? { ...body, updatedAt: d.updatedAt } : body });
       toast(d ? `${saved.fullName} saved.` : `${saved.fullName} added.`);
       onSaved(saved.id);
     });

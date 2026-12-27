@@ -38,7 +38,7 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
         capacityUnit: text(f.capacityUnit),
         odometerKm: Number(f.odometerKm),
       };
-      const saved = await api<Vehicle>(v ? `/vehicles/${v.id}` : '/vehicles', { method: v ? 'PATCH' : 'POST', body });
+      const saved = await api<Vehicle>(v ? `/vehicles/${v.id}` : '/vehicles', { method: v ? 'PATCH' : 'POST', body: v ? { ...body, updatedAt: v.updatedAt } : body });
       toast(v ? `${saved.registrationNumber} saved.` : `${saved.registrationNumber} added. Add its documents next.`);
       onSaved(saved.id);
     });

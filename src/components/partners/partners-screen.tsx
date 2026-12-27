@@ -29,6 +29,8 @@ import { text, useForm, useList, useSave } from '@/lib/records';
 import { useSession } from '@/lib/session';
 
 interface Partner {
+  /** When it was last saved: an edit form sends it back, and is refused if somebody saved since. */
+  updatedAt?: string;
   id: string;
   code: string;
   name: string;
@@ -224,7 +226,7 @@ function PartnerForm({ partner: c, onClose, onDone }: { partner: Partner | null;
       };
       let saved: Partner;
       try {
-        saved = await api<Partner>(c ? `/partners/${c.id}` : '/partners', { method: c ? 'PATCH' : 'POST', body });
+        saved = await api<Partner>(c ? `/partners/${c.id}` : '/partners', { method: c ? 'PATCH' : 'POST', body: c ? { ...body, updatedAt: c.updatedAt } : body });
       } catch (e) {
         if (e instanceof ApiError && e.code === 'PARTNER_POSSIBLE_DUPLICATE') return setDuplicate(e.message);
         setDuplicate('');
