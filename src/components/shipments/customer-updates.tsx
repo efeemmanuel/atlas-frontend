@@ -87,7 +87,7 @@ export function CustomerUpdates({ shipmentId, status }: { shipmentId: string; st
         </ul>
       )}
       <Dialog open={!!page} onClose={close} title="Their page" footer={<Button variant="secondary" onClick={close}>Close</Button>}>
-        <p className="text-sm text-muted">{client ? `Send it only to the client${s.branding.deliveryCode ? ', never to the rider: the delivery codes are on it' : ''}. They see all of their deliveries of today. It opens without signing in for 48 hours.` : `${s.branding.deliveryCode ? 'Send it only to the receiver, never to the rider: their delivery code is on it.' : 'Anyone with this link sees where the delivery is and when it should arrive.'} It closes two days after the delivery.`}</p>
+        <p className="text-sm text-muted">{client ? `Send it only to the client${s.branding.deliveryCode ? ', never to the rider: the delivery codes are on it' : ''}. They see all of their deliveries of today. It opens without signing in for 24 hours.` : `${s.branding.deliveryCode ? 'Send it only to the receiver, never to the rider: their delivery code is on it.' : 'Anyone with this link sees where the delivery is and when it should arrive.'} It closes two days after the delivery.`}</p>
         <div className="mt-4 flex items-end gap-2">
           <div className="min-w-0 flex-1"><Input label="Link" readOnly value={page?.url ?? ''} onFocus={(e) => e.target.select()} /></div>
           <Button variant="secondary" icon={copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} onClick={() => navigator.clipboard.writeText(page!.url).then(() => setCopied(true), () => null)}>{copied ? 'Copied' : 'Copy'}</Button>
