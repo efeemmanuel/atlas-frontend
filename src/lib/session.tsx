@@ -89,7 +89,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [me, perms, branding, branches] = await Promise.all([api('/auth/me'), api<{ key: string; branches: 'all' | string[] }[]>('/auth/me/permissions'), api<Branding>('/settings/branding'), api<Branch[]>('/auth/me/branches')]);
+        // One answer instead of four: who, what they may do, the business's look, their branches.
+        const { permissions: perms, branding, branches, ...me } = await api<any>('/auth/session') as { permissions: { key: string; branches: 'all' | string[] }[]; branding: Branding; branches: Branch[]; user: Session['user']; tenant: Session['tenant']; platform?: boolean };
         setOpenedIn(me.platform ? me.tenant.id : 'own');
         const permMap = new Map(perms.map((p) => [p.key, p.branches]));
         setData({ user: me.user, tenant: me.tenant, platform: !!me.platform, branding, branches, perms: permMap });
