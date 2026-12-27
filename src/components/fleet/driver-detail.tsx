@@ -13,6 +13,7 @@ import { RiderPay } from '@/components/rider-pay/panel';
 import { OwnPageLink } from '@/components/own-page-link';
 import { DriverForm } from './driver-form';
 import { DriverCash } from '@/components/cash/panels';
+import { PhoneAsks, PhoneLine, useRiderPhones } from './rider-phone';
 import { AssignedPanel } from './assigned';
 import { OutPanel } from './out-now';
 import { Driver, driverState, employmentOf } from './types';
@@ -52,6 +53,7 @@ export function DriverDetail({ id }: { id: string }) {
     setAsking(what);
   };
   const may = { manage: s.can('fleet.manage'), suspend: s.can('fleet.manage'), deactivate: s.can('fleet.manage') };
+  const phones = useRiderPhones(id, s.can('shipments.dispatch') && !!d && d.status !== 'inactive');
   const onTrip = d?.availability === 'on_trip';
 
   return (
@@ -79,7 +81,7 @@ export function DriverDetail({ id }: { id: string }) {
         }
         side={d && (
           <>
-            {s.can('shipments.dispatch') && d.status !== 'inactive' && <OwnPageLink path={`/rider-pages/${d.id}`} name={d.fullName} phone={d.phone} sees="what they carry, the receivers' phones and the cash they hold" about={`${d.fullName} sees every delivery they carry and hands it over, without signing in and also without network.`} message={`${s.branding.name}: your deliveries are here, every day. Open it once with network, then it also works without:`} />}
+            {s.can('shipments.dispatch') && d.status !== 'inactive' && <OwnPageLink path={`/rider-pages/${d.id}`} name={d.fullName} phone={d.phone} sees="what they carry, the receivers' phones and the cash they hold" about={`${d.fullName} sees every delivery they carry and hands it over, without signing in and also without network.`} message={`${s.branding.name}: your deliveries are here, every day. Open it once with network, then it also works without:`} onNew={phones.load}><PhoneLine phones={phones.phones} /></OwnPageLink>}
             <Panel title="Details">
               <Facts>
                 <Fact label="Code">{d.code}</Fact>
@@ -99,6 +101,7 @@ export function DriverDetail({ id }: { id: string }) {
         {d && (
           <>
             {d.suspensionReason && <Notice title="Suspended">{d.suspensionReason}</Notice>}
+            <PhoneAsks id={d.id} name={d.fullName} phones={phones.phones} setPhones={phones.setPhones} onChanged={phones.load} />
             <AssignedPanel driver={d} onChanged={load} />
             <DriverCash id={d.id} name={d.fullName} />
             <RiderPay id={d.id} />

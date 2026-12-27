@@ -42,6 +42,6 @@ export function ClientSignIn({ token, business: b, why, onDone, onCancel }: { to
 export function ClientGate({ token, why, onDone }: { token: string; why: string; onDone: () => void }) {
   const { data, error } = useLive<ClientPageAnswer>(`/client-page/${token}`, 600);
   if (!data) return <Panel>{error ? <EmptyState title="Can't show this page">{error}</EmptyState> : <Skeleton className="h-64 w-full" />}</Panel>;
-  if ('signIn' in data) return <ClientSignIn token={token} business={data.business} why="This link was open for 48 hours. Enter your phone number to open it again." onDone={onDone} />;
+  if ('signIn' in data) return <ClientSignIn token={token} business={data.business} why="This link was open for 24 hours. Enter your phone number to open it again." onDone={onDone} />;
   return <Panel><EmptyState title="Can't show this delivery">{why}</EmptyState></Panel>;
 }

@@ -14,7 +14,7 @@ export function EmployeeDetail({ id }: { id: string }) {
   const toast = useToast();
   const [e, setEmployee] = useState<Employee>();
   const [loadError, setLoadError] = useState('');
-  const [open, setOpen] = useState<'edit' | 'deactivate' | null>(null);
+  const [open, setOpen] = useState<'edit' | 'deactivate' | 'app-off' | null>(null);
   const { busy, error, setError, run } = useSave();
   useEffect(() => {
     api(`/employees/${id}`).then(setEmployee, (x) => setLoadError(x.message));
@@ -24,6 +24,12 @@ export function EmployeeDetail({ id }: { id: string }) {
     run(async () => {
       setEmployee(await api(`/employees/${id}/${action}`, { method: 'POST' }));
       toast(`${e!.fullName} ${action}d.`);
+      setOpen(null);
+    });
+  const appOff = () =>
+    run(async () => {
+      setEmployee(await api(`/employees/${id}/app-off`, { method: 'POST' }));
+      toast(`${e!.fullName} gets codes by email again.`);
       setOpen(null);
     });
   const canStop = !!e && s.can('employees.manage') && !e.isOwner && e.id !== s.user.id;
@@ -52,13 +58,19 @@ export function EmployeeDetail({ id }: { id: string }) {
                 <Fact label="Email">{e.email}</Fact>
                 <Fact label="Phone">{e.phone && <TextLink href={`tel:${e.phone}`}>{e.phone}</TextLink>}</Fact>
                 <Fact label="Last sign-in">{e.lastLoginAt ? when(e.lastLoginAt, s.branding.timezone) : 'Never'}</Fact>
+                {e.appOnAt && <Fact label="Code at sign-in">From an authenticator app</Fact>}
               </Facts>
+              {e.appOnAt && s.can('employees.manage') && e.id !== s.user.id && <div className="mt-4"><Button size="sm" variant="secondary" onClick={() => { setError(''); setOpen('app-off'); }}>They lost their phone</Button></div>}
             </Panel>
             {s.can('employees.view') && <Roles employee={e} />}
           </>
         )}
       </RecordPage>
       {e && open === 'edit' && <EditEmployee employee={e} onClose={() => setOpen(null)} onDone={(x) => { setEmployee(x); setOpen(null); }} />}
+      <Confirm open={open === 'app-off'} onClose={() => setOpen(null)} onConfirm={appOff} title={`Take the authenticator app off for ${e?.fullName}?`} confirmLabel="Take it off" busy={busy}>
+        <p>Their code comes by email again. Only do this when they asked you themselves. They get a message about it.</p>
+        {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+      </Confirm>
       <Confirm open={open === 'deactivate'} onClose={() => setOpen(null)} onConfirm={() => change('deactivate')} title={`Deactivate ${e?.fullName}?`} confirmLabel="Deactivate" danger busy={busy}>
         <p>They are signed out at once and can&apos;t sign in. Their past work stays, and you can reactivate them later.</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}

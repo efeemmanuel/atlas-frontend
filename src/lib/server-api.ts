@@ -2,6 +2,7 @@
  * Server-only helpers: talk to the Atlas API and keep the tokens in httpOnly cookies.
  * The browser never sees a token; it calls /api/... on this app, which adds it here.
  */
+import { createHash, randomBytes } from 'crypto';
 import { cookies, headers } from 'next/headers';
 
 export const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
@@ -95,6 +96,22 @@ const clientOf = async (path: string): Promise<Record<string, string>> => {
   return client ? { 'x-client-session': client } : {};
 };
 
+/** The key of a rider's phone: their page (/r/<token>) opens on one phone only. Browsers keep a cookie 400 days at most, so each opening starts that again. */
+const RIDER = 'atlas_rider', KEEP_RIDER = 60 * 60 * 24 * 400;
+const riderOf = async (path: string): Promise<Record<string, string>> => {
+  if (!/^\/(rider-page|delivery-links)\//.test(path)) return {};
+  const jar = await cookies(), key = jar.get(RIDER)?.value;
+  if (!key) return {};
+  if (path.startsWith('/rider-page/')) jar.set(RIDER, key, { ...cookieBase, maxAge: KEEP_RIDER });
+  return { 'x-rider-phone': key };
+};
+export async function claimPhone(token: string): Promise<Response> {
+  const jar = await cookies();
+  if (!jar.get(RIDER)) jar.set(RIDER, randomBytes(24).toString('base64url'), { ...cookieBase, maxAge: KEEP_RIDER });
+  const res = await callApi(`/rider-page/${encodeURIComponent(token)}/phone`, { method: 'POST', body: JSON.stringify({ name: await deviceName() }), contentType: 'application/json' });
+  return Response.json(await res.json(), { status: res.status });
+}
+
 export async function setEntered(id: string | null) {
   const jar = await cookies();
   if (id) jar.set(ENTERED, id, { ...cookieBase, maxAge: PLATFORM.keep });
@@ -148,7 +165,7 @@ export async function callApi(path: string, init: { method?: string; body?: Body
     const token = (await cookies()).get(who.access)?.value;
     return reachApi(path, {
       method: init.method ?? 'GET',
-      headers: { ...(await visitor()), ...(init.contentType ? { 'content-type': init.contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...(tenant ? { 'x-atlas-tenant': tenant } : {}), ...(await clientOf(path)) },
+      headers: { ...(await visitor()), ...(init.contentType ? { 'content-type': init.contentType } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...(tenant ? { 'x-atlas-tenant': tenant } : {}), ...(await clientOf(path)), ...(await riderOf(path)) },
       body: init.body ?? undefined,
     });
   };
@@ -159,4 +176,32 @@ export async function callApi(path: string, init: { method?: string; body?: Body
     else if (refreshed) res = refreshed;
   }
   return res;
+}
+
+// ---- the phone or computer somebody signs in on, for the second step
+/** One key for each person who signs in in this browser, so two people at one computer don't push each other out. */
+const deviceCookie = (email: string) => `atlas_dev_${createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 12)}`;
+const KEEP_DEVICE = 60 * 60 * 24 * 40;
+
+/** "Chrome on Android", to recognise it by in a list. */
+async function deviceName() {
+  const ua = (await headers()).get('user-agent') ?? '';
+  const of = (list: [RegExp, string][]) => list.find(([r]) => r.test(ua))?.[1];
+  const browser = of([[/Edg/, 'Edge'], [/OPR|Opera/, 'Opera'], [/SamsungBrowser/, 'Samsung browser'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']]);
+  const on = of([[/Android/, 'Android'], [/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Windows/, 'Windows'], [/Mac OS/, 'Mac'], [/CrOS/, 'Chromebook'], [/Linux/, 'Linux']]);
+  return browser && on ? `${browser} on ${on}` : (browser ?? on ?? 'A phone or computer');
+}
+
+/** Signs somebody in at the API and keeps the tokens here. Only what a page may see comes back; the key of the device never does. */
+export async function signInAt(path: string, body: Record<string, unknown>): Promise<Response> {
+  const jar = await cookies();
+  const device = typeof body.email === 'string' ? jar.get(deviceCookie(body.email))?.value : undefined;
+  const res = await reachApi(path, { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: JSON.stringify({ ...body, deviceName: await deviceName(), ...(device && { device }) }) });
+  const r = await res.json();
+  if (!res.ok) return Response.json(r, { status: res.status });
+  if (r.waiting) return Response.json({ waiting: true });
+  await saveTokens(r);
+  const key = r.device ?? device;
+  if (key) jar.set(deviceCookie(r.user.email), key, { ...cookieBase, maxAge: KEEP_DEVICE });
+  return Response.json({ waiting: false, user: r.user, tenant: r.tenant });
 }
