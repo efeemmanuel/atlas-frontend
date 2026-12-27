@@ -1,22 +1,17 @@
 /**
  * POST   /api/session  sign in: the API's tokens go into httpOnly cookies; only user + business come back.
+ *                      A code still needed: CODE_BY_EMAIL or CODE_FROM_APP, and the same goes again with `code`.
  * PATCH  /api/session  the same, setting a new password first (needed after a temporary password).
  * DELETE /api/session  sign out: the refresh token is revoked at the API and the cookies cleared.
  */
 import { cookies } from 'next/headers';
 import { guarded } from '@/lib/guard';
-import { REFRESH, callApi, clearTokens, reachApi, saveTokens, visitor } from '@/lib/server-api';
+import { REFRESH, callApi, clearTokens, signInAt } from '@/lib/server-api';
 
-async function signIn(path: string, req: Request) {
-  const res = await reachApi(path, { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: await req.text() });
-  const body = await res.json();
-  if (!res.ok) return Response.json(body, { status: res.status });
-  await saveTokens(body);
-  return Response.json({ user: body.user, tenant: body.tenant });
-}
+const signIn = (path: string) => guarded(async (req) => signInAt(path, await req.json()));
 
-export const POST = guarded((req) => signIn('/auth/login', req));
-export const PATCH = guarded((req) => signIn('/auth/change-password', req));
+export const POST = signIn('/auth/login');
+export const PATCH = signIn('/auth/change-password');
 
 export const DELETE = guarded(async () => {
   const rt = (await cookies()).get(REFRESH)?.value;

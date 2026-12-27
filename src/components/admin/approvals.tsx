@@ -1,7 +1,7 @@
 /** Settings, Your team: when a second person has to agree. It follows the size of the team until the business chooses for itself; the words say what is really in effect. */
 'use client';
 import { useEffect, useState } from 'react';
-import { Notice, Select, Skeleton } from '@/components/ui';
+import { Notice, Select, Skeleton, Switch } from '@/components/ui';
 import { api } from '@/lib/api';
 import { num } from '@/lib/format';
 import { useSession } from '@/lib/session';
@@ -43,6 +43,7 @@ export function Approvals({ o, save, off }: TopicProps) {
       <p className="text-sm text-muted">{MEANS[level]}</p>
       {level !== 'none' && people === 1 && <Notice tone="warn" title="You are the only person here">Nobody else can approve yet, so Atlas lets you go on by yourself until somebody joins. The record says that one person did both.</Notice>}
       {level === 'none' && people > 1 && <Notice tone="warn" title={`${num(people)} people work here`}>Without a second person, missing cash can go unnoticed for longer.</Notice>}
+      <Switch checked={o.codeForAll} disabled={off} onChange={(codeForAll) => save({ codeForAll })} label="Everybody needs a code to sign in" help="On a new phone or computer, by email or from an app. Off: only owners, and whoever handles money or people." />
       <p className="text-sm text-muted">Always on: the SOS button, the record of who did what, and telling the owners when money is changed or a delivery is closed without its code.</p>
     </>
   );

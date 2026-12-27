@@ -1,6 +1,6 @@
 /** Who is in a business and who is invited, and help with signing in. Nobody here can see or set a password. */
 'use client';
-import { KeyRound, LockOpen, MailPlus, MoreVertical } from 'lucide-react';
+import { KeyRound, LockOpen, MailPlus, MoreVertical, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar, Badge, Button, Confirm, DataTable, EmptyState, FormDialog, Input, Menu, MenuItem, Notice, Pager, Panel, SearchBox, Toolbar, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -10,7 +10,7 @@ import { Invited, InviteLink } from './invite-result';
 import { usePlatform } from './session';
 import { TenantDetail, useGet } from './types';
 
-interface Person { id: string; fullName: string; email: string; status: string; isOwner: boolean; lastLoginAt: string | null; locked: boolean; roles: string }
+interface Person { id: string; fullName: string; email: string; status: string; isOwner: boolean; lastLoginAt: string | null; locked: boolean; app: boolean; roles: string }
 interface Invitation { id: string; fullName: string; email: string; expiresAt: string; expired: boolean }
 
 export function TenantPeople({ tenant: t, onChanged }: { tenant: TenantDetail; onChanged: () => void }) {
@@ -23,11 +23,13 @@ export function TenantPeople({ tenant: t, onChanged }: { tenant: TenantDetail; o
   const [inviting, setInviting] = useState(false);
   const [invited, setInvited] = useState<Invited | null>(null);
   const [cancelling, setCancelling] = useState<Invitation | null>(null);
+  const [lost, setLost] = useState<Person | null>(null);
   const { busy, error, setError, run } = useSave();
 
   const reset = (p: Person) =>
     api(`${base}/people/${p.id}/reset-password`, { method: 'POST' }).then((r) => toast(r.emailSent ? `A link to choose a new password went to ${p.email}.` : "The email didn't go out. Email isn't set up for Atlas yet.", r.emailSent ? 'ok' : 'bad'), (e) => toast(e.message, 'bad'));
   const unlock = (p: Person) => api(`${base}/people/${p.id}/unlock`, { method: 'POST' }).then((r) => { toast(r.message); list.reload(); }, (e) => toast(e.message, 'bad'));
+  const appOff = (p: Person) => run(async () => { const r = await api(`${base}/people/${p.id}/app-off`, { method: 'POST' }); toast(r.message); setLost(null); list.reload(); });
   const sent = (r: Invited) => {
     if (r.emailSent) toast(`Invitation sent to ${r.email}.`);
     else setInvited(r);
@@ -45,7 +47,7 @@ export function TenantPeople({ tenant: t, onChanged }: { tenant: TenantDetail; o
 
   return (
     <div className="space-y-4">
-      {(list.error || (error && !cancelling)) && <Notice>{list.error || error}</Notice>}
+      {(list.error || (error && !cancelling && !lost)) && <Notice>{list.error || error}</Notice>}
       {!!waiting.length && (
         <Panel pad={false} title="Invited, not joined yet">
           <DataTable
@@ -81,6 +83,7 @@ export function TenantPeople({ tenant: t, onChanged }: { tenant: TenantDetail; o
               <Menu trigger={() => <Button size="icon" variant="ghost" aria-label={`Help ${p.fullName} sign in`} icon={<MoreVertical className="h-4 w-4" />} />}>
                 {p.status === 'active' && <MenuItem icon={<KeyRound />} onClick={() => reset(p)}>Email a new-password link</MenuItem>}
                 {p.locked && <MenuItem icon={<LockOpen />} onClick={() => unlock(p)}>Unlock now</MenuItem>}
+                {p.app && <MenuItem icon={<Smartphone />} onClick={() => { setError(''); setLost(p); }}>Take their authenticator app off</MenuItem>}
               </Menu>
             ) },
           ]}
@@ -90,6 +93,10 @@ export function TenantPeople({ tenant: t, onChanged }: { tenant: TenantDetail; o
       </Panel>
       {inviting && <InviteAdmin base={base} name={t.name} onClose={() => setInviting(false)} onDone={(r) => { setInviting(false); sent(r); onChanged(); }} />}
       {invited && <InviteLink invited={invited} onDone={() => setInvited(null)} />}
+      <Confirm open={!!lost} onClose={() => setLost(null)} onConfirm={() => appOff(lost!)} title={`Take the authenticator app off for ${lost?.fullName}?`} confirmLabel="Take it off" busy={busy}>
+        <p>For somebody who lost their phone. Their code comes by email again, and they get a message about it.</p>
+        {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+      </Confirm>
       <Confirm open={!!cancelling} onClose={() => setCancelling(null)} onConfirm={() => cancel(cancelling!)} title={`Cancel the invitation for ${cancelling?.fullName}?`} confirmLabel="Cancel invitation" danger busy={busy}>
         <p>Their link stops working. You can invite them again later.</p>
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}

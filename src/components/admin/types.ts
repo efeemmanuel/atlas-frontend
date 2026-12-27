@@ -10,6 +10,8 @@ export interface Employee {
   isOwner: boolean;
   lastLoginAt: string | null;
   mustChangePassword: boolean;
+  /** Since when they use an authenticator app. */
+  appOnAt: string | null;
 }
 export interface Invitation {
   id: string;
@@ -52,5 +54,5 @@ export interface Organisation {
   country: string;
   currency: string;
   timezone: string;
-  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; lostSignalHours: number; stopMinutes: number; offRouteKm: number; askDriverMinutes: number; tellArrivals: boolean; deliveriesUntil: number; tellReceivers: boolean; customerUpdates: boolean; customerUpdatesBy: ('email' | 'sms' | 'whatsapp')[]; customerUpdatesWhen: string[]; customerUpdatesEvery: number; feeFrom: FeeFrom; deliveryCode: boolean; riderPay: 'none' | 'fixed' | 'percent'; riderPayValue: number; morningMessage: boolean; morningAt: number; eveningSummary: boolean; eveningAt: number; photoAlways: boolean } & Switches & ApprovalRules;
+  settings: { proofOfDeliveryRequired: boolean; proofMethod: 'code' | 'signature' | 'both'; deliveryLinkHours: number; lostSignalHours: number; stopMinutes: number; offRouteKm: number; askDriverMinutes: number; tellArrivals: boolean; deliveriesUntil: number; tellReceivers: boolean; customerUpdates: boolean; customerUpdatesBy: ('email' | 'sms' | 'whatsapp')[]; customerUpdatesWhen: string[]; customerUpdatesEvery: number; feeFrom: FeeFrom; deliveryCode: boolean; riderPay: 'none' | 'fixed' | 'percent'; riderPayValue: number; morningMessage: boolean; morningAt: number; eveningSummary: boolean; eveningAt: number; photoAlways: boolean; codeForAll: boolean } & Switches & ApprovalRules;
 }

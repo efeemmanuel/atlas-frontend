@@ -6,7 +6,7 @@
  */
 'use client';
 import { toBranch } from '@/components/fleet/branch-field';
-import { ChevronDown, LifeBuoy, Loader2, LogOut, Monitor, Moon, ScrollText, Sun } from 'lucide-react';
+import { ChevronDown, LifeBuoy, Loader2, LogOut, Monitor, Moon, ScrollText, Sun, UserRound } from 'lucide-react';
 import { HelpMenu } from '@/components/support/help-menu';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
@@ -108,6 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
               <div className="my-1 h-px bg-line" />
               <PhoneMode mode={s.mode} setMode={s.setMode} />
+              {!s.platform && <MenuItem icon={<UserRound />} onClick={() => router.push('/account')}>Your account</MenuItem>}
               <MenuItem icon={<LifeBuoy />} onClick={() => router.push('/support')}>Support and guides</MenuItem>
               {terms && <MenuItem icon={<ScrollText />} onClick={() => setReading(true)}>{terms.title}</MenuItem>}
               {s.platform
