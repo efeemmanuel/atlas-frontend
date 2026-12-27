@@ -1,9 +1,11 @@
 /** Passes /api/<anything> to the Atlas API with the user's token (from the cookie). */
-import { NextRequest } from 'next/server';
+import { guarded } from '@/lib/guard';
 import { callApi, entered } from '@/lib/server-api';
 
-async function pass(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+async function send(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
+  // "..%2f" arrives here as "../": written out again as one piece, it can't climb out of the part of the API that is meant.
+  if (path.some((p) => p === '.' || p === '..')) return Response.json({ code: 'NOT_FOUND', message: 'Not found.' }, { status: 404 });
   // A page belongs to the business it was opened in. After switching business in another tab, this one must not
   // go on saving into the new one.
   const opened = req.headers.get('x-atlas-in');
@@ -11,7 +13,7 @@ async function pass(req: NextRequest, ctx: { params: Promise<{ path: string[] }>
     return Response.json({ code: 'BUSINESS_CHANGED', message: 'You moved to another business in another tab. Reload this page to go on there.' }, { status: 409 });
   }
   const hasBody = !['GET', 'HEAD'].includes(req.method);
-  const res = await callApi(`/${path.join('/')}${req.nextUrl.search}`, {
+  const res = await callApi(`/${path.map(encodeURIComponent).join('/')}${new URL(req.url).search}`, {
     method: req.method,
     body: hasBody ? await req.arrayBuffer() : null,
     contentType: req.headers.get('content-type'),
@@ -25,4 +27,5 @@ async function pass(req: NextRequest, ctx: { params: Promise<{ path: string[] }>
   return new Response(res.status === 204 ? null : await res.arrayBuffer(), { status: res.status, headers });
 }
 
+const pass = guarded(send);
 export { pass as GET, pass as POST, pass as PATCH, pass as PUT, pass as DELETE };

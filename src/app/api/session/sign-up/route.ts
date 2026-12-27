@@ -1,7 +1,8 @@
 /** POST /api/session/sign-up  the code of a company signing up: right, and its owner is signed in like at /api/session, or { waiting: true }. */
+import { guarded } from '@/lib/guard';
 import { reachApi, saveTokens, visitor } from '@/lib/server-api';
 
-export async function POST(req: Request) {
+export const POST = guarded(async (req) => {
   const { id, code } = await req.json();
   const res = await reachApi(`/sign-up/${encodeURIComponent(String(id))}/confirm`, { method: 'POST', headers: { ...(await visitor()), 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
   const body = await res.json();
@@ -9,4 +10,4 @@ export async function POST(req: Request) {
   if (body.waiting) return Response.json({ waiting: true });
   await saveTokens(body);
   return Response.json({ waiting: false });
-}
+});

@@ -21,12 +21,14 @@ export function CashHandoverDetail({ id }: { id: string }) {
   const zone = s.branding.timezone;
   const close = () => setDoing(null), done = () => { close(); reload(); };
   const cancel = () => run(async () => { setDoing(null); await api(`/cash/handovers/${id}/cancel`, { method: 'POST' }); toast('Cancelled. The cash is with the rider again.'); reload(); });
+  // Closed by one person, because the team is small or the business chose so: there was no second count.
+  const alone = h?.status === 'confirmed' && !h.confirmedBy;
   const you = h?.you, over = h && h.counted !== null && h.expected !== null ? Math.max(0, h.counted - h.expected) : 0;
   return (
     <>
       <RecordPage
         back={{ href: '/today/cash?tab=counts', label: 'Cash' }} title={h ? `Cash from ${h.who}` : 'Cash'} badge={h && <HandoverBadge handover={h} />} subtitle={h && `${h.number} · ${h.deliveries} ${h.deliveries === 1 ? 'delivery' : 'deliveries'}`} error={error} loading={!h}
-        steps={h && h.status !== 'cancelled' && <Steps label="Progress" current={h.status === 'waiting' ? 1 : 2} finished={h.status === 'confirmed'} items={[{ label: 'First count', at: when(h.at, zone) }, { label: 'Second count', at: h.confirmedAt ? when(h.confirmedAt, zone) : undefined }, { label: 'In the office' }]} />}
+        steps={h && h.status !== 'cancelled' && <Steps label="Progress" current={h.status === 'waiting' || alone ? 1 : 2} finished={h.status === 'confirmed'} items={[{ label: 'First count', at: when(h.at, zone) }, ...(alone ? [] : [{ label: 'Second count', at: h.confirmedAt ? when(h.confirmedAt, zone) : undefined }]), { label: 'In the office' }]} />}
         actions={you && <>
           {(you.cancel || you.letOff) && <Menu trigger={() => <Button variant="secondary" icon={<MoreHorizontal className="h-4 w-4" />}>More</Button>}>
             {you.cancel && <MenuItem danger onClick={() => setDoing('cancel')}>Cancel this count</MenuItem>}
