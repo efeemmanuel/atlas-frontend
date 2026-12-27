@@ -1,5 +1,5 @@
 /** Passes /api/<anything> to the Atlas API with the user's token (from the cookie). */
-import { behindSeal } from '@/lib/seal-server';
+import { guarded } from '@/lib/guard';
 import { callApi, entered } from '@/lib/server-api';
 
 async function send(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
@@ -27,5 +27,5 @@ async function send(req: Request, ctx: { params: Promise<{ path: string[] }> }) 
   return new Response(res.status === 204 ? null : await res.arrayBuffer(), { status: res.status, headers });
 }
 
-const pass = behindSeal(send);
+const pass = guarded(send);
 export { pass as GET, pass as POST, pass as PATCH, pass as PUT, pass as DELETE };

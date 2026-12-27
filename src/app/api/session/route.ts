@@ -4,7 +4,7 @@
  * DELETE /api/session  sign out: the refresh token is revoked at the API and the cookies cleared.
  */
 import { cookies } from 'next/headers';
-import { behindSeal } from '@/lib/seal-server';
+import { guarded } from '@/lib/guard';
 import { REFRESH, callApi, clearTokens, reachApi, saveTokens, visitor } from '@/lib/server-api';
 
 async function signIn(path: string, req: Request) {
@@ -15,10 +15,10 @@ async function signIn(path: string, req: Request) {
   return Response.json({ user: body.user, tenant: body.tenant });
 }
 
-export const POST = behindSeal((req) => signIn('/auth/login', req));
-export const PATCH = behindSeal((req) => signIn('/auth/change-password', req));
+export const POST = guarded((req) => signIn('/auth/login', req));
+export const PATCH = guarded((req) => signIn('/auth/change-password', req));
 
-export const DELETE = behindSeal(async () => {
+export const DELETE = guarded(async () => {
   const rt = (await cookies()).get(REFRESH)?.value;
   if (rt) await callApi('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken: rt }), contentType: 'application/json' }).catch(() => null);
   await clearTokens();

@@ -1,8 +1,8 @@
 /** POST { id }: a platform admin enters a business (the API records it). DELETE: they leave it. */
-import { behindSeal } from '@/lib/seal-server';
+import { guarded } from '@/lib/guard';
 import { callApi, setEntered } from '@/lib/server-api';
 
-export const POST = behindSeal(async (req) => {
+export const POST = guarded(async (req) => {
   const { id } = await req.json();
   const res = await callApi(`/platform/tenants/${encodeURIComponent(String(id))}/enter`, { method: 'POST' });
   const body = await res.json();
@@ -10,7 +10,7 @@ export const POST = behindSeal(async (req) => {
   return Response.json(body, { status: res.status });
 });
 
-export const DELETE = behindSeal(async () => {
+export const DELETE = guarded(async () => {
   await setEntered(null);
   return Response.json({ message: 'Left.' });
 });
