@@ -18,6 +18,8 @@ export function BusinessForm({ org, readOnly }: { org: Organisation; readOnly: b
   const { busy, error, run } = useSave();
   const [countries, setCountries] = useState<Country[]>([]);
   const [saved, setSaved] = useState('');
+  // When it was last saved, so a second save from this open form isn't taken for somebody else's.
+  const [at, setAt] = useState(org.updatedAt);
   const { f, set, bind, dirty } = useForm({
     tradingName: org.tradingName,
     legalName: org.legalName ?? '',
@@ -42,10 +44,11 @@ export function BusinessForm({ org, readOnly }: { org: Organisation; readOnly: b
   const save = () =>
     run(async () => {
       const { line1, city, state, ...rest } = f;
-      await api('/settings/organisation', {
+      const done = await api<Organisation>('/settings/organisation', {
         method: 'PATCH',
-        body: { ...rest, legalName: text(f.legalName), contactEmail: text(f.contactEmail), address: { line1: text(line1), city: text(city), state: text(state) } },
+        body: { ...rest, updatedAt: at, legalName: text(f.legalName), contactEmail: text(f.contactEmail), address: { line1: text(line1), city: text(city), state: text(state) } },
       });
+      setAt(done.updatedAt);
       setSaved(JSON.stringify(f));
       await s.reloadBranding();
       toast('Settings saved.');

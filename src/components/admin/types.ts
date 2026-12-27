@@ -44,6 +44,8 @@ export type ApprovalChoice = 'auto' | ApprovalLevel;
 export const TEAM_SIZES: { value: TeamSize; label: string }[] = [{ value: 'one', label: 'Only the owner' }, { value: 'few', label: '2 to 10 people' }, { value: 'many', label: 'More than 10 people' }];
 export interface ApprovalRules { teamSize?: TeamSize | null; approvals?: ApprovalChoice; cashSecondCountFrom?: number }
 export interface Organisation {
+  /** When it was last saved: an edit form sends it back, and is refused if somebody saved since. */
+  updatedAt?: string;
   tradingName: string;
   legalName: string | null;
   contactEmail: string | null;

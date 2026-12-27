@@ -100,6 +100,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
     const saved = await api<FullShipment>(x ? `/deliveries/${x.id}` : '/deliveries', {
       method: x ? 'PATCH' : 'POST',
       body: {
+        ...(x && { updatedAt: x.updatedAt }),
         ...(!x && { branchId: f.branchId }),
         ...(f.customer && { customerId: f.customer.id }),
         ...(f.from.line1.trim() && { pickup: send(f.from) }),
