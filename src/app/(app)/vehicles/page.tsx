@@ -94,7 +94,7 @@ export default function VehiclesPage() {
                 v.q || state || v.type ? (
                   <EmptyState title="No vehicles match" action={<Button variant="secondary" onClick={() => F.reset(['sort', 'limit'])}>Clear filters</Button>}>Try another search or fewer filters.</EmptyState>
                 ) : (
-                  <EmptyState icon={<Truck />} title={branch ? `No vehicles in ${branch.name}` : 'No vehicles yet'}>{canAdd ? 'Add your first vehicle, then its documents, so it can take trips.' : 'Vehicles appear here once someone adds them.'}</EmptyState>
+                  <EmptyState icon={<Truck />} title={branch ? `No vehicles in ${branch.name}` : 'No vehicles yet'}>{canAdd ? 'Add your first vehicle, then its documents.' : 'Vehicles appear here once someone adds them.'}</EmptyState>
                 )
               }
             />

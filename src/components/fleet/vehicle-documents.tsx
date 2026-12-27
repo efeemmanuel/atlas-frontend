@@ -1,4 +1,4 @@
-/** A vehicle's papers. It can't take a trip without a valid one of each required type. */
+/** A vehicle's papers. It can't take a trip without a valid one of each required type; for the others there is only a warning. */
 'use client';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -25,7 +25,14 @@ export function VehicleDocuments({ vehicle, canManage }: { vehicle: Vehicle; can
   if (error) return <Notice>{error}</Notice>;
   if (!got) return <Skeleton className="h-24 w-full" />;
   // A bicycle has no papers; the API lets it go out without.
-  const missing = got.types.filter((t) => vehicle.type !== 'bicycle' && t.isRequired && !got.docs.some((d) => d.documentTypeId === t.id && d.status === 'current'));
+  const current = (t: DocumentType) => got.docs.find((d) => d.documentTypeId === t.id && d.status === 'current');
+  const wrong = vehicle.type === 'bicycle' ? [] : got.types.filter((t) => !current(t) || current(t)!.expired);
+  const missing = wrong.filter((t) => !current(t));
+  const said = (required: boolean) => {
+    const names = (expired: boolean) => wrong.filter((t) => t.isRequired === required && !!current(t) === expired).map((t) => t.name).join(', ');
+    return [names(false) && `Missing: ${names(false)}.`, names(true) && `Expired: ${names(true)}.`].filter(Boolean).join(' ');
+  };
+  const stops = said(true), warns = said(false);
 
   return (
     <Panel title="Documents" action={
@@ -34,7 +41,12 @@ export function VehicleDocuments({ vehicle, canManage }: { vehicle: Vehicle; can
         {canManage && <Button size="sm" variant="secondary" icon={<Plus className="h-3.5 w-3.5" />} onClick={() => setOpen('new')}>Add document</Button>}
       </span>
     }>
-      {missing.length > 0 && vehicle.status !== 'retired' && <Notice tone="warn" title="Can't take trips yet">Missing: {missing.map((t) => t.name).join(', ')}.</Notice>}
+      {vehicle.status !== 'retired' && (stops || warns) && (
+        <div className="space-y-3">
+          {stops && <Notice tone="warn" title="Can't take trips">{stops}</Notice>}
+          {warns && <Notice tone="warn" title="Papers to sort out">{warns} It can still take trips.</Notice>}
+        </div>
+      )}
       <ul className="divide-y divide-line text-sm">
         {got.docs.map((d) => (
           <li key={d.id} className="flex items-center justify-between gap-3 py-3">
@@ -51,7 +63,7 @@ export function VehicleDocuments({ vehicle, canManage }: { vehicle: Vehicle; can
       </ul>
       {!got.docs.length && <p className="pt-3 text-sm text-muted">No documents yet.</p>}
       {choosing && <RequiredPapers types={got.types} onClose={() => setChoosing(false)} onDone={() => { setChoosing(false); load(); }} />}
-      {open && <DocumentForm vehicleId={vehicle.id} renew={open === 'new' ? null : open} types={got.types} firstType={missing[0]?.id ?? ''} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); }} />}
+      {open && <DocumentForm vehicleId={vehicle.id} renew={open === 'new' ? null : open} types={got.types} firstType={(missing.find((t) => t.isRequired) ?? missing[0])?.id ?? ''} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load(); }} />}
     </Panel>
   );
 }
@@ -71,7 +83,7 @@ function RequiredPapers({ types, onClose, onDone }: { types: DocumentType[]; onC
     });
   return (
     <FormDialog title="Papers a vehicle needs" submitLabel="Save" onClose={onClose} onSubmit={save} busy={busy} error={error}>
-      <p className="text-sm text-muted">This counts for all your vehicles. One without a valid paper ticked here can&apos;t go out. Bicycles need none.</p>
+      <p className="text-sm text-muted">This counts for all your vehicles. One without a valid paper ticked here can&apos;t go out. For the others you only get a warning. Bicycles need none.</p>
       {types.map((t) => (
         <Checkbox key={t.id} label={t.name} checked={on.has(t.id)} onChange={(e) => { const next = new Set(on); if (e.target.checked) next.add(t.id); else next.delete(t.id); setOn(next); }} />
       ))}

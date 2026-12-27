@@ -54,7 +54,7 @@ export const GUIDES: Guide[] = [
     steps: [
       { do: 'Open **Vehicles** and press **Add vehicle**.' },
       { do: 'Type the registration and choose the type. The rest can wait.' },
-      { do: 'Open the vehicle and press **Add document**.', why: 'If a paper is required, the vehicle can’t take a delivery without it. **What is required** shows which ones.' },
+      { do: 'Open the vehicle and press **Add document**.', why: 'A missing paper is only a warning, unless you tick it under **What is required**: then the vehicle can’t take a delivery without it.' },
       { do: 'Choose the paper and the day it expires, then save.', why: 'Atlas warns you before that day.' },
     ],
   },
