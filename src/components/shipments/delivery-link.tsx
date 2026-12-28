@@ -45,7 +45,7 @@ export interface Opened {
   logoUrl: string | null;
   brandColor: string | null;
   /** Why it can't be delivered: only for the rider. */
-  failures: { id: string; name: string }[];
+  failures: { id: string; name: string; /** Not without a photo of the place. */ photo?: boolean }[];
   /** Whom to call, and the country for its emergency number. */
   office: { phone: string | null; country: string };
   timezone?: string;
@@ -299,14 +299,15 @@ function CouldNot({ path, label, reasons, onDone }: { path: string; label: strin
   const [note, setNote] = useState('');
   const [photos, setPhotos] = useState<Picked[]>([]);
   const { busy, error, setError, run } = useSave();
-  const send = () => (reasonId ? run(async () => { onDone((await sendOrKeep(ref, `${path}/failed`, { reasonId, note: text(note), ...(photos[0] && { photo: photos[0].id }), ...(await whereIAm()) }, label)).kept); }) : setError('Choose why.'));
+  const needsPhoto = !!reasons.find((r) => r.id === reasonId)?.photo;
+  const send = () => (!reasonId ? setError('Choose why.') : needsPhoto && !photos[0] ? setError('Take a photo of the place first.') : run(async () => { onDone((await sendOrKeep(ref, `${path}/failed`, { reasonId, note: text(note), ...(photos[0] && { photo: photos[0].id }), ...(await whereIAm()) }, label)).kept); }));
   return (
     <>
       <Button size="lg" variant="secondary" className="w-full" onClick={() => setOpen(true)}>Couldn&apos;t deliver</Button>
       {open && (
         <FormDialog title="Why couldn't you deliver?" submitLabel="Send to the office" onClose={() => setOpen(false)} onSubmit={() => void send()} busy={busy} error={error}>
           <ChoiceChips label="Why" value={reasonId} onChange={(v) => { setReason(v); setError(''); }} items={reasons.map((r) => ({ value: r.id, label: r.name }))} />
-          <PhotoPicker camera max={1} label="Photo of the place" photos={photos} onChange={setPhotos} upload={asText} help="Shows that you were there." />
+          <PhotoPicker camera max={1} label="Photo of the place" photos={photos} onChange={(v) => { setPhotos(v); setError(''); }} upload={asText} help={needsPhoto ? 'Needed: it shows that you were there.' : 'Shows that you were there.'} />
           <Textarea label="Want to add something?" maxLength={300} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           <p className="text-sm text-muted">Send it from the door: where you are and the time go with it, and somebody is asked if you came.</p>
         </FormDialog>
