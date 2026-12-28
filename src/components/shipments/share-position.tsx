@@ -126,7 +126,7 @@ function Sharing({ path, onAsk }: { path: string; onAsk?: (a: Ask | null) => voi
       <Switch checked={on} onChange={setOn} label="Share my position" help="The office and the person waiting for the goods see where they are and how long is left. You can turn it off at any time." />
       <p className="mt-3 text-sm text-muted">{on ? 'Keep this page open and the screen on. If you close it, open it again and it carries on.' : 'Only want to send it once? Tap the button. You can do that at every stop.'}</p>
       {problem && <div className="mt-3"><Notice tone="warn">{problem}</Notice></div>}
-      {!problem && (sent || on) && <p role="status" className="mt-3 text-sm font-medium text-fg">{sent ? `Sent at ${sent.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : 'Finding your position…'}</p>}
+      {!problem && (sent || on) && <p role="status" className="mt-3 text-sm font-medium text-fg">{sent ? `Sent at ${sent.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.` : 'Finding your position…'}</p>}
       {!on && <div className="mt-4"><Button size="lg" variant="secondary" className="w-full" busy={busy} icon={<MapPin className="h-4 w-4" />} onClick={sendOnce}>Send where I am now</Button></div>}
     </Panel>
   );

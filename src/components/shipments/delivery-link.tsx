@@ -33,6 +33,8 @@ export interface Opened {
     expectedDeliveryTo: string | null;
   };
   lines: { lineId: string; lineNumber: number; product: string | null; planned: number; loaded: number | null }[];
+  /** They said already that they took the goods. */
+  checked?: boolean;
   proof: { required: boolean; method: 'code' | 'signature' | 'both'; /** The business wants one every time. */ photo?: boolean };
   /** Who has the code: the client passes it on, unless the business tells receivers itself. */
   codeWith?: 'client' | 'receiver';
@@ -70,6 +72,8 @@ export function ReceiverAnswer({ says: a, zone }: { says?: ReceiverSays | null; 
 interface Done { title: string; text: string }
 /** The last word on this delivery is on the phone and not at Atlas yet. */
 export const doneOn = (kept: Kept[], path: string) => kept.some((k) => !k.problem && (k.path === `${path}/receive` || k.path === `${path}/failed`));
+/** They took the goods: Atlas knows it, or it waits on this phone. */
+export const checkedOn = (kept: Kept[], path: string, got: Opened) => !!got.checked || kept.some((k) => !k.problem && k.path === `${path}/confirm-loading`);
 export const SAVED: Done = { title: 'Saved on this phone', text: 'It is sent by itself when there is network.' };
 
 export function DeliveryLink() {
@@ -89,15 +93,15 @@ export function DeliveryLink() {
       <BusinessHeader business={{ name: got.data.business, logoUrl: got.data.logoUrl, brandColor: got.data.brandColor }}>One delivery</BusinessHeader>
       {!got.fresh && <Notice tone="warn" title="No network">You can go on: what you do is saved on this phone. This is from {clock(new Date(got.at).toISOString())}.</Notice>}
       <KeptPanel {...mine} />
-      <OneDelivery path={path} got={got.data} kept={doneOn(mine.kept, path)} onDone={setDone} reload={reload} />
+      <OneDelivery path={path} got={got.data} kept={doneOn(mine.kept, path)} checked={checkedOn(mine.kept, path, got.data)} onDone={setDone} reload={reload} />
     </div>
   );
 }
 
 /** `reload`: this delivery is a page of its own, so its position is shared from here too. */
-export function OneDelivery({ path, got, kept, onDone, reload }: { path: string; got: Opened; kept: boolean; onDone: (d: Done) => void; reload?: () => Promise<void> }) {
+export function OneDelivery({ path, got, kept, checked, onDone, reload }: { path: string; got: Opened; kept: boolean; checked: boolean; onDone: (d: Done) => void; reload?: () => Promise<void> }) {
   const [heard, setHeard] = useState<Ask | null>();
-  const [step, setStep] = useState<'load' | 'handover'>('load');
+  const [step, setStep] = useState<'load' | 'handover'>(checked ? 'handover' : 'load');
   const { shipment: x, role } = got;
   const ask = reload ? (heard === undefined ? got.ask : heard) : null;
   const rows: QuantityRow[] = got.lines.map((l) => ({ id: l.lineId, label: l.product ?? `Item ${l.lineNumber}`, expected: l.loaded ?? l.planned }));

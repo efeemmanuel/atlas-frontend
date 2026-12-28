@@ -7,7 +7,7 @@ import { ArrowLeft, Navigation, Phone } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { BusinessHeader } from '@/components/client-page/business-header';
 import type { ConsentWords } from '@/components/consent/consent-box';
-import { doneOn, Opened, OneDelivery, ReceiverAnswer, SAVED } from '@/components/shipments/delivery-link';
+import { checkedOn, doneOn, Opened, OneDelivery, ReceiverAnswer, SAVED } from '@/components/shipments/delivery-link';
 import { Ask, Question, RoadHelp } from '@/components/shipments/road-help';
 import { SharePosition } from '@/components/shipments/share-position';
 import { statusWords } from '@/components/shipments/types';
@@ -77,7 +77,7 @@ export function RiderPage() {
       {open ? (
         <>
           <Button variant="ghost" icon={<ArrowLeft className="h-4 w-4" />} onClick={() => go('')}>All my deliveries</Button>
-          <OneDelivery key={open.key} path={`/delivery-links/${open.key}`} got={open} kept={isKept(open)} onDone={(d) => { go(''); setSaid(d === SAVED ? undefined : { ...d, title: `${open.shipment.number}: ${d.title.toLowerCase()}` }); void reload(); }} />
+          <OneDelivery key={open.key} path={`/delivery-links/${open.key}`} got={open} kept={isKept(open)} checked={checkedOn(box.kept, `/delivery-links/${open.key}`, open)} onDone={(d) => { go(''); setSaid(d === SAVED ? undefined : { ...d, title: `${open.shipment.number}: ${d.title.toLowerCase()}` }); void reload(); }} />
         </>
       ) : (
         <>

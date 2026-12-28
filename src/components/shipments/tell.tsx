@@ -30,7 +30,7 @@ export function TellPage() {
     <div className="max-w-3xl">
       <PageHeader title={client ? 'Tell the client' : 'Tell receivers'} subtitle="Send each one their page from your own WhatsApp" back={{ href: '/today', label: "Today's deliveries" }} />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
-      <div className="mb-4"><Notice tone="info" title={rows ? (left ? `${left} still to tell` : 'Everybody was told') : 'Loading'}>{client ? `Each client gets one page with all of today${code ? ' and the delivery codes. They pass each code on to their own customer. Never send it to the rider' : ''}. It opens without signing in for 48 hours.` : code ? 'On their page they follow the delivery and find their code for the rider. Send it only to the receiver, never to the rider.' : 'On their page they follow the delivery and see when it should arrive.'}</Notice></div>
+      <div className="mb-4"><Notice tone="info" title={rows ? (left ? `${left} still to tell` : 'Everybody was told') : 'Loading'}>{client ? `Each client gets one page with all of today${code ? ' and the delivery codes. They pass each code on to their own customer. Never send it to the rider' : ''}. It opens without signing in for 24 hours.` : code ? 'On their page they follow the delivery and find their code for the rider. Send it only to the receiver, never to the rider.' : 'On their page they follow the delivery and see when it should arrive.'}</Notice></div>
       <Panel pad={false}>
         <DataTable<Told> rows={rows} loading={!rows && !error} rowKey={(r) => r.id}
           columns={[
