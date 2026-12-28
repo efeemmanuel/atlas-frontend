@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { span } from '@/components/command/data';
 import { Driver, Vehicle } from '@/components/fleet/types';
 import { useGet } from '@/components/platform/types';
-import { Button, Checkbox, EmptyState, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchBox, SearchSelect, Skeleton, Switch, Textarea, useToast } from '@/components/ui';
+import { Button, Checkbox, EmptyState, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, Option, Panel, SearchBox, SearchSelect, TextLink, Skeleton, Switch, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { clock, day, num, todayIn, toLocalInput } from '@/lib/format';
 import { useForm, useSave } from '@/lib/records';
@@ -16,6 +16,9 @@ import { distance, FullRoute, Preview, SOURCE, stopKey, totalTime, usePreview } 
 
 interface Waiting { id: string; number: string; receiver: string; address: string | null; dueBy: string | null; lat: number | null }
 type Order = { shipmentId: string; kind: 'pickup' | 'drop' }[];
+
+/** Only a link for who may open that screen. */
+export const BranchesLink = () => (useSession().can('employees.view') ? <TextLink href="/branches">Branches</TextLink> : 'Branches');
 
 /** Eight in the morning, or a quarter of an hour that is still to come; in the evening, tomorrow. */
 export function nextStart(zone?: string) {
@@ -100,7 +103,7 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
           <ListSelect label="Starts at" required options={usable.map((x) => ({ id: x.id, label: x.name }))} value={startId} onChange={(id) => set({ startId: id })} />
           <Input label="Minutes at each stop" type="number" min={0} max={240} required {...bind('stopMinutes')} />
         </div>
-        {waiting.data && usable.length < starts.length && <p className="text-xs text-muted">{usable.length ? 'Not in the list' : 'No branch is on the map yet'}: {starts.filter((x) => !x.onMap).map((x) => x.name).join(', ')}. Set {starts.length - usable.length === 1 ? 'its place' : 'their places'} under Branches to start there.</p>}
+        {waiting.data && usable.length < starts.length && <p className="text-xs text-muted">{usable.length ? 'Not in the list' : 'No branch is on the map yet'}: {starts.filter((x) => !x.onMap).map((x) => x.name).join(', ')}. Set {starts.length - usable.length === 1 ? 'its place' : 'their places'} under <BranchesLink /> to start there.</p>}
         <Switch label="Comes back to the start" checked={f.comesBack} onChange={(comesBack) => set({ comesBack })} />
       </FormSection>
 

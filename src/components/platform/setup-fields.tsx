@@ -43,7 +43,7 @@ function Limit({ label, name, value, plan, onChange }: { label: string; name: 'm
         {plan && <option value="none">No limit</option>}
         <option value="own">Own limit</option>
       </Select>
-      {kind === 'own' && <Input aria-label={`Most ${label.toLowerCase()}`} type="number" min={1} step={1} required value={Number.isNaN(own) ? '' : own!} onChange={(e) => put(e.target.value === '' ? NaN : Number(e.target.value))} />}
+      {kind === 'own' && <Input aria-label={`Most ${label.startsWith('AI') ? label : label.toLowerCase()}`} type="number" min={1} step={1} required value={Number.isNaN(own) ? '' : own!} onChange={(e) => put(e.target.value === '' ? NaN : Number(e.target.value))} />}
     </div>
   );
 }
