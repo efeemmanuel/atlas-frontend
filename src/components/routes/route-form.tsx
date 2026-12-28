@@ -138,7 +138,7 @@ export function RouteForm({ route, chosen = [], from, onClose, onSaved }: { rout
       <FormSection title="Who carries them">
         <div className="grid gap-4 sm:grid-cols-2">
           <SearchSelect label="Rider" required placeholder="Search name, code or phone" empty="No rider is free with a valid licence." value={f.driver} onChange={(driver) => set({ driver })} url={assignable('drivers')} toOption={(d: Driver) => ({ id: d.id, label: d.fullName, note: d.code })} />
-          <SearchSelect label="Vehicle" required placeholder="Search registration, make or model" empty="No vehicle is free with all its documents valid." value={f.vehicle} onChange={(vehicle) => set({ vehicle })} url={assignable('vehicles')} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: [v.type, v.capacity && `${num(v.capacity)} ${v.capacityUnit ?? ''}`.trim()].filter(Boolean).join(' · ') })} />
+          <SearchSelect label="Vehicle" required placeholder="Search registration, make or model" empty="No vehicle is free with the papers you require." value={f.vehicle} onChange={(vehicle) => set({ vehicle })} url={assignable('vehicles')} toOption={(v: Vehicle) => ({ id: v.id, label: v.registrationNumber, note: [v.type, v.capacity && `${num(v.capacity)} ${v.capacityUnit ?? ''}`.trim()].filter(Boolean).join(' · ') })} />
         </div>
       </FormSection>
 
