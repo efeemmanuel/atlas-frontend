@@ -3,7 +3,7 @@
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toBranch, useFirstBranch } from '@/components/fleet/branch-field';
-import { FEE_FROM, FeeFrom, payersFor } from '@/components/cash/types';
+import { FeeFrom, payersFor, payerWords } from '@/components/cash/types';
 import { Driver, Vehicle } from '@/components/fleet/types';
 import { GoalPin } from '@/components/map/icons';
 import type { Place } from '@/components/map/map-view';
@@ -65,7 +65,9 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
     carriedBy: 'own' as 'own' | 'other', rider: '', riderPhone: '', riderEmail: '', riderPlate: '',
     driver: null as Option | null, vehicle: null as Option | null,
   });
-  const seesCustomers = s.can('partners.view');
+  /** Off: its own goods, so nobody asked for it and all the money is its own. */
+  const { clients } = s.branding.switches;
+  const seesCustomers = clients && s.can('partners.view');
   const mayChoose = !x && !!f.branchId && s.canAt('shipments.dispatch', f.branchId);
   const mayAssign = mayChoose && s.can('fleet.view');
   /** Somebody who doesn't work here: only a name, and a phone or email for their link. */
@@ -74,8 +76,8 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
   // Money: the price of the delivery, and what is collected at the door for the goods.
   const prices = s.can('private.prices');
   const charge = Number(f.charge) || 0, cashOn = s.branding.switches.cashAtDoor, goods = prices && cashOn ? Number(f.collectGoods) || 0 : 0;
-  const payers = payersFor(cashOn, goods > 0);
-  const feeFrom = payers.includes(f.feeFrom) ? f.feeFrom : 'client';
+  const payers = payersFor(cashOn, goods > 0, clients);
+  const feeFrom = payers.includes(f.feeFrom) ? f.feeFrom : clients ? 'client' : 'paid';
   const cur = s.branding.currency;
   const atDoor = goods + (charge && feeFrom === 'receiver' ? charge : 0), forClient = goods - (charge && feeFrom === 'goods' ? charge : 0);
   const driver = mayAssign && !outside ? f.driver : null;
@@ -131,7 +133,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
         <Fact label="Deliver on">{f.deliverOn && (f.deliverOn === today ? 'Today' : day(f.deliverOn))}</Fact>
         <Fact label="Price">{charge > 0 && exactMoney(charge, cur)}</Fact>
         <Fact label="To collect at the door">{atDoor > 0 && exactMoney(atDoor, cur)}</Fact>
-        <Fact label="Of that for the client">{goods > 0 && exactMoney(Math.max(0, forClient), cur)}</Fact>
+        <Fact label="Of that for the client">{clients && goods > 0 && exactMoney(Math.max(0, forClient), cur)}</Fact>
         {mayChoose && <Fact label="Carried by">{[driver?.label, vehicle?.label, rider].filter(Boolean).join(' · ') || 'Nobody yet'}</Fact>}
       </Facts>
     </Panel>
@@ -139,7 +141,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
 
   return (
     <FormPage back={x ? { href: `/shipments/${x.id}`, label: x.number } : { href: '/today', label: "Today's deliveries" }} title={x ? `Edit ${x.number}` : 'New delivery'} submitLabel={x ? 'Save' : driver || rider ? 'Save and assign' : 'Save delivery'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty} summary={summary}>
-      <FormSection title="Who asked for it">
+      <FormSection title={clients ? 'Who asked for it' : 'When, and from where'}>
         <div className="grid gap-4 sm:grid-cols-2">
           {seesCustomers && <SearchSelect label="Client" none="No saved client" placeholder="Search name, code or phone" value={f.customer} onChange={choose} url={(q) => `/partners?status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}
           {!x && branches.length > 1 && <ListSelect label="Branch" required options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId, driver: null, vehicle: null })} />}
@@ -169,12 +171,12 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
         <FormSection title="Money" hint={cashOn ? 'Leave it empty when there is nothing to pay or collect.' : 'Leave it empty when there is nothing to pay.'}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label={`Price of the delivery (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" {...bind('charge')} />
-            <Select label="Who pays it" disabled={!charge} value={feeFrom} onChange={(e) => set({ feeFrom: e.target.value as FeeFrom })}>{payers.map((k) => <option key={k} value={k}>{FEE_FROM[k]}</option>)}</Select>
-            {cashOn && <Input label={`Collect for the goods (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" help="What the receiver pays for the goods themselves. It belongs to the client." {...bind('collectGoods')} />}
+            <Select label="Who pays it" disabled={!charge} value={feeFrom} onChange={(e) => set({ feeFrom: e.target.value as FeeFrom })}>{payers.map((k) => <option key={k} value={k}>{payerWords(k, clients)}</option>)}</Select>
+            {cashOn && <Input label={`Collect for the goods (${cur})`} type="number" inputMode="decimal" min={0} step="0.01" help={clients ? 'What the receiver pays for the goods themselves. It belongs to the client.' : 'What the customer still pays for the goods.'} {...bind('collectGoods')} />}
           </div>
           {goods > 0 && seesCustomers && !f.customer && <Notice tone="warn">Choose the client at the top, so Atlas knows whose money this is.</Notice>}
-          {forClient < 0 && <Notice tone="warn">The price is more than what is collected for the goods. Let somebody else pay it.</Notice>}
-          {atDoor > 0 && <p className="text-sm text-fg">The rider collects <strong className="tabular-nums">{exactMoney(atDoor, cur)}</strong>.{goods > 0 && forClient >= 0 && <> You pay <strong className="tabular-nums">{exactMoney(forClient, cur)}</strong> of it to {f.customer?.label ?? 'the client'}.</>}</p>}
+          {clients && forClient < 0 && <Notice tone="warn">The price is more than what is collected for the goods. Let somebody else pay it.</Notice>}
+          {atDoor > 0 && <p className="text-sm text-fg">The rider collects <strong className="tabular-nums">{exactMoney(atDoor, cur)}</strong>.{clients && goods > 0 && forClient >= 0 && <> You pay <strong className="tabular-nums">{exactMoney(forClient, cur)}</strong> of it to {f.customer?.label ?? 'the client'}.</>}</p>}
         </FormSection>
       )}
       {mayChoose && (

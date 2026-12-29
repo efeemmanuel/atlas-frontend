@@ -4,8 +4,10 @@ Project Atlas: software for dispatch companies in Nigeria (about 5 to 50 riders)
 your money, even when the network is bad." This repo is the web app (Next.js 16, Tailwind 4). The API is the separate repo `efeemmanuel/atlas_api` (NestJS);
 read its controllers and DTOs for routes and fields. Also read `AGENTS.md` (Next.js 16 differs from older versions).
 
-Atlas does one thing: deliveries for other people. No stock, orders, production, haulage, passengers, sector packs or themes: they were taken out on
+Atlas does one thing: deliveries. No stock, orders, production, haulage, passengers, sector packs or themes: they were taken out on
 purpose (the full version is kept on `archive/full-version`). Don't bring them back without asking the owner.
+Two kinds of business (`delivers` in Settings, chosen at sign-up): `others` delivers for clients; `own` is a shop with its own riders, without clients: everything about clients is
+left out (`switches.clients`, `part: 'clients'`), all money at the door is its own, and its customers are told directly.
 
 Words on screen: the **client** (seller) sends goods and pays us; the **receiver** gets them; the **rider** carries them, on any vehicle; say **delivery**, **branch**, **notification**.
 The code, the API and the addresses still say partner/customer, driver, shipment and alert.
@@ -32,7 +34,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Settings (`components/admin/ways.tsx`) has one tab with six topics. A switch counts at once, numbers have a Save, and what few people need sits in a `Fold`. Anything new to choose goes into one of the six.
 - `useSession().branches` holds the branches a person works in, for everybody (`/auth/me/branches`); `branches.view` is only for the Branches screen.
 - Data respects the branch picked in the top bar (`useSession().branchId`) where the API supports it. Hide branch fields and columns while there is only one.
-- `/start` is where a company signs up by itself, in three steps (the business, the person, the code from their email); `/platform/tenants/sign-ups` has its settings and who waits for a yes.
+- `/start` is where a company signs up by itself, in four steps (what they deliver, the business, the person, the code from their email); `/platform/tenants/sign-ups` has its settings and who waits for a yes.
 - A new business sees `GetStarted` on its dashboard, three steps it can skip; the API says what is done (`start`). An empty list has the button to add the first one in it.
 - The people who run Atlas have separate screens under `src/app/platform` with their own sign-in (`usePlatform()`, not `useSession()`), menu (`PLATFORM_NAV`) and parts in
   `src/components/platform`. They bring in businesses, and only they set the plan and limits (people, branches, AI questions, price). Inside a business they use the ordinary screens (`useSession().platform` is true) under a bar that names it.

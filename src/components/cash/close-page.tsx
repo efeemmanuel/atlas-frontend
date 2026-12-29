@@ -42,14 +42,14 @@ export function ClosePage() {
   /** `n` null: not for this person. */
   const jobs = o && x ? ([
     { n: o.waiting, todo: `${many(o.waiting, 'delivery', 'deliveries')} for today did not leave`, done: 'Everything for today has left', href: '/today?show=waiting', go: 'Look' },
-    { n: o.failed, todo: `${many(o.failed, 'delivery', 'deliveries')} failed: try again or bring it back to the client`, done: 'No failed delivery waits', href: '/today?show=failed', go: 'Decide' },
+    { n: o.failed, todo: `${many(o.failed, 'delivery', 'deliveries')} failed: try again or bring it back${s.branding.switches.clients ? ' to the client' : ''}`, done: 'No failed delivery waits', href: '/today?show=failed', go: 'Decide' },
     { n: o.counts, todo: `${many(o.counts, 'cash count waits', 'cash counts wait')} for a second person`, done: 'No cash waits for a second count', href: '/today/cash?tab=counts', go: 'Count' },
     { n: o.transfers, todo: `${many(o.transfers, 'transfer')} of ${exactMoney(o.transferSum, cur)} to look up in the bank`, done: 'No transfer waits to be looked up', href: '/today/cash?tab=transfers', go: 'Check' },
     { n: o.clients, todo: `${exactMoney(o.clientSum, cur)} is ready to pay to ${many(o.clients, 'client')}`, done: 'No client waits for their money', href: '/today/cash?tab=clients', go: 'Pay' },
     { n: o.riders, todo: `${exactMoney(o.riderSum ?? 0, cur)} is owed to ${many(o.riders ?? 0, 'rider')}`, done: 'No rider waits for pay', href: '/today/pay', go: 'Pay' },
     { n: o.unpriced, todo: `${many(o.unpriced ?? 0, 'delivery has', 'deliveries have')} no price yet`, done: 'Every delivery has a price', links: x.unpriced },
     { n: o.bills, todo: `${exactMoney(o.billSum ?? 0, cur)} of ${many(o.bills ?? 0, 'delivery', 'deliveries')} is not on an invoice`, done: 'Everything is invoiced', href: '/invoices?show=to-invoice', go: 'Invoice' },
-  ] as { n: number | null; todo: string; done: string; href?: string; go?: string; links?: CloseDay['unpriced'] }[]).filter((j) => j.n !== null && (s.branding.switches.cashAtDoor || !j.href?.startsWith('/today/cash'))) : [];
+  ] as { n: number | null; todo: string; done: string; href?: string; go?: string; links?: CloseDay['unpriced'] }[]).filter((j) => j.n !== null && (s.branding.switches.cashAtDoor || !j.href?.startsWith('/today/cash')) && (s.branding.switches.clients || !(j.href === '/today/cash?tab=clients' || j.href?.startsWith('/invoices') || j.links))) : [];
   const left = jobs.filter((j) => j.n).length;
 
   return (

@@ -1,7 +1,8 @@
 /** Settings: how Atlas works for this business, in six topics on one page. A switch counts at once; the numbers have their own Save. What is off stays out of the screens (`useSession().branding.switches`), and the API refuses it too. */
 'use client';
 import { ReactNode, useState } from 'react';
-import { FEE_FROM, FeeFrom } from '@/components/cash/types';
+import { KINDS } from '@/components/kinds';
+import { FeeFrom, payersFor, payerWords } from '@/components/cash/types';
 import { useGet } from '@/components/platform/types';
 import { PAY_HOW, PayHow } from '@/components/rider-pay/types';
 import { CHANNELS, MOMENTS } from '@/components/shipments/customer-updates';
@@ -59,11 +60,14 @@ function TopicPanel({ title, org, onSaved, readOnly, children }: { title: string
 
 function Clients({ o, save, off }: TopicProps) {
   const [asking, setAsking] = useState<Way | null>(null);
-  const who = o.tellReceivers ? 'receiver' : 'client', ways = Object.keys(CHANNELS) as Way[], paid = o.customerUpdatesBy.filter((w) => w !== 'email');
+  const own = o.delivers === 'own', who = own ? 'customer' : o.tellReceivers ? 'receiver' : 'client', ways = Object.keys(CHANNELS) as Way[], paid = o.customerUpdatesBy.filter((w) => w !== 'email');
   const by = (way: Way, on: boolean) => save({ customerUpdatesBy: ways.filter((w) => (w === way ? on : o.customerUpdatesBy.includes(w))) });
   return (
     <>
-      <Switch checked={o.tellReceivers} disabled={off} onChange={(tellReceivers) => save({ tellReceivers })} label="Tell receivers directly" help="On: codes, messages and questions go to the receiver. Off: they go to the client, who tells their own customer." />
+      <Select label="What you deliver" disabled={off} value={o.delivers ?? 'others'} onChange={(e) => save({ delivers: e.target.value as 'others' | 'own' })} help="It can change only while no delivery, cash or request is open.">
+        {KINDS.map((k) => <option key={k.value} value={k.value}>{k.short}</option>)}
+      </Select>
+      {!own && <Switch checked={o.tellReceivers} disabled={off} onChange={(tellReceivers) => save({ tellReceivers })} label="Tell receivers directly" help="On: codes, messages and questions go to the receiver. Off: they go to the client, who tells their own customer." />}
       <Switch checked={o.customerUpdates} disabled={off} onChange={(customerUpdates) => save({ customerUpdates })} label="Send messages about deliveries" help={`Atlas tells the ${who} by itself.${!o.tellReceivers && o.deliveryCode ? ' The message with the code always goes, also when this is off.' : ''}`} />
       {o.customerUpdates && (
         <Fold label="Which messages, and how">
@@ -88,9 +92,9 @@ function Clients({ o, save, off }: TopicProps) {
           )}
         </Fold>
       )}
-      <Switch checked={o.clientPages} disabled={off} onChange={(clientPages) => save({ clientPages })} label="A page for each client" help="Clients follow their deliveries of today and find the codes there. Off: their links stop working." />
-      {o.clientPages && <Switch checked={o.clientRequests} disabled={off} onChange={(clientRequests) => save({ clientRequests })} label="Clients can send you deliveries" help="From their page. You accept each one and set the price." />}
-      {o.clientPages && <Switch checked={o.customerLinks} disabled={off} onChange={(customerLinks) => save({ customerLinks })} label="Clients can share a link with their customer" help="It shows one delivery, and closes by itself when that is over. Off: links already shared stop working." />}
+      {!own && <Switch checked={o.clientPages} disabled={off} onChange={(clientPages) => save({ clientPages })} label="A page for each client" help="Clients follow their deliveries of today and find the codes there. Off: their links stop working." />}
+      {!own && o.clientPages && <Switch checked={o.clientRequests} disabled={off} onChange={(clientRequests) => save({ clientRequests })} label="Clients can send you deliveries" help="From their page. You accept each one and set the price." />}
+      {!own && o.clientPages && <Switch checked={o.customerLinks} disabled={off} onChange={(customerLinks) => save({ customerLinks })} label="Clients can share a link with their customer" help="It shows one delivery, and closes by itself when that is over. Off: links already shared stop working." />}
       <Confirm open={!!asking} onClose={() => setAsking(null)} onConfirm={() => { void by(asking!, true); setAsking(null); }} title={`${asking ? CHANNELS[asking] : ''} costs money`} confirmLabel="Turn it on">
         You pay for every message, and a delivery can send up to {o.customerUpdatesWhen.length + 1}{o.customerUpdatesEvery ? ', more while Atlas keeps telling them where it is' : ''}. The service you connect under Integrations sets the price. Email costs nothing extra.
       </Confirm>
@@ -115,7 +119,7 @@ function Money({ o, save, off, currency }: TopicProps) {
   const s = useSession();
   const [how, setHow] = useState<PayHow>();
   const pay = how ?? o.riderPay ?? 'none';
-  const payers = (Object.keys(FEE_FROM) as FeeFrom[]).filter((k) => o.cashAtDoor || k === 'paid' || k === 'client');
+  const { clients } = s.branding.switches, payers = payersFor(o.cashAtDoor, true, clients);
   return (
     <>
       <Switch checked={o.cashAtDoor} disabled={off} onChange={(cashAtDoor) => save({ cashAtDoor })} label="Collect money at the door" help="For the goods, or for the delivery. Off: everything about cash goes away. You can only switch it off once all of it is settled." />
@@ -123,7 +127,7 @@ function Money({ o, save, off, currency }: TopicProps) {
       <Switch checked={o.closeDay} disabled={off} onChange={(closeDay) => save({ closeDay })} label="Close the day" help="A page that says what each rider still has and what waits for the office." />
       <div className="grid gap-4 sm:grid-cols-2">
         <Select label="Who usually pays for a delivery" help="A new delivery starts with this. It can be changed on each one." disabled={off} value={o.feeFrom} onChange={(e) => save({ feeFrom: e.target.value as FeeFrom })}>
-          {payers.map((k) => <option key={k} value={k}>{FEE_FROM[k]}</option>)}
+          {payers.map((k) => <option key={k} value={k}>{payerWords(k, clients)}</option>)}
         </Select>
         <Select label="What a rider earns for a delivery" help="A rider who is paid another way has it on their own page. A change counts from then on." disabled={off} value={pay} onChange={(e) => { const v = e.target.value as PayHow; if (v === 'none') { setHow(undefined); void save({ riderPay: 'none', riderPayValue: 0 }); } else setHow(v); }}>
           {Object.entries(PAY_HOW).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

@@ -12,7 +12,7 @@ import { day, exactMoney } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { usePayRights } from '@/components/rider-pay/types';
 import { CorrectDialog, PayClientDialog, TransferDialog } from './dialogs';
-import { CashHandover, Client, Collection, FEE_FROM, HandoverBadge, MoneyBadge, Payout, useCashRights } from './types';
+import { CashHandover, Client, Collection, payerWords, HandoverBadge, MoneyBadge, Payout, useCashRights } from './types';
 
 const TABS = { deliveries: '/today', requests: '/today/requests', cash: '/today/cash', pay: '/today/pay', close: '/today/close' };
 export function TodayTabs({ at }: { at: keyof typeof TABS }) {
@@ -45,8 +45,8 @@ export function DoorMoney({ shipment: x }: { shipment: FullShipment }) {
         <Fact label="To collect">{cash(c?.expected ?? expected)}</Fact>
         <Fact label="Collected">{c && c.collected !== null && `${cash(c.collected)}${c.collected ? (c.method === 'transfer' ? ' by transfer' : ' in cash') : ''}`}</Fact>
         <Fact label="For the goods">{!c && goods > 0 && cash(goods)}</Fact>
-        <Fact label="Delivery paid by">{x.feeFrom && x.charge ? `${FEE_FROM[x.feeFrom]} (${cash(x.charge)})` : null}</Fact>
-        <Fact label="You keep">{c && c.feeKept !== null && cash(c.feeKept)}</Fact>
+        <Fact label="Delivery paid by">{x.feeFrom && x.charge ? `${payerWords(x.feeFrom, s.branding.switches.clients)} (${cash(x.charge)})` : null}</Fact>
+        <Fact label="You keep">{s.branding.switches.clients && c && c.feeKept !== null && cash(c.feeKept)}</Fact>
         <Fact label="For the client">{c && c.forClient !== null && c.forClient > 0 && cash(c.forClient)}</Fact>
         <Fact label="Collected by">{c?.who}</Fact>
         <Fact label="Counted as">{c?.handoverId && <TextLink href={`/today/cash/${c.handoverId}`}>{c.handover}</TextLink>}</Fact>

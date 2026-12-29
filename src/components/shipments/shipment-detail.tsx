@@ -79,7 +79,7 @@ export function ShipmentDetail({ id }: { id: string }) {
             {(x.late || x.onTime === false) && (x.delayReasonId ? <Notice tone="warn" title={`Late: ${delay ?? 'reason recorded'}`}>{x.delayNote}</Notice> : <Notice tone="warn">This delivery is late and has no reason yet.</Notice>)}
             <CustomerAnswer shipment={x} onSaved={setShipment} />
             <People
-              client={s.can('partners.view') ? customer && { name: <ClientLink id={customer.id}>{customer.name}</ClientLink>, called: customer.name, phone: customer.phone, note: customer.contactPerson } : undefined}
+              client={s.branding.switches.clients && s.can('partners.view') ? customer && { name: <ClientLink id={customer.id}>{customer.name}</ClientLink>, called: customer.name, phone: customer.phone, note: customer.contactPerson } : undefined}
               receiver={x.receiverName || x.receiverPhone ? { name: x.receiverName ?? 'No name', called: x.receiverName ?? 'the receiver', phone: x.receiverPhone, note: x.receiverEmail } : null}
               rider={driver ? { name: <RiderLink id={driver.id}>{driver.fullName}</RiderLink>, called: driver.fullName, phone: driver.phone, note: x.vehicleId && vehicles[x.vehicleId] && <VehicleLink id={x.vehicleId}>{vehicles[x.vehicleId]!.registrationNumber}</VehicleLink> }
                 : x.truckDriver ? { name: x.truckDriver, called: x.truckDriver, phone: x.truckDriverPhone, note: [x.truckPlate, x.truckType && words(x.truckType), x.truckDriverEmail].filter(Boolean).join(' · ') }
