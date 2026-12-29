@@ -5,13 +5,14 @@ import { ConsentWords } from '@/components/consent/consent-box';
 import { useGet } from '@/components/platform/types';
 import { Badge, EmptyState, Fact, Facts, Notice, PageHeader, Panel, Skeleton, TextLink } from '@/components/ui';
 import { day } from '@/lib/format';
-import { useSession } from '@/lib/session';
+import { useSession, useSay } from '@/lib/session';
 import { SharePosition } from './share-position';
 
 interface Followed { id: string; number: string; status: string; dueBy: string | null; receiver: string | null; provider: string | null; plate: string | null; driver: string | null; driverPhone: string | null; destination: string | null; seenAt: string | null }
 const LEFT = ['dispatched', 'in_transit', 'delivery_failed'];
 
 export function FollowingPage() {
+  const say = useSay();
   const s = useSession();
   const { data, error } = useGet<{ data: Followed[] }>('/following');
   const { data: consent, error: noConsent, reload } = useGet<{ words: ConsentWords | null; ask: boolean }>('/consent/location');
@@ -29,7 +30,7 @@ export function FollowingPage() {
         <Panel key={l.id} title={l.number} action={<Badge status={l.status}>{statusWords(l.status)}</Badge>}>
           <Facts>
             {l.destination && <Fact label="Going to">{l.destination}</Fact>}
-            {l.receiver && <Fact label="Receiver">{l.receiver}</Fact>}
+            {l.receiver && <Fact label={say('Receiver')}>{l.receiver}</Fact>}
             {l.dueBy && <Fact label="Expected by">{day(l.dueBy)}</Fact>}
             {l.driver && <Fact label="Rider">{l.driver}{l.driverPhone && <> · <TextLink href={`tel:${l.driverPhone}`}>{l.driverPhone}</TextLink></>}</Fact>}
             {(l.plate || l.provider) && <Fact label="Vehicle">{[l.plate, l.provider !== l.driver && l.provider].filter(Boolean).join(' · ')}</Fact>}

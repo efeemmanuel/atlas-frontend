@@ -50,7 +50,7 @@ export function Frame({ name, note, logo, items, sections, active, path, bar, pi
   );
   const search = onSearch && (
     <button onClick={onSearch} title="Search (Ctrl K)" aria-label="Search" className="flex h-10 items-center gap-2.5 rounded-full text-sm text-muted outline-none transition hover:text-fg focus-visible:ring-2 focus-visible:ring-brand max-md:px-2.5 max-md:hover:bg-surface-2 md:w-full md:max-w-xl md:border md:border-edge md:bg-surface md:px-4">
-      <Search aria-hidden className="h-[18px] w-[18px] shrink-0" /><span className="hidden min-w-0 flex-1 truncate text-left md:block">Search deliveries, clients, riders</span><kbd className="hidden font-sans text-xs lg:block">Ctrl K</kbd>
+      <Search aria-hidden className="h-[18px] w-[18px] shrink-0" /><span className="hidden min-w-0 flex-1 truncate text-left md:block">Search deliveries, riders and more</span><kbd className="hidden font-sans text-xs lg:block">Ctrl K</kbd>
     </button>
   );
   const right = (

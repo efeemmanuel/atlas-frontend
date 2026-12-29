@@ -37,6 +37,7 @@ const Call = ({ who, big }: { who: { name: string; phone: string }; big?: boolea
 
 /** Everything that needs somebody, worst first, with what to do beside it. */
 export function AttentionList({ got, items, picked, onPick, onWrite, onHandle }: { got: { data?: { data: Attention[] }; error: string; loading: boolean }; items: FleetItem[]; picked: string | null; onPick: (id: string) => void; onWrite?: (w: Writing) => void; onHandle?: (a: Attention) => void }) {
+  const { clients } = useSession().branding.switches;
   if (got.loading) return <div className="space-y-2 p-3"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>;
   if (!got.data) return <div className="p-3"><Notice>{got.error}</Notice></div>;
   if (!got.data.data.length) return <EmptyState title="All is well">Long stops, detours, late deliveries and what riders report show up here.</EmptyState>;
@@ -44,7 +45,7 @@ export function AttentionList({ got, items, picked, onPick, onWrite, onHandle }:
     <ul className="h-full divide-y divide-line overflow-y-auto border-t border-line">
       {got.data.data.map((a) => {
         const who = phoneOf(items, a.itemId);
-        const tell = TELL[a.kind];
+        const tell = clients ? TELL[a.kind] : undefined;
         return (
           <li key={a.id} className={`px-3.5 py-2.5 ${picked === a.itemId ? 'bg-surface-2' : ''}`}>
             <button type="button" onClick={() => picked !== a.itemId && onPick(a.itemId)} className="flex w-full items-start gap-2.5 text-left outline-none focus-visible:underline">
@@ -145,7 +146,7 @@ export function Next({ version, onPick, onWrite }: { version: number; onPick: (i
           </button>
           <span className="flex flex-col items-end gap-1.5">
             <Badge tone={VERDICT[x.verdict][1]}>{VERDICT[x.verdict][0]}</Badge>
-            {onWrite && ['late', 'will_be_late'].includes(x.verdict) && <Button size="sm" variant="ghost" aria-label={`Tell the client of ${x.number}`} icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: x.id, to: 'customer', ready: 'late' })} />}
+            {onWrite && s.branding.switches.clients && ['late', 'will_be_late'].includes(x.verdict) && <Button size="sm" variant="ghost" aria-label={`Tell the client of ${x.number}`} icon={<MessageCircle className="h-3.5 w-3.5" />} onClick={() => onWrite({ shipmentId: x.id, to: 'customer', ready: 'late' })} />}
           </span>
         </li>
       ))}

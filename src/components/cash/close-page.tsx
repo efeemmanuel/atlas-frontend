@@ -60,7 +60,7 @@ export function ClosePage() {
       {x && !unfinished && !left && !short && <div className="mb-4"><Notice tone="ok" title="The day is closed">No rider has goods or cash, and nothing waits for the office.</Notice></div>}
       <StatStrip>
         <StatCard label="Delivered today" value={o ? String(o.delivered) : '—'} hint={x ? (unfinished ? `${many(unfinished, 'rider is', 'riders are')} not finished` : 'All riders are finished') : ' '} />
-        <StatCard label="Collected today" value={o ? money(o.collected, cur) : '—'} hint="At the door, cash and transfers" about="What receivers paid today, as the riders wrote it down. Transfers count here before somebody saw them in the bank." />
+        <StatCard label="Collected today" value={o ? money(o.collected, cur) : '—'} hint="At the door, cash and transfers" about="What was paid at the door today, as the riders wrote it down. Transfers count here before somebody saw them in the bank." />
         <StatCard label="Cash with riders" value={x ? money(held, cur) : '—'} hint={held ? 'Not in the office yet' : 'Nobody holds cash'} tone={held ? 'warn' : undefined} about="All cash riders still hold, also from earlier days." />
         <StatCard label="Missing" value={x ? money(short, cur) : '—'} hint={short ? 'Less than was collected' : 'Nothing is missing'} tone={short ? 'bad' : undefined} about="What was counted was less than what was collected, and it isn't brought or let off yet." />
       </StatStrip>

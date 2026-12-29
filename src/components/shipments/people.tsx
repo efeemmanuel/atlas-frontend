@@ -4,6 +4,7 @@ import { MessageCircle, Phone } from 'lucide-react';
 import { ReactNode } from 'react';
 import { LinkButton, Panel } from '@/components/ui';
 import { isHidden } from '@/lib/format';
+import { useSay } from '@/lib/session';
 
 export interface Person { name: ReactNode; /** For the buttons. */ called: string; phone?: string | null; note?: ReactNode }
 
@@ -28,11 +29,12 @@ function One({ role, person: p, none }: { role: string; person: Person | null; n
 }
 
 export function People({ client, receiver, rider }: { /** Undefined: this person may not see clients. */ client?: Person | null; receiver: Person | null; rider: Person | null }) {
+  const say = useSay();
   return (
     <Panel pad={false}>
       <ul className={`grid ${client === undefined ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
         {client !== undefined && <One role="Client" person={client} none="No saved client" />}
-        <One role="Receiver" person={receiver} none="No name" />
+        <One role={say('Receiver')} person={receiver} none="No name" />
         <One role="Rider" person={rider} none="Nobody yet" />
       </ul>
     </Panel>

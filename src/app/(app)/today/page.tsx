@@ -13,13 +13,14 @@ import { LABELS } from '@/components/shipments/shipment-actions';
 import { ANSWER_SHORT, statusWords, Delivery, itemsText } from '@/components/shipments/types';
 import { Avatar, Badge, Button, DataTable, EmptyState, Input, MenuItem, Meter, MoreMenu, Notice, PageHeader, Panel, QuickFilters, SearchBox, Segmented, Skeleton, TextLink, Toolbar, useUrlFilters } from '@/components/ui';
 import { addressLine, clock, day, exactMoney, todayIn } from '@/lib/format';
-import { useSession } from '@/lib/session';
+import { useSession, useSay } from '@/lib/session';
 
 interface Day { counts: Record<'all' | 'waiting' | 'on_road' | 'delivered' | 'late' | 'failed' | 'unassigned' | 'untold', number>; proofRequired: boolean; data: Delivery[] }
 const shift = (d: string, by: number) => new Date(Date.parse(`${d}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 const goingTo = (d: Delivery) => (d.destinationAddress && addressLine(d.destinationAddress)) || '—';
 
 export default function TodayPage() {
+  const say = useSay();
   const s = useSession();
   const router = useRouter();
   const zone = s.branding.timezone;
@@ -38,7 +39,7 @@ export default function TodayPage() {
   const step = (d: Delivery) => {
     const action = next.stepOf(d);
     // Inside a row that is itself a link: only the button must react.
-    return action && <Button size="sm" variant={action === 'driverLink' ? 'ghost' : 'secondary'} className={action === 'driverLink' ? '-ml-3 !text-brand' : ''} aria-label={`${LABELS[action]}: ${d.number}`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); next.take(d, action); }}>{LABELS[action]}</Button>;
+    return action && <Button size="sm" variant={action === 'driverLink' ? 'ghost' : 'secondary'} className={action === 'driverLink' ? '-ml-3 !text-brand' : ''} aria-label={`${say(LABELS[action])}: ${d.number}`} onClick={(e) => { e.stopPropagation(); e.preventDefault(); next.take(d, action); }}>{say(LABELS[action])}</Button>;
   };
   const empty = v.q || v.show !== 'all' ? (
     <EmptyState title="No deliveries match" action={<Button variant="secondary" onClick={() => F.set({ q: '', show: 'all' })}>Clear filters</Button>}>Try another search or filter.</EmptyState>
@@ -49,7 +50,7 @@ export default function TodayPage() {
   return (
     <div>
       <PageHeader title={isToday ? "Today's deliveries" : day(date)} subtitle={n ? [`${n.all} ${n.all === 1 ? 'delivery' : 'deliveries'}`, n.unassigned && `${n.unassigned} without a rider`, isToday && day(today)].filter(Boolean).join(' · ') : ' '} actions={<>
-        {s.can('shipments.dispatch') && (s.branding.tellReceivers || (s.can('private.prices') && s.can('private.contacts'))) && isToday && !!n?.untold && <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" />} onClick={() => router.push('/today/tell')}>{s.branding.tellReceivers ? 'Tell receivers' : 'Tell the client'} ({n.untold})</Button>}
+        {s.can('shipments.dispatch') && (s.branding.tellReceivers || (s.can('private.prices') && s.can('private.contacts'))) && isToday && !!n?.untold && <Button variant="secondary" icon={<MessageCircle className="h-4 w-4" />} onClick={() => router.push('/today/tell')}>{s.branding.tellReceivers ? say('Tell receivers') : 'Tell the client'} ({n.untold})</Button>}
         {(canCreate || (s.can('shipments.dispatch') && isToday)) && <MoreMenu>
           {canCreate && <MenuItem icon={<ClipboardPaste />} onClick={() => router.push('/today/paste')}>Add from a message</MenuItem>}
           {s.can('shipments.dispatch') && isToday && <MenuItem icon={<Route />} onClick={() => router.push('/routes/new')}>Plan a route</MenuItem>}

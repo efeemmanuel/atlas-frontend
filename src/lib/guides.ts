@@ -5,7 +5,7 @@
  */
 'use client';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { Switches, useSession } from './session';
+import { Switches, useSession, shopWords } from './session';
 
 export const TOPICS = { start: 'Getting started', deliveries: 'Deliveries', riders: 'Riders', money: 'Money', clients: 'Clients', team: 'Team and settings' } as const;
 export type Topic = keyof typeof TOPICS;
@@ -15,15 +15,19 @@ interface Shown {
   /** Every one of them. */
   needs?: string[];
   part?: keyof Switches;
+  /** Only for a business that delivers for clients. */
+  clients?: true;
   /** Only while a delivery is closed with a code. */
   coded?: boolean;
 }
-export interface GuideStep { do: string; why?: string }
+/** `shop`: how it goes in a business that delivers its own goods. False: that step isn't there. */
+export interface GuideStep { do: string; why?: string; shop?: false | { do?: string; why?: string } }
 export interface Guide extends Shown {
   slug: string;
   topic: Topic;
   title: string;
   about: string;
+  shopAbout?: string;
   drawing: Drawing;
   steps: GuideStep[];
   /** The screen it happens on. */
@@ -35,7 +39,7 @@ export interface Guide extends Shown {
   /** The address of a film, once there is one: a file in public/guides. The drawing makes place for it. */
   video?: string;
 }
-export interface Question extends Shown { id: string; topic: Topic; ask: string; answer: string; guide?: string; words?: string }
+export interface Question extends Shown { id: string; topic: Topic; ask: string; answer: string; shopAnswer?: string; guide?: string; words?: string }
 
 export const GUIDES: Guide[] = [
   {
@@ -69,7 +73,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: 'add-a-client', topic: 'start', drawing: 'shop', title: 'Add a client', about: 'The shop or seller whose goods you deliver.',
+    slug: 'add-a-client', topic: 'start', drawing: 'shop', title: 'Add a client', clients: true, about: 'The shop or seller whose goods you deliver.',
     needs: ['partners.manage'], go: { href: '/customers/new', label: 'Add a client' }, on: ['/customers'], words: 'customer shop seller vendor',
     steps: [
       { do: 'Open **Clients** and press **Add client**.' },
@@ -79,12 +83,12 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: 'create-a-delivery', topic: 'start', drawing: 'form', title: 'Create a delivery', about: 'Who sends it, where it goes, what it costs and who carries it.',
+    slug: 'create-a-delivery', topic: 'start', drawing: 'form', title: 'Create a delivery', about: 'Who sends it, where it goes, what it costs and who carries it.', shopAbout: 'Who gets it, where it goes, what is still to pay and who carries it.',
     needs: ['shipments.manage'], go: { href: '/today/new', label: 'New delivery' }, on: ['/today', '/shipments', '/dashboard'], words: 'order new shipment parcel',
     steps: [
       { do: 'Open **Today’s deliveries** and press **New delivery**.' },
-      { do: 'Choose the client, and check where you pick it up.' },
-      { do: 'Type who receives it, their phone and the address.', why: 'Put the address on the map when Atlas finds it. Then it can say which rider is closest and when they arrive.' },
+      { do: 'Choose the client, and check where you pick it up.', shop: { do: 'Check where it leaves from. It starts with the address of your branch.' } },
+      { do: 'Type who receives it, their phone and the address.', shop: { do: 'Type the customer’s phone. Somebody who ordered before is filled in; for a new one type the name and address.' }, why: 'Put the address on the map when Atlas finds it. Then it can say which rider is closest and when they arrive.' },
       { do: 'Say what it is, the price, and who pays it.', why: 'When the receiver pays at the door, the rider sees how much to collect.' },
       { do: 'Choose a rider now, or leave it for later, and save.', why: 'Without a rider it waits under **Waiting**.' },
     ],
@@ -93,9 +97,9 @@ export const GUIDES: Guide[] = [
     slug: 'deliveries-from-a-message', topic: 'deliveries', drawing: 'message', title: 'Add many deliveries from a message', about: 'Paste a WhatsApp message or a list, and check it before you save.',
     needs: ['shipments.manage'], go: { href: '/today/paste', label: 'From a message' }, on: ['/today'], words: 'whatsapp paste excel bulk voice note',
     steps: [
-      { do: 'Copy the message your client sent you.' },
+      { do: 'Copy the message your client sent you.', shop: { do: 'Copy the message with the orders.' } },
       { do: 'In **Today’s deliveries** press **More**, then **Add from a message**.' },
-      { do: 'Choose the client and the day. They count for all of them.' },
+      { do: 'Choose the client and the day. They count for all of them.', shop: { do: 'Choose the day. It counts for all of them.' } },
       { do: 'Paste the message and press **Read it**.', why: 'Each delivery gets its own row.' },
       { do: 'Look at every row, put right what is wrong, and save.', why: 'Nothing is saved before you do.' },
     ],
@@ -128,9 +132,9 @@ export const GUIDES: Guide[] = [
     steps: [
       { do: 'The rider opens the delivery on their page with **Open**, and checks the goods.' },
       { do: 'Is there money to collect? They take it first and say what they got.' },
-      { do: 'They hand over the goods and ask for the 4 digits.', why: 'The rider and the office never see the code. The client has it, or the receiver if you tell receivers directly.' },
+      { do: 'They hand over the goods and ask for the 4 digits.', why: 'The rider and the office never see the code. The client has it, or the receiver if you tell receivers directly.', shop: { why: 'The rider and the office never see the code. Only the customer has it.' } },
       { do: 'They type the code and press **Delivered**.' },
-      { do: 'No code? They press **They have no code**, say why and take a photo.', why: 'You and the client are told, so you can check it.' },
+      { do: 'No code? They press **They have no code**, say why and take a photo.', why: 'You and the client are told, so you can check it.', shop: { why: 'You and the customer are told, so you can check it.' } },
     ],
   },
   {
@@ -139,9 +143,9 @@ export const GUIDES: Guide[] = [
     steps: [
       { do: 'The rider presses **Couldn’t deliver** on their page, says why and takes a photo.' },
       { do: 'You see it under **Failed** in Today’s deliveries.', why: 'The goods are still with the rider until you say otherwise.' },
-      { do: 'Call the client or the receiver, and agree what to do.' },
+      { do: 'Call the client or the receiver, and agree what to do.', shop: { do: 'Call the customer, and agree what to do.' } },
       { do: 'Going again? Press **Try again**.' },
-      { do: 'Going back to the client? Open the delivery, press **More**, then **Return goods**.' },
+      { shop: { do: 'Is it coming back? Open the delivery, press **More**, then **Return goods**.' }, do: 'Going back to the client? Open the delivery, press **More**, then **Return goods**.' },
     ],
   },
   {
@@ -167,7 +171,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: 'pay-a-client', topic: 'money', drawing: 'till', title: 'Pay a client what you collected', about: 'Only money that has reached the office is ready to pay.', part: 'cashAtDoor',
+    slug: 'pay-a-client', topic: 'money', drawing: 'till', title: 'Pay a client what you collected', clients: true, about: 'Only money that has reached the office is ready to pay.', part: 'cashAtDoor',
     needs: ['cash.payout'], go: { href: '/today/cash?tab=clients', label: 'See who to pay' }, on: ['/today/cash'], words: 'remit payout owed settle',
     steps: [
       { do: 'Open **Cash** and choose **Clients**.' },
@@ -198,7 +202,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: 'send-an-invoice', topic: 'money', drawing: 'paper', title: 'Send a client an invoice', about: 'One bill for many deliveries, and what is paid of it.',
+    slug: 'send-an-invoice', topic: 'money', drawing: 'paper', title: 'Send a client an invoice', clients: true, about: 'One bill for many deliveries, and what is paid of it.',
     needs: ['invoices.manage'], go: { href: '/invoices/new', label: 'New invoice' }, on: ['/invoices', '/customers'], words: 'bill receipt payment',
     steps: [
       { do: 'Open **Invoices** and press **New invoice**.' },
@@ -251,7 +255,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: 'make-it-yours', topic: 'team', drawing: 'switches', title: 'Put your logo and colour on Atlas', about: 'On your screens, your sign-in page, your clients’ pages and invoices.',
+    slug: 'make-it-yours', topic: 'team', drawing: 'switches', title: 'Put your logo and colour on Atlas', about: 'On your screens, your sign-in page, your clients’ pages and invoices.', shopAbout: 'On your screens, your sign-in page and the pages of your customers.',
     needs: ['settings.manage'], go: { href: '/settings?tab=look', label: 'Open Your look' }, on: ['/settings'], words: 'brand logo colour theme',
     steps: [
       { do: 'Open **Settings** and choose **Your look**.' },
@@ -276,7 +280,7 @@ export const GUIDES: Guide[] = [
     steps: [
       { do: 'Open **Ask Atlas**, or press the round button at the bottom right if you have it, and type your question the way you would say it.' },
       { do: 'Read the answer, and look at the table under it.', why: 'Atlas counts; the table is what the answer comes from.' },
-      { do: 'Ask on: “and last week?”, or name a rider or a client.' },
+      { shop: { do: 'Ask on: “and last week?”, or name a rider.' }, do: 'Ask on: “and last week?”, or name a rider or a client.' },
       { do: 'Need it as a file? Open **Reports** and press **Excel**.' },
     ],
   },
@@ -286,6 +290,7 @@ export const QUESTIONS: Question[] = [
   { id: 'no-code', topic: 'deliveries', coded: true, needs: ['shipments.view'], ask: 'The receiver has no code. What now?', guide: 'at-the-door', words: 'pin digits lost',
     answer: 'The rider can send the code again from their page. If that doesn’t help, they press **They have no code**, say why and take a photo. The delivery is then done, and it shows on the Live map until somebody looks at it.' },
   { id: 'who-has-code', topic: 'deliveries', coded: true, needs: ['shipments.view'], ask: 'Why can’t I see the code?', words: 'hidden secret office',
+    shopAnswer: 'So that the code proves something. If the office or the rider could see it, a delivery could be closed without the customer. Only the customer gets it.',
     answer: 'So that the code proves something. If the office or the rider could see it, a delivery could be closed without the receiver. The code goes to your client, who passes it on. If you turned on “Tell receivers directly”, it goes to the receiver.' },
   { id: 'no-network', topic: 'riders', needs: ['fleet.view'], ask: 'What if the rider has no network?', guide: 'send-a-rider-their-page', words: 'offline internet data',
     answer: 'They go on working. A page they opened before still opens, and what they do is kept on the phone. It is sent by itself when there is network again, with the time it really happened. They must open the page once with network first.' },
@@ -312,6 +317,7 @@ export const QUESTIONS: Question[] = [
   { id: 'client-no-message', topic: 'clients', needs: ['partners.view'], part: 'clientPages', ask: 'My client didn’t get a message', guide: 'clients-page', words: 'sms whatsapp email not received',
     answer: 'Check their phone and email on their page first. You can always send their page yourself: open the client, press **Get the link**, then **Send from my WhatsApp**. SMS and WhatsApp by Atlas itself only work once a service is connected under Integrations.' },
   { id: 'cash-missing', topic: 'money', needs: ['cash.view'], part: 'cashAtDoor', ask: 'A rider brings less cash than they should', guide: 'take-cash', words: 'short missing',
+    shopAnswer: 'Type what you really counted. What is missing stays on the rider’s name until they bring it. When they bring it later, open that count and press **They brought it**.',
     answer: 'Type what you really counted. What is missing stays on the rider’s name until they bring it, and your client is still owed all of it. When they bring it later, open that count and press **They brought it**.' },
   { id: 'count-twice', topic: 'money', needs: ['cash.view'], part: 'cashAtDoor', ask: 'Why must a second person count the cash?', guide: 'take-cash', words: 'approve two people',
     answer: 'So that no single person can make money disappear. The second person doesn’t see the first number. You choose when it is needed in **Settings**, How you work. If you work alone, Atlas doesn’t ask for it.' },
@@ -351,9 +357,11 @@ export const questionHas = (x: Question, q: string) => has(`${x.ask} ${x.answer}
 export function useGuides() {
   const s = useSession();
   return useMemo(() => {
-    const shown = (x: Shown) => (x.needs ?? []).every((p) => s.can(p)) && (!x.part || s.branding.switches[x.part]) && (!x.coded || s.branding.deliveryCode);
-    const guides = GUIDES.filter(shown), open = new Set(guides.map((g) => g.slug));
-    return { guides, questions: QUESTIONS.filter(shown).map((q) => ({ ...q, guide: q.guide && open.has(q.guide) ? q.guide : undefined })) };
+    const { clients } = s.branding.switches, say = (t: string) => (clients ? t : shopWords(t));
+    const steps = (g: Guide) => g.steps.flatMap((x) => (x.shop === false ? [] : [{ do: say(x.shop?.do ?? x.do), why: (x.shop?.why ?? x.why) && say((x.shop?.why ?? x.why)!) }]));
+    const shown = (x: Shown) => (clients || !x.clients) && (x.needs ?? []).every((p) => s.can(p)) && (!x.part || s.branding.switches[x.part]) && (!x.coded || s.branding.deliveryCode);
+    const guides = GUIDES.filter(shown).map((g) => (clients ? g : { ...g, title: say(g.title), about: g.shopAbout ?? say(g.about), steps: steps(g) })), open = new Set(guides.map((g) => g.slug));
+    return { guides, questions: QUESTIONS.filter(shown).map((q) => ({ ...q, ...(!clients && { ask: say(q.ask), answer: q.shopAnswer ?? say(q.answer) }), guide: q.guide && open.has(q.guide) ? q.guide : undefined })) };
   }, [s]);
 }
 
