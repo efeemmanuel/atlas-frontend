@@ -1,4 +1,4 @@
-/** "Get started" on the dashboard of a new business: three things to do first, each of them can be skipped. The API says what is done until the first delivery exists, and only what this person may do. */
+/** "Get started" on the dashboard of a new business: up to three things to do first, each of them can be skipped. The API says what is done until the first delivery exists, and only what this person may do. */
 'use client';
 import { ArrowRight, Check, X } from 'lucide-react';
 import Link from 'next/link';
@@ -11,10 +11,11 @@ interface Step { key: string; title: string; why: string; href: string; done: bo
 
 /** A rider and the vehicle they ride are one step: it opens whichever is still missing. */
 function stepsOf(from: StartStep[]): Step[] {
-  const [vehicle, driver, client, delivery] = ['vehicle', 'driver', 'client', 'delivery'].map((k) => from.find((x) => x.key === k));
+  const [place, vehicle, driver, client, delivery] = ['place', 'vehicle', 'driver', 'client', 'delivery'].map((k) => from.find((x) => x.key === k));
   const fleet = [driver, vehicle].filter((x) => !!x);
   const noRider = driver && !driver.done;
   return [
+    ...(place ? [{ key: 'place', title: 'Say where your goods are', why: 'The address each delivery leaves from.', href: '/branches?open=main', done: place.done }] : []),
     ...(fleet.length ? [{ key: 'rider', title: 'Add a rider and vehicle', why: !noRider && vehicle && !vehicle.done ? 'Your rider is in. Now what they ride.' : 'They need no sign-in: each gets a link.', href: noRider || !vehicle ? '/drivers?open=new' : '/vehicles?open=new', done: fleet.every((x) => x.done) }] : []),
     ...(client ? [{ key: 'client', title: 'Add a client', why: 'A shop or seller whose goods you deliver.', href: '/customers/new', done: client.done }] : []),
     ...(delivery ? [{ key: 'delivery', title: 'Create a delivery', why: 'Where it goes and who carries it.', href: '/today/new', done: delivery.done }] : []),

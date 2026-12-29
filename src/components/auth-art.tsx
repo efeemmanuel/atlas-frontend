@@ -150,8 +150,8 @@ function AtTheDoor() {
 }
 
 const SLIDES = [
-  { Art: AddIt, title: 'Add a delivery', text: 'Who sends it, where it goes and who pays.' },
-  { Art: OnTheWay, title: 'Follow the rider', text: 'You and your client see where it is.' },
+  { Art: AddIt, title: 'Add a delivery', text: 'Where it goes, who carries it and who pays.' },
+  { Art: OnTheWay, title: 'Follow the rider', text: 'You and whoever waits for it see where it is.' },
   { Art: AtTheDoor, title: 'Hand it over with a code', text: 'You know it arrived, and who has the money.' },
 ];
 const EVERY = 3500;

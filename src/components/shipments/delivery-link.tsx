@@ -243,13 +243,13 @@ function Receive({ locked: before, client, path, label, rows, business, proof, c
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (!busy) check(); }}>
         {collect && <PaidFields value={paid} expected={collect.amount} currency={collect.currency} />}
         {needsCode && !without && <CodeField client={client} path={path} code={code} setCode={setCode} after={!!collect} onNone={byDriver ? () => { setNoCode(''); setCode(''); setError(''); } : undefined} />}
-        {always && !unchecked && <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={(p) => { setPhotos(p); setError(''); }} upload={asText} help={`${business} wants one of every delivery.`} />}
-        {unchecked && !without && <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={(p) => { setPhotos(p); setError(''); }} upload={asText} help="The code is checked when there is network. If it is wrong, the office is told." />}
+        {always && !unchecked && <PhotoPicker camera max={1} label="Photo of the goods with who got them, or at the door" photos={photos} onChange={(p) => { setPhotos(p); setError(''); }} upload={asText} help={`${business} wants one of every delivery.`} />}
+        {unchecked && !without && <PhotoPicker camera max={1} label="Photo of the goods with who got them, or at the door" photos={photos} onChange={(p) => { setPhotos(p); setError(''); }} upload={asText} help="The code is checked when there is network. If it is wrong, the office is told." />}
         {without && (
           <div className="space-y-4 rounded-ctl border border-line p-4">
             {locked ? <Notice tone="warn">Too many wrong codes, so the code no longer works for this delivery. Take a photo and press Delivered: where you are goes with it.</Notice> : <p className="text-sm font-medium text-fg">Why is there no code?</p>}
             {!locked && <ChoiceChips label="Why is there no code?" value={noCode} onChange={(v) => { setNoCode(v); setError(''); }} items={NO_CODE.map((v) => ({ value: v, label: v }))} />}
-            <PhotoPicker camera max={1} label="Photo of the goods with the receiver, or at the door" photos={photos} onChange={setPhotos} upload={asText} help={`The office and the ${client ? 'client' : 'receiver'} are told that there was no code.`} />
+            <PhotoPicker camera max={1} label="Photo of the goods with who got them, or at the door" photos={photos} onChange={setPhotos} upload={asText} help={`The office and ${client ? 'the client' : 'whoever waits for it'} are told that there was no code.`} />
             {!locked && <Button size="sm" variant="ghost" onClick={() => { setNoCode(null); setPhotos([]); setError(''); }}>They have the code after all</Button>}
           </div>
         )}
@@ -281,7 +281,7 @@ function CodeField({ client, path, code, setCode, after, onNone }: { client: boo
   const send = () => run(async () => setSent(await api(`${path}/send-code`, { method: 'POST' })));
   return (
     <div className="space-y-3">
-      <CodeInput label={after ? 'Money first, then their code' : 'Their delivery code'} length={4} value={code} onChange={setCode} help={client ? 'They got it from the client and say it once the goods are in their hands.' : 'The receiver sees it on their delivery page and says it once the goods are in their hands.'} />
+      <CodeInput label={after ? 'Money first, then their code' : 'Their delivery code'} length={4} value={code} onChange={setCode} help={client ? 'They got it from the client and say it once the goods are in their hands.' : 'They see it on their delivery page and say it once the goods are in their hands.'} />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" busy={busy} onClick={send}>{sent ? 'Send it again' : client ? 'Send the code to the client again' : 'Text them the code'}</Button>
         {onNone && <Button size="sm" variant="ghost" onClick={onNone}>They have no code</Button>}
