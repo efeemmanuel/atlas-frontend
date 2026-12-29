@@ -1,6 +1,7 @@
 /** Branches: the offices or regions a business runs. Vehicles, riders and deliveries belong to one. */
 'use client';
 import { Plus, Search, Store } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AddressSearch } from '@/components/map/address-search';
 import { PlacePin } from '@/components/map/icons';
@@ -29,12 +30,16 @@ export default function BranchesPage() {
   const s = useSession();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
-  const [open, setOpen] = useState<Branch | 'new' | null>(null);
+  const [picked, setOpen] = useState<Branch | 'new' | null>(null);
+  // "Get started" opens the main branch, to put in its address.
+  const [main, setMain] = useState(useSearchParams().get('open') === 'main');
   const list = useList<Branch>('/branches', { search: useDebounced(q).trim(), status });
+  const open = picked ?? (main ? (list.rows?.find((b) => b.isDefault) ?? null) : null);
+  const close = () => { setOpen(null); setMain(false); };
   // A new branch is outside every limited role, so adding one needs the permission for all branches.
   const canAdd = s.canEverywhere('settings.manage');
   const done = () => {
-    setOpen(null);
+    close();
     list.reload();
     s.reloadBranches().catch(() => null); // the branch picker and forms
   };
@@ -75,7 +80,7 @@ export default function BranchesPage() {
         />
         <Pager page={list.page} limit={list.limit} total={list.total} onChange={list.setPage} />
       </Panel>
-      {open && <BranchForm key={open === 'new' ? 'new' : open.id} branch={open === 'new' ? null : open} onClose={() => setOpen(null)} onDone={done} />}
+      {open && <BranchForm key={open === 'new' ? 'new' : open.id} branch={open === 'new' ? null : open} onClose={close} onDone={done} />}
     </div>
   );
 }
