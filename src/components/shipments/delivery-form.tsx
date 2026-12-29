@@ -1,7 +1,7 @@
 /** One delivery on one page: who asked, where from, where to, what, and who carries it. */
 'use client';
 import { MapPin, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { toBranch, useFirstBranch } from '@/components/fleet/branch-field';
 import { FeeFrom, payersFor, payerWords } from '@/components/cash/types';
 import { Driver, Vehicle } from '@/components/fleet/types';
@@ -39,6 +39,18 @@ export function useUsual() {
   return (customerId: string) => api<{ feeFrom: FeeFrom | null; pickup: Address | null }>(`/deliveries/usual?customerId=${customerId}`).catch(() => null);
 }
 
+/** The last delivery to a phone number: who it is and where they live. */
+interface Before { name: string | null; email: string | null; address: Address | null; times: number; lastOn: string }
+function useBefore(phone: string, onAnswer: (b: Before | null) => void) {
+  const asked = phone.replace(/[^\d+]/g, ''), tell = useEffectEvent(onAnswer);
+  useEffect(() => {
+    let current = true;
+    // Only helps: without an answer people type as always.
+    const t = setTimeout(() => (asked.length < 10 ? Promise.resolve({ found: null }) : api<{ found: Before | null }>(`/deliveries/before?phone=${encodeURIComponent(asked)}`)).then((r) => current && tell(r.found), () => undefined), 400);
+    return () => { current = false; clearTimeout(t); };
+  }, [asked]);
+}
+
 export function useCanCreateDeliveries() {
   return useSession().can('shipments.manage');
 }
@@ -57,6 +69,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
   const { clients } = s.branding.switches;
   const home = (id: string) => { const b = clients || x ? undefined : branches.find((o) => o.id === id); return b?.line1 ? spot({ ...b, line1: b.line1 }) : null; };
   const firstBranch = x?.branchId ?? (branches.some((b) => b.id === first) ? first : branches.length === 1 ? branches[0].id : '');
+  const [elsewhere, setElsewhere] = useState(false);
   const [nextKey, setNextKey] = useState(1000);
   const { f, set, bind, dirty } = useForm({
     branchId: firstBranch,
@@ -70,6 +83,18 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
     driver: null as Option | null, vehicle: null as Option | null,
   });
   const ask = useFields('delivery'), email = ask('receiverEmail', x?.receiverEmail), note = ask('note', x?.note);
+  const [before, setBefore] = useState<Before | null>(null);
+  /** Somebody who ordered before is filled in. What somebody typed stays; what came from another number goes, so nobody gets the address of somebody else. */
+  const knows = (b: Before | null) => {
+    const mine = (now: string, was?: string | null) => !now.trim() || now === (was ?? '');
+    setBefore(b);
+    if (!b && !before) return;
+    set({
+      ...(mine(f.receiverName, before?.name) && { receiverName: b?.name ?? '' }), ...(mine(f.receiverEmail, before?.email) && { receiverEmail: b?.email ?? '' }),
+      ...(mine(f.to.line1, before?.address?.line1) && { to: { ...spot(b?.address), saved: !!b?.address } }),
+    });
+  };
+  useBefore(!clients && !x ? f.receiverPhone : '', knows);
   const seesCustomers = clients && s.can('partners.view');
   const mayChoose = !x && !!f.branchId && s.canAt('shipments.dispatch', f.branchId);
   const mayAssign = mayChoose && s.can('fleet.view');
@@ -150,12 +175,18 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
           {!x && branches.length > 1 && <ListSelect label="Branch" required options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => { const from = home(branchId); set({ branchId, driver: null, vehicle: null, ...(from && { from }) }); }} />}
           <Input label="Deliver on" type="date" {...bind('deliverOn')} />
         </div>
-        <SpotFields label="Pick up from" value={f.from} onChange={(from) => set({ from })} customerId={seesCustomers ? f.customer?.id : undefined} map />
+        {!elsewhere && home(f.branchId) ? (
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <p className="min-w-0"><span className="block text-[13px] text-muted">Leaves from</span><span className="font-medium text-fg">{addressLine(f.from)}</span></p>
+            <Button size="sm" variant="ghost" onClick={() => setElsewhere(true)}>Somewhere else</Button>
+          </div>
+        ) : (<SpotFields label="Pick up from" value={f.from} onChange={(from) => set({ from })} customerId={seesCustomers ? f.customer?.id : undefined} map />)}
       </FormSection>
       <FormSection title="Where it goes">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Who receives it" required maxLength={150} {...bind('receiverName')} />
-          <Input label="Their phone" type="tel" maxLength={20} placeholder="0803 123 4567" help="For delivery updates by WhatsApp or SMS." {...bind('receiverPhone')} />
+          {clients && <Input label="Who receives it" required maxLength={150} {...bind('receiverName')} />}
+          <Input label="Their phone" type="tel" maxLength={20} placeholder="0803 123 4567" help={before ? `Ordered before: ${before.times} ${before.times === 1 ? 'delivery' : 'deliveries'}, the last on ${day(before.lastOn)}.` : clients ? 'For delivery updates by WhatsApp or SMS.' : 'Somebody who ordered before is filled in from here.'} {...bind('receiverPhone')} />
+          {!clients && <Input label="Customer" required maxLength={150} {...bind('receiverName')} />}
         </div>
         <SpotFields label="Deliver to" required value={f.to} onChange={(to) => set({ to })} customerId={seesCustomers ? f.customer?.id : undefined} phone={f.receiverPhone} map />
         {email.show && <Input label="Their email" type="email" required={email.required} maxLength={254} {...bind('receiverEmail')} />}

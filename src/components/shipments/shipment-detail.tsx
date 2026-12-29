@@ -8,7 +8,7 @@ import { Badge, Button, Fact, Facts, Menu, MenuItem, Notice, Panel, RecordPage, 
 import { api } from '@/lib/api';
 import { addressLine, num, when, words } from '@/lib/format';
 import { useRecords } from '@/lib/records';
-import { useSession } from '@/lib/session';
+import { useSession, useSay } from '@/lib/session';
 import { ClientLink, RiderLink, VehicleLink } from '@/components/record-links';
 import { CustomerAnswer } from './customer-answer';
 import { CustomerUpdates } from './customer-updates';
@@ -21,7 +21,7 @@ import { WhoHasIt } from './who-has-it';
 import { WhereItIs } from './where-it-is';
 
 export function ShipmentDetail({ id }: { id: string }) {
-  const s = useSession();
+  const s = useSession(), say = useSay();
   const [editing, setEditing] = useState(false);
   const [x, setShipment] = useState<FullShipment>();
   const [loadError, setLoadError] = useState('');
@@ -60,11 +60,11 @@ export function ShipmentDetail({ id }: { id: string }) {
           <>
             {more.length > 0 && (
               <Menu trigger={() => <Button variant="secondary" icon={<MoreHorizontal className="h-4 w-4" />}>More</Button>}>
-                {more.map((a) => <MenuItem key={a} danger={a === 'cancel' || a === 'fail'} onClick={() => setAction(a)}>{LABELS[a]}</MenuItem>)}
+                {more.map((a) => <MenuItem key={a} danger={a === 'cancel' || a === 'fail'} onClick={() => setAction(a)}>{say(LABELS[a])}</MenuItem>)}
               </Menu>
             )}
             {x && (x.status === 'draft' || ['assigned', 'ready'].includes(x.status)) && s.can('shipments.manage') && <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}
-            {main && <Button onClick={() => setAction(main)}>{LABELS[main]}</Button>}
+            {main && <Button onClick={() => setAction(main)}>{say(LABELS[main])}</Button>}
           </>
         }
         steps={x && x.status !== 'cancelled' && <ShipmentSteps shipment={x} zone={s.branding.timezone} />}

@@ -190,3 +190,10 @@ export function useFields(form: 'rider' | 'vehicle' | 'delivery') {
     return { show: state !== 'off' || !!has, required: state === 'required' };
   };
 }
+
+/** In a shop that delivers its own goods the receiver is its customer: every word about receivers goes through this. */
+export function useSay() {
+  const { clients } = useSession().branding.switches;
+  return (text: string) => (clients ? text : shopWords(text));
+}
+export const shopWords = (text: string) => text.replace(/\b([Rr])eceiver/g, (_, r) => (r === 'R' ? 'Customer' : 'customer'));

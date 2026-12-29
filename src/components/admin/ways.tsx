@@ -23,9 +23,10 @@ const EVERY = [5, 10, 15, 30, 60, 120, 180];
 const WHEN: Record<Exclude<keyof typeof MOMENTS, 'where_now'>, string> = { ready: 'The day before: will somebody be there to receive it?', on_the_way: 'It leaves, with the time it should arrive', delayed: 'It will be more than half an hour later than they were told', nearby: 'It is about 15 minutes away', delivered: 'It is delivered', failed: "It couldn't be delivered" };
 
 export function Ways({ org, onSaved, readOnly }: { org: Organisation; onSaved: (org: Organisation) => void; readOnly: boolean }) {
+  const s = useSession();
   return (
     <div className="space-y-4">
-      {([['Clients and receivers', Clients], ['At the door', Door], ['Money', Money], ['On the road', Road], ['Atlas helps you', Help], ['Your team', Approvals]] as const).map(([title, Topic]) => (
+      {([[s.branding.switches.clients ? 'Clients and receivers' : 'Customers', Clients], ['At the door', Door], ['Money', Money], ['On the road', Road], ['Atlas helps you', Help], ['Your team', Approvals]] as const).map(([title, Topic]) => (
         <TopicPanel key={title} title={title} org={org} onSaved={onSaved} readOnly={readOnly}>{(p) => <Topic {...p} />}</TopicPanel>
       ))}
     </div>
@@ -76,7 +77,7 @@ function Clients({ o, save, off }: TopicProps) {
             <div className="flex flex-wrap gap-x-6 gap-y-2.5">
               {ways.map((w) => <Checkbox key={w} label={CHANNELS[w]} checked={o.customerUpdatesBy.includes(w)} disabled={off || (o.customerUpdatesBy.length === 1 && o.customerUpdatesBy[0] === w)} onChange={(e) => { if (e.target.checked && w !== 'email') setAsking(w); else void by(w, e.target.checked); }} />)}
             </div>
-            <p className="text-xs text-muted">Each one ticked gets every message. A client&apos;s own choice comes first. Connect the services under Integrations.</p>
+            <p className="text-xs text-muted">Each one ticked gets every message.{!own && <> A client&apos;s own choice comes first.</>} Connect the services under Integrations.</p>
             {paid.length > 0 && <Notice tone="warn">{paid.map((w) => CHANNELS[w]).join(' and ')} {paid.length > 1 ? 'cost' : 'costs'} money per message.</Notice>}
           </div>
           <div role="group" aria-label="When to tell them" className="space-y-2.5">
@@ -108,7 +109,7 @@ function Door({ o, save, off }: TopicProps) {
   const proof = (c: boolean, s: boolean) => save({ deliveryCode: c, proofOfDeliveryRequired: s, proofMethod: 'signature' });
   return (
     <>
-      <Switch checked={code} disabled={off} onChange={(v) => proof(v, signature)} label="Only delivered with a code" help="The receiver says 4 digits to the rider once they have the goods. Without the code the rider takes a photo, and the delivery waits for you under Needs attention." />
+      <Switch checked={code} disabled={off} onChange={(v) => proof(v, signature)} label="Only delivered with a code" help="They say 4 digits to the rider once they have the goods. Without the code the rider takes a photo, and the delivery waits for you under Needs attention." />
       <Switch checked={signature} disabled={off} onChange={(v) => proof(code, v)} label="Also ask for a name and signature" help="On the rider's phone, at the door." />
       <Switch checked={o.photoAlways} disabled={off} onChange={(photoAlways) => save({ photoAlways })} label="A photo at every delivery" help="Also when the code was right. It takes the rider a moment more, and some mobile data." />
     </>
@@ -153,7 +154,7 @@ function NumberField({ label, help, value, min, max, off, onSave }: { label: str
 const NUMBERS = [
   { k: 'deliveriesUntil', label: 'Deliveries are taken until (hour)', min: 1, max: 24, help: 'After this hour on its last day a delivery counts as late.' },
   { k: 'lostSignalHours', label: 'Warn when nothing is heard for (hours)', min: 0, max: 72, help: 'For deliveries on the road that you track. 0 turns it off.' },
-  { k: 'stopMinutes', label: 'A long stop is (minutes)', min: 0, max: 600, help: 'Not at the receiver or your own branches. 0 turns it off.' },
+  { k: 'stopMinutes', label: 'A long stop is (minutes)', min: 0, max: 600, help: 'Not at the door or your own branches. 0 turns it off.' },
   { k: 'offRouteKm', label: 'Off the planned road from (km)', min: 0, max: 50, help: 'Needs the traffic service, which knows the planned road. 0 turns it off.' },
   { k: 'askDriverMinutes', label: 'The rider has to answer within (minutes)', min: 0, max: 120, help: 'Atlas asks the rider first and tells the office only without an answer.' },
   { k: 'deliveryLinkHours', label: 'Delivery links work for (hours)', min: 1, max: 720, help: 'For new links to one delivery. A rider who shares their position keeps theirs open.' },
@@ -182,7 +183,7 @@ function Road({ o, save, off }: TopicProps) {
     <>
       {error && <Notice>{error}</Notice>}
       {rules && <Switch checked={rules.shipmentLate.enabled} disabled={busy || !mayWarn} onChange={(enabled) => run(async () => { await change({ shipmentLate: { enabled } }); toast('Saved.'); })} label="Warn about late deliveries" help="A notification when a delivery is past its day." />}
-      <Switch checked={o.tellArrivals} disabled={off} onChange={(tellArrivals) => save({ tellArrivals })} label="Tell the office when a rider arrives" help="At the receiver. Zones on the map have their own choice." />
+      <Switch checked={o.tellArrivals} disabled={off} onChange={(tellArrivals) => save({ tellArrivals })} label="Tell the office when a rider arrives" help="At the door. Zones on the map have their own choice." />
       <Fold label="More">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (!busy) void submit(); }}>
           <div className="grid gap-4 sm:grid-cols-2">

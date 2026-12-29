@@ -8,6 +8,7 @@ Atlas does one thing: deliveries. No stock, orders, production, haulage, passeng
 purpose (the full version is kept on `archive/full-version`). Don't bring them back without asking the owner.
 Two kinds of business (`delivers` in Settings, chosen at sign-up): `others` delivers for clients; `own` is a shop with its own riders, without clients: everything about clients is
 left out (`switches.clients`, `part: 'clients'`), all money at the door is its own, and its customers are told directly.
+There the receiver is called the customer: words about receivers go through `useSay()`, a guide says it its own way with `shop`. A customer is known by phone (`/deliveries/before`), never registered.
 
 Words on screen: the **client** (seller) sends goods and pays us; the **receiver** gets them; the **rider** carries them, on any vehicle; say **delivery**, **branch**, **notification**.
 The code, the API and the addresses still say partner/customer, driver, shipment and alert.

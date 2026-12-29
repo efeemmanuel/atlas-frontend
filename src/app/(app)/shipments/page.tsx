@@ -13,7 +13,7 @@ import {
 } from '@/components/ui';
 import { addressLine } from '@/lib/format';
 import { useList, useRecords } from '@/lib/records';
-import { useSession } from '@/lib/session';
+import { useSession, useSay } from '@/lib/session';
 
 type Summary = { byStatus: Record<string, number>; total: number; late: number };
 const OPEN = 'assigned,ready,dispatched,in_transit,delivery_failed';
@@ -25,6 +25,7 @@ const SORTS = [
 ];
 
 export default function ShipmentsPage() {
+  const say = useSay();
   const s = useSession();
   const router = useRouter();
   const canCreate = useCanCreateDeliveries();
@@ -69,7 +70,7 @@ export default function ShipmentsPage() {
 
       {list.error && <div className="mb-4"><Notice>{list.error}</Notice></div>}
       <Panel pad={false}>
-        <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder="Search delivery number or receiver" />}>
+        <Toolbar search={<SearchBox value={v.q} onChange={(q) => F.set({ q })} placeholder={say('Search delivery number or receiver')} />}>
           <FilterButton count={tags.length} onClick={() => setPanel(true)} />
           <SortMenu value={v.sort} onChange={(sort) => F.set({ sort })} options={SORTS} />
           <SavedViews list="shipments" values={v} onPick={(vals) => F.set({ ...F.defaults, ...vals })} />

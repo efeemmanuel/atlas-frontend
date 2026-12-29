@@ -91,7 +91,7 @@ export function SearchBox({ sections, home, onClose }: { sections: NavSection[];
               if (e.key === 'ArrowUp') { e.preventDefault(); move(Math.max(at - 1, 0)); }
               if (e.key === 'Enter' && rows[at]) go(rows[at].href);
             }}
-            placeholder="Delivery number, client, rider, screen or a question"
+            placeholder="Delivery number, a name, a screen or a question"
             className="h-14 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-muted"
           />
         </div>

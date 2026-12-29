@@ -43,7 +43,7 @@ const STATUS_TONE: Record<string, Tone> = {
 
 /** What a status means, where its name alone leaves a question. */
 const STATUS_ABOUT: Record<string, string> = {
-  delivery_failed: 'The rider was there, but the goods were not handed over. Try again or bring them back.', returned: 'The goods came back to the office or the client.',
+  delivery_failed: 'The rider was there, but the goods were not handed over. Try again or bring them back.', returned: 'The goods came back.',
   retired: 'No longer used. It is kept for history.',
 };
 

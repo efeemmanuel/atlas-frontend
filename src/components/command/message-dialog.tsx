@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useGet } from '@/components/platform/types';
 import { Checkbox, ChoiceChips, FormDialog, Notice, SearchSelect, Segmented, Select, Skeleton, Textarea, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useSession } from '@/lib/session';
 import { useSave } from '@/lib/records';
 import { withQuery } from './data';
 import type { Writing } from './road';
@@ -26,7 +27,8 @@ interface Person { id: string; label: string }
 export function MessageDialog({ start, onClose, onSent }: { start: Writing; onClose: () => void; onSent?: () => void }) {
   const toast = useToast();
   const { busy, error, setError, run } = useSave();
-  const [to, setTo] = useState(start.to ?? 'customer');
+  const { clients } = useSession().branding.switches;
+  const [to, setTo] = useState(clients ? (start.to ?? 'customer') : 'team');
   const [customer, setCustomer] = useState<Person | null>(null);
   const [shipmentId, setShipmentId] = useState(start.shipmentId ?? '');
   const [people, setPeople] = useState<Person[]>([]);
@@ -60,7 +62,7 @@ export function MessageDialog({ start, onClose, onSent }: { start: Writing; onCl
 
   return (
     <FormDialog title={c?.trip ? `${to === 'customer' ? 'Message the client' : 'Message a team member'} about ${c.trip.vehicle ?? c.trip.number}` : to === 'customer' ? 'Message the client' : 'Message a team member'} onClose={onClose} onSubmit={check} submitLabel="Send" busy={busy} error={error}>
-      <Segmented label="Who gets it" value={to} onChange={(v) => change(() => { setTo(v); setReady(''); setTyped(undefined); })} items={[{ value: 'customer', label: 'Client' }, { value: 'team', label: 'Team member' }]} />
+      <Segmented label="Who gets it" value={to} onChange={(v) => change(() => { setTo(v); setReady(''); setTyped(undefined); })} items={[...(clients ? [{ value: 'customer' as const, label: 'Client' }] : []), { value: 'team', label: 'Team member' }]} />
       {loadError && <Notice>{loadError}</Notice>}
       {to === 'customer' ? (
         <>

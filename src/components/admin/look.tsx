@@ -53,7 +53,7 @@ function Logo() {
             {b.logoUrl && <Button variant="ghost" disabled={busy} onClick={() => void remove()}>Remove</Button>}
           </div>
         </div>
-        <p className="text-sm text-muted">Your team, clients and riders see it on their pages, invoices and emails. A square picture works best.</p>
+        <p className="text-sm text-muted">Everybody sees it: your team, your riders and the people you deliver for. A square picture works best.</p>
       </div>
     </Panel>
   );

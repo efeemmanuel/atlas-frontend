@@ -9,7 +9,7 @@ import { useGet } from '@/components/platform/types';
 import { api, ApiError } from '@/lib/api';
 import { daysBack, when, words } from '@/lib/format';
 import { text, useForm, useRecords, useSave } from '@/lib/records';
-import { useSession } from '@/lib/session';
+import { useSession, useSay } from '@/lib/session';
 import { driverCount } from './proof';
 import { RiderPicks } from './rider-picks';
 import { Quantities, QuantityRow, useQuantities } from './quantities';
@@ -294,7 +294,7 @@ function DeliverDialog({ rows, reasons, withoutCode, ...p }: Props & { rows: Qua
   });
   return (
     <FormDialog title={`${p.shipment.number} delivered?`} submitLabel="Mark delivered" onClose={p.onClose} onSubmit={save} busy={busy} error={error}>
-      <p className="text-sm text-muted">Enter what the receiver accepted. This can&apos;t be undone.</p>
+      <p className="text-sm text-muted">Enter what was accepted. This can&apos;t be undone.</p>
       {withoutCode && <Notice tone="warn">{s.branding.tellReceivers ? 'The receiver' : 'The client'} gets a message that this was delivered without the code, and the owners are told.</Notice>}
       {withoutCode && <Textarea label="Why is there no code?" required maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} />}
       <Quantities value={q} what="Delivered" />
@@ -352,7 +352,7 @@ function ReturnDialog(p: Props) {
 
 const LINK_TEXT = {
   driver: 'The rider opens it on a phone, without signing in, to check the goods, share where they are and hand the goods over.',
-  receiver: 'The receiver opens it on a phone, without signing in, to confirm what arrived. That marks it delivered.',
+  receiver: 'They open it on a phone, without signing in, to confirm what arrived. That marks it delivered.',
 };
 
 export interface Link { url: string; expiresAt: string; sent: boolean | null }
@@ -366,7 +366,7 @@ export function LinkDialog({ role, shipment, onClose, made }: { shipment: Shipme
   const [said, setSaid] = useState('');
   const create = () => run(async () => setLink(await makeLink(shipment.id, role)));
   const own = useRecords<Driver>('/drivers', [role === 'driver' && s.can('fleet.view') ? shipment.driverId : null])[shipment.driverId ?? ''];
-  const who = role === 'driver' ? 'rider' : 'receiver';
+  const say = useSay(), who = role === 'driver' ? 'rider' : say('receiver');
   // One of our own riders has one page for everything they carry, and it stays the same.
   const page = !!link?.url.includes('/r/');
   const phone = role === 'receiver' ? shipment.receiverPhone : shipment.driverId ? own?.phone : shipment.truckDriverPhone;
@@ -384,7 +384,7 @@ export function LinkDialog({ role, shipment, onClose, made }: { shipment: Shipme
 
   if (!link)
     return (
-      <FormDialog title={`${role === 'driver' ? 'Rider' : 'Receiver'} link for ${shipment.number}`} submitLabel="Create link" onClose={onClose} onSubmit={create} busy={busy} error={error}>
+      <FormDialog title={`${role === 'driver' ? 'Rider' : say('Receiver')} link for ${shipment.number}`} submitLabel="Create link" onClose={onClose} onSubmit={create} busy={busy} error={error}>
         <p className="text-sm text-muted">{LINK_TEXT[role]}</p>
         {!shipment.driverId && <p className="text-sm text-muted">A new link closes any earlier {who} link for this delivery.</p>}
       </FormDialog>
