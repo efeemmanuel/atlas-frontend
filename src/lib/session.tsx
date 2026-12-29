@@ -11,6 +11,7 @@ import { applyMode, keepBrand, Mode, motionAllowed } from './appearance';
 /** `clients`: the business delivers for others. Off for one that delivers its own goods: no clients, no bills to them, and the money at the door is its own. */
 export type Switches = Record<'clients' | 'clientPages' | 'clientRequests' | 'customerLinks' | 'cashAtDoor' | 'closeDay' | 'askAtlas' | 'suggestRiders', boolean>;
 
+export type FieldState = 'off' | 'optional' | 'required';
 export interface Branding {
   switches: Switches;
   name: string;
@@ -29,6 +30,8 @@ export interface Branding {
   approvals: 'none' | 'important' | 'all';
   /** Who usually pays for a delivery, as the business set it. */
   feeFrom: 'receiver' | 'goods' | 'client' | 'paid';
+  /** What the forms ask for besides what they always need, as the Atlas team decided for this kind of business. Read it with `useFields`. */
+  fields: Record<string, FieldState>;
   /** Sign-in, password and invitation pages show this look too. */
 }
 interface Branch {
@@ -40,6 +43,9 @@ interface Branch {
   /** Where it is on the map, when somebody said so. */
   latitude: number | null;
   longitude: number | null;
+  line1: string | null;
+  city: string | null;
+  state: string | null;
 }
 interface Session {
   user: { id: string; fullName: string; email: string; isOwner: boolean };
@@ -174,4 +180,13 @@ function BootScreen() {
       </div>
     </div>
   );
+}
+
+/** Whether a field is asked for and needed. `has`: one that is filled in already always shows, or nobody could change it. */
+export function useFields(form: 'rider' | 'vehicle' | 'delivery') {
+  const { fields } = useSession().branding;
+  return (name: string, has?: unknown) => {
+    const state = fields[`${form}.${name}`] ?? 'optional';
+    return { show: state !== 'off' || !!has, required: state === 'required' };
+  };
 }

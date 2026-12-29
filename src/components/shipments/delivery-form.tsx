@@ -14,7 +14,7 @@ import { Button, Fact, Facts, FormPage, FormSection, Input, ListSelect, Notice, 
 import { api } from '@/lib/api';
 import { addressLine, day, exactMoney, num, todayIn } from '@/lib/format';
 import { text, useForm, useSave } from '@/lib/records';
-import { useSession } from '@/lib/session';
+import { useFields, useSession } from '@/lib/session';
 import { placeQuery, PlaceNote, useKnownPlaces } from './known-place';
 import { RiderPicks } from './rider-picks';
 import { Address, FullShipment } from './types';
@@ -53,11 +53,15 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
   const picked = useFirstBranch();
   const [last] = useState(lastBranch);
   const first = picked || last;
+  /** Off: its own goods, so nobody asked for it, all the money is its own, and they leave from its own branch. */
+  const { clients } = s.branding.switches;
+  const home = (id: string) => { const b = clients || x ? undefined : branches.find((o) => o.id === id); return b?.line1 ? spot({ ...b, line1: b.line1 }) : null; };
+  const firstBranch = x?.branchId ?? (branches.some((b) => b.id === first) ? first : branches.length === 1 ? branches[0].id : '');
   const [nextKey, setNextKey] = useState(1000);
   const { f, set, bind, dirty } = useForm({
-    branchId: x?.branchId ?? (branches.some((b) => b.id === first) ? first : branches.length === 1 ? branches[0].id : ''),
+    branchId: firstBranch,
     customer: (x?.customerPartnerId ? { id: x.customerPartnerId, label: customer ?? 'Chosen client' } : client) as Option | null,
-    from: spot(x?.pickupAddress), to: spot(x?.destinationAddress),
+    from: home(firstBranch) ?? spot(x?.pickupAddress), to: spot(x?.destinationAddress),
     receiverName: x?.receiverName ?? '', receiverPhone: x?.receiverPhone ?? '', receiverEmail: x?.receiverEmail ?? '',
     items: (x?.lines.map((l, key) => ({ key, description: l.description ?? '', quantity: String(l.quantityPlanned) })) ?? [{ key: 0, description: '', quantity: '1' }]) as Item[],
     deliverOn: x ? (x.expectedDeliveryTo ?? '') : today, note: x?.note ?? '',
@@ -65,8 +69,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
     carriedBy: 'own' as 'own' | 'other', rider: '', riderPhone: '', riderEmail: '', riderPlate: '',
     driver: null as Option | null, vehicle: null as Option | null,
   });
-  /** Off: its own goods, so nobody asked for it and all the money is its own. */
-  const { clients } = s.branding.switches;
+  const ask = useFields('delivery'), email = ask('receiverEmail', x?.receiverEmail), note = ask('note', x?.note);
   const seesCustomers = clients && s.can('partners.view');
   const mayChoose = !x && !!f.branchId && s.canAt('shipments.dispatch', f.branchId);
   const mayAssign = mayChoose && s.can('fleet.view');
@@ -141,10 +144,10 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
 
   return (
     <FormPage back={x ? { href: `/shipments/${x.id}`, label: x.number } : { href: '/today', label: "Today's deliveries" }} title={x ? `Edit ${x.number}` : 'New delivery'} submitLabel={x ? 'Save' : driver || rider ? 'Save and assign' : 'Save delivery'} onClose={onClose} onSubmit={save} busy={busy} error={error} dirty={dirty} summary={summary}>
-      <FormSection title={clients ? 'Who asked for it' : 'When, and from where'}>
+      <FormSection title={clients ? 'Who asked for it' : 'When, and from where'} hint={!clients && !x && f.branchId && !home(f.branchId) ? 'Give your branch its address once, under Branches, and it is filled in here.' : undefined}>
         <div className="grid gap-4 sm:grid-cols-2">
           {seesCustomers && <SearchSelect label="Client" none="No saved client" placeholder="Search name, code or phone" value={f.customer} onChange={choose} url={(q) => `/partners?status=active&q=${q}`} toOption={(p) => ({ id: p.id, label: p.name, note: [p.code, p.phone].filter(Boolean).join(' · ') })} />}
-          {!x && branches.length > 1 && <ListSelect label="Branch" required options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => set({ branchId, driver: null, vehicle: null })} />}
+          {!x && branches.length > 1 && <ListSelect label="Branch" required options={branches.map(toBranch)} value={f.branchId} onChange={(branchId) => { const from = home(branchId); set({ branchId, driver: null, vehicle: null, ...(from && { from }) }); }} />}
           <Input label="Deliver on" type="date" {...bind('deliverOn')} />
         </div>
         <SpotFields label="Pick up from" value={f.from} onChange={(from) => set({ from })} customerId={seesCustomers ? f.customer?.id : undefined} map />
@@ -155,7 +158,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
           <Input label="Their phone" type="tel" maxLength={20} placeholder="0803 123 4567" help="For delivery updates by WhatsApp or SMS." {...bind('receiverPhone')} />
         </div>
         <SpotFields label="Deliver to" required value={f.to} onChange={(to) => set({ to })} customerId={seesCustomers ? f.customer?.id : undefined} phone={f.receiverPhone} map />
-        <Input label="Their email" type="email" maxLength={254} {...bind('receiverEmail')} />
+        {email.show && <Input label="Their email" type="email" required={email.required} maxLength={254} {...bind('receiverEmail')} />}
       </FormSection>
       <FormSection title="What is delivered">
         {f.items.map((i, n) => (
@@ -201,7 +204,7 @@ export function DeliveryForm({ delivery: x, customer, client = null, onClose, on
           )}
         </FormSection>
       )}
-      <Textarea label="Note" rows={2} maxLength={1000} {...bind('note')} />
+      {note.show && <Textarea label="Note" required={note.required} rows={2} maxLength={1000} {...bind('note')} />}
     </FormPage>
   );
 }

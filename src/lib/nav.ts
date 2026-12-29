@@ -2,7 +2,7 @@
  * The side menu. An item shows only when the user holds its permission; the same rule blocks the screen if its address is typed in.
  * (The API still checks it on every call.)
  */
-import { BarChart3, Bell, Building2, CalendarCheck, ClipboardCheck, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircle, Sparkles, Package, Plug, Radar, ReceiptText, Route, ScrollText, Settings, Settings2, Shield, Tags, Truck, UserRound, Users, Wallet } from 'lucide-react';
+import { BarChart3, Bell, Building2, CalendarCheck, ClipboardCheck, FileBarChart, Handshake, LayoutDashboard, LifeBuoy, LucideIcon, Mail, MapPin, MessageCircle, Sparkles, Package, Plug, Radar, ReceiptText, Route, ScrollText, Settings, Settings2, Shield, Tags, Truck, UserRound, Users, Wallet, ListChecks } from 'lucide-react';
 import type { Switches } from './session';
 
 export interface NavItem {
@@ -106,6 +106,7 @@ export const PLATFORM_NAV: (NavItem & { permission: string })[] = [
   { label: 'Billing', href: '/platform/billing', icon: Wallet, permission: 'billing.view' },
   { label: 'Support', href: '/platform/support', icon: LifeBuoy, permission: 'support.view' },
   { label: 'Plans', href: '/platform/plans', icon: Tags, permission: 'plans.view' },
+  { label: 'Forms', href: '/platform/forms', icon: ListChecks, permission: 'businesses.view' },
   { label: 'Message templates', href: '/platform/templates', icon: Mail, permission: 'templates.view' },
   { label: 'Consent', href: '/platform/consent', icon: ScrollText, permission: 'consent.view' },
   { label: 'Activity', href: '/platform/activity', icon: ClipboardCheck, permission: 'activity.view' },

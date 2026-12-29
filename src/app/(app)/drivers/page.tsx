@@ -107,7 +107,7 @@ export default function DriversPage() {
             ...(s.can('fleet.view') ? [{ key: 'assigned', header: 'Assigned vehicle', keep: true, about: 'The vehicle they have from day to day.', cell: (d: Driver) => (d.assigned ? <>{d.assigned.registration}<span className="block text-xs text-muted">{words(d.assigned.type)}</span></> : <span className="text-muted">None</span>) }] : []),
             ...(s.can('fleet.view') || s.can('shipments.view') ? [{ key: 'now', header: 'Out now', keep: true, about: 'The vehicle they have on the road right now, and what for.', cell: (d: Driver) => <OutWith now={d.now} show="vehicle" /> }] : []),
             ...(s.branches.length > 1 ? [{ key: 'branch', header: 'Branch', cell: (d: Driver) => s.branches.find((b) => b.id === d.branchId)?.name ?? '—' }] : []),
-            { key: 'licence', header: 'Licence expires', cell: (d) => <LicenceDate date={d.licenceExpiresAt} /> },
+            { key: 'licence', header: 'Licence expires', cell: (d) => (d.licenceExpiresAt ? <LicenceDate date={d.licenceExpiresAt} /> : '—') },
             { key: 'work', header: 'Last 30 days', align: 'right', cell: (d) => <Work d={d} /> },
             { key: 'last', header: 'Last trip', cell: (d) => (d.work?.lastTripAt ? ago(d.work.lastTripAt) : <span className="text-muted">Never</span>) },
             { key: 'status', header: 'Status', cell: (d) => <Badge status={driverState(d)}>{words(driverState(d))}</Badge> },

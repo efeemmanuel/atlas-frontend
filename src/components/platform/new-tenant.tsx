@@ -67,7 +67,7 @@ export function NewTenant({ plans }: { plans: Plan[] }) {
         {step === 0 && (
           <FormSection title="The business" hint="The country sets its currency, time zone and phone numbers. They can change them later in Settings.">
             <Input label="Business name" required minLength={2} maxLength={150} {...bind('name')} />
-            <Select label="What they deliver" value={f.delivers} onChange={(e) => set({ delivers: e.target.value as Kind })}>{KINDS.map((k) => <option key={k.value} value={k.value}>{k.short}</option>)}</Select>
+            <Select label="What they deliver" value={f.delivers} onChange={(e) => set({ delivers: e.target.value as Kind })}>{KINDS.map((k) => <option key={k.value} value={k.value}>{k.team}</option>)}</Select>
             <ListSelect label="Country" required value={f.country} onChange={(country) => set({ country })} options={(countries.data ?? [{ code: 'NG', name: 'Nigeria' }]).map((c) => ({ id: c.code, label: c.name }))} />
             <Select label="How many people work there?" required value={f.teamSize} onChange={(e) => set({ teamSize: e.target.value as TeamSize })} help={f.teamSize ? { one: 'No approvals. They start by themselves once somebody else joins.', few: 'A second person is asked only where money can go missing.', many: 'A second person approves everything.' }[f.teamSize] : 'This decides when a second person has to approve. They can change it in Settings.'}>
               <option value="">Choose</option>
