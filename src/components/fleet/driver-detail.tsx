@@ -88,8 +88,8 @@ export function DriverDetail({ id }: { id: string }) {
                 <Fact label="Phone"><TextLink href={`tel:${d.phone}`}>{d.phone}</TextLink></Fact>
                 <Fact label="Email">{d.email ?? '—'}</Fact>
                 <Fact label="Works as">{employmentOf(d.employmentType)}</Fact>
-                <Fact label="Licence number">{d.licenceNumber}{d.licenceClass && ` (class ${d.licenceClass})`}</Fact>
-                <Fact label="Licence expires"><LicenceDate date={d.licenceExpiresAt} /></Fact>
+                <Fact label="Licence number">{d.licenceNumber && `${d.licenceNumber}${d.licenceClass ? ` (class ${d.licenceClass})` : ''}`}</Fact>
+                <Fact label="Licence expires">{d.licenceExpiresAt && <LicenceDate date={d.licenceExpiresAt} />}</Fact>
                 {s.branches.length > 1 && <Fact label="Branch">{s.branches.find((b) => b.id === d.branchId)?.name ?? '—'}</Fact>}
                 <Fact label="Emergency contact">{[d.emergencyContactName, d.emergencyContactPhone].filter(Boolean).join(' · ') || '—'}</Fact>
               </Facts>

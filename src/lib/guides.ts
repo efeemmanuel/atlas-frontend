@@ -44,7 +44,7 @@ export const GUIDES: Guide[] = [
     steps: [
       { do: 'Open **Riders** in the menu and press **Add rider**.' },
       { do: 'Type their name and phone number.', why: 'The phone number is how you send them their link, so check it twice.' },
-      { do: 'Fill in their licence and the day it expires.', why: 'Atlas warns you before it runs out.' },
+      { do: 'If the form asks for it, fill in their licence and the day it expires.', why: 'Atlas warns you before it runs out.' },
       { do: 'Press **Add rider**. They are in the list, ready for a vehicle.' },
     ],
   },

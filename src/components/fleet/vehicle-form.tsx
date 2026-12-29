@@ -4,6 +4,7 @@ import { FormDrawer, Input, Select, useToast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { words } from '@/lib/format';
 import { number, text, useForm, useSave } from '@/lib/records';
+import { useFields } from '@/lib/session';
 import { BranchField, useFirstBranch } from './branch-field';
 import { Vehicle, VEHICLE_TYPES } from './types';
 
@@ -24,6 +25,8 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
     ownership: (v?.ownership ?? 'owned') as string,
     odometerKm: v?.odometerKm.toString() ?? '0',
   });
+  const ask = useFields('vehicle');
+  const make = ask('make', v?.make || v?.model), year = ask('year', v?.year), colour = ask('colour', v?.colour), capacity = ask('capacity', v?.capacity), ownership = ask('ownership'), odometer = ask('odometer', v?.odometerKm);
   const save = () =>
     run(async () => {
       const { branchId, ...rest } = f;
@@ -51,18 +54,18 @@ export function VehicleForm({ vehicle: v, onClose, onSaved }: { vehicle: Vehicle
       </div>
       <BranchField current={v?.branchId} value={f.branchId} onChange={(branchId) => set({ branchId })} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input label="Make" maxLength={50} {...bind('make')} />
-        <Input label="Model" maxLength={50} {...bind('model')} />
-        <Input label="Year" type="number" min={1950} max={2100} {...bind('year')} />
-        <Input label="Colour" maxLength={30} {...bind('colour')} />
-        <Input label="Capacity" type="number" min={0} step="0.01" {...bind('capacity')} />
-        <Input label="Capacity unit" maxLength={20} placeholder="kg, parcels" {...bind('capacityUnit')} />
-        <Select label="Ownership" {...bind('ownership')}>
+        {make.show && <Input label="Make" required={make.required} maxLength={50} {...bind('make')} />}
+        {make.show && <Input label="Model" required={make.required} maxLength={50} {...bind('model')} />}
+        {year.show && <Input label="Year" required={year.required} type="number" min={1950} max={2100} {...bind('year')} />}
+        {colour.show && <Input label="Colour" required={colour.required} maxLength={30} {...bind('colour')} />}
+        {capacity.show && <Input label="Capacity" required={capacity.required} type="number" min={0} step="0.01" {...bind('capacity')} />}
+        {capacity.show && <Input label="Capacity unit" required={capacity.required} maxLength={20} placeholder="kg, parcels" {...bind('capacityUnit')} />}
+        {ownership.show && <Select label="Ownership" {...bind('ownership')}>
           <option value="owned">Owned</option>
           <option value="leased">Leased</option>
           <option value="external">External</option>
-        </Select>
-        <Input label="Odometer (km)" type="number" required min={v?.odometerKm ?? 0} help={v ? "Can't go down" : undefined} {...bind('odometerKm')} />
+        </Select>}
+        {odometer.show && <Input label="Odometer (km)" type="number" required min={v?.odometerKm ?? 0} help={v ? "Can't go down" : undefined} {...bind('odometerKm')} />}
       </div>
     </FormDrawer>
   );

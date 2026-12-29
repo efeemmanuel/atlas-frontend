@@ -73,10 +73,10 @@ export interface Driver {
   fullName: string;
   phone: string;
   email: string | null;
-  licenceNumber: string;
+  licenceNumber: string | null;
   licenceClass: string | null;
   licenceIssuedAt: string | null;
-  licenceExpiresAt: string;
+  licenceExpiresAt: string | null;
   employmentType: string;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
