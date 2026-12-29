@@ -213,7 +213,8 @@ function Receive({ locked: before, client, path, label, rows, business, proof, c
     setAsking(false);
     run(async () => {
       const proved = without ? { noCode, photo: photos[0].id } : needsCode ? { code, ...(photos[0] && { photo: photos[0].id }) } : photos[0] ? { photo: photos[0].id } : {};
-      const here = locked ? await whereIAm() : {};
+      // Without the code, where they stand is part of the proof.
+      const here = locked || without ? await whereIAm() : {};
       const r = await sendOrKeep<{ shortages: number }>(ref, `${path}/receive`, { lines: q.linesWithReasons(), receiverName: text(name), note: text(note), ...(collect && { paid: paid.body }), ...proved, ...(needsSignature && { signature }), ...place, ...here }, label, () => {
         if (!needsCode || photos.length) return;
         setUnchecked(true);
