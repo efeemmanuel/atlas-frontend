@@ -81,6 +81,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - Cash (`src/components/cash`): second tab of Today's deliveries, never a menu item. `PaidFields` asks what was paid at the door. The second count never shows the first number: a null number means hidden, say "Hidden", never 0.
 - Rider pay (`src/components/rider-pay`, `usePayRights()`): what a rider earns for a delivery (Settings, or their own way on their page), what they are owed, and paying them. `/today/close` (`cash/close-page.tsx`) is the end of the day:
   what each rider still has and what waits for the office. The API counts (`/day/close`); a null figure is not for this person and stays out.
+- The map on the page of whoever waits shows only once it is their turn, and only while "Show the rider on a map" is on; the API leaves the place out (`mapLater` says it comes). Without a place the page is simply without a map.
 - Where a delivery is: `WhereItIs`, from `/shipments/:id/where`; always say how old the place is and whose phone it came from. `SharePosition` works only while its page is open.
 - Routes (`src/components/routes`): the API gives the order and the times; the screen never works them out. Always say where the times come from (`SOURCE`). Suggested routes are accepted by a person.
 - The live map (`/command-center`, `components/command`) is a map that fills the screen with one slim panel over it (attention, vehicles, waiting, next). "Arrange my own panels" turns it into a board of panels (`Board`, `lib/board.ts`), kept per device.
