@@ -125,6 +125,10 @@ body, .page-bg {
 .panel.solid { box-shadow: var(--shadow-float); }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 0.35s ease both; }
+@keyframes slide-in { from { opacity: 0; transform: translateX(var(--from, 40px)); } to { opacity: 1; transform: none; } }
+.slide-in, .slide-back { animation: slide-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.slide-back { --from: -40px; }
+@media (prefers-reduced-motion: reduce) { .slide-in, .slide-back { animation: none; } }
 @keyframes ring-bell { 0%, 100% { transform: rotate(0); } 10%, 50% { transform: rotate(16deg); } 30%, 70% { transform: rotate(-14deg); } 85% { transform: rotate(6deg); } }
 .ring-bell { animation: ring-bell 0.8s ease-in-out 2; transform-origin: 50% 10%; }
 @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }

@@ -113,3 +113,13 @@ export function Switch({ checked, onChange, label, help, disabled }: { checked: 
     </label>
   );
 }
+
+/** One of a few big choices that leads straight on: press it and the next step comes. */
+export function ChoiceCard({ icon, title, chosen, onClick, children }: { icon: ReactNode; title: string; chosen?: boolean; onClick: () => void; children?: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={!!chosen} onClick={onClick} className={`group flex w-full items-center gap-4 rounded-ctl border p-4 text-left outline-none transition hover:border-brand hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-brand ${chosen ? 'border-brand bg-brand-soft' : 'border-edge bg-surface'}`}>
+      <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-ctl bg-brand-soft text-brand transition group-hover:scale-105">{icon}</span>
+      <span className="min-w-0"><span className="block font-medium text-fg">{title}</span>{children && <span className="mt-0.5 block text-sm text-muted">{children}</span>}</span>
+    </button>
+  );
+}

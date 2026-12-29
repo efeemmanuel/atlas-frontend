@@ -8,7 +8,8 @@ import { api, setOpenedIn } from './api';
 import { applyMode, keepBrand, Mode, motionAllowed } from './appearance';
 
 /** Parts of Atlas a business can do without (Settings). What is off stays out of the screens. */
-export type Switches = Record<'clientPages' | 'clientRequests' | 'customerLinks' | 'cashAtDoor' | 'closeDay' | 'askAtlas' | 'suggestRiders', boolean>;
+/** `clients`: the business delivers for others. Off for one that delivers its own goods: no clients, no bills to them, and the money at the door is its own. */
+export type Switches = Record<'clients' | 'clientPages' | 'clientRequests' | 'customerLinks' | 'cashAtDoor' | 'closeDay' | 'askAtlas' | 'suggestRiders', boolean>;
 
 export interface Branding {
   switches: Switches;

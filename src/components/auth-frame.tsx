@@ -16,7 +16,7 @@ interface Props {
   subtitle?: ReactNode | ((look: Look | null) => ReactNode);
   children: ReactNode;
   /** Steps of a longer form: which one this is. */
-  step?: { at: number; of: number };
+  step?: { at: number; of: number; /** Came from a later one: it slides in from the other side. */ back?: boolean };
   /** From an invitation: wins over everything else. */
   look?: Look | null;
   /** Always Atlas's own: a new company, the Atlas team, a forgotten password. */
@@ -57,7 +57,7 @@ function Page({ title, subtitle, children, step, look }: Omit<Props, 'look'> & {
       <section className="order-1 flex flex-col px-6 pb-8 pt-6 sm:px-10 lg:order-2 lg:pt-10">
         <div className="lg:hidden"><Mark look={look} /></div>
         <div className="flex flex-1 items-center justify-center pt-10 lg:pt-0">
-          <div className="w-full max-w-sm">
+          <div key={step?.at} className={`w-full max-w-sm ${step ? (step.back ? 'slide-back' : 'slide-in') : ''}`}>
             {step && (
               <div className="mb-6">
                 <p className="text-sm font-medium text-muted">Step {step.at} of {step.of}</p>

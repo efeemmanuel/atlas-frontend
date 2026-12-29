@@ -4,7 +4,9 @@ import { useSession } from '@/lib/session';
 
 export type FeeFrom = 'receiver' | 'goods' | 'client' | 'paid';
 /** Who can pay for a delivery here. Out of the money for the goods only when there is some. */
-export const payersFor = (cashAtDoor: boolean, goods: boolean) => (Object.keys(FEE_FROM) as FeeFrom[]).filter((k) => (k === 'goods' ? cashAtDoor && goods : k !== 'receiver' || cashAtDoor));
+export const payersFor = (cashAtDoor: boolean, goods: boolean, clients = true) => (Object.keys(FEE_FROM) as FeeFrom[]).filter((k) => (!clients && (k === 'goods' || k === 'client') ? false : k === 'goods' ? cashAtDoor && goods : k !== 'receiver' || cashAtDoor));
+/** The same in a business without clients. */
+export const payerWords = (k: FeeFrom, clients: boolean) => (clients ? FEE_FROM[k] : k === 'receiver' ? 'The customer, at the door' : 'Paid already');
 export const FEE_FROM: Record<FeeFrom, string> = { paid: 'The client, paid already', client: 'The client, later on a bill', receiver: 'The receiver, at the door', goods: 'Out of the money for the goods' };
 
 export interface Collection {
