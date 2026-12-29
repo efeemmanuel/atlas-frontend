@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { span } from '@/components/command/data';
 import { useGet } from '@/components/platform/types';
-import { Badge, Button, Confirm, EmptyState, FormSection, Input, ListSelect, Notice, PageHeader, Panel, Skeleton, StatCard, StatStrip, TextLink, useToast } from '@/components/ui';
+import { Badge, Button, Confirm, EmptyState, FormSection, Input, ListSelect, Notice, PageHeader, Panel, Skeleton, StatCard, StatStrip, TextLink } from '@/components/ui';
 import { api } from '@/lib/api';
 import { clock, day, num, todayIn } from '@/lib/format';
 import { useForm, useWorkedOut } from '@/lib/records';
 import { useSession } from '@/lib/session';
-import { nextStart } from './route-form';
+import { BranchesLink, nextStart } from './route-form';
 import { RouteMap } from './route-map';
 import { distance, numbered, SOURCE, StopDot, Suggested, Suggestions } from './types';
 
@@ -19,14 +19,13 @@ const keyOf = (r: Suggested) => r.shipmentIds.join();
 export function SuggestPage() {
   const s = useSession();
   const router = useRouter();
-  const toast = useToast();
   const zone = s.branding.timezone, today = todayIn(zone);
   const { f, set, bind } = useForm({ ...nextStart(zone), startId: '', hours: '8', stopMinutes: '15' });
   const waiting = useGet<{ starts: { id: string; name: string; onMap: boolean }[] }>(`/routes/waiting${s.branchId ? `?branchId=${s.branchId}` : ''}`);
   const usable = waiting.data?.starts.filter((x) => x.onMap) ?? [];
   const startId = usable.some((x) => x.id === f.startId) ? f.startId : usable[0]?.id ?? '';
   const hours = Number(f.hours), stop = Number(f.stopMinutes);
-  // Counts up when a route was made, so the rest is worked out again.
+  // How many were planned here. When it changes, the rest is worked out again.
   const [made, setMade] = useState(0);
   const ready = startId && f.day >= today && /^\d\d:\d\d$/.test(f.time) && Number.isInteger(hours) && hours >= 1 && hours <= 14 && f.stopMinutes !== '' && Number.isInteger(stop) && stop >= 0 && stop <= 240;
   const body = ready ? { day: f.day, time: f.time, branchId: startId, hours, stopMinutes: stop } : null;
@@ -46,8 +45,9 @@ export function SuggestPage() {
       </Panel>
       <div className="mt-5">
         {waiting.error && <Notice>{waiting.error}</Notice>}
-        {waiting.data && !usable.length && <Panel><EmptyState title="No branch is on the map yet">Set the place of a branch first, under Branches, so Atlas knows where the vehicles leave from.</EmptyState></Panel>}
-        {body && <Results key={made} body={body} onMade={(n) => { toast(n === 1 ? 'Route planned.' : `${n} routes planned.`); setMade(made + 1); }} onChange={(r) => router.push(`/routes/new?${new URLSearchParams({
+        {waiting.data && !usable.length && <Panel><EmptyState title="No branch is on the map yet">Set the place of a branch first, under <BranchesLink />, so Atlas knows where the vehicles leave from.</EmptyState></Panel>}
+        {made > 0 && <div className="mb-5"><Notice tone="ok" title={made === 1 ? 'Route planned.' : `${made} routes planned.`}><TextLink href="/routes">See your routes</TextLink></Notice></div>}
+        {body && <Results key={made} body={body} onMade={(n) => { setMade(made + n); }} onChange={(r) => router.push(`/routes/new?${new URLSearchParams({
           shipments: r.shipmentIds.join(), day: body.day, time: body.time, start: startId, stop: String(stop), ...(r.driverId && { driver: r.driverId, driverName: r.driver ?? '' }), ...(r.vehicleId && { vehicle: r.vehicleId, vehicleName: r.vehicle ?? '' }) })}`)} />}
       </div>
     </div>
@@ -88,7 +88,7 @@ function Results({ body, onMade, onChange }: { body: { day: string; time: string
       {problem && <Notice>{problem}</Notice>}
       {d.routes.length > 0 && (
         <StatStrip>
-          <StatCard label="Routes" value={d.routes.length} hint={`${d.free.vehicles} vehicles and ${d.free.drivers} riders free`} />
+          <StatCard label="Routes" value={d.routes.length} hint={`${d.free.vehicles} ${d.free.vehicles === 1 ? 'vehicle' : 'vehicles'} and ${d.free.drivers} ${d.free.drivers === 1 ? 'rider' : 'riders'} free`} />
           <StatCard label="Deliveries on them" value={together} hint={d.left.length ? `${d.left.length} left out` : 'Everything that is waiting'} />
           <StatCard label="Driving saved" about="The distance on these routes, compared with driving to each delivery and back on its own." value={distance(d.saves.km)} hint={`${span(d.saves.minutes)} less than one by one`} />
         </StatStrip>
