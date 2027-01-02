@@ -44,6 +44,8 @@ interface Tracked {
   route: [number, number][] | null;
   /** The rider goes to somebody else first: the map comes when it is their turn. */
   mapLater?: boolean;
+  /** A rider from outside who may go to others first. */
+  othersFirst?: boolean;
   /** They hear every so many minutes where it is, and can stop that here. */
   regular: { every: number; on: boolean } | null;
 }
@@ -125,6 +127,7 @@ function Tracking({ path, client, onSignedIn }: { path: string; client?: { token
     : failed ? ["We couldn't deliver it", `${b.name} will contact you about what happens next.`]
     : a && !a.sure ? [`From ${clock(a.from)}`, 'The rider has other deliveries on this trip, so it may be later.']
     : a ? [`${clock(a.from)} to ${clock(a.to)}`, !a.heard ? 'A rough guess for now. It gets better by itself.' : a.before ? 'The time gets better after every delivery.' : a.traffic ? (a.trafficMinutes >= 5 ? `Traffic is adding about ${a.trafficMinutes} minutes.` : 'With the traffic right now.') : 'Our best guess. It gets better as it comes closer.']
+    : x.othersFirst ? ['On the way', `The rider may have other deliveries first. The ${x.mapLater ? 'time and a map show' : 'time shows'} here once ${client ? 'it' : 'yours'} is next.`]
     : STAGE[x.status] === 1 ? ['On the way', x.dueBy ? `Expected by ${day(x.dueBy)}.` : 'The time shows here as soon as we know it.']
     : ['Getting ready', x.dueBy ? `Expected by ${day(x.dueBy)}.` : 'It has not left yet.'];
   const who = x.carrier && [x.carrier.driver && `${x.carrier.driver} is bringing it`, x.carrier.vehicleType && VEHICLE[x.carrier.vehicleType] && `by ${VEHICLE[x.carrier.vehicleType]}`, x.carrier.registrationNumber && `(${x.carrier.registrationNumber})`].filter(Boolean).join(' ');
@@ -147,7 +150,7 @@ function Tracking({ path, client, onSignedIn }: { path: string; client?: { token
           {a && <p className="text-sm text-muted">Arriving</p>}
           <h1 className="text-3xl font-semibold tracking-tight text-fg">{title}</h1>
           {a?.sure && <p className="mt-1 text-base font-medium text-fg">{a.before ? `${client ? 'It is' : 'You are'} number ${a.before + 1}. ${a.before === 1 ? '1 delivery comes' : `${a.before} deliveries come`} before ${client ? 'it' : 'yours'}.` : client ? 'It is next.' : 'You are next.'}</p>}
-          <p className="mt-1 text-sm text-muted">{note}{x.mapLater && ` You can follow the rider on a map here once ${client ? 'it' : 'yours'} is next.`}</p>
+          <p className="mt-1 text-sm text-muted">{note}{x.mapLater && !x.othersFirst && ` You can follow the rider on a map here once ${client ? 'it' : 'yours'} is next.`}</p>
         </div>
         <div className="mt-6"><Steps label="Delivery progress" current={STAGE[x.status] ?? 0} finished={x.status === 'delivered'} failed={failed} items={[{ label: 'Getting ready' }, { label: 'On the way' }, { label: 'Delivered' }]} /></div>
       </Panel>
