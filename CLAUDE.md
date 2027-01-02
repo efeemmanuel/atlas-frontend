@@ -71,6 +71,7 @@ The code, the API and the addresses still say partner/customer, driver, shipment
 - `/today/tell` (`shipments/tell.tsx`): clients (or receivers) who still have to get their page, one tap opens the person's own WhatsApp. The words come from the API. That page has the codes on it: never offer it for a rider.
 - `People` on top of a delivery: client, receiver and rider, each with a link to their page, a call and a WhatsApp button.
 - The receiver's page says which number they are and when; they (or the client for them) say who receives it (`are-you-ready.tsx`), the rider and the office read it. A client's page has "Share with my customer": another address that shows one delivery without the code, and only how it ended once it did.
+- A rider from outside also has stops for others. Their link asks for "I'm going there now" (`going`); before that nobody is told a time or shown a map (`othersFirst`).
 - `RiderPicks` suggests who should carry it, `known-place.tsx` a place known from earlier. A person decides.
 - `WhoHasIt` on a delivery names who has the goods and the money now (`/shipments/:id/holder`); the API decides, the screen only says it.
 - Who pays the fee is `feeFrom` (`FEE_FROM` in `components/cash/types.tsx`); what a new one starts with is under Settings.

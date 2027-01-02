@@ -23,6 +23,8 @@ export interface Where {
   follower: { id: string; name: string; latitude: number | null; longitude: number | null; seenAt: string | null } | null;
   apartKm: number | null;
   arrival: { at: string; kmLeft: number; traffic: boolean } | null;
+  /** A rider from outside hasn't said yet that this one is next. */
+  othersFirst?: boolean;
   destination: { latitude: number; longitude: number } | null;
   driverLink: boolean;
 }
@@ -75,7 +77,7 @@ export function WhereItIs({ shipment: x, driver, onLink, version }: { shipment: 
         {t && <div className="h-72 overflow-hidden rounded-ctl"><MapView gentle pins={pins} line={w.destination && [{ lat: t.latitude, lng: t.longitude }, { lat: w.destination.latitude, lng: w.destination.longitude }]} /></div>}
         {(w.arrival || f) && (
           <Facts>
-            {w.arrival && <Fact label="Should arrive">{when(w.arrival.at, s.branding.timezone)} · {w.arrival.kmLeft} km left, {w.arrival.traffic ? 'with the traffic right now' : 'a rough guess from the distance'}</Fact>}
+            {w.arrival && <Fact label="Should arrive">{when(w.arrival.at, s.branding.timezone)} · {w.arrival.kmLeft} km left, {w.arrival.traffic ? 'with the traffic right now' : 'a rough guess from the distance'}{w.othersFirst && '. Later if they go to others first: they haven’t pressed “I’m going there now”'}</Fact>}
             {f && <Fact label="Goes along">{f.name}{w.onRoad && (f.seenAt ? ` · seen ${ago(f.seenAt)}` : ' · has not shared a place yet')}</Fact>}
           </Facts>
         )}

@@ -49,6 +49,8 @@ export interface Opened {
   /** Whom to call, and the country for its emergency number. */
   office: { phone: string | null; country: string };
   timezone?: string;
+  /** For a rider from outside on the road: did they say that this one is next? */
+  going?: boolean | null;
   /** What the receiver said about being there. */
   answer?: ReceiverSays | null;
   /** Money to collect at the door. */
@@ -125,6 +127,7 @@ export function OneDelivery({ path, got, kept, checked, onDone, reload }: { path
       </Panel>
       <ReceiverAnswer says={got.answer} zone={got.timezone} />
       {ask && <Question key={ask.id} path={path} ask={ask} onAnswered={() => setHeard(null)} />}
+      {reload && !kept && got.going != null && <GoingThere path={path} going={got.going} client={got.codeWith !== 'receiver'} reload={reload} />}
       {reload && role === 'driver' && ['dispatched', 'in_transit', 'delivery_failed'].includes(x.status) && <SharePosition path={path} consent={got.consent} agreeAt={`${path}/agree`} onAgreed={reload} onAsk={setHeard} />}
       {role === 'driver' && !['delivered', 'returned', 'cancelled'].includes(x.status) && <RoadHelp path={path} office={got.office} />}
       {kept ? <Panel><EmptyState title={SAVED.title}>{SAVED.text}</EmptyState></Panel> : (
@@ -138,6 +141,21 @@ export function OneDelivery({ path, got, kept, checked, onDone, reload }: { path
         </>
       )}
     </div>
+  );
+}
+
+/** A rider from outside carries goods of others too: only they know when this one is next. Needs network: said hours later it would be wrong. */
+function GoingThere({ path, going, client, reload }: { path: string; going: boolean; client: boolean; reload: () => Promise<void> }) {
+  const { busy, error, run } = useSave();
+  const say = (next: boolean) => run(async () => { await api(`${path}/going-there`, { method: 'POST', body: { going: next } }); await reload(); });
+  return (
+    <Panel title={going ? 'You are going there now' : 'Other stops before this one?'}>
+      <div className="space-y-4">
+        <p className="text-sm text-muted">{going ? `The ${client ? 'sender and their customer' : 'receiver'} can see when you arrive.` : 'Do them first. Press this when you leave for this one, so nobody calls you to ask.'}</p>
+        {error && <Notice>{error}</Notice>}
+        <Button size="lg" variant={going ? 'secondary' : 'primary'} className="w-full" busy={busy} onClick={() => say(!going)}>{going ? 'I have another stop first' : 'I’m going there now'}</Button>
+      </div>
+    </Panel>
   );
 }
 
